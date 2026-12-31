@@ -122,6 +122,7 @@ add_test(NAME transport-v2-selection COMMAND transport-v2-selection-test)
 
 add_custom_target(gvirtus-hardware-independent-tests DEPENDS
         backend-arguments-test
+        client-functions-test
         tcp-communicator-test
         tcp-transport-v2-test
         unix-socket-transport-v2-test
