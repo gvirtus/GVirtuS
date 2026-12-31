@@ -8,6 +8,8 @@
 #include <shared_mutex>
 #include <unordered_map>
 
+#include "gvirtus_images_backend.h"
+
 using gvirtus::backend::Arguments;
 using gvirtus::backend::TableHandler;
 using gvirtus::communicators::Buffer;
@@ -192,6 +194,17 @@ void **unpack(Arguments &a, const void *function, cudaError_t &error) {
     pointers.push_back(nullptr);
     return pointers.data();
 }
+size_t copy_arguments(const void *function, void *const *arguments, std::vector<char> &packed) {
+    const Layout *layout = nullptr;
+    if (arguments == nullptr || find_layout(function, layout) != cudaSuccess) return 0;
+    size_t total = 0;
+    for (size_t i = 0; i < layout->sizes.size(); i++)
+        total = std::max<size_t>(total, layout->offsets[i] + layout->sizes[i]);
+    packed.assign(total, 0);
+    for (size_t i = 0; i < layout->sizes.size(); i++)
+        memcpy(packed.data() + layout->offsets[i], arguments[i], layout->sizes[i]);
+    return total;
+}
 void register_graphs(TableHandler::Table &table);
 
 namespace {
@@ -334,6 +347,47 @@ ROUTINE(gvirtusMemcpy3D) {
         error = cudaMemcpy3DAsync_ptsz(&p, stream);
     return a.Finish(error);
 }
+
+#if CUDART_VERSION >= 12080
+ROUTINE(gvirtusRuntimeLibraryLoad) {
+    Arguments a(input);
+    auto *library = a.Pointer<cudaLibrary_t *>();
+    size_t size = 0;
+    const char *content = a.Content(size);
+    gvirtus::images::Options<cudaJitOption> o(a);
+    const auto count = a.Value<unsigned>();
+    auto *options = a.Pointer<cudaLibraryOption *>();
+    auto **values = a.Pointer<void **>();
+    auto *image = new std::string(content, size);  // it may be loaded later, in other contexts
+    const cudaError_t error =
+        cudaLibraryLoadData(library, image->data(), o.options, o.actual.data(), o.count, options, values, count);
+    o.Return();
+    return a.Finish(error);
+}
+#endif
+
+ROUTINE(gvirtusMemRangeAttributes) {
+    Arguments a(input);
+    const auto count = a.Value<std::uint64_t>();
+    size_t given = 0, listed = 0;
+    auto *sizes = reinterpret_cast<const size_t *>(count ? a.Content(given) : a.Pointer<const char *>());
+    auto *attributes =
+        reinterpret_cast<const cudaMemRangeAttribute*>(count ? a.Content(listed) : a.Pointer<const char*>());
+    if (given / sizeof(*sizes) != count || listed / sizeof(*attributes) != count)
+        throw std::string("malformed request");
+    const void *pointer = a.Pointer<const void *>();
+    const auto size = a.Value<std::uint64_t>();
+    size_t total = 0;
+    for (size_t i = 0; i < count; i++) {
+        if (sizes[i] > Buffer::kLimit) throw std::string("malformed request");
+        total += sizes[i];
+    }
+    char *target = total ? a.Space(total) : nullptr;
+    std::vector<void *> data;
+    for (size_t i = 0; i < count; i++) data.push_back(target), target += sizes[i];
+    return a.Finish(cudaMemRangeGetAttributes(data.data(), const_cast<size_t *>(sizes),
+                                              const_cast<cudaMemRangeAttribute *>(attributes), count, pointer, size));
+}
 }  // namespace
 
 void register_copies();
@@ -345,6 +399,10 @@ void gvirtus_register_overrides(TableHandler::Table &table) {
     table["gvirtusKernelParameters"] = gvirtusKernelParameters;
     table["gvirtusLaunchKernel"] = gvirtusLaunchKernel;
     register_graphs(table);
+#if CUDART_VERSION >= 12080
+    table["gvirtusRuntimeLibraryLoad"] = gvirtusRuntimeLibraryLoad;
+#endif
+    table["gvirtusMemRangeAttributes"] = gvirtusMemRangeAttributes;
     table["gvirtusHostWrite"] = gvirtusHostWrite;
     table["gvirtusHostPatch"] = gvirtusHostPatch;
     table["gvirtusHostRead"] = gvirtusHostRead;

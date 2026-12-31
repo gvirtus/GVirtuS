@@ -92,6 +92,8 @@ memory, callbacks, arrays, large copies.
 | Managed memory has the same address on both sides | kernels can follow pointers stored in it |
 | Loopback and no security by default | nothing is exposed until the administrator chooses to |
 | An unknown extent is an error | correctness before coverage |
+| Pinned memory has another address for the device | the pages of the client are not those of the server; programs that ask for the address (`cudaHostGetDevicePointer`) work, those that assume it is the same are handled when the address is an argument of a call |
+| Functions of the program run in a thread of the client | the server cannot call them; it waits for the end of those that the stream must wait for. Listeners of the log are told later than they would be natively |
 
 ## Source layout
 

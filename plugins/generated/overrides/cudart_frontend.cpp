@@ -4,6 +4,7 @@
  * launch, host memory and callbacks. The rest is generated.
  */
 #include "cudart_client.h"
+#include "gvirtus_images.h"
 
 #include <dlfcn.h>
 
@@ -12,6 +13,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdlib>
+#include <cstring>
+#include <fstream>
 #include <mutex>
 #include <shared_mutex>
 #include <unordered_map>
@@ -22,6 +25,7 @@ using gvirtus::frontend::Call;
 using gvirtus::frontend::Frontend;
 using gvirtus::frontend::ManagedMemory;
 namespace host_memory = gvirtus::frontend::host_memory;
+namespace images = gvirtus::images;
 
 using namespace gvirtus::cudart;
 
@@ -485,13 +489,28 @@ OVERRIDE(cudaError_t, cudaMallocManaged, void **pointer, size_t size, unsigned f
     return report(host_memory::AllocateManaged(pointer, size, flags));
 }
 
+/** Whether the kernel of the server lets its GPU use any memory: the library then describes pageable memory otherwise.
+ */
+static bool pageable_access() {
+    static const bool answer = [] {
+        int value = 0;
+        Call call("cudaDeviceGetAttribute");
+        call.InOut(&value, sizeof(value));
+        call.Value(cudaDevAttrPageableMemoryAccess);
+        call.Value<int>(0);
+        return call.Invoke() && value != 0;
+    }();
+    return answer;
+}
 OVERRIDE(cudaError_t, cudaPointerGetAttributes, cudaPointerAttributes *attributes, const void *pointer) {
     if (attributes == nullptr) return report(cudaErrorInvalidValue);
     memset(attributes, 0, sizeof(*attributes));
     AddressSpace::Range range;
     if (!AddressSpace::Find(pointer, &range)) {
         attributes->type = static_cast<cudaMemoryType>(0);
-        attributes->device = -2;  // cudaInvalidDeviceId
+        attributes->hostPointer = const_cast<void *>(pointer);
+        attributes->device = pageable_access() ? -1 : -2;
+        attributes->devicePointer = pageable_access() ? attributes->hostPointer : nullptr;
         return cudaSuccess;
     }
     attributes->device = range.device;
@@ -507,9 +526,9 @@ OVERRIDE(cudaError_t, cudaPointerGetAttributes, cudaPointerAttributes *attribute
         case AddressSpace::Kind::PinnedHost:
             attributes->type = cudaMemoryTypeHost;
             attributes->hostPointer = const_cast<void *>(pointer);
-            if (range.remote != 0)
-                attributes->devicePointer =
-                    reinterpret_cast<void *>(range.remote + (reinterpret_cast<std::uintptr_t>(pointer) - range.base));
+            // Not the same address, as it would be on one machine, but one that a kernel can use.
+            return static_cast<cudaError_t>(
+                host_memory::DevicePointer(&attributes->devicePointer, const_cast<void *>(pointer)));
             break;
     }
     return cudaSuccess;
@@ -637,7 +656,7 @@ OVERRIDE(cudaError_t, cudaGetExportTable, const void **table, const cudaUUID_t *
             "other CUDA libraries statically, its results may be wrong: link them dynamically");
     });
     if (table != nullptr) *table = nullptr;
-    return report(cudaErrorSymbolNotFound);
+    return report(cudaErrorInvalidValue);  // as for an unknown table
 }
 
 
@@ -687,4 +706,74 @@ OVERRIDE(cudaError_t, cudaGetDriverEntryPointByVersion_ptsz, const char *symbol,
          unsigned long long flags,
          cudaDriverEntryPointQueryResult *found) {
     return entry_point(symbol, function, version, flags == 0 ? kPerThread : flags, found);
+}
+
+// ---------------------------------------------------------------------------
+// Libraries of code loaded by the program
+// ---------------------------------------------------------------------------
+#if CUDART_VERSION >= 12080
+namespace {
+cudaError_t load_library(cudaLibrary_t *library, images::Image image, images::Options<cudaJitOption> options,
+                         cudaLibraryOption *libraryOptions, void **values, unsigned count) {
+    if (library == nullptr || image.data == nullptr) return report(cudaErrorInvalidValue);
+    for (unsigned i = 0; i < count; i++)
+        if (libraryOptions[i] == cudaLibraryHostUniversalFunctionAndDataTable) return report(cudaErrorNotSupported);
+    Call call("gvirtusRuntimeLibraryLoad");
+    call.InOut(library, sizeof(*library));
+    call.In(image.data, image.size);
+    options.Send(call);
+    call.Value<unsigned>(count);
+    call.In(libraryOptions, count * sizeof(*libraryOptions));
+    call.In(values, count * sizeof(*values));
+    call.Invoke();
+    return status(call);
+}
+}  // namespace
+OVERRIDE(cudaError_t, cudaLibraryLoadData, cudaLibrary_t *library, const void *code, cudaJitOption *options,
+         void **values, unsigned count, cudaLibraryOption *libraryOptions, void **libraryValues,
+         unsigned libraryCount) {
+    return load_library(library, images::describe(code), {count, options, values}, libraryOptions, libraryValues,
+                        libraryCount);
+}
+OVERRIDE(cudaError_t, cudaLibraryLoadFromFile, cudaLibrary_t *library, const char *path, cudaJitOption *options,
+         void **values, unsigned count, cudaLibraryOption *libraryOptions, void **libraryValues,
+         unsigned libraryCount) {
+    std::string content;
+    if (path == nullptr || !images::read_file(path, content)) return report(cudaErrorFileNotFound);
+    return load_library(library, {content.c_str(), content.size() + 1}, {count, options, values}, libraryOptions,
+                        libraryValues, libraryCount);
+}
+#endif
+#ifdef GVIRTUS_HAS_cudaLogsDumpToFile
+/** The file is one of this machine. */
+OVERRIDE(cudaError_t, cudaLogsDumpToFile, cudaLogIterator *iterator, const char *path, unsigned flags) {
+    if (path == nullptr) return report(cudaErrorInvalidValue);
+    std::vector<char> content(25600);  // the most that the function returns
+    size_t size = content.size();
+    const cudaError_t error = cudaLogsDumpToMemory(iterator, content.data(), &size, flags);
+    if (error != cudaSuccess) return error;
+    std::ofstream file(path, std::ios::binary);
+    file.write(content.data(), strnlen(content.data(), std::min(size, content.size())));
+    return file ? cudaSuccess : report(cudaErrorInvalidValue);
+}
+#endif
+
+OVERRIDE(cudaError_t, cudaMemRangeGetAttributes, void **data, size_t *sizes, cudaMemRangeAttribute *attributes,
+         size_t count, const void *pointer, size_t size) {
+    if (data == nullptr || sizes == nullptr || attributes == nullptr) return report(cudaErrorInvalidValue);
+    size_t total = 0;
+    for (size_t i = 0; i < count; i++) total += sizes[i];
+    std::vector<char> all(total);
+    Call call("gvirtusMemRangeAttributes");
+    call.Value<std::uint64_t>(count);
+    call.In(sizes, count * sizeof(*sizes));
+    call.In(attributes, count * sizeof(*attributes));
+    call.Opaque(pointer);
+    call.Value<std::uint64_t>(size);
+    call.Out(all.data(), total);
+    call.Invoke();
+    const cudaError_t error = status(call);
+    const char *source = all.data();
+    for (size_t i = 0; error == cudaSuccess && i < count; source += sizes[i++]) memcpy(data[i], source, sizes[i]);
+    return error;
 }

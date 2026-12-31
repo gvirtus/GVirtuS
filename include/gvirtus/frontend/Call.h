@@ -204,6 +204,12 @@ class Call {
     mPending.back().wide = sizeof(Count) == 8;
   }
 
+  /** Room for a text: what follows its end keeps its value, as with the real library. */
+  void OutText(char *pointer, std::int64_t size) {
+    Out(pointer, size > 0 ? size : 0);
+    if (!mPending.empty() && mPending.back().destination == pointer) mPending.back().text = true;
+  }
+
   /** Pitched output: bytes between the rows keep their value in the caller. */
   void OutRows(void *pointer, size_t pitch, size_t width, size_t height) {
     if (Direct(pointer)) return;
@@ -290,6 +296,7 @@ class Call {
     const void *count = nullptr;  // number of rows that are valid, once received
     bool wide = false;            // of 64 bits
     const char *source = nullptr;
+    bool text = false;  // only valid up to its end
   };
 
   /** Buffer for a request; preparing one may require others in the meantime. */
@@ -320,6 +327,8 @@ class Call {
 
 /** Records device memory of unknown extent, after asking the backend. */
 void AdoptDeviceMemory(const void *address);
+/** A variable shared with the device that belongs to code loaded by the program. */
+void AdoptManagedMemory(void *address, size_t size);
 /** Forgets memory released by the program. */
 void ForgetDeviceMemory(const void *address);
 

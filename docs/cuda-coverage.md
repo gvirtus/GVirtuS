@@ -6,25 +6,25 @@ client. This chapter states how close GVirtuS is, and what does not work.
 ## Interface
 
 Numbers for CUDA 12.8 with cuDNN 9, from the report the generator writes at each
-build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0 and 13.2
-are in [data/coverage.csv](data/coverage.csv).
+build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 and
+13.5 are in [data/coverage.csv](data/coverage.csv).
 
 | Library | Exported | Generated | By hand | Undeclared | Restricted |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Runtime (`libcudart`) | 435 | 301 | 102 | 32 | 18 |
-| Driver (`libcuda`) | 656 | 531 | 80 | 45 | 45 |
+| Runtime (`libcudart`) | 435 | 290 | 113 | 32 | 16 |
+| Driver (`libcuda`) | 656 | 470 | 141 | 45 | 14 |
 | cuBLAS | 742 | 735 | 0 | 7 | 297 |
 | cuBLASLt | 177 | 29 | 15 | 133 | 1 |
 | cuDNN 9 | 222 | 211 | 7 | 4 | 7 |
-| cuFFT | 59 | 46 | 10 | 3 | 0 |
+| cuFFT | 59 | 46 | 11 | 2 | 0 |
 | cuRAND | 27 | 23 | 4 | 0 | 0 |
 | cuSOLVER | 910 | 579 | 2 | 329 | 284 |
 | cuSOLVER for several GPUs (`libcusolverMg`) | 230 | 19 | 0 | 211 | 0 |
 | cuSPARSE | 423 | 423 | 0 | 0 | 232 |
 | nvJPEG | 78 | 75 | 3 | 0 | 1 |
-| NVML | 376 | 373 | 0 | 3 | 7 |
+| NVML | 376 | 366 | 7 | 3 | 0 |
 | NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 1 162 |
-| **Total** | 18 002 | 15 884 | 224 | 1 894 | 2 054 |
+| **Total** | 18 002 | 15 805 | 304 | 1 893 | 2 014 |
 
 *Generated* and *by hand* functions are forwarded. *Undeclared* functions are
 exported by the NVIDIA library but absent from the headers GVirtuS reads: private
@@ -36,11 +36,12 @@ They have a parameter whose extent in **host** memory cannot be derived. They wo
 with device memory, which is their normal use; given host memory they return "not
 supported" and name the parameter.
 
-**Being forwarded is not the same as being tested.** The functions exercised are
-those used by the CUDA samples, by PyTorch, and by TensorFlow, and all those of NPP,
-cuBLAS, cuDNN, cuSOLVER, cuSPARSE and nvJPEG; see the [evaluation](evaluation.md#one-function-at-a-time).
-Of the other libraries (runtime, driver, NVML, cuFFT, cuRAND), the functions that no program above uses have only been
-compiled.
+**Being forwarded is not the same as being tested.** Every library is tested one function
+at a time against native execution; see the [evaluation](evaluation.md#one-function-at-a-time).
+The functions that no test calls are those of the graphics interfaces, of external
+memory and semaphores, of checkpoints, a few that need hardware or privileges the test
+machines do not have, and those of NVML that would change the state of a GPU, which are
+called only without a device.
 
 NVRTC, nvJitLink, and cuFFTW run on the client, since they do not need a GPU. For
 clients without a toolkit, `-DGVIRTUS_REMOTE_COMPILERS=ON` forwards the first two.
@@ -53,6 +54,7 @@ clients without a toolkit, `-DGVIRTUS_REMOTE_COMPILERS=ON` forwards the first tw
 | --- | --- |
 | OpenGL, EGL, Vulkan, VDPAU interoperability | not supported: the graphics objects are on another machine |
 | External memory and semaphores, DMA-BUF | not supported: file descriptors of the local kernel |
+| Checkpoints of a process (`cuCheckpointProcess*`), memory limits of a control group (NVML) | refused: the process and the group are not on the server |
 | GPUDirect Storage (`cufile`) | not provided |
 | Concurrent access to managed memory, access to pageable memory | reported as unavailable, so that programs choose another path |
 | Polling shared memory without CUDA calls while a kernel runs | the change is seen when the kernel ends |
@@ -75,14 +77,15 @@ MPI, may fail with `EFAULT` while the GPU owns it: use an ordinary buffer.
 
 | Feature | Behaviour |
 | --- | --- |
-| Host, external semaphore, and memory operation nodes in *driver* graphs | refused; the runtime interface supports host nodes |
-| Pageable host memory in driver graphs | refused; use pinned or device memory |
-| `cu(da)LibraryGetUnifiedFunction`, `cuLogsRegisterCallback` | refused |
+| Pageable host memory in graphs of the *driver* interface, captured or not | refused; use pinned or device memory |
+| Graph nodes for batches of copies (after CUDA 13.2); a callback in `cu(da)StreamBeginRecaptureToGraph` | refused |
+| `cu(da)LibraryGetUnifiedFunction`, `cu(da)DeviceRegisterAsyncNotification` with a function, callbacks of core dumps | refused |
+| Decompression by the device (`cuMemBatchDecompressAsync`) from or to host memory | refused; it works with device memory |
 | Callbacks for the CPU part of cuBLASXt; allocators of nvJPEG written by the user | refused |
 | Log callbacks and log files of cuBLAS and cuSPARSE; `cudnnGetCallback` | refused |
 | `nvjpegBufferPinnedRetrieve` | refused: the address is in the memory of the server. Images decoded to device memory are not affected |
 | Results of NPP in host memory, where NPP documents device memory | refused; it works natively only on systems where the GPU can read host memory |
-| Structures that contain pointers to further host arrays (some NVML functions, among others) | refused |
+| Other structures that contain pointers to further host arrays | refused |
 
 A refused call returns the "not supported" code of its library and prints one
 warning. If you meet one that your program needs, usually a line in

@@ -1,6 +1,13 @@
 /** Transforms on several devices, see the client side. */
 #include <cufftXt.h>
+#include <cufft_declared.h>
 #include <gvirtus/backend/Arguments.h>
+
+#include <cstring>
+#include <map>
+#include <mutex>
+#include <utility>
+#include <vector>
 
 using gvirtus::backend::Arguments;
 using gvirtus::backend::TableHandler;
@@ -93,9 +100,42 @@ ROUTINE(gvirtusXtExecute) {
     target.Update();
     return a.Finish(result);
 }
+#ifdef GVIRTUS_HAS_cufftXtSetJITCallback
+/** The library reads the code when it makes the plan, not now: it must still be here by then. */
+ROUTINE(set_jit_callback) {
+    struct Kept {
+        std::string name;
+        std::vector<char> code;
+        std::vector<void *> information;
+    };
+    static std::mutex mutex;
+    static auto *all = new std::map<std::pair<cufftHandle, int>, Kept>();
+    Arguments a(input);
+    const auto plan = a.Value<cufftHandle>();
+    const auto type = a.Value<cufftXtCallbackType>();
+    const char *name = a.Pointer<const char *>();
+    const bool has_code = a.Value<bool>(), has_information = a.Value<bool>();
+    size_t size = 0, listed = 0;
+    const char *code = has_code ? a.Content(size) : nullptr;
+    const char *information = has_information ? a.Content(listed) : nullptr;
+    if (name == nullptr || code == nullptr)
+        return a.Finish(cufftXtSetJITCallback(plan, name, code, size, type, nullptr));
+    std::lock_guard<std::mutex> lock(mutex);
+    Kept &kept = (*all)[{plan, type}];
+    kept.name = name;
+    kept.code.assign(code, code + size);
+    kept.information.resize(listed / sizeof(void *));
+    if (information != nullptr) memcpy(kept.information.data(), information, kept.information.size() * sizeof(void *));
+    return a.Finish(cufftXtSetJITCallback(plan, kept.name.c_str(), kept.code.data(), size, type,
+                                          information != nullptr ? kept.information.data() : nullptr));
+}
+#endif
 }  // namespace
 
 void gvirtus_register_overrides(TableHandler::Table &table) {
+#ifdef GVIRTUS_HAS_cufftXtSetJITCallback
+    table["gvirtusJitCallback"] = set_jit_callback;
+#endif
     table["gvirtusXtAllocate"] = gvirtusXtAllocate;
     table["gvirtusXtFree"] = gvirtusXtFree;
     table["gvirtusXtCopy"] = gvirtusXtCopy;

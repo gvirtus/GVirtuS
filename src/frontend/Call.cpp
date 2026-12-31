@@ -1,5 +1,6 @@
 #include <gvirtus/frontend/Call.h>
 #include <gvirtus/frontend/HostMemory.h>
+#include <gvirtus/frontend/HostMemory.h>
 
 #include <unistd.h>
 
@@ -46,7 +47,7 @@ void Call::Refuse(const char *reason) {
 }
 
 void Call::Missing(const char *routine) {
-    Frontend::Warn(std::string(routine) + " is not in the CUDA headers used to build this client, and is not supported");
+    Frontend::Warn(std::string(routine) + ": not in the CUDA headers used to build this client, and not supported");
 }
 
 bool Call::Direct(const void *pointer) {
@@ -225,6 +226,10 @@ bool Call::Exchange() {
             if (failed && pending.only_written) continue;
             pending.source = source;
             if (pending.count != nullptr) continue;
+            if (pending.text) {
+                memcpy(pending.destination, source, std::min(strnlen(source, pending.size) + 1, pending.size));
+                continue;
+            }
             for (size_t row = 0; row < pending.rows; row++)
                 memcpy(static_cast<char *>(pending.destination) + row * pending.pitch, source + row * pending.pitch,
                        pending.width);
@@ -270,6 +275,17 @@ void gvirtus::frontend::AdoptDeviceMemory(const void *address) {
         size = 1;
     }
     AddressSpace::Add(reinterpret_cast<const void *>(base), size, AddressSpace::Kind::Device);
+}
+
+void gvirtus::frontend::AdoptManagedMemory(void *address, size_t size) {
+    if (address == nullptr || size == 0 || AddressSpace::Find(address)) return;
+    host_memory::EnableCoherence();
+    if (ManagedMemory::Map(address, size, true)) {
+        AddressSpace::Add(address, size, AddressSpace::Kind::Managed);
+        return;
+    }
+    Frontend::Warn("the address of a managed variable is in use by the client: only the device can access it");
+    AddressSpace::Add(address, size, AddressSpace::Kind::Device);
 }
 
 void gvirtus::frontend::ForgetDeviceMemory(const void *address) {

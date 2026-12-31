@@ -4,6 +4,7 @@
  * followed by the address of the original one.
  */
 #include <cufftXt.h>
+#include <cufft_declared.h>
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Call.h>
 
@@ -33,6 +34,10 @@ std::mutex &plans_mutex() {
 }
 std::map<int, Plan> &plans() {
     static auto *map = new std::map<int, Plan>();
+    return *map;
+}
+std::map<int, int> &devices() {
+    static auto *map = new std::map<int, int>();
     return *map;
 }
 
@@ -93,6 +98,19 @@ void remember(int plan, int type, long long batch, int rank, const T *n, long lo
 }
 }  // namespace
 
+void gvirtus_fft_devices(int plan, int count) {
+    std::lock_guard<std::mutex> lock(plans_mutex());
+    if (count > 1)
+        devices()[plan] = count;
+    else
+        devices().erase(plan);
+}
+size_t gvirtus_fft_devices(int plan) {
+    std::lock_guard<std::mutex> lock(plans_mutex());
+    const auto it = devices().find(plan);
+    return it == devices().end() ? 1 : it->second;
+}
+
 void gvirtus_fft_plan(int plan, int type, long long batch, int rank, const int *n, long long idist, long long odist) {
     remember(plan, type, batch, rank, n, idist, odist);
 }
@@ -152,7 +170,13 @@ OVERRIDE(cufftResult, cufftXtMemcpy, cufftHandle plan, void *target, void *sourc
     const size_t size = host_size(plan, s->library.subFormat);
     if (size == 0) return CUFFT_INVALID_PLAN;
     send(call, s);
-    if (upload) call.In(source, size); else call.Out(target, size);
+    // Of a plan for one device nothing is copied, successfully: the target keeps its content.
+    if (upload)
+        call.In(source, size);
+    else if (s->data.nGPUs < 2)
+        call.InOut(target, size);
+    else
+        call.Out(target, size);
     return finish(call);
 }
 
@@ -177,3 +201,19 @@ OVERRIDE(cufftResult, cufftXtExecDescriptorZ2D, cufftHandle plan, cudaLibXtDesc 
 OVERRIDE(cufftResult, cufftXtExecDescriptor, cufftHandle plan, cudaLibXtDesc *in, cudaLibXtDesc *out, int direction) {
     return execute(6, plan, in, out, direction);
 }
+
+#ifdef GVIRTUS_HAS_cufftXtSetJITCallback
+OVERRIDE(cufftResult, cufftXtSetJITCallback, cufftHandle plan, const char *name, const void *code, size_t size,
+         cufftXtCallbackType type, void **information) {
+    Call call("gvirtusJitCallback");
+    call.Value(plan);
+    call.Value(type);
+    call.String(name);
+    call.Value(code != nullptr);
+    call.Value(information != nullptr);
+    if (code != nullptr) call.In(code, size);
+    if (information != nullptr) call.In(information, gvirtus_fft_devices(plan) * sizeof(*information));
+    call.Invoke();
+    return static_cast<cufftResult>(call.Status(kErrors));
+}
+#endif

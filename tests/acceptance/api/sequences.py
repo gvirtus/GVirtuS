@@ -23,13 +23,18 @@ class Sequences:
     def placed(self, f, p):
         return 'Host' if re.fullmatch(self.HOST, p.name) or re.fullmatch(self.HOST_FUNCTIONS, f.name) else 'Device'
 
+    def element(self, p, base):
+        """The type pointed to: `long long`, not only its last word."""
+        words = [t for t in p.tokens if t not in ('const', '*', 'struct', 'enum')]
+        return ' '.join(words) if len(words) > 1 and base in ('int', 'long', 'short', 'char') else base
+
     def argument(self, header, f, p, i, T, flow):
         base, depth, const = header.resolve(p.tokens)
         name = self.ALIAS.get((base, p.name), self.ALIAS.get(p.name, p.name))
         type_ = ' '.join(p.tokens)
         for fn, pn, text in list(flow) + self.ARGUMENTS:
             if re.fullmatch(fn, f.name) and re.fullmatch(pn, p.name):
-                return '(%s%s)(%s)' % (type_, ' *' if p.dims else '', text.replace('{t}', base if base != 'void' else T).replace('{T}', T))
+                return '(%s%s)(%s)' % (type_, ' *' if p.dims else '', text.replace('{t}', self.element(p, base) if base != 'void' else T).replace('{T}', T))
         if p.callback or header.is_callback(base):
             return 'nullptr'
         made = base.replace('cusparseConst', 'cusparse')
@@ -74,7 +79,7 @@ class Sequences:
             text = 'e.Text(%s)' % call
         elif ret == 'void':
             text = call
-        elif ret.endswith('Status_t'):
+        elif ret.endswith('Status_t') or ret in ('cufftResult', 'nvmlReturn_t', 'cudaError_t', 'CUresult'):
             text = 'status = (int)%s' % call
         else:
             text = 'e.Value(%s)' % call

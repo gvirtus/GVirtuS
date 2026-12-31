@@ -43,9 +43,11 @@ overrides is not finished until these pass:
 * `tests/acceptance/cuda_samples.py` with the samples of the installed toolkit;
 * `tests/acceptance/pytorch_programs.py` and `tensorflow_programs.py`: `--save` a
   native reference, then `--compare` through `gvirtus-run`;
-* `tests/acceptance/api/functions.py`, which calls each function of NPP, cuBLAS,
-  cuDNN, cuSOLVER, cuSPARSE and nvJPEG, if you touched their rules or the encoding of
-  arguments. A new function, except of NPP, usually needs a sequence in `sequences.py`;
+* `tests/acceptance/api/functions.py`, which calls each function of the runtime
+  (`cudart`), the driver (`cuda`), NVML and the other libraries, if you touched their
+  rules or the encoding of arguments. A new function, except of NPP, usually needs a
+  sequence in `sequences.py`, or in `cudart.flows` and `cuda.flows`. Never let a test
+  change the state of a GPU through NVML, or checkpoint a process;
 * `tests/benchmarks/overhead.cu`, if performance may change.
 
 Report what you ran and what you did not. "It compiles" is not a test result.
@@ -80,7 +82,9 @@ Report what you ran and what you did not. "It compiles" is not a test result.
 * **State shared by the server and its plugins must be defined in one library.** A
   function-local static in a header becomes two objects.
 * **CUDA versions differ.** No `#if` on versions in the core. In overrides, check that
-  12.0 and 13.x compile.
+  12.0 and 13.x compile. The server may run with an older runtime than the toolkit it
+  was built with, such as that of PyTorch: there, call a recent function by name and
+  never take its address, or the plugin does not load.
 * **An unsupported case returns an error and prints one warning.** It never returns
   success, and never guesses.
 * The client must build without CUDA libraries, on ARM64 and on macOS.

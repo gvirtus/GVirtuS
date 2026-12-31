@@ -6,8 +6,11 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <map>
 #include <mutex>
 #include <set>
+#include <string>
+#include <vector>
 
 using gvirtus::backend::Arguments;
 using gvirtus::backend::TableHandler;
@@ -26,16 +29,21 @@ cudaError_t cudaStreamGetCaptureInfo_v2_ptsz(cudaStream_t, cudaStreamCaptureStat
 
 /** Rebuilds the argument array from the packed parameters. */
 void **unpack(Arguments &a, const void *function, cudaError_t &error);
+/** The opposite: the parameters of a node, which the driver keeps one by one. Returns their size. */
+size_t copy_arguments(const void *function, void *const *arguments, std::vector<char> &packed);
 void register_graphs(TableHandler::Table &table);
 
 namespace {
 // ---------------------------------------------------------------------------
 // Host functions: threads of the driver wait here for the client to run them.
 // ---------------------------------------------------------------------------
-struct Event {
+struct Event {  // the same in HostFunctions.cpp
     std::uint64_t function;
     std::uint64_t sequence;
+    std::uint64_t length;
+    std::int64_t level;
 };
+std::map<std::uint64_t, std::string> messages;
 using Clock = std::chrono::steady_clock;
 std::mutex events_mutex;
 std::condition_variable events_ready, events_done;
@@ -48,7 +56,7 @@ bool serving = false;  // the client is executing a function
 std::uint64_t submit(void *function) {
     const std::uint64_t sequence = next_sequence++;
     pending.insert(sequence);
-    events.push_back({reinterpret_cast<std::uint64_t>(function), sequence});
+    events.push_back({reinterpret_cast<std::uint64_t>(function), sequence, 0, 0});
     events_ready.notify_all();
     return sequence;
 }
@@ -73,7 +81,7 @@ ROUTINE(gvirtusNextCallback) {
     std::unique_lock<std::mutex> lock(events_mutex);
     serving = false;
     if (event->sequence != 0 && pending.erase(event->sequence) != 0) events_done.notify_all();
-    *event = {0, 0};
+    *event = {};
     last_request = Clock::now();
     // Returning now and then lets the session notice a closed connection.
     if (events_ready.wait_for(lock, std::chrono::milliseconds(200), [] { return !events.empty(); })) {
@@ -82,6 +90,38 @@ ROUTINE(gvirtusNextCallback) {
         serving = true;
     }
     last_request = Clock::now();
+    return a.Finish(cudaSuccess);
+}
+
+#ifdef GVIRTUS_HAS_cudaLogsRegisterCallback
+/** Called by the thread that logs, which may be the one that serves the client: it must not wait. */
+void log_to_client(void *function, cudaLogLevel level, char *message, size_t length) {
+    std::lock_guard<std::mutex> lock(events_mutex);
+    if (messages.size() >= 1024) return;  // the client does not read them
+    const std::uint64_t sequence = submit(function);
+    events.back().length = length;
+    events.back().level = level;
+    messages[sequence].assign(message, length);
+}
+ROUTINE(gvirtusLogsListen) {
+    Arguments a(input);
+    void *function = a.Pointer<void *>();
+    auto *handle = a.Pointer<cudaLogsCallbackHandle *>();
+    return a.Finish(cudaLogsRegisterCallback(log_to_client, function, handle));
+}
+#endif
+ROUTINE(gvirtusLogMessage) {
+    Arguments a(input);
+    const auto sequence = a.Value<std::uint64_t>();
+    std::string message;
+    {
+        std::lock_guard<std::mutex> lock(events_mutex);
+        const auto it = messages.find(sequence);
+        if (it == messages.end()) return a.Finish(cudaErrorInvalidValue);
+        message.swap(it->second);
+        messages.erase(it);
+    }
+    memcpy(a.Space(message.size()), message.data(), message.size());
     return a.Finish(cudaSuccess);
 }
 
@@ -224,12 +264,11 @@ ROUTINE(gvirtusKernelNode) {
     return a.Finish(error);
 }
 
-/** Links are pinned host memory: the driver recognises every address. */
+/** Links are pinned host memory: the kind of copy of the program is right for them too. */
 ROUTINE(gvirtusCopyNode) {
     Arguments a(input);
     Common c(a);
     auto p = a.Value<cudaMemcpy3DParms>();
-    p.kind = cudaMemcpyDefault;
     switch (c.operation) {
         case 0: return a.Finish(cudaGraphAddMemcpyNode(c.node, c.graph(), c.dependencies, c.count, &p));
         case 1: return a.Finish(cudaGraphMemcpyNodeSetParams(*c.node, &p));
@@ -245,8 +284,7 @@ ROUTINE(gvirtusLinearCopyNode) {
     const void *s = a.Pointer<const void *>();
     const auto n = a.Value<size_t>();
     const auto offset = a.Value<size_t>();
-    a.Value<cudaMemcpyKind>();
-    const auto kind = cudaMemcpyDefault;
+    const auto kind = a.Value<cudaMemcpyKind>();
     cudaError_t error;
     if (type == 0)
         error = c.operation == 0   ? cudaGraphAddMemcpyNode1D(c.node, c.graph(), c.dependencies, c.count, d, s, n, kind)
@@ -297,7 +335,6 @@ ROUTINE(gvirtusAnyNode) {
             p->kernel.kernelParams = unpack(a, reinterpret_cast<const void *>(p->kernel.func), error);
             p->kernel.extra = nullptr;
             break;
-        case cudaGraphNodeTypeMemcpy: p->memcpy.copyParams.kind = cudaMemcpyDefault; break;
         case cudaGraphNodeTypeHost: p->host.fn = run_in_client; break;
         case cudaGraphNodeTypeMemAlloc: p->alloc.accessDescs = a.Pointer<const cudaMemAccessDesc *>(); break;
         case cudaGraphNodeTypeExtSemaphoreSignal:
@@ -340,12 +377,125 @@ ROUTINE(gvirtusAnyNode) {
     return a.Finish(error);
 }
 #endif
+
+#if CUDART_VERSION >= 12080
+/** An array of `count` elements. */
+template <class T>
+T *items(Arguments &a, size_t count) {
+    if (count == 0) return a.Pointer<T *>();
+    size_t size = 0;
+    const char *content = a.Content(size);
+    if (size / sizeof(T) != count) throw std::string("malformed request");
+    return const_cast<T *>(reinterpret_cast<const T *>(content));
+}
+extern "C" {
+decltype(cudaMemcpyBatchAsync) cudaMemcpyBatchAsync_ptsz;
+decltype(cudaMemcpy3DBatchAsync) cudaMemcpy3DBatchAsync_ptsz;
+}
+ROUTINE(gvirtusCopyBatch) {
+    Arguments a(input);
+    const bool per_thread = a.Value<int>();
+    const auto count = a.Value<std::uint64_t>();
+    auto **targets = items<void *>(a, count);
+    auto **sources = items<void *>(a, count);
+    auto *sizes = items<size_t>(a, count);
+    const auto groups = a.Value<std::uint64_t>();
+    auto *attributes = items<cudaMemcpyAttributes>(a, groups);
+    auto *indices = items<size_t>(a, groups);
+    [[maybe_unused]] auto *failed = a.Pointer<size_t *>();
+    const auto stream = a.Value<cudaStream_t>();
+    // Called by name: their addresses would be needed when this library is loaded, also with an older runtime.
+#if CUDART_VERSION >= 13000
+#define GVIRTUS_ARGUMENTS targets, sources, sizes, count, attributes, indices, groups, stream
+#else
+#define GVIRTUS_ARGUMENTS targets, sources, sizes, count, attributes, indices, groups, failed, stream
+#endif
+    if (per_thread) return a.Finish(cudaMemcpyBatchAsync_ptsz(GVIRTUS_ARGUMENTS));
+    return a.Finish(cudaMemcpyBatchAsync(GVIRTUS_ARGUMENTS));
+#undef GVIRTUS_ARGUMENTS
+}
+ROUTINE(gvirtusCopy3DBatch) {
+    Arguments a(input);
+    const bool per_thread = a.Value<int>();
+    const auto count = a.Value<std::uint64_t>();
+    auto *list = items<cudaMemcpy3DBatchOp>(a, count);
+    [[maybe_unused]] auto *failed = a.Pointer<size_t *>();
+    const auto flags = a.Value<unsigned long long>();
+    const auto stream = a.Value<cudaStream_t>();
+#if CUDART_VERSION >= 13000
+#define GVIRTUS_ARGUMENTS count, list, flags, stream
+#else
+#define GVIRTUS_ARGUMENTS count, list, failed, flags, stream
+#endif
+    if (per_thread) return a.Finish(cudaMemcpy3DBatchAsync_ptsz(GVIRTUS_ARGUMENTS));
+    return a.Finish(cudaMemcpy3DBatchAsync(GVIRTUS_ARGUMENTS));
+#undef GVIRTUS_ARGUMENTS
+}
+#endif
+
+// Parameters of a node: the arrays they point to follow, if the client has said that it has room for them.
+/** *size is the room, then what is needed. */
+void give(Arguments &a, const void *content, size_t needed) {
+    auto *size = a.Pointer<std::uint64_t *>();
+    const auto room = *size;
+    char *target = room > 0 ? a.Space(room) : nullptr;
+    *size = needed;
+    if (needed > 0 && needed <= room) memcpy(target, content, needed);
+}
+ROUTINE(gvirtusKernelNodeParams) {
+    Arguments a(input);
+    const auto node = a.Value<cudaGraphNode_t>();
+    auto *p = a.Pointer<cudaKernelNodeParams *>();
+    const cudaError_t error = cudaGraphKernelNodeGetParams(node, p);
+    std::vector<char> packed;
+    if (error == cudaSuccess) copy_arguments(reinterpret_cast<const void *>(p->func), p->kernelParams, packed);
+    give(a, packed.data(), packed.size());
+    return a.Finish(error);
+}
+ROUTINE(gvirtusAllocationNodeParams) {
+    Arguments a(input);
+    const auto node = a.Value<cudaGraphNode_t>();
+    auto *p = a.Pointer<cudaMemAllocNodeParams *>();
+    const cudaError_t error = cudaGraphMemAllocNodeGetParams(node, p);
+    give(a, p->accessDescs, error == cudaSuccess ? p->accessDescCount * sizeof(*p->accessDescs) : 0);
+    return a.Finish(error);
+}
+#if CUDART_VERSION >= 13020
+ROUTINE(gvirtusAnyNodeParams) {
+    Arguments a(input);
+    const auto node = a.Value<cudaGraphNode_t>();
+    auto *p = a.Pointer<cudaGraphNodeParams *>();
+    const cudaError_t error = cudaGraphNodeGetParams(node, p);
+    std::vector<char> packed;
+    const void *content = nullptr;
+    size_t size = 0;
+    if (error == cudaSuccess) switch (p->type) {
+            case cudaGraphNodeTypeKernel:
+                size = copy_arguments(reinterpret_cast<const void *>(p->kernel.func), p->kernel.kernelParams, packed);
+                content = packed.data();
+                break;
+            case cudaGraphNodeTypeMemAlloc:
+                content = p->alloc.accessDescs, size = p->alloc.accessDescCount * sizeof(*p->alloc.accessDescs);
+                break;
+            case cudaGraphNodeTypeConditional:
+                content = p->conditional.phGraph_out, size = content ? p->conditional.size * sizeof(cudaGraph_t) : 0;
+                break;
+            default: break;
+        }
+    give(a, content, size);
+    return a.Finish(error);
+}
+#endif
 }  // namespace
 
 void register_graphs(TableHandler::Table &table) {
     table["gvirtusNextCallback"] = gvirtusNextCallback;
     table["gvirtusLaunchHostFunction"] = gvirtusLaunchHostFunction;
     table["gvirtusUserObject"] = gvirtusUserObject;
+    table["gvirtusLogMessage"] = gvirtusLogMessage;
+#ifdef GVIRTUS_HAS_cudaLogsRegisterCallback
+    table["gvirtusLogsListen"] = gvirtusLogsListen;
+#endif
     table["gvirtusHostLink"] = gvirtusHostLink;
     table["gvirtusHostPoke"] = gvirtusHostPoke;
     table["gvirtusHostPeek"] = gvirtusHostPeek;
@@ -356,6 +506,15 @@ void register_graphs(TableHandler::Table &table) {
     table["gvirtusLinearCopyNode"] = gvirtusLinearCopyNode;
     table["gvirtusHostNode"] = gvirtusHostNode;
     table["gvirtusAllocationNode"] = gvirtusAllocationNode;
+    table["gvirtusKernelNodeParams"] = gvirtusKernelNodeParams;
+    table["gvirtusAllocationNodeParams"] = gvirtusAllocationNodeParams;
+#if CUDART_VERSION >= 12080
+    table["gvirtusCopyBatch"] = gvirtusCopyBatch;
+    table["gvirtusCopy3DBatch"] = gvirtusCopy3DBatch;
+#endif
+#if CUDART_VERSION >= 13020
+    table["gvirtusAnyNodeParams"] = gvirtusAnyNodeParams;
+#endif
 #ifdef GVIRTUS_HAS_cudaGraphAddNode
     table["gvirtusAnyNode"] = gvirtusAnyNode;
 #endif

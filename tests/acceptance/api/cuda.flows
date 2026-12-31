@@ -1,0 +1,782 @@
+# Calls of the CUDA driver, in the form of cudart.flows. Names and values: cuda_values.h.
+# Where a function has a second version it is written: the first one has addresses of 32
+# bits, and is only called where it makes sense, in the last scripts.
+
+[device]
+cuInit(0)
+cuDriverGetVersion(I)
+cuDeviceGetCount(I) => I[0] = 0
+cuDeviceGet(I, 0)
+cuDeviceGet(I, 9999)
+cuDeviceGetName((char *)I, 64, 0)
+cuDeviceGetUuid((CUuuid *)I, 0)
+cuDeviceGetLuid((char *)I, N, 0)
+cuDeviceTotalMem_v2(L, 0)
+cuDeviceGetAttribute(I, CU_DEVICE_ATTRIBUTE_MAX_PITCH, 0) => api::attributes(e)
+cuDeviceGetProperties(OUT(CUdevprop), 0) => SHOW(CUdevprop)
+cuDeviceComputeCapability(I, I + 1, 0)
+cuDeviceGetPCIBusId((char *)I, 32, 0)
+cuDeviceGetByPCIBusId(I + 16, (const char *)I)
+cuDeviceGetTexture1DLinearMaxWidth(L, CU_AD_FORMAT_FLOAT, 1, 0)
+cuDeviceGetExecAffinitySupport(I, CU_EXEC_AFFINITY_TYPE_SM_COUNT, 0)
+cuDeviceGetNvSciSyncAttributes(H, 0, 0)
+cuDeviceGetHostAtomicCapabilities(N, e.Given<CUatomicOperation>("operations", {(CUatomicOperation)0, (CUatomicOperation)1}), 2, 0)
+cuFlushGPUDirectRDMAWrites(CU_FLUSH_GPU_DIRECT_RDMA_WRITES_TARGET_CURRENT_CTX, CU_FLUSH_GPU_DIRECT_RDMA_WRITES_TO_OWNER)
+cuDeviceRegisterAsyncNotification(0, nullptr, nullptr, (CUasyncCallbackHandle *)&P)
+cuMemGetInfo_v2(L, L + 1) => e.Loosely(), L[0] = L[1] = 0
+cuDevicePrimaryCtxGetState(0, N, I)
+cuDevicePrimaryCtxRetain(&NEW(CUcontext, "primary"), 0) => e.Note(NEW(CUcontext, "primary") == CONTEXT)
+cuDevicePrimaryCtxRelease_v2(0)
+cuDevicePrimaryCtxSetFlags_v2(0, CU_CTX_SCHED_AUTO)
+
+[peers]
+cuDeviceCanAccessPeer(I, 0, 0)
+cuDeviceCanAccessPeer(I, 0, 1)
+cuDeviceGetP2PAttribute(I, CU_DEVICE_P2P_ATTRIBUTE_PERFORMANCE_RANK, 0, 0)
+cuDeviceGetP2PAttribute(I, CU_DEVICE_P2P_ATTRIBUTE_PERFORMANCE_RANK, 0, 1)
+cuDeviceGetP2PAtomicCapabilities(N, e.Given<CUatomicOperation>("operations", {(CUatomicOperation)0}), 1, 0, 0)
+cuCtxEnablePeerAccess(CONTEXT, 0)
+cuCtxDisablePeerAccess(CONTEXT)
+
+[errors]
+cuGetErrorName(CUDA_ERROR_INVALID_VALUE, (const char **)&Q) => e.Text((const char *)Q)
+cuGetErrorString(CUDA_ERROR_INVALID_VALUE, (const char **)&Q) => e.Text((const char *)Q)
+cuGetErrorName((CUresult)12345, (const char **)&Q)
+cuGetExportTable((const void **)&Q, nullptr)
+cuGetProcAddress("cuMemAlloc", &Q, 13000, 0) => e.Note(Q != nullptr)
+cuGetProcAddress_v2("cuMemAlloc", &Q, 12000, 0, (CUdriverProcAddressQueryResult *)I) => e.Note(Q != nullptr)
+cuGetProcAddress_v2("cuNoSuchFunction", &Q, 12000, 0, (CUdriverProcAddressQueryResult *)I) => e.Note(Q != nullptr)
+
+[contexts]
+cuCtxGetCurrent(&NEW(CUcontext, "first")) => e.Note(NEW(CUcontext, "first") != nullptr)
+cuCtxCreate_v2(&NEW(CUcontext, "own"), CU_CTX_SCHED_YIELD, 0) => e.Note(NEW(CUcontext, "own") == CONTEXT)
+cuCtxGetFlags(N)
+cuCtxSetFlags(CU_CTX_SCHED_AUTO)
+cuCtxGetApiVersion(NEW(CUcontext, "own"), N)
+cuCtxGetDevice(I)
+cuCtxGetDevice_v2(I, NEW(CUcontext, "own"))
+cuCtxGetId(NEW(CUcontext, "own"), W) => e.Loosely(), W[0] = 0
+cuCtxGetLimit(L, CU_LIMIT_MALLOC_HEAP_SIZE)
+cuCtxSetLimit(CU_LIMIT_PRINTF_FIFO_SIZE, 1 << 20)
+cuCtxGetLimit(L, CU_LIMIT_PRINTF_FIFO_SIZE)
+cuCtxGetCacheConfig((CUfunc_cache *)I)
+cuCtxSetCacheConfig(CU_FUNC_CACHE_PREFER_L1)
+cuCtxGetSharedMemConfig((CUsharedconfig *)I)
+cuCtxSetSharedMemConfig(CU_SHARED_MEM_CONFIG_EIGHT_BYTE_BANK_SIZE)
+cuCtxGetStreamPriorityRange(I, I + 1)
+cuCtxGetExecAffinity(OUT(CUexecAffinityParam), CU_EXEC_AFFINITY_TYPE_SM_COUNT)
+cuCtxResetPersistingL2Cache()
+cuCtxSynchronize()
+cuCtxSynchronize_v2(NEW(CUcontext, "own"))
+cuCtxPopCurrent_v2(&NEW(CUcontext, "popped")) => e.Note(NEW(CUcontext, "popped") == NEW(CUcontext, "own"))
+cuCtxPushCurrent_v2(NEW(CUcontext, "own"))
+cuCtxSetCurrent(NEW(CUcontext, "own"))
+cuCtxAttach(&NEW(CUcontext, "attached"), 0)
+cuCtxDetach(NEW(CUcontext, "attached"))
+cuCtxDestroy_v2(NEW(CUcontext, "own"))
+! cuCtxSetCurrent(NEW(CUcontext, "first"));
+cuCtxCreate_v3(&NEW(CUcontext, "third"), nullptr, 0, 0, 0)
+cuCtxDestroy_v2(NEW(CUcontext, "third"))
+! cuCtxSetCurrent(NEW(CUcontext, "first"));
+cuCtxCreate_v4(&NEW(CUcontext, "fourth"), OUT(CUctxCreateParams), 0, 0)
+cuCtxDestroy_v2(NEW(CUcontext, "fourth"))
+! cuCtxSetCurrent(NEW(CUcontext, "first"));
+cuCtxRecordEvent(CONTEXT, EVENT)
+cuCtxWaitEvent(CONTEXT, EVENT)
+cuCtxGetDevResource(CONTEXT, OUT(CUdevResource), CU_DEV_RESOURCE_TYPE_SM) => e.Value(api::filled<CUdevResource>().type)
+
+[streams]
+! D, H, I, N, L, U, W;
+cuStreamCreate(&NEW(CUstream, "stream"), CU_STREAM_NON_BLOCKING)
+cuStreamGetFlags(STREAM, N)
+cuStreamGetPriority(STREAM, I)
+cuStreamGetId(STREAM, W) => W[0] = 0
+cuStreamGetDevice(STREAM, I)
+cuStreamGetCtx(STREAM, &NEW(CUcontext, "its")) => e.Note(NEW(CUcontext, "its") == CONTEXT)
+cuStreamGetCtx_v2(STREAM, &NEW(CUcontext, "its"), &NEW(CUgreenCtx, "green")) => e.Note(NEW(CUcontext, "its") == CONTEXT)
+cuStreamGetGreenCtx(STREAM, &NEW(CUgreenCtx, "green")) => e.Note(NEW(CUgreenCtx, "green") == nullptr)
+cuStreamGetDevResource(STREAM, OUT(CUdevResource), CU_DEV_RESOURCE_TYPE_SM)
+cuStreamQuery(STREAM)
+cuStreamIsCapturing(STREAM, (CUstreamCaptureStatus *)I)
+cuStreamGetAttribute(STREAM, CU_LAUNCH_ATTRIBUTE_PRIORITY, OUT(CUstreamAttrValue)) => SHOW(CUstreamAttrValue)
+cuStreamSetAttribute(STREAM, CU_LAUNCH_ATTRIBUTE_PRIORITY, OUT(CUstreamAttrValue))
+cuStreamCreateWithPriority(&NEW(CUstream, "stream2"), 0, -1)
+cuStreamGetPriority(OBJ(CUstream, "stream2"), I)
+cuStreamCopyAttributes(OBJ(CUstream, "stream2"), STREAM)
+cuEventCreate(&NEW(CUevent, "event"), 0)
+cuEventCreate(&NEW(CUevent, "event2"), CU_EVENT_BLOCKING_SYNC)
+cuEventRecord(EVENT, STREAM)
+cuStreamWaitEvent(OBJ(CUstream, "stream2"), EVENT, 0)
+cuEventSynchronize(EVENT)
+cuEventQuery(EVENT)
+cuEventRecordWithFlags(OBJ(CUevent, "event2"), STREAM, 0)
+cuStreamSynchronize(STREAM)
+cuEventElapsedTime(R, EVENT, OBJ(CUevent, "event2")) => e.Note(R[0] >= 0), R[0] = 0
+cuStreamAttachMemAsync(STREAM, DD, 0, CU_MEM_ATTACH_SINGLE)
+cuEventDestroy_v2(EVENT)
+cuStreamDestroy_v2(OBJ(CUstream, "stream2"))
+
+[events]
+cuEventCreate(&NEW(CUevent, "event"), 0)
+cuEventDestroy(EVENT)
+cuStreamCreate(&NEW(CUstream, "stream"), 0)
+cuStreamDestroy(STREAM)
+
+[operations]
+! D, F, STREAM;
+cuStreamWriteValue32(STREAM, FF, 77, 0)
+cuStreamWaitValue32(STREAM, FF, 77, CU_STREAM_WAIT_VALUE_EQ)
+cuStreamWriteValue64(STREAM, FF + 64, 78, 0)
+cuStreamWaitValue64(STREAM, FF + 64, 78, CU_STREAM_WAIT_VALUE_EQ)
+cuStreamBatchMemOp(STREAM, 3, api::operations(e, 81), 0)
+cuStreamSynchronize(STREAM)
+
+[callbacks]
+! I[0] = I[1] = 0;
+cuLaunchHostFunc(STREAM, api::called, I)
+cuLaunchHostFunc_v2(STREAM, api::called, I, 0)
+cuStreamAddCallback(STREAM, api::finished, I, 0)
+cuStreamSynchronize(STREAM)
+
+[memory]
+cuMemAlloc_v2(&P, 1000) => e.Note(P != 0)
+cuMemsetD8_v2(P, 5, 1000) => api::content(e, P, 1000)
+cuMemsetD16_v2(P, 500, 100) => api::content(e, P, 1000)
+cuMemsetD32_v2(P, 70000, 100) => api::content(e, P, 1000)
+cuMemGetAddressRange_v2(&NEW(CUdeviceptr, "base"), L, P + 100) => e.Note(NEW(CUdeviceptr, "base") == P)
+cuMemFree_v2(P)
+cuMemFree_v2(0)
+cuMemAllocPitch_v2(&P, L, 100, 4, 4) => e.Note(P != 0)
+cuMemsetD2D8_v2(P, L[0], 3, 100, 4) => api::content(e, P, 100)
+cuMemsetD2D16_v2(P, L[0], 300, 50, 4) => api::content(e, P, 100)
+cuMemsetD2D32_v2(P, L[0], 70000, 25, 4) => api::content(e, P, 100)
+cuMemFree_v2(P)
+cuMemAlloc_v2(&P, (size_t)1 << 50) => e.Note(P != 0)
+cuMemAllocHost_v2(&Q, 4096) => e.Note(Q != nullptr), memset(Q, 6, 4096)
+cuMemHostGetDevicePointer_v2(&NEW(CUdeviceptr, "mapped"), Q, 0) => api::content(e, NEW(CUdeviceptr, "mapped"), 4096)
+cuMemHostGetFlags(N, Q)
+cuMemFreeHost(Q)
+cuMemHostAlloc(&Q, 4096, CU_MEMHOSTALLOC_WRITECOMBINED | CU_MEMHOSTALLOC_DEVICEMAP) => e.Note(Q != nullptr)
+cuMemHostGetFlags(N, Q)
+cuMemFreeHost(Q)
+cuMemAllocManaged(&P, 4096, CU_MEM_ATTACH_GLOBAL) => memset((void *)P, 6, 4096)
+cuMemsetD8_v2(P, 7, 100) => e.Contents<char>((void *)P, 200)
+cuMemAdvise(P, 4096, CU_MEM_ADVISE_SET_READ_MOSTLY, api::Here())
+cuMemRangeGetAttribute(I, 4, CU_MEM_RANGE_ATTRIBUTE_READ_MOSTLY, P, 4096)
+cuMemRangeGetAttributes(e.Addresses("destinations", {I, I + 1}), e.Given<size_t>("bytes", {4, 4}), e.Given<CUmem_range_attribute>("attributes", {CU_MEM_RANGE_ATTRIBUTE_READ_MOSTLY, CU_MEM_RANGE_ATTRIBUTE_READ_MOSTLY}), 2, P, 4096)
+cuMemPrefetchAsync(P, 4096, api::Here(), STREAM)
+cuMemPrefetchAsync(P, 4096, api::Here(), 0, STREAM)
+cuMemFree_v2(P)
+cuMemHostRegister_v2(H, 16384, CU_MEMHOSTREGISTER_DEVICEMAP)
+cuMemHostGetFlags(N, H)
+cuMemHostUnregister(H)
+cuMemHostUnregister(H)
+cuPointerGetAttribute(I, CU_POINTER_ATTRIBUTE_MEMORY_TYPE, DD)
+cuPointerGetAttribute(I, CU_POINTER_ATTRIBUTE_IS_MANAGED, DD)
+cuPointerGetAttribute(L, CU_POINTER_ATTRIBUTE_RANGE_SIZE, DD)
+cuPointerGetAttribute(I, CU_POINTER_ATTRIBUTE_MEMORY_TYPE, (CUdeviceptr)H)
+cuPointerGetAttributes(2, e.Given<CUpointer_attribute>("attributes", {CU_POINTER_ATTRIBUTE_MEMORY_TYPE, CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL}), e.Addresses("destinations", {I, I + 1}), DD)
+cuPointerSetAttribute(e.Given<int>("one", {1}), CU_POINTER_ATTRIBUTE_SYNC_MEMOPS, (CUdeviceptr)e.Work())
+
+[fills]
+! F, STREAM;
+cuMemsetD8Async(FF, 5, 1000, STREAM)
+cuMemsetD16Async(FF + 1000, 500, 100, STREAM)
+cuMemsetD32Async(FF + 2000, 70000, 100, STREAM)
+cuMemsetD2D8Async(FF, 256, 3, 100, 4, STREAM)
+cuMemsetD2D16Async(FF, 256, 300, 50, 4, STREAM)
+cuMemsetD2D32Async(FF, 256, 70000, 25, 4, STREAM)
+
+[copies]
+cuMemcpy(FF, (CUdeviceptr)H, 400)
+cuMemcpy((CUdeviceptr)R, DD, 400)
+cuMemcpyAsync(FF, DD + 4, 400, STREAM)
+cuMemcpyHtoD_v2(FF, H, 400)
+cuMemcpyDtoH_v2(R, DD, 400)
+cuMemcpyDtoD_v2(FF, DD + 8, 400)
+cuMemcpyHtoDAsync_v2(FF, H + 3, 400, STREAM)
+cuMemcpyDtoHAsync_v2(R, DD + 12, 400, STREAM)
+cuMemcpyDtoDAsync_v2(FF, DD + 16, 400, STREAM)
+cuMemcpyPeer(FF, CONTEXT, DD + 20, CONTEXT, 400)
+cuMemcpyPeerAsync(FF, CONTEXT, DD + 24, CONTEXT, 400, STREAM)
+cuMemcpy2D_v2(api::copy2D(e, 0))
+cuMemcpy2D_v2(api::copy2D(e, 1))
+cuMemcpy2DUnaligned_v2(api::copy2D(e, 2))
+cuMemcpy2DAsync_v2(api::copy2D(e, 2), STREAM)
+cuMemcpy2DAsync_v2(api::copy2D(e, 1), STREAM)
+cuMemcpy3D_v2(api::copy3D(e, 0))
+cuMemcpy3D_v2(api::copy3D(e, 1))
+cuMemcpy3DAsync_v2(api::copy3D(e, 2), STREAM)
+cuMemcpy3DPeer(api::peer3D(e, 2))
+cuMemcpy3DPeer(api::peer3D(e, 1))
+cuMemcpy3DPeerAsync(api::peer3D(e, 2), STREAM)
+
+[arrays]
+cuArrayCreate_v2(&NEW(CUarray, "plain"), api::flat())
+cuArrayGetDescriptor_v2(OUT(CUDA_ARRAY_DESCRIPTOR), NEW(CUarray, "plain")) => SHOW(CUDA_ARRAY_DESCRIPTOR)
+cuArrayDestroy(NEW(CUarray, "plain"))
+cuArray3DCreate_v2(&NEW(CUarray, "array"), api::solid(api::kWide, api::kHigh, 0, CUDA_ARRAY3D_SURFACE_LDST))
+cuArray3DGetDescriptor_v2(OUT(CUDA_ARRAY3D_DESCRIPTOR), ARRAY) => SHOW(CUDA_ARRAY3D_DESCRIPTOR)
+cuMemcpy2D_v2(api::into_array(e, ARRAY))
+cuMemcpy2D_v2(api::from_array(e, ARRAY))
+cuMemcpy2DAsync_v2(api::from_array(e, ARRAY), STREAM)
+cuMemcpyHtoA_v2(ARRAY, 0, H + 9, 64)
+cuMemcpyAtoH_v2(R, ARRAY, 0, 64)
+cuMemcpyDtoA_v2(ARRAY, 0, DD + 8, 64)
+cuMemcpyAtoD_v2(FF, ARRAY, 0, 64)
+cuMemcpyAtoA_v2(ARRAY2, 0, ARRAY, 0, 64)
+cuMemcpyHtoAAsync_v2(ARRAY, 0, H + 11, 64, STREAM)
+cuMemcpyAtoHAsync_v2(R, ARRAY, 0, 64, STREAM)
+cuMemcpy2D_v2(api::from_array(e, ARRAY2))
+cuArrayGetMemoryRequirements(OUT(CUDA_ARRAY_MEMORY_REQUIREMENTS), api::special(CUDA_ARRAY3D_DEFERRED_MAPPING), 0) => SHOW(CUDA_ARRAY_MEMORY_REQUIREMENTS)
+cuArrayGetSparseProperties(OUT(CUDA_ARRAY_SPARSE_PROPERTIES), api::special(CUDA_ARRAY3D_SPARSE)) => SHOW(CUDA_ARRAY_SPARSE_PROPERTIES)
+cuArrayGetPlane(&NEW(CUarray, "plane"), api::planes(), 1) => e.Note(NEW(CUarray, "plane") != nullptr)
+cuMipmappedArrayCreate(&NEW(CUmipmappedArray, "levels"), api::solid(16, 8, 0, 0), 3)
+cuMipmappedArrayGetLevel(&NEW(CUarray, "level"), OBJ(CUmipmappedArray, "levels"), 1)
+cuArray3DGetDescriptor_v2(OUT(CUDA_ARRAY3D_DESCRIPTOR), NEW(CUarray, "level")) => SHOW(CUDA_ARRAY3D_DESCRIPTOR)
+cuMipmappedArrayGetMemoryRequirements(OUT(CUDA_ARRAY_MEMORY_REQUIREMENTS), api::special_levels(CUDA_ARRAY3D_DEFERRED_MAPPING), 0) => SHOW(CUDA_ARRAY_MEMORY_REQUIREMENTS)
+cuMipmappedArrayGetSparseProperties(OUT(CUDA_ARRAY_SPARSE_PROPERTIES), api::special_levels(CUDA_ARRAY3D_SPARSE)) => SHOW(CUDA_ARRAY_SPARSE_PROPERTIES)
+cuMipmappedArrayDestroy(OBJ(CUmipmappedArray, "levels"))
+
+[textures]
+cuTexObjectCreate(&NEW(CUtexObject, "texture"), api::resource(e), api::texture(), nullptr)
+cuLaunchKernel(api::function(e, "api_texture"), 1, 1, 1, 16, 1, 1, 0, STREAM, api::argument(FF, NEW(CUtexObject, "texture")), nullptr)
+cuTexObjectGetResourceDesc(OUT(CUDA_RESOURCE_DESC), NEW(CUtexObject, "texture")) => SHOW(CUDA_RESOURCE_DESC)
+cuTexObjectGetTextureDesc(OUT(CUDA_TEXTURE_DESC), NEW(CUtexObject, "texture")) => SHOW(CUDA_TEXTURE_DESC)
+cuTexObjectDestroy(NEW(CUtexObject, "texture"))
+cuTexObjectCreate(&NEW(CUtexObject, "viewed"), api::resource(e), api::texture(), api::view())
+cuTexObjectGetResourceViewDesc(OUT(CUDA_RESOURCE_VIEW_DESC), NEW(CUtexObject, "viewed")) => SHOW(CUDA_RESOURCE_VIEW_DESC)
+cuSurfObjectCreate(&NEW(CUsurfObject, "surface"), api::resource(e))
+cuLaunchKernel(api::function(e, "api_surface"), 1, 1, 1, 16, 1, 1, 0, STREAM, api::argument(NEW(CUsurfObject, "surface")), nullptr)
+cuMemcpy2D_v2(api::from_array(e, ARRAY))
+cuSurfObjectGetResourceDesc(OUT(CUDA_RESOURCE_DESC), NEW(CUsurfObject, "surface")) => SHOW(CUDA_RESOURCE_DESC)
+cuSurfObjectDestroy(NEW(CUsurfObject, "surface"))
+
+[references]
+! I, N, L, R, F;
+cuTexRefCreate(&NEW(CUtexref, "reference"))
+cuTexRefSetArray(NEW(CUtexref, "reference"), ARRAY, CU_TRSA_OVERRIDE_FORMAT)
+cuTexRefGetArray(&NEW(CUarray, "got"), NEW(CUtexref, "reference")) => e.Note(NEW(CUarray, "got") == ARRAY)
+cuTexRefSetAddressMode(NEW(CUtexref, "reference"), 0, CU_TR_ADDRESS_MODE_CLAMP)
+cuTexRefGetAddressMode((CUaddress_mode *)I, NEW(CUtexref, "reference"), 0)
+cuTexRefSetFilterMode(NEW(CUtexref, "reference"), CU_TR_FILTER_MODE_LINEAR)
+cuTexRefGetFilterMode((CUfilter_mode *)I, NEW(CUtexref, "reference"))
+cuTexRefSetFlags(NEW(CUtexref, "reference"), CU_TRSF_READ_AS_INTEGER)
+cuTexRefGetFlags(N, NEW(CUtexref, "reference"))
+cuTexRefSetFormat(NEW(CUtexref, "reference"), CU_AD_FORMAT_FLOAT, 1)
+cuTexRefGetFormat((CUarray_format *)I, I + 1, NEW(CUtexref, "reference"))
+cuTexRefSetBorderColor(NEW(CUtexref, "reference"), H)
+cuTexRefGetBorderColor(R, NEW(CUtexref, "reference"))
+cuTexRefSetMaxAnisotropy(NEW(CUtexref, "reference"), 4)
+cuTexRefGetMaxAnisotropy(I, NEW(CUtexref, "reference"))
+cuTexRefSetMipmapFilterMode(NEW(CUtexref, "reference"), CU_TR_FILTER_MODE_LINEAR)
+cuTexRefGetMipmapFilterMode((CUfilter_mode *)I, NEW(CUtexref, "reference"))
+cuTexRefSetMipmapLevelBias(NEW(CUtexref, "reference"), 0.5f)
+cuTexRefGetMipmapLevelBias(R, NEW(CUtexref, "reference"))
+cuTexRefSetMipmapLevelClamp(NEW(CUtexref, "reference"), 0.5f, 1.5f)
+cuTexRefGetMipmapLevelClamp(R, R + 1, NEW(CUtexref, "reference"))
+cuTexRefSetMipmappedArray(NEW(CUtexref, "reference"), OBJ(CUmipmappedArray, "levels"), CU_TRSA_OVERRIDE_FORMAT)
+cuTexRefGetMipmappedArray(&NEW(CUmipmappedArray, "got levels"), NEW(CUtexref, "reference")) => e.Note(NEW(CUmipmappedArray, "got levels") == OBJ(CUmipmappedArray, "levels"))
+cuTexRefSetAddress_v2(L, NEW(CUtexref, "reference"), DD, 4096)
+cuTexRefGetAddress_v2(&P, NEW(CUtexref, "reference")) => e.Address((void *)P)
+cuTexRefSetAddress2D_v3(NEW(CUtexref, "reference"), api::flat(), DD, 256)
+cuTexRefSetAddress2D_v2(NEW(CUtexref, "reference"), api::flat(), DD, 256)
+cuTexRefDestroy(NEW(CUtexref, "reference"))
+cuModuleGetTexRef(&NEW(CUtexref, "none"), MODULE, "api_nothing")
+cuSurfRefSetArray(nullptr, ARRAY, 0)
+cuSurfRefGetArray(&NEW(CUarray, "none"), nullptr)
+cuModuleGetSurfRef(&NEW(CUsurfref, "none"), MODULE, "api_nothing")
+
+[modules]
+cuModuleLoadData(&NEW(CUmodule, "module"), api_ptx)
+cuModuleGetFunction(&NEW(CUfunction, "function"), MODULE, "api_kernel")
+cuModuleGetFunction(&NEW(CUfunction, "none"), MODULE, "api_nothing")
+cuModuleGetFunctionCount(N, MODULE)
+cuModuleEnumerateFunctions(&NEW(CUfunction, "listed"), 1, MODULE) => e.Note(NEW(CUfunction, "listed") != nullptr)
+cuModuleGetGlobal_v2(&P, L, MODULE, "api_constant") => api::content(e, P, 64)
+cuModuleGetGlobal_v2(&P, L, MODULE, "api_nothing")
+cuModuleGetLoadingMode((CUmoduleLoadingMode *)I)
+cuFuncGetAttribute(I, CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK, FUNCTION)
+cuFuncGetAttribute(I, CU_FUNC_ATTRIBUTE_NUM_REGS, FUNCTION)
+cuFuncGetModule(&NEW(CUmodule, "containing"), FUNCTION) => e.Note(NEW(CUmodule, "containing") != nullptr)
+cuFuncGetName((const char **)&Q, FUNCTION) => e.Text((const char *)Q)
+cuFuncGetParamCount(FUNCTION, L)
+cuFuncGetParamInfo(FUNCTION, 1, L, L + 1)
+cuFuncIsLoaded((CUfunctionLoadingState *)I, FUNCTION)
+cuFuncLoad(FUNCTION)
+cuFuncSetAttribute(FUNCTION, CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES, 1024)
+cuFuncSetCacheConfig(FUNCTION, CU_FUNC_CACHE_PREFER_SHARED)
+cuFuncSetSharedMemConfig(FUNCTION, CU_SHARED_MEM_CONFIG_DEFAULT_BANK_SIZE)
+cuOccupancyAvailableDynamicSMemPerBlock(L, FUNCTION, 2, 64)
+cuOccupancyMaxActiveBlocksPerMultiprocessor(I, FUNCTION, 64, 0)
+cuOccupancyMaxActiveBlocksPerMultiprocessorWithFlags(I, FUNCTION, 64, 128, 0)
+cuOccupancyMaxPotentialBlockSize(I, I + 1, FUNCTION, [](int) { return size_t{0}; }, 0, 0)
+cuOccupancyMaxPotentialBlockSizeWithFlags(I, I + 1, FUNCTION, nullptr, 128, 256, 0)
+cuOccupancyMaxActiveClusters(I, FUNCTION, api::configuration(e))
+cuOccupancyMaxPotentialClusterSize(I, FUNCTION, api::configuration(e))
+cuModuleUnload(MODULE)
+cuModuleLoadDataEx(&NEW(CUmodule, "module"), api_ptx, 1, e.Given<CUjit_option>("options", {CU_JIT_OPTIMIZATION_LEVEL}), e.Addresses("values", {(void *)2}))
+cuModuleLoadFatBinary(&NEW(CUmodule, "module2"), api_ptx)
+cuModuleLoad(&NEW(CUmodule, "module3"), "/no/such/file")
+
+[kernels]
+! D, F, STREAM;
+cuLaunchKernel(FUNCTION, 2, 1, 1, 64, 1, 1, 0, STREAM, api::arguments(e), nullptr)
+cuLaunchKernel(FUNCTION, 2, 1, 1, 64, 1, 1, 0, STREAM, nullptr, api::packed(e, 3))
+cuLaunchKernelEx(api::configuration(e), FUNCTION, api::arguments(e, 4), nullptr)
+cuLaunchCooperativeKernel(FUNCTION, 1, 1, 1, 64, 1, 1, 0, STREAM, api::arguments(e, 5))
+cuLaunchCooperativeKernelMultiDevice(api::launches(e), 1, 0)
+
+[oldLaunches]
+! D, F, STREAM; static int count; count = 100; static CUdeviceptr out, in; out = FF, in = DD;
+cuFuncSetBlockShape(FUNCTION, 64, 1, 1)
+cuFuncSetSharedSize(FUNCTION, 0)
+cuParamSetv(FUNCTION, 0, &out, 8)
+cuParamSetv(FUNCTION, 8, &in, 8)
+cuParamSeti(FUNCTION, 16, 100)
+cuParamSetf(FUNCTION, 20, 7.f)
+cuParamSetSize(FUNCTION, 24)
+cuLaunchGrid(FUNCTION, 2, 1)
+cuParamSetf(FUNCTION, 20, 8.f)
+cuLaunchGridAsync(FUNCTION, 2, 1, STREAM)
+cuLaunch(FUNCTION)
+cuParamSetTexRef(FUNCTION, CU_PARAM_TR_DEFAULT, nullptr)
+
+[library]
+cuLibraryLoadData(&NEW(CUlibrary, "library"), api_ptx, nullptr, nullptr, 0, nullptr, nullptr, 0)
+cuLibraryGetKernelCount(N, NEW(CUlibrary, "library"))
+cuLibraryEnumerateKernels(&NEW(CUkernel, "first"), 1, NEW(CUlibrary, "library")) => e.Note(NEW(CUkernel, "first") != nullptr)
+cuLibraryGetKernel(&NEW(CUkernel, "kernel"), NEW(CUlibrary, "library"), "api_kernel")
+cuLibraryGetModule(&NEW(CUmodule, "its module"), NEW(CUlibrary, "library")) => e.Note(NEW(CUmodule, "its module") != nullptr)
+cuLaunchKernel((CUfunction)NEW(CUkernel, "kernel"), 2, 1, 1, 64, 1, 1, 0, STREAM, api::arguments(e, 5), nullptr)
+cuKernelGetFunction(&NEW(CUfunction, "its function"), NEW(CUkernel, "kernel")) => e.Note(NEW(CUfunction, "its function") != nullptr)
+cuKernelGetLibrary(&NEW(CUlibrary, "its library"), NEW(CUkernel, "kernel")) => e.Note(NEW(CUlibrary, "its library") == NEW(CUlibrary, "library"))
+cuKernelGetAttribute(I, CU_FUNC_ATTRIBUTE_NUM_REGS, NEW(CUkernel, "kernel"), 0)
+cuKernelGetName((const char **)&Q, NEW(CUkernel, "kernel")) => e.Text((const char *)Q)
+cuKernelGetParamCount(NEW(CUkernel, "kernel"), L)
+cuKernelGetParamInfo(NEW(CUkernel, "kernel"), 1, L, L + 1)
+cuKernelSetAttribute(CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES, 1024, NEW(CUkernel, "kernel"), 0)
+cuKernelSetCacheConfig(NEW(CUkernel, "kernel"), CU_FUNC_CACHE_PREFER_SHARED, 0)
+cuLibraryGetGlobal(&P, L, NEW(CUlibrary, "library"), "api_constant") => api::content(e, P, 64)
+cuLibraryGetManaged(&P, L, NEW(CUlibrary, "library"), "api_managed") => e.Contents<char>((void *)P, 64)
+cuLibraryGetUnifiedFunction(&Q, NEW(CUlibrary, "library"), "api_nothing")
+cuLibraryUnload(NEW(CUlibrary, "library"))
+cuLibraryLoadFromFile(&NEW(CUlibrary, "library"), "/no/such/file", nullptr, nullptr, 0, nullptr, nullptr, 0)
+
+[linker]
+cuLinkCreate_v2(0, nullptr, nullptr, &NEW(CUlinkState, "link"))
+cuLinkAddData_v2(NEW(CUlinkState, "link"), CU_JIT_INPUT_PTX, (void *)api_ptx, strlen((const char *)api_ptx) + 1, "test", 0, nullptr, nullptr)
+cuLinkAddFile_v2(NEW(CUlinkState, "link"), CU_JIT_INPUT_PTX, "/no/such/file", 0, nullptr, nullptr)
+cuLinkComplete(NEW(CUlinkState, "link"), &Q, L) => e.Loosely(), L[0] = 0
+cuModuleLoadData(&NEW(CUmodule, "module"), Q)
+cuLaunchKernel(FUNCTION, 2, 1, 1, 64, 1, 1, 0, STREAM, api::arguments(e, 11), nullptr)
+cuLinkDestroy(NEW(CUlinkState, "link"))
+
+[oldLinker]
+cuLinkCreate(0, nullptr, nullptr, &NEW(CUlinkState, "link"))
+cuLinkAddData(NEW(CUlinkState, "link"), CU_JIT_INPUT_PTX, (void *)api_ptx, strlen((const char *)api_ptx) + 1, "test", 0, nullptr, nullptr)
+cuLinkAddFile(NEW(CUlinkState, "link"), CU_JIT_INPUT_PTX, "/no/such/file", 0, nullptr, nullptr)
+cuLinkDestroy(NEW(CUlinkState, "link"))
+
+[pools]
+cuMemPoolCreate(&NEW(CUmemoryPool, "pool"), api::properties())
+cuMemAllocFromPoolAsync(&P, 4096, POOL, STREAM) => e.Note(P != 0)
+cuMemsetD8Async(P, 5, 4096, STREAM)
+cuMemcpyDtoHAsync_v2(R, P, 4096, STREAM)
+cuMemFreeAsync(P, STREAM)
+cuMemPoolSetAttribute(POOL, CU_MEMPOOL_ATTR_RELEASE_THRESHOLD, e.Given<cuuint64_t>("threshold", {1 << 20}))
+cuMemPoolGetAttribute(POOL, CU_MEMPOOL_ATTR_RELEASE_THRESHOLD, U)
+cuMemPoolGetAttribute(POOL, CU_MEMPOOL_ATTR_REUSE_ALLOW_OPPORTUNISTIC, I)
+cuMemPoolTrimTo(POOL, 0)
+cuMemPoolSetAccess(POOL, api::access(), 1)
+cuMemPoolGetAccess((CUmemAccess_flags *)I, POOL, e.Given<CUmemLocation>("location", {api::Here::location()}))
+cuDeviceGetDefaultMemPool(&NEW(CUmemoryPool, "default"), 0)
+cuDeviceSetMemPool(0, POOL)
+cuDeviceGetMemPool(&NEW(CUmemoryPool, "current"), 0) => e.Note(NEW(CUmemoryPool, "current") == POOL)
+cuMemAllocAsync(&P, 4096, STREAM) => e.Note(P != 0)
+cuMemFreeAsync(P, STREAM)
+cuDeviceSetMemPool(0, NEW(CUmemoryPool, "default"))
+cuMemGetDefaultMemPool(&NEW(CUmemoryPool, "located"), e.Given<CUmemLocation>("location", {api::Here::location()}), CU_MEM_ALLOCATION_TYPE_PINNED)
+cuMemSetMemPool(e.Given<CUmemLocation>("location", {api::Here::location()}), CU_MEM_ALLOCATION_TYPE_PINNED, NEW(CUmemoryPool, "located"))
+cuMemGetMemPool(&NEW(CUmemoryPool, "located2"), e.Given<CUmemLocation>("location", {api::Here::location()}), CU_MEM_ALLOCATION_TYPE_PINNED)
+cuMemPoolDestroy(POOL)
+
+[sharing]
+! auto *shared = api::properties(); shared->handleTypes = CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR; cuMemPoolCreate(&NEW(CUmemoryPool, "pool"), shared);
+cuMemAllocFromPoolAsync(&P, 4096, POOL, STREAM) => cuMemsetD8Async(P, 5, 4096, STREAM)
+cuMemPoolExportToShareableHandle(&NEW(int, "descriptor"), POOL, CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR, 0)
+cuMemPoolExportPointer(OUT(CUmemPoolPtrExportData), P)
+cuMemPoolImportFromShareableHandle(&NEW(CUmemoryPool, "imported"), (void *)(size_t)NEW(int, "descriptor"), CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR, 0)
+cuMemPoolImportPointer(&NEW(CUdeviceptr, "seen"), NEW(CUmemoryPool, "imported"), &api::filled<CUmemPoolPtrExportData>()) => api::content(e, NEW(CUdeviceptr, "seen"), 4096)
+cuIpcGetMemHandle(OUT(CUipcMemHandle), (CUdeviceptr)e.Work())
+cuIpcOpenMemHandle_v2(&NEW(CUdeviceptr, "opened"), api::filled<CUipcMemHandle>(), 0)
+cuIpcCloseMemHandle(NEW(CUdeviceptr, "opened"))
+! cuEventCreate(&NEW(CUevent, "event"), CU_EVENT_INTERPROCESS | CU_EVENT_DISABLE_TIMING);
+cuIpcGetEventHandle(OUT(CUipcEventHandle), EVENT)
+cuIpcOpenEventHandle(&NEW(CUevent, "opened event"), api::filled<CUipcEventHandle>())
+
+[virtualMemory]
+cuMemGetAllocationGranularity(L, api::memory(), CU_MEM_ALLOC_GRANULARITY_MINIMUM)
+cuMemAddressReserve(&P, 4 << 20, 0, 0, 0) => e.Note(P != 0)
+cuMemCreate(&NEW(CUmemGenericAllocationHandle, "block"), 2 << 20, api::memory(), 0)
+cuMemMap(P, 2 << 20, 0, NEW(CUmemGenericAllocationHandle, "block"), 0)
+cuMemSetAccess(P, 2 << 20, api::access(), 1)
+cuMemGetAccess(W, e.Given<CUmemLocation>("location", {api::Here::location()}), P)
+cuMemsetD8_v2(P, 9, 4096) => api::content(e, P, 4096)
+cuMemGetAllocationPropertiesFromHandle(OUT(CUmemAllocationProp), NEW(CUmemGenericAllocationHandle, "block")) => e.Value(api::filled<CUmemAllocationProp>().type)
+cuMemRetainAllocationHandle(&NEW(CUmemGenericAllocationHandle, "again"), (void *)P)
+cuMemRelease(NEW(CUmemGenericAllocationHandle, "again"))
+cuMemGetHandleForAddressRange(&NEW(int, "file"), P, 2 << 20, CU_MEM_RANGE_HANDLE_TYPE_DMA_BUF_FD, 0)
+cuMemUnmap(P, 2 << 20)
+cuMemRelease(NEW(CUmemGenericAllocationHandle, "block"))
+cuMemAddressFree(P, 4 << 20)
+! auto *exported = api::memory(); exported->requestedHandleTypes = CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR; cuMemCreate(&NEW(CUmemGenericAllocationHandle, "shared"), 2 << 20, exported, 0);
+cuMemExportToShareableHandle(&NEW(int, "descriptor"), NEW(CUmemGenericAllocationHandle, "shared"), CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR, 0)
+cuMemImportFromShareableHandle(&NEW(CUmemGenericAllocationHandle, "imported"), (void *)(size_t)NEW(int, "descriptor"), CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR)
+
+[multicast]
+! static CUmulticastObjectProp object; memset(&object, 0, sizeof(object)); object.numDevices = 1, object.size = 2 << 20;
+cuMulticastGetGranularity(L, &object, CU_MULTICAST_GRANULARITY_MINIMUM)
+cuMulticastCreate(&NEW(CUmemGenericAllocationHandle, "many"), &object)
+cuMulticastAddDevice(NEW(CUmemGenericAllocationHandle, "many"), 0)
+cuMulticastBindMem(NEW(CUmemGenericAllocationHandle, "many"), 0, NEW(CUmemGenericAllocationHandle, "block"), 0, 2 << 20, 0)
+cuMulticastBindMem_v2(NEW(CUmemGenericAllocationHandle, "many"), 0, 0, NEW(CUmemGenericAllocationHandle, "block"), 0, 2 << 20, 0)
+cuMulticastBindAddr(NEW(CUmemGenericAllocationHandle, "many"), 0, DD, 2 << 20, 0)
+cuMulticastBindAddr_v2(NEW(CUmemGenericAllocationHandle, "many"), 0, 0, DD, 2 << 20, 0)
+cuMulticastUnbind(NEW(CUmemGenericAllocationHandle, "many"), 0, 0, 2 << 20)
+
+[batches]
+! cuMemAllocManaged(&P, 8 << 20, CU_MEM_ATTACH_GLOBAL); memset((void *)P, 1, 8 << 20);
+cuMemPrefetchBatchAsync((CUdeviceptr *)e.Addresses("addresses", {(char *)P, (char *)P + (4 << 20)}), e.Given<size_t>("bytes", {4 << 20, 2 << 20}), 2, e.Given<CUmemLocation>("location", {api::Here::location()}), e.Given<size_t>("indices", {0}), 1, 0, STREAM) => e.Loosely()
+cuMemDiscardBatchAsync((CUdeviceptr *)e.Addresses("addresses", {(char *)P, (char *)P + (4 << 20)}), e.Given<size_t>("bytes", {4 << 20, 2 << 20}), 2, 0, STREAM) => e.Loosely()
+cuMemDiscardAndPrefetchBatchAsync((CUdeviceptr *)e.Addresses("addresses", {(char *)P, (char *)P + (4 << 20)}), e.Given<size_t>("bytes", {4 << 20, 2 << 20}), 2, e.Given<CUmemLocation>("location", {api::Here::location()}), e.Given<size_t>("indices", {0}), 1, 0, STREAM) => e.Loosely()
+
+[batchesOfCopies: CUDA_VERSION >= 12080]
+! D, F, H, R;
+cuMemcpyBatchAsync((CUdeviceptr *)e.Addresses("targets", {(char *)F, (char *)R}), (CUdeviceptr *)e.Addresses("sources", {(char *)H, (char *)D + 400}), e.Given<size_t>("bytes", {400, 800}), 2, api::ordered(), e.Given<size_t>("indices", {0}), 1, STREAM)
+cuMemcpyBatchAsync((CUdeviceptr *)e.Addresses("targets", {(char *)F, (char *)R}), (CUdeviceptr *)e.Addresses("sources", {(char *)H + 4, (char *)D + 404}), e.Given<size_t>("bytes", {400, 800}), 2, api::ordered(), e.Given<size_t>("indices", {0}), 1, L, STREAM)
+cuMemcpy3DBatchAsync(2, api::boxes(e, 0), 0, STREAM)
+cuMemcpy3DBatchAsync(2, api::boxes(e, 8), L, 0, STREAM)
+cuMemcpyWithAttributesAsync(FF, DD + 48, 400, api::ordered(), STREAM)
+cuMemcpy3DWithAttributesAsync(api::boxes(e, 16), 0, STREAM)
+
+[sparseArrays]
+! static CUarrayMapInfo tile; memset(&tile, 0, sizeof(tile)); static CUarray sparse; sparse = api::special(CUDA_ARRAY3D_SPARSE); static CUDA_ARRAY_SPARSE_PROPERTIES extent; cuArrayGetSparseProperties(&extent, sparse);
+! auto *tiled = api::memory(); tiled->win32HandleMetaData = nullptr; tiled->allocFlags.usage = CU_MEM_CREATE_USAGE_TILE_POOL; NEW(CUmemGenericAllocationHandle, "tiles"); e.Note(cuMemCreate(&NEW(CUmemGenericAllocationHandle, "tiles"), 2 << 20, tiled, 0));
+! tile.resourceType = CU_RESOURCE_TYPE_ARRAY, tile.resource.array = sparse, tile.subresourceType = CU_ARRAY_SPARSE_SUBRESOURCE_TYPE_SPARSE_LEVEL, tile.subresource.sparseLevel.extentWidth = extent.tileExtent.width, tile.subresource.sparseLevel.extentHeight = extent.tileExtent.height, tile.subresource.sparseLevel.extentDepth = 1, tile.memOperationType = CU_MEM_OPERATION_TYPE_MAP, tile.memHandleType = CU_MEM_HANDLE_TYPE_GENERIC, tile.memHandle.memHandle = NEW(CUmemGenericAllocationHandle, "tiles"), tile.deviceBitMask = 1;
+cuMemMapArrayAsync(&tile, 1, STREAM)
+cuMemcpyHtoA_v2(sparse, 0, H, 256)
+cuMemcpyAtoH_v2(R, sparse, 0, 256)
+
+[decompression: CUDA_VERSION >= 12080]
+cuMemBatchDecompressAsync(api::compressed(e), 1, 0, L, STREAM)
+
+[graph]
+! D, F, H, R, I, N, L, U, W; I[0] = 0;
+cuGraphCreate(&NEW(CUgraph, "graph"), 0)
+cuGraphAddMemsetNode(&NODE, GRAPH, nullptr, 0, api::fill(e, 11), CONTEXT)
+cuGraphMemsetNodeGetParams(NODE, OUT(CUDA_MEMSET_NODE_PARAMS)) => SHOW(CUDA_MEMSET_NODE_PARAMS)
+cuGraphMemsetNodeSetParams(NODE, api::fill(e, 12))
+cuGraphAddKernelNode_v2(&NODE2, GRAPH, &NODE, 1, api::kernel<CUDA_KERNEL_NODE_PARAMS_v2>(e, 6))
+cuGraphKernelNodeGetParams_v2(NODE2, OUT(CUDA_KERNEL_NODE_PARAMS_v2)) => SHOW(CUDA_KERNEL_NODE_PARAMS_v2)
+= cuGraphKernelNodeGetParams(NODE2, OUT(CUDA_KERNEL_NODE_PARAMS_v1)) => SHOW(CUDA_KERNEL_NODE_PARAMS_v1)
+cuGraphKernelNodeSetParams_v2(NODE2, api::kernel<CUDA_KERNEL_NODE_PARAMS_v2>(e, 7))
+= cuGraphKernelNodeSetParams(NODE2, api::kernel<CUDA_KERNEL_NODE_PARAMS_v1>(e, 7))
+cuGraphKernelNodeSetAttribute(NODE2, CU_LAUNCH_ATTRIBUTE_PRIORITY, OUT(CUkernelNodeAttrValue))
+cuGraphKernelNodeGetAttribute(NODE2, CU_LAUNCH_ATTRIBUTE_PRIORITY, OUT(CUkernelNodeAttrValue)) => SHOW(CUkernelNodeAttrValue)
+cuGraphKernelNodeCopyAttributes(NODE2, NODE2)
+cuGraphAddHostNode(&NEW(CUgraphNode, "host"), GRAPH, &NODE2, 1, api::host(e))
+cuGraphHostNodeGetParams(NEW(CUgraphNode, "host"), OUT(CUDA_HOST_NODE_PARAMS)) => SHOW(CUDA_HOST_NODE_PARAMS)
+cuGraphHostNodeSetParams(NEW(CUgraphNode, "host"), api::host(e))
+cuGraphAddEmptyNode(&NEW(CUgraphNode, "empty"), GRAPH, nullptr, 0)
+cuGraphAddDependencies(GRAPH, &NEW(CUgraphNode, "empty"), &NODE2, 1)
+cuGraphGetEdges(GRAPH, nullptr, nullptr, L)
+cuGraphGetEdges(GRAPH, nullptr, nullptr, nullptr, L)
+cuGraphRemoveDependencies(GRAPH, &NEW(CUgraphNode, "empty"), &NODE2, 1)
+cuGraphAddDependencies(GRAPH, &NEW(CUgraphNode, "empty"), &NODE2, nullptr, 1)
+cuGraphRemoveDependencies(GRAPH, &NEW(CUgraphNode, "empty"), &NODE2, nullptr, 1)
+cuGraphGetNodes(GRAPH, nullptr, L)
+cuGraphGetNodes(GRAPH, (CUgraphNode *)e.HostWork(), L) => e.Note(((CUgraphNode *)e.HostWork())[0] == NODE)
+cuGraphGetRootNodes(GRAPH, nullptr, L)
+cuGraphNodeGetDependencies(NODE2, nullptr, L)
+cuGraphNodeGetDependencies(NODE2, nullptr, nullptr, L)
+cuGraphNodeGetDependentNodes(NODE, nullptr, L)
+cuGraphNodeGetDependentNodes(NODE, nullptr, nullptr, L)
+cuGraphNodeGetType(NODE2, (CUgraphNodeType *)I + 5)
+cuGraphNodeGetContainingGraph(NODE, &NEW(CUgraph, "containing")) => e.Note(NEW(CUgraph, "containing") == GRAPH)
+cuGraphNodeGetLocalId(NODE, N)
+cuGraphNodeGetToolsId(NODE, W) => e.Loosely(), W[0] = 0
+cuGraphGetId(GRAPH, N) => e.Loosely(), N[0] = 0
+cuGraphNodeGetParams(NODE, OUT(CUgraphNodeParams)) => e.Value(api::filled<CUgraphNodeParams>().memset.value)
+cuGraphNodeGetParams(NODE2, OUT(CUgraphNodeParams)) => e.Value(*static_cast<float *>(api::filled<CUgraphNodeParams>().kernel.kernelParams[3]))
+cuGraphClone(&NEW(CUgraph, "clone"), GRAPH)
+cuGraphNodeFindInClone(&NEW(CUgraphNode, "found"), NODE, NEW(CUgraph, "clone")) => e.Note(NEW(CUgraphNode, "found") != nullptr)
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+cuGraphExecGetFlags(EXEC, U)
+cuGraphExecGetId(EXEC, N) => e.Loosely(), N[0] = 0
+cuGraphNodeSetEnabled(EXEC, NODE2, 0)
+cuGraphNodeGetEnabled(EXEC, NODE2, N)
+cuGraphLaunch(EXEC, STREAM)
+cuGraphNodeSetEnabled(EXEC, NODE2, 1)
+cuGraphExecKernelNodeSetParams_v2(EXEC, NODE2, api::kernel<CUDA_KERNEL_NODE_PARAMS_v2>(e, 8))
+= cuGraphExecKernelNodeSetParams(EXEC, NODE2, api::kernel<CUDA_KERNEL_NODE_PARAMS_v1>(e, 8))
+cuGraphExecMemsetNodeSetParams(EXEC, NODE, api::fill(e, 13), CONTEXT)
+cuGraphExecHostNodeSetParams(EXEC, NEW(CUgraphNode, "host"), api::host(e))
+cuGraphLaunch(EXEC, STREAM)
+cuGraphExecUpdate(EXEC, GRAPH, &NEW(CUgraphNode, "wrong"), (CUgraphExecUpdateResult *)I + 9)
+cuGraphExecUpdate_v2(EXEC, GRAPH, OUT(CUgraphExecUpdateResultInfo)) => e.Value(api::filled<CUgraphExecUpdateResultInfo>().result)
+cuGraphLaunch(EXEC, STREAM)
+cuGraphUpload(EXEC, STREAM)
+cuGraphInstantiateWithParams(&NEW(CUgraphExec, "exec2"), GRAPH, OUT(CUDA_GRAPH_INSTANTIATE_PARAMS)) => e.Value(api::filled<CUDA_GRAPH_INSTANTIATE_PARAMS>().result_out)
+cuGraphInstantiate(&NEW(CUgraphExec, "exec3"), GRAPH, &NEW(CUgraphNode, "wrong"), (char *)e.HostWork(), 256)
+cuGraphDebugDotPrint(GRAPH, "/dev/null", 0)
+cuGraphExecDestroy(EXEC)
+cuGraphDestroyNode(NODE2)
+cuGraphDestroy(GRAPH)
+
+[graphOfVersion1]
+! D, F;
+= cuGraphAddKernelNode(&NODE, GRAPH, nullptr, 0, api::kernel<CUDA_KERNEL_NODE_PARAMS_v1>(e, 16))
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+
+[graphCopies]
+! D, F;
+cuGraphAddMemcpyNode(&NODE, GRAPH, nullptr, 0, api::copy3D(e, 2), CONTEXT)
+cuGraphMemcpyNodeGetParams(NODE, OUT(CUDA_MEMCPY3D)) => SHOW(CUDA_MEMCPY3D)
+cuGraphMemcpyNodeSetParams(NODE, api::copy3D(e, 2))
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphExecMemcpyNodeSetParams(EXEC, NODE, api::copy3D(e, 2), CONTEXT)
+cuGraphLaunch(EXEC, STREAM)
+
+[graphOperations]
+! D, F;
+cuGraphAddBatchMemOpNode(&NODE, GRAPH, nullptr, 0, api::batch(e, 91))
+cuGraphBatchMemOpNodeGetParams(NODE, OUT(CUDA_BATCH_MEM_OP_NODE_PARAMS)) => SHOW(CUDA_BATCH_MEM_OP_NODE_PARAMS)
+cuGraphBatchMemOpNodeSetParams(NODE, api::batch(e, 92))
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+cuGraphExecBatchMemOpNodeSetParams(EXEC, NODE, api::batch(e, 93))
+cuGraphLaunch(EXEC, STREAM)
+
+[graphEvents]
+! D, F; EVENT; OBJ(CUevent, "event2");
+cuGraphAddEventRecordNode(&NODE, GRAPH, nullptr, 0, EVENT)
+cuGraphAddEventWaitNode(&NODE2, GRAPH, &NODE, 1, EVENT)
+cuGraphEventRecordNodeGetEvent(NODE, &NEW(CUevent, "got")) => e.Note(NEW(CUevent, "got") == EVENT)
+cuGraphEventRecordNodeSetEvent(NODE, OBJ(CUevent, "event2"))
+cuGraphEventWaitNodeGetEvent(NODE2, &NEW(CUevent, "got")) => e.Note(NEW(CUevent, "got") == EVENT)
+cuGraphEventWaitNodeSetEvent(NODE2, OBJ(CUevent, "event2"))
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphExecEventRecordNodeSetEvent(EXEC, NODE, EVENT)
+cuGraphExecEventWaitNodeSetEvent(EXEC, NODE2, EVENT)
+cuGraphLaunch(EXEC, STREAM)
+cuEventQuery(EVENT)
+
+[graphChildren]
+! D, F;
+! cuGraphAddMemsetNode(&NEW(CUgraphNode, "inner"), OBJ(CUgraph, "child"), nullptr, 0, api::fill(e, 21), CONTEXT);
+cuGraphAddChildGraphNode(&NODE, GRAPH, nullptr, 0, OBJ(CUgraph, "child"))
+cuGraphChildGraphNodeGetGraph(NODE, &NEW(CUgraph, "embedded")) => e.Note(NEW(CUgraph, "embedded") != nullptr)
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+! cuGraphMemsetNodeSetParams(NEW(CUgraphNode, "inner"), api::fill(e, 22));
+cuGraphExecChildGraphNodeSetParams(EXEC, NODE, OBJ(CUgraph, "child"))
+cuGraphLaunch(EXEC, STREAM)
+
+[graphMemory]
+cuGraphAddMemAllocNode(&NODE, GRAPH, nullptr, 0, api::allocation()) => P = api::allocation()->dptr
+cuGraphMemAllocNodeGetParams(NODE, OUT(CUDA_MEM_ALLOC_NODE_PARAMS)) => SHOW(CUDA_MEM_ALLOC_NODE_PARAMS), P = api::filled<CUDA_MEM_ALLOC_NODE_PARAMS>().dptr
+cuGraphAddMemFreeNode(&NODE2, GRAPH, &NODE, 1, P)
+cuGraphMemFreeNodeGetParams(NODE2, &NEW(CUdeviceptr, "freed")) => e.Note(NEW(CUdeviceptr, "freed") == P)
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+cuDeviceGetGraphMemAttribute(0, CU_GRAPH_MEM_ATTR_USED_MEM_CURRENT, U)
+cuDeviceSetGraphMemAttribute(0, CU_GRAPH_MEM_ATTR_USED_MEM_HIGH, e.Given<cuuint64_t>("zero", {0}))
+cuDeviceGraphMemTrim(0)
+
+[userObjects]
+! static int destroyed; destroyed = 0;
+cuUserObjectCreate(&NEW(CUuserObject, "user"), &destroyed, api::called, 1, CU_USER_OBJECT_NO_DESTRUCTOR_SYNC)
+cuUserObjectRetain(NEW(CUuserObject, "user"), 2)
+cuGraphRetainUserObject(GRAPH, NEW(CUuserObject, "user"), 1, 0)
+cuGraphReleaseUserObject(GRAPH, NEW(CUuserObject, "user"), 1)
+cuUserObjectRelease(NEW(CUuserObject, "user"), 2)
+
+[graphNodes: CUDA_VERSION >= 12030]
+! D, F;
+cuGraphAddNode(&NODE, GRAPH, nullptr, 0, api::any(e, 31))
+cuGraphAddNode(&NODE2, GRAPH, &NODE, nullptr, 1, api::any(e, 31))
+! NODE = NODE2 ? NODE2 : NODE;
+cuGraphNodeSetParams(NODE, api::any(e, 32))
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+cuGraphExecNodeSetParams(EXEC, NODE, api::any(e, 33))
+cuGraphLaunch(EXEC, STREAM)
+cuGraphConditionalHandleCreate(&NEW(CUgraphConditionalHandle, "condition"), GRAPH, CONTEXT, 1, CU_GRAPH_COND_ASSIGN_DEFAULT)
+
+[graphNodesAgain: CUDA_VERSION >= 13050]
+! D, F;
+cuGraphAddNode_v3(&NODE, GRAPH, nullptr, nullptr, 0, api::any(e, 31))
+cuGraphNodeSetParams_v2(NODE, api::any(e, 32))
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+
+[fabric: CUDA_VERSION >= 13050]
+! D, F;
+cuFabricCpyBatchAsync(2, api::overFabric(e), 0, STREAM)
+cuDeviceGetFabricClusterUuid(OUT(CUuuid), 0) => SHOW(CUuuid)
+cuDeviceGetCliqueCount(L, 0)
+cuDeviceGetCliqueInfo((CUcliqueInfo *)e.Host<int>("cliques", api::Junk), e.Given<size_t>("four", {4}), 0)
+cuLogicalEndpointIdReserve(&NEW(CUlogicalEndpointId, "endpoint"), 2)
+cuLogicalEndpointGetLimits(U, U + 1, api::endpoint(e))
+cuLogicalEndpointCreate(NEW(CUlogicalEndpointId, "endpoint"), api::endpoint(e))
+cuLogicalEndpointQuery(NEW(CUlogicalEndpointId, "endpoint"), 1, I)
+cuLogicalEndpointExport(OUT(CUlogicalEndpointFabricHandle), NEW(CUlogicalEndpointId, "endpoint"), CU_LOGICAL_ENDPOINT_IPC_HANDLE_TYPE_FABRIC)
+cuLogicalEndpointDestroy(NEW(CUlogicalEndpointId, "endpoint"))
+cuLogicalEndpointIdRelease(NEW(CUlogicalEndpointId, "endpoint"), 2)
+
+[locations: CUDA_VERSION >= 13050]
+! cuMemAllocManaged(&P, 1 << 22, CU_MEM_ATTACH_GLOBAL); memset((void *)P, 1, 1 << 22);
+cuMemGetLocationInfo(P, 1 << 22, 1 << 20, 0, (CUmemLocation *)e.Host<int>("locations", api::Junk))
+
+[capture]
+! D, F, I, U; STREAM; FUNCTION; I[0] = 0; cuMemcpyDtoD_v2(FF, DD, 16);
+cuThreadExchangeStreamCaptureMode(e.Given<CUstreamCaptureMode>("mode", {CU_STREAM_CAPTURE_MODE_THREAD_LOCAL}))
+cuStreamBeginCapture_v2(STREAM, CU_STREAM_CAPTURE_MODE_THREAD_LOCAL) => e.capturing = status == 0
+cuStreamIsCapturing(STREAM, (CUstreamCaptureStatus *)I + 3)
+cuStreamGetCaptureInfo(STREAM, (CUstreamCaptureStatus *)I + 4, U) => U[0] = 0
+cuStreamGetCaptureInfo_v2(STREAM, (CUstreamCaptureStatus *)I + 4, nullptr, nullptr, nullptr, nullptr)
+cuStreamGetCaptureInfo_v3(STREAM, (CUstreamCaptureStatus *)I + 4, nullptr, nullptr, nullptr, nullptr, nullptr)
+cuMemcpyDtoDAsync_v2(FF, DD + 12, 400, STREAM)
+cuLaunchKernel(FUNCTION, 1, 1, 1, 64, 1, 1, 0, STREAM, api::arguments(e, 9), nullptr)
+cuMemsetD8Async(FF + 1200, 1, 64, STREAM)
+cuLaunchHostFunc(STREAM, api::called, I)
+cuStreamUpdateCaptureDependencies(STREAM, nullptr, 0, CU_STREAM_ADD_CAPTURE_DEPENDENCIES)
+cuStreamUpdateCaptureDependencies(STREAM, nullptr, nullptr, 0, CU_STREAM_ADD_CAPTURE_DEPENDENCIES)
+cuStreamEndCapture(STREAM, &GRAPH) => e.capturing = false
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+cuGraphLaunch(EXEC, STREAM)
+
+[captureOfVersion1]
+! F, STREAM;
+cuStreamBeginCapture(STREAM) => e.capturing = status == 0
+cuMemsetD8Async(FF, 5, 64, STREAM)
+cuStreamEndCapture(STREAM, &GRAPH) => e.capturing = false
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+
+[captureToGraph]
+! F; STREAM; GRAPH; cuMemsetD8_v2(FF, 0, 16);
+cuStreamBeginCaptureToGraph(STREAM, GRAPH, nullptr, nullptr, 0, CU_STREAM_CAPTURE_MODE_THREAD_LOCAL) => e.capturing = status == 0
+cuMemsetD8Async(FF, 5, 64, STREAM)
+cuStreamEndCapture(STREAM, &NEW(CUgraph, "captured")) => e.capturing = false, e.Note(NEW(CUgraph, "captured") == GRAPH)
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+
+[partitions: CUDA_VERSION >= 13000]
+cuDeviceGetDevResource(0, OUT(CUdevResource), CU_DEV_RESOURCE_TYPE_SM) => e.Value(api::filled<CUdevResource>().type)
+! static CUdevResource parts[2], rest; static unsigned count; memset(parts, 0, sizeof(parts)); count = 2;
+cuDevSmResourceSplitByCount(parts, &count, &api::filled<CUdevResource>(), &rest, 0, 8) => e.Note(count)
+! static CU_DEV_SM_RESOURCE_GROUP_PARAMS groups[1]; memset(groups, 0, sizeof(groups)); groups[0].smCount = 8;
+cuDevSmResourceSplit(parts, 1, &api::filled<CUdevResource>(), &rest, 0, groups) => e.Note(groups[0].smCount)
+cuDevResourceGenerateDesc(&NEW(CUdevResourceDesc, "description"), parts, 1)
+cuGreenCtxCreate(&NEW(CUgreenCtx, "green"), NEW(CUdevResourceDesc, "description"), 0, CU_GREEN_CTX_DEFAULT_STREAM)
+cuGreenCtxGetDevResource(NEW(CUgreenCtx, "green"), OUT(CUdevResource), CU_DEV_RESOURCE_TYPE_SM)
+cuGreenCtxGetId(NEW(CUgreenCtx, "green"), W) => e.Loosely(), W[0] = 0
+cuGreenCtxStreamCreate(&NEW(CUstream, "stream"), NEW(CUgreenCtx, "green"), 0, 0)
+cuMemsetD8Async(FF, 6, 64, STREAM)
+cuGreenCtxRecordEvent(NEW(CUgreenCtx, "green"), EVENT)
+cuGreenCtxWaitEvent(NEW(CUgreenCtx, "green"), EVENT)
+cuCtxFromGreenCtx(&NEW(CUcontext, "from green"), NEW(CUgreenCtx, "green")) => e.Note(NEW(CUcontext, "from green") != nullptr)
+! cuStreamDestroy_v2(STREAM);
+cuGreenCtxDestroy(NEW(CUgreenCtx, "green"))
+
+[logs]
+cuLogsCurrent(&NEW(CUlogIterator, "log"), 0)
+! L[0] = 4096; int none; cuDeviceGet(&none, 9999);
+cuLogsDumpToMemory(&NEW(CUlogIterator, "log"), (char *)e.HostWork(), L, 0) => e.Loosely(), L[0] = 0
+cuLogsDumpToFile(&NEW(CUlogIterator, "log"), "/dev/null", 0)
+cuLogsRegisterCallback([](void *, CUlogLevel, char *, size_t) {}, nullptr, (CUlogsCallbackHandle *)&Q)
+cuLogsUnregisterCallback((CUlogsCallbackHandle)Q)
+
+[coreDumps]
+! L[0] = 4;
+cuCoredumpGetAttribute(CU_COREDUMP_ENABLE_ON_EXCEPTION, I, L)
+cuCoredumpGetAttributeGlobal(CU_COREDUMP_ENABLE_ON_EXCEPTION, I + 1, L)
+cuCoredumpSetAttribute(CU_COREDUMP_ENABLE_ON_EXCEPTION, I, L)
+cuCoredumpSetAttributeGlobal(CU_COREDUMP_ENABLE_ON_EXCEPTION, I + 1, L)
+
+[tensors]
+! static CUtensorMap map; memset(&map, 0, sizeof(map));
+cuTensorMapEncodeTiled(&map, CU_TENSOR_MAP_DATA_TYPE_FLOAT32, 2, D, e.Given<cuuint64_t>("sizes2", {32, 32}), e.Given<cuuint64_t>("strides", {128}), e.Given<cuuint32_t>("box", {16, 16}), e.Given<cuuint32_t>("steps", {1, 1}), CU_TENSOR_MAP_INTERLEAVE_NONE, CU_TENSOR_MAP_SWIZZLE_NONE, CU_TENSOR_MAP_L2_PROMOTION_NONE, CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE)
+cuTensorMapReplaceAddress(&map, F)
+
+[foreign]
+# Nothing to share with: what matters is that both refuse.
+cuImportExternalMemory(&NEW(CUexternalMemory, "external"), OUT(CUDA_EXTERNAL_MEMORY_HANDLE_DESC))
+cuImportExternalSemaphore(&NEW(CUexternalSemaphore, "semaphore"), OUT(CUDA_EXTERNAL_SEMAPHORE_HANDLE_DESC))
+cuGraphicsMapResources(0, nullptr, STREAM)
+cuGraphicsUnmapResources(0, nullptr, STREAM)
+cuCheckpointProcessGetState(getpid(), (CUprocessState *)I)
+cuCheckpointProcessGetRestoreThreadId(getpid(), I)
+
+[version1]
+# The structures of the first version: sizes of 32 bits. Addresses of the device do not fit.
+= cuDeviceTotalMem(N, 0) => N[0] = 0
+= cuMemGetInfo(N, N + 1) => N[0] = N[1] = 0
+cuMemAllocHost(&Q, 4096) => e.Note(Q != nullptr)
+cuMemFreeHost(Q)
+cuMemHostRegister(H, 16384, 0)
+cuMemHostUnregister(H)
+cuDevicePrimaryCtxSetFlags(0, CU_CTX_SCHED_AUTO)
+= cuArrayCreate(&NEW(CUarray, "plain"), e.Given<CUDA_ARRAY_DESCRIPTOR_v1>("flat", {{16, 8, CU_AD_FORMAT_FLOAT, 1}}))
+= cuArrayGetDescriptor(OUT(CUDA_ARRAY_DESCRIPTOR_v1), ARRAY) => e.Value(api::filled<CUDA_ARRAY_DESCRIPTOR_v1>().Width)
+= cuArray3DCreate(&NEW(CUarray, "solid"), e.Given<CUDA_ARRAY3D_DESCRIPTOR_v1>("solid", {{16, 8, 0, CU_AD_FORMAT_FLOAT, 1, 0}}))
+= cuArray3DGetDescriptor(OUT(CUDA_ARRAY3D_DESCRIPTOR_v1), ARRAY) => e.Value(api::filled<CUDA_ARRAY3D_DESCRIPTOR_v1>().Width)
+cuMemcpyHtoA(ARRAY, 0, H + 9, 64)
+cuMemcpyAtoH(R, ARRAY, 0, 64)
+cuMemcpyAtoA(ARRAY2, 0, ARRAY, 0, 64)
+cuMemcpyHtoAAsync(ARRAY, 0, H + 11, 64, STREAM)
+cuMemcpyAtoHAsync(R, ARRAY, 0, 64, STREAM)
+= cuMemAlloc((CUdeviceptr_v1 *)N, 4096) => N[0] = 0
+= cuMemAllocPitch((CUdeviceptr_v1 *)N, N + 1, 64, 8, 4) => N[0] = 0
+= cuMemGetAddressRange((CUdeviceptr_v1 *)N, N + 1, 4096)
+= cuMemFree(4096)
+= cuMemHostGetDevicePointer((CUdeviceptr_v1 *)N, H, 0)
+= cuMemcpyHtoD(4096, H, 64)
+= cuMemcpyDtoH(R, 4096, 64)
+= cuMemcpyDtoD(4096, 8192, 64)
+= cuMemcpyHtoDAsync(4096, H, 64, STREAM)
+= cuMemcpyDtoHAsync(R, 4096, 64, STREAM)
+= cuMemcpyDtoDAsync(4096, 8192, 64, STREAM)
+= cuMemcpyDtoA(ARRAY, 0, 4096, 64)
+= cuMemcpyAtoD(4096, ARRAY, 0, 64)
+= cuMemsetD8(4096, 1, 64)
+= cuMemsetD16(4096, 1, 32)
+= cuMemsetD32(4096, 1, 16)
+= cuMemsetD2D8(4096, 64, 1, 64, 1)
+= cuMemsetD2D16(4096, 64, 1, 32, 1)
+= cuMemsetD2D32(4096, 64, 1, 16, 1)
+= cuModuleGetGlobal((CUdeviceptr_v1 *)N, N + 1, MODULE, "api_constant") => N[0] = 0
+= cuIpcOpenMemHandle(&P, api::filled<CUipcMemHandle>(), 0)
+! static CUDA_MEMCPY2D_v1 c; memset(&c, 0, sizeof(c)); c.srcMemoryType = CU_MEMORYTYPE_HOST, c.srcHost = H, c.dstMemoryType = CU_MEMORYTYPE_ARRAY, c.dstArray = ARRAY, c.WidthInBytes = 64, c.Height = 8;
+= cuMemcpy2D(&c)
+= cuMemcpy2DUnaligned(&c)
+= cuMemcpy2DAsync(&c, STREAM)
+! static CUDA_MEMCPY3D_v1 d; memset(&d, 0, sizeof(d)); d.dstMemoryType = CU_MEMORYTYPE_HOST, d.dstHost = R, d.srcMemoryType = CU_MEMORYTYPE_ARRAY, d.srcArray = ARRAY, d.WidthInBytes = 64, d.Height = 8, d.Depth = 1;
+= cuMemcpy3D(&d)
+= cuMemcpy3DAsync(&d, STREAM)
+# Not cuCtxCreate: the driver itself crashes in it, once the process has another context.
+! cuCtxCreate_v2(&NEW(CUcontext, "own"), 0, 0);
+= cuCtxPopCurrent(&NEW(CUcontext, "popped"))
+= cuCtxPushCurrent(NEW(CUcontext, "own"))
+= cuCtxDestroy(NEW(CUcontext, "own"))
+
+[reset]
+# The environment starts again from nothing.
+cuDevicePrimaryCtxRelease(0)
+cuDevicePrimaryCtxReset(0) => e.Forget()
+cuCtxGetCurrent(&NEW(CUcontext, "now"))

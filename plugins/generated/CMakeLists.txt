@@ -183,7 +183,17 @@ gvirtus_wrap(cudart HEADERS cuda_runtime_api.h cuda_profiler_api.h)
 set(GVIRTUS_DRIVER_INCLUDE "" CACHE PATH "Directory of a cuda.h newer than the one of the toolkit, for the driver interface")
 gvirtus_wrap(cuda HEADERS cuda.h DEFINES __CUDA_API_VERSION_INTERNAL FILES libcuda.so.1 libcuda.so
         FIRST ${GVIRTUS_DRIVER_INCLUDE})
-gvirtus_wrap(nvml OUTPUT nvidia-ml HEADERS nvml.h DEFINES NVML_NO_UNVERSIONED_FUNC_DEFS
+# The header has no macro that tells whether it declares these structures.
+unset(_nvml_header CACHE)
+find_file(_nvml_header nvml.h HINTS ${GVIRTUS_DRIVER_INCLUDE} ${GVIRTUS_CUDA_INCLUDE} NO_DEFAULT_PATH)
+set(_nvml_defines)
+if(_nvml_header)
+    file(STRINGS ${_nvml_header} _prm REGEX "nvmlPRMCounterList_v1_t" LIMIT_COUNT 1)
+    if(_prm)
+        set(_nvml_defines GVIRTUS_NVML_PRM)
+    endif()
+endif()
+gvirtus_wrap(nvml OUTPUT nvidia-ml HEADERS nvml.h DEFINES NVML_NO_UNVERSIONED_FUNC_DEFS ${_nvml_defines}
         FILES libnvidia-ml.so.1 libnvidia-ml.so FIRST ${GVIRTUS_DRIVER_INCLUDE})
 gvirtus_wrap(cublas HEADERS cublas_api.h cublas.h gvirtus_cublasXt.h DEFINES CUBLASAPI=)
 gvirtus_wrap(cublasLt HEADERS cublasLt.h)

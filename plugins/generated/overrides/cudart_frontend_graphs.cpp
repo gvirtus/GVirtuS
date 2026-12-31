@@ -9,6 +9,7 @@
  */
 #include <cudart_declared.h>
 
+#include <gvirtus/frontend/HostFunctions.h>
 #include <gvirtus/frontend/HostMemory.h>
 
 #include <atomic>
@@ -74,9 +75,17 @@ bool is_host(const void *pointer) {
            (!AddressSpace::Find(pointer, &range) || range.kind == AddressSpace::Kind::PinnedHost);
 }
 
-/** The address a graph can use for `pointer`. */
-void *link(const void *pointer, size_t size, bool written, Links &links, cudaError_t &error) {
+/**
+ * The address a graph can use for `pointer`. The blocks that a node already has, `known`, are used again: the driver
+ * refuses to change the memory of a node of an executable graph to the one of another allocation.
+ */
+void *link(const void *pointer, size_t size, bool written, Links &links, cudaError_t &error, const Links &known = {}) {
     if (error != cudaSuccess || size == 0 || !is_host(pointer)) return const_cast<void *>(pointer);
+    for (const auto &l : known)
+        if (l->host == pointer && l->size == size && l->written == written) {
+            links.push_back(l);
+            return l->remote;
+        }
     auto entry = std::make_shared<Link>();
     Call call("gvirtusHostLink");
     call.InOut(&entry->remote, sizeof(entry->remote));
@@ -91,13 +100,14 @@ void *link(const void *pointer, size_t size, bool written, Links &links, cudaErr
     return entry->remote;
 }
 
-cudaMemcpy3DParms link(const cudaMemcpy3DParms &original, Links &links, cudaError_t &error) {
+cudaMemcpy3DParms link(const cudaMemcpy3DParms &original, Links &links, cudaError_t &error, const Links &known = {}) {
     cudaMemcpy3DParms p = original;
     const auto extent = [&](const cudaPitchedPtr &q, const cudaPos &position) {
         return q.pitch * std::max<size_t>(q.ysize, position.y + p.extent.height) * (position.z + p.extent.depth);
     };
-    if (p.srcArray == nullptr) p.srcPtr.ptr = link(p.srcPtr.ptr, extent(p.srcPtr, p.srcPos), false, links, error);
-    if (p.dstArray == nullptr) p.dstPtr.ptr = link(p.dstPtr.ptr, extent(p.dstPtr, p.dstPos), true, links, error);
+    if (p.srcArray == nullptr)
+        p.srcPtr.ptr = link(p.srcPtr.ptr, extent(p.srcPtr, p.srcPos), false, links, error, known);
+    if (p.dstArray == nullptr) p.dstPtr.ptr = link(p.dstPtr.ptr, extent(p.dstPtr, p.dstPos), true, links, error, known);
     return p;
 }
 
@@ -132,6 +142,15 @@ const void *owner_of(const void *node) {
     auto it = records().owners.find(node);
     return it == records().owners.end() ? nullptr : it->second;
 }
+/** Links of a node that is about to change. */
+Links links_of(const void *graph, const void *node) {
+    if (graph == nullptr) graph = owner_of(node);
+    std::lock_guard<std::mutex> lock(records().mutex);
+    const auto it = records().graphs.find(graph);
+    if (it == records().graphs.end()) return {};
+    const auto entry = it->second.find(node);
+    return entry == it->second.end() ? Links{} : entry->second;
+}
 void forget(const void *graph) {
     std::map<const void *, Links> released;  // destroyed without the lock
     std::lock_guard<std::mutex> lock(records().mutex);
@@ -144,42 +163,25 @@ void forget(const void *graph) {
 // ---------------------------------------------------------------------------
 // Host functions
 // ---------------------------------------------------------------------------
-struct HostFunction {
-    cudaHostFn_t function;
-    void *data;
-};
-struct Event {  // the same in cudart_backend_graphs.cpp
-    std::uint64_t function;
-    std::uint64_t sequence;
-};
+using gvirtus::frontend::host_functions::HostFunction;
 
-void serve_callbacks() {
-    Frontend::Unordered() = true;
-    Event event{0, 0};
-    for (;;) {
-        Call call("gvirtusNextCallback");
-        call.InOut(&event, sizeof(event));
-        call.Invoke();
-        if (status(call) != cudaSuccess) return;
-        if (event.function == 0) continue;
-        Links links;
-        {
-            std::lock_guard<std::mutex> lock(records().mutex);
-            for (const auto &entry : records().running) links.insert(links.end(), entry.second.begin(), entry.second.end());
-        }
-        for (const auto &l : links) l->Pull();
-        const auto *f = reinterpret_cast<const HostFunction *>(event.function);
-        f->function(f->data);
-        for (const auto &l : links) l->Push();
-        ManagedMemory::ReleaseToDevice();
+/** The memory of the graphs that run is shared with the functions they call. */
+void surround(const std::function<void()> &run) {
+    Links links;
+    {
+        std::lock_guard<std::mutex> lock(records().mutex);
+        for (const auto &entry : records().running) links.insert(links.end(), entry.second.begin(), entry.second.end());
     }
+    for (const auto &l : links) l->Pull();
+    run();
+    for (const auto &l : links) l->Push();
 }
 
 /** What the backend passes back to name a host function; kept forever. */
 void *publish(cudaHostFn_t function, void *data) {
     static std::once_flag once;
-    std::call_once(once, [] { std::thread(serve_callbacks).detach(); });
-    return new HostFunction{function, data};
+    std::call_once(once, [] { gvirtus::frontend::host_functions::SetSurroundings(surround); });
+    return gvirtus::frontend::host_functions::Publish(function, data);
 }
 
 // ---------------------------------------------------------------------------
@@ -319,6 +321,47 @@ OVERRIDE(cudaError_t, cudaStreamBeginCapture, cudaStream_t stream, cudaStreamCap
 OVERRIDE(cudaError_t, cudaStreamBeginCapture_ptsz, cudaStream_t stream, cudaStreamCaptureMode mode) {
     return begin_capture("cudaStreamBeginCapture_ptsz", stream, mode);
 }
+#ifdef GVIRTUS_HAS_cudaStreamBeginCaptureToGraph
+namespace {
+cudaError_t begin_capture_to(const char *routine, cudaStream_t stream, cudaGraph_t graph,
+                             const cudaGraphNode_t *dependencies, const cudaGraphEdgeData *edges, size_t count,
+                             cudaStreamCaptureMode mode) {
+    Call call(routine);
+    call.Value(stream);
+    call.Value(graph);
+    call.In(dependencies, count * sizeof(*dependencies));
+    call.In(edges, count * sizeof(*edges));
+    call.Value(count);
+    call.Value(mode);
+    call.Invoke();
+    const cudaError_t error = status(call);
+    if (error == cudaSuccess) captures++;
+    return error;
+}
+}  // namespace
+OVERRIDE(cudaError_t, cudaStreamBeginCaptureToGraph, cudaStream_t s, cudaGraph_t g, const cudaGraphNode_t *d,
+         const cudaGraphEdgeData *e, size_t n, cudaStreamCaptureMode mode) {
+    return begin_capture_to("cudaStreamBeginCaptureToGraph", s, g, d, e, n, mode);
+}
+OVERRIDE(cudaError_t, cudaStreamBeginCaptureToGraph_ptsz, cudaStream_t s, cudaGraph_t g, const cudaGraphNode_t *d,
+         const cudaGraphEdgeData *e, size_t n, cudaStreamCaptureMode mode) {
+    return begin_capture_to("cudaStreamBeginCaptureToGraph_ptsz", s, g, d, e, n, mode);
+}
+#endif
+#ifdef GVIRTUS_HAS_cudaLogsRegisterCallback
+OVERRIDE(cudaError_t, cudaLogsRegisterCallback, cudaLogsCallback_t function, void *data,
+         cudaLogsCallbackHandle *handle) {
+    if (function == nullptr) return report(cudaErrorInvalidValue);
+    cudaLogsCallbackHandle local = nullptr;
+    Call call("gvirtusLogsListen");
+    call.Opaque(gvirtus::frontend::host_functions::Publish(
+        reinterpret_cast<gvirtus::frontend::host_functions::Listener>(function), data));
+    call.InOut(&local, sizeof(local));
+    call.Invoke();
+    if (handle != nullptr) *handle = local;
+    return status(call);
+}
+#endif
 OVERRIDE(cudaError_t, cudaStreamEndCapture, cudaStream_t stream, cudaGraph_t *graph) {
     return end_capture("cudaStreamEndCapture", false, stream, graph);
 }
@@ -482,7 +525,8 @@ cudaError_t copy_node(int operation, cudaGraphNode_t *node, void *graph, const c
     if (params == nullptr) return report(cudaErrorInvalidValue);
     Links links;
     cudaError_t error = cudaSuccess;
-    const cudaMemcpy3DParms p = link(*params, links, error);
+    const cudaMemcpy3DParms p =
+        link(*params, links, error, operation == kAdd ? Links{} : links_of(graph, *node));
     if (error != cudaSuccess) return error;
     Call call("gvirtusCopyNode");
     begin(call, operation, node, graph, dependencies, count);
@@ -500,8 +544,9 @@ cudaError_t linear_node(int operation, int kind_of_copy, cudaGraphNode_t *node, 
     cudaError_t error = cudaSuccess;
     if (kind_of_copy == 1) Call::NeedSymbol(target);
     if (kind_of_copy == 2) Call::NeedSymbol(source);
-    if (kind_of_copy != 2) source = link(source, size, false, links, error);
-    if (kind_of_copy != 1) target = link(target, size, true, links, error);
+    const Links known = operation == kAdd ? Links{} : links_of(graph, *node);
+    if (kind_of_copy != 2) source = link(source, size, false, links, error, known);
+    if (kind_of_copy != 1) target = link(target, size, true, links, error, known);
     if (error != cudaSuccess) return error;
     Call call("gvirtusLinearCopyNode");
     begin(call, operation, node, graph, dependencies, count);
@@ -657,9 +702,15 @@ cudaError_t any_node(int operation, bool edges, cudaGraphNode_t *node, void *gra
             layout = layout_of(reinterpret_cast<const void *>(p.kernel.func));
             if (layout == nullptr || (p.kernel.kernelParams == nullptr && !layout->offsets.empty())) return report(cudaErrorInvalidDeviceFunction);
             break;
-        case cudaGraphNodeTypeMemcpy: p.memcpy.copyParams = link(p.memcpy.copyParams, links, error); break;
+        case cudaGraphNodeTypeMemcpy:
+            p.memcpy.copyParams =
+                link(p.memcpy.copyParams, links, error, operation == kAdd ? Links{} : links_of(graph, *node));
+            break;
         case cudaGraphNodeTypeHost: p.host.userData = publish(p.host.fn, p.host.userData); break;
-        default: break;
+        default:
+            // Newer types, not in every header, hold arrays with addresses of the client.
+            if (static_cast<int>(p.type) > 13) call.Refuse("this type of node in a graph");
+            break;
     }
     if (error != cudaSuccess) return error;
     call.InOut(&p, sizeof(p));
@@ -730,21 +781,271 @@ OVERRIDE(cudaError_t, cudaGraphExecNodeSetParams, cudaGraphExec_t exec, cudaGrap
 }
 #endif
 
-#if CUDART_VERSION >= 13000
-OVERRIDE(cudaError_t, cudaMemcpyBatchAsync, void *const *targets, const void *const *sources, const size_t *sizes,
-         size_t count, cudaMemcpyAttributes *, size_t *, size_t, cudaStream_t stream) {
-#elif CUDART_VERSION >= 12080
-OVERRIDE(cudaError_t, cudaMemcpyBatchAsync, void **targets, void **sources, size_t *sizes, size_t count,
-         cudaMemcpyAttributes *, size_t *, size_t, size_t *failed, cudaStream_t stream) {
-    if (failed != nullptr) *failed = static_cast<size_t>(-1);
-#endif
+// Batches of copies. The backend gets the batch as it is if it can reach all the addresses; copies of memory of
+// this process are done one by one, which is allowed since those of a batch have no order. What the attributes
+// say about the location and the order of access are hints, once the backend has accepted them.
 #if CUDART_VERSION >= 12080
-    // The attributes are hints. Copies of a batch are not ordered: in order is fine.
+extern "C" decltype(cudaMemcpy3DAsync) cudaMemcpy3DAsync_ptsz;
+namespace {
+cudaError_t copy_batch(bool per_thread, void *const *targets, const void *const *sources, const size_t *sizes,
+                       size_t count, cudaMemcpyAttributes *attributes, size_t *indices, size_t groups, size_t *failed,
+                       cudaStream_t stream) {
+    if (failed != nullptr) *failed = static_cast<size_t>(-1);
+    if (targets == nullptr || sources == nullptr || sizes == nullptr) return report(cudaErrorInvalidValue);
+    bool local = false;
+    for (size_t i = 0; i < count; i++) local = local || is_host(targets[i]) || is_host(sources[i]);
+    if (!local) {
+        Call call("gvirtusCopyBatch");
+        call.Value<int>(per_thread);
+        call.Value<std::uint64_t>(count);
+        call.In(targets, count * sizeof(*targets));
+        call.In(sources, count * sizeof(*sources));
+        call.In(sizes, count * sizeof(*sizes));
+        call.Value<std::uint64_t>(groups);
+        call.In(attributes, groups * sizeof(*attributes));
+        call.In(indices, groups * sizeof(*indices));
+        call.InOut(failed, sizeof(*failed));
+        call.Value(stream);
+        call.Invoke();
+        return status(call);
+    }
     for (size_t i = 0; i < count; i++) {
-        const cudaError_t error = cudaMemcpyAsync(targets[i], sources[i], sizes[i], cudaMemcpyDefault, stream);
+        const cudaError_t error = copy(per_thread ? "cudaMemcpyAsync_ptsz" : "cudaMemcpyAsync", per_thread, targets[i],
+                                       sources[i], sizes[i], cudaMemcpyDefault, stream);
         if (error != cudaSuccess) return error;
     }
     return cudaSuccess;
+}
+
+/** Size of the elements of the array of a copy; 1 if there is none. */
+cudaError_t element_of(const cudaMemcpy3DBatchOp &op, size_t &size) {
+    size = 1;
+    const auto &q = op.src.type == cudaMemcpyOperandTypeArray ? op.src : op.dst;
+    if (q.type != cudaMemcpyOperandTypeArray) return cudaSuccess;
+    cudaChannelFormatDesc format{};
+    const cudaError_t error = cudaArrayGetInfo(&format, nullptr, nullptr, q.op.array.array);
+    size = (format.x + format.y + format.z + format.w) / 8;
+    return error;
+}
+cudaError_t copy_3d_batch(bool per_thread, size_t count, cudaMemcpy3DBatchOp *list, size_t *failed,
+                          unsigned long long flags, cudaStream_t stream) {
+    if (failed != nullptr) *failed = static_cast<size_t>(-1);
+    if (list == nullptr) return report(cudaErrorInvalidValue);
+    const auto outside = [](const cudaMemcpy3DOperand &q) {
+        return q.type == cudaMemcpyOperandTypePointer && is_host(q.op.ptr.ptr);
+    };
+    bool local = false;
+    for (size_t i = 0; i < count; i++) local = local || outside(list[i].src) || outside(list[i].dst);
+    if (!local) {
+        Call call("gvirtusCopy3DBatch");
+        call.Value<int>(per_thread);
+        call.Value<std::uint64_t>(count);
+        call.In(list, count * sizeof(*list));
+        call.InOut(failed, sizeof(*failed));
+        call.Value(flags);
+        call.Value(stream);
+        call.Invoke();
+        return status(call);
+    }
+    for (size_t i = 0; i < count; i++) {
+        const cudaMemcpy3DBatchOp &op = list[i];
+        size_t element;
+        cudaError_t error = element_of(op, element);
+        if (error != cudaSuccess) return error;
+        cudaMemcpy3DParms p{};
+        const auto place = [&](const cudaMemcpy3DOperand& q, cudaArray_t& array, cudaPos& position,
+                               cudaPitchedPtr& linear) {
+            if (q.type == cudaMemcpyOperandTypeArray) {
+                array = q.op.array.array;
+                position = {q.op.array.offset.x, q.op.array.offset.y, q.op.array.offset.z};
+                return;
+            }
+            const size_t row = q.op.ptr.rowLength ? q.op.ptr.rowLength : op.extent.width;
+            linear = {q.op.ptr.ptr, row * element, row, q.op.ptr.layerHeight ? q.op.ptr.layerHeight : op.extent.height};
+        };
+        place(op.src, p.srcArray, p.srcPos, p.srcPtr);
+        place(op.dst, p.dstArray, p.dstPos, p.dstPtr);
+        p.extent = op.extent;
+        p.kind = cudaMemcpyDefault;
+        error = per_thread ? cudaMemcpy3DAsync_ptsz(&p, stream) : cudaMemcpy3DAsync(&p, stream);
+        if (error != cudaSuccess) return error;
+    }
+    return cudaSuccess;
+}
+}  // namespace
+#if CUDART_VERSION >= 13000
+#define BATCH                                                                            \
+    void *const *targets, const void *const *sources, const size_t *sizes, size_t count, \
+        cudaMemcpyAttributes *attributes, size_t *indices, size_t groups, cudaStream_t stream
+#define BATCH_3D size_t count, cudaMemcpy3DBatchOp *list, unsigned long long flags, cudaStream_t stream
+#define FAILED nullptr
+#else
+#define BATCH                                                                                                      \
+    void **targets, void **sources, size_t *sizes, size_t count, cudaMemcpyAttributes *attributes, size_t *indices, \
+        size_t groups, size_t *failed, cudaStream_t stream
+#define BATCH_3D size_t count, cudaMemcpy3DBatchOp *list, size_t *failed, unsigned long long flags, cudaStream_t stream
+#define FAILED failed
+#endif
+OVERRIDE(cudaError_t, cudaMemcpyBatchAsync, BATCH) {
+    return copy_batch(false, targets, sources, sizes, count, attributes, indices, groups, FAILED, stream);
+}
+OVERRIDE(cudaError_t, cudaMemcpyBatchAsync_ptsz, BATCH) {
+    return copy_batch(true, targets, sources, sizes, count, attributes, indices, groups, FAILED, stream);
+}
+OVERRIDE(cudaError_t, cudaMemcpy3DBatchAsync, BATCH_3D) {
+    return copy_3d_batch(false, count, list, FAILED, flags, stream);
+}
+OVERRIDE(cudaError_t, cudaMemcpy3DBatchAsync_ptsz, BATCH_3D) {
+    return copy_3d_batch(true, count, list, FAILED, flags, stream);
+}
+#endif
+#ifdef GVIRTUS_HAS_cudaMemcpyWithAttributesAsync
+namespace {
+cudaError_t copy_with(bool per_thread, void *target, const void *source, size_t size, cudaMemcpyAttributes *attributes,
+                      cudaStream_t stream) {
+    if (attributes == nullptr) return report(cudaErrorInvalidValue);
+    if (is_host(target) || is_host(source))
+        return copy(per_thread ? "cudaMemcpyAsync_ptsz" : "cudaMemcpyAsync", per_thread, target, source, size,
+                    cudaMemcpyDefault, stream);
+    Call call(per_thread ? "cudaMemcpyWithAttributesAsync_ptsz" : "cudaMemcpyWithAttributesAsync");
+    call.Opaque(target);
+    call.Opaque(source);
+    call.Value(size);
+    call.InOut(attributes, sizeof(*attributes));
+    call.Value(stream);
+    call.Invoke();
+    return status(call);
+}
+}  // namespace
+OVERRIDE(cudaError_t, cudaMemcpyWithAttributesAsync, void *d, const void *s, size_t n, cudaMemcpyAttributes *a,
+         cudaStream_t stream) {
+    return copy_with(false, d, s, n, a, stream);
+}
+OVERRIDE(cudaError_t, cudaMemcpyWithAttributesAsync_ptsz, void *d, const void *s, size_t n, cudaMemcpyAttributes *a,
+         cudaStream_t stream) {
+    return copy_with(true, d, s, n, a, stream);
+}
+OVERRIDE(cudaError_t, cudaMemcpy3DWithAttributesAsync, cudaMemcpy3DBatchOp *op, unsigned long long flags,
+         cudaStream_t stream) {
+    return copy_3d_batch(false, 1, op, nullptr, flags, stream);
+}
+OVERRIDE(cudaError_t, cudaMemcpy3DWithAttributesAsync_ptsz, cudaMemcpy3DBatchOp *op, unsigned long long flags,
+         cudaStream_t stream) {
+    return copy_3d_batch(true, 1, op, nullptr, flags, stream);
+}
+#endif
+
+// ---------------------------------------------------------------------------
+// Parameters of a node, with the arrays they point to: these stay valid until the
+// next question about the same node.
+// ---------------------------------------------------------------------------
+namespace {
+struct Answer {
+    std::vector<std::uint64_t> content;  // aligned for whatever it is
+    std::vector<void *> arguments;
+};
+Answer &answer_of(const void *node) {
+    static auto *mutex = new std::mutex();
+    static auto *answers = new std::map<const void *, Answer>();  // references stay valid
+    std::lock_guard<std::mutex> lock(*mutex);
+    return (*answers)[node];
+}
+template <class T>
+cudaError_t node_params(const char *routine, cudaGraphNode_t node, T *p, Answer &answer) {
+    if (p == nullptr) return report(cudaErrorInvalidValue);
+    std::uint64_t room = 0;
+    for (;;) {
+        std::uint64_t size = room;
+        answer.content.assign(room / 8 + 1, 0);
+        Call call(routine);
+        call.Value(node);
+        call.InOut(p, sizeof(*p));
+        call.InOut(&size, sizeof(size));
+        if (room > 0) call.Out(answer.content.data(), room);
+        call.Invoke();
+        const cudaError_t error = status(call);
+        if (error != cudaSuccess || size <= room) return error;
+        room = size;
+    }
+}
+/** The array of the addresses of the parameters, as the program would have written it. */
+void **unpacked(const void *function, Answer &answer) {
+    const auto layout = layout_of(function);
+    answer.arguments.clear();
+    if (layout == nullptr || layout->offsets.empty()) return nullptr;
+    for (const auto offset : layout->offsets)
+        answer.arguments.push_back(reinterpret_cast<char *>(answer.content.data()) + offset);
+    return answer.arguments.data();
+}
+/** The address of the program instead of the one of its copy in the backend. */
+void unlink(const void *node, void *&address) {
+    std::lock_guard<std::mutex> lock(records().mutex);
+    const auto owner = records().owners.find(node);
+    if (owner == records().owners.end()) return;
+    for (const auto &l : records().graphs[owner->second][node]) {
+        const auto offset = reinterpret_cast<std::uintptr_t>(address) - reinterpret_cast<std::uintptr_t>(l->remote);
+        if (offset < l->size) {
+            address = static_cast<char *>(l->host) + offset;
+            return;
+        }
+    }
+}
+void unlink(const void *node, cudaMemcpy3DParms &p) {
+    unlink(node, p.srcPtr.ptr);
+    unlink(node, p.dstPtr.ptr);
+}
+}  // namespace
+OVERRIDE(cudaError_t, cudaGraphKernelNodeGetParams, cudaGraphNode_t node, cudaKernelNodeParams *p) {
+    Answer &answer = answer_of(node);
+    const cudaError_t error = node_params("gvirtusKernelNodeParams", node, p, answer);
+    if (error == cudaSuccess)
+        p->kernelParams = unpacked(reinterpret_cast<const void*>(p->func), answer), p->extra = nullptr;
+    return error;
+}
+OVERRIDE(cudaError_t, cudaGraphMemAllocNodeGetParams, cudaGraphNode_t node, cudaMemAllocNodeParams *p) {
+    Answer &answer = answer_of(node);
+    const cudaError_t error = node_params("gvirtusAllocationNodeParams", node, p, answer);
+    if (error == cudaSuccess)
+        p->accessDescs = p->accessDescCount > 0 ? reinterpret_cast<cudaMemAccessDesc*>(answer.content.data()) : nullptr;
+    return error;
+}
+OVERRIDE(cudaError_t, cudaGraphMemcpyNodeGetParams, cudaGraphNode_t node, cudaMemcpy3DParms *p) {
+    if (p == nullptr) return report(cudaErrorInvalidValue);
+    Call call("cudaGraphMemcpyNodeGetParams");
+    call.Value(node);
+    call.InOut(p, sizeof(*p));
+    call.Invoke();
+    const cudaError_t error = status(call);
+    if (error == cudaSuccess) unlink(node, *p);
+    return error;
+}
+#if CUDART_VERSION >= 13020
+OVERRIDE(cudaError_t, cudaGraphNodeGetParams, cudaGraphNode_t node, cudaGraphNodeParams *p) {
+    Answer &answer = answer_of(node);
+    const cudaError_t error = node_params("gvirtusAnyNodeParams", node, p, answer);
+    if (error != cudaSuccess) return error;
+    void *content = answer.content.data();
+    switch (p->type) {
+        case cudaGraphNodeTypeKernel:
+            p->kernel.kernelParams = unpacked(reinterpret_cast<const void *>(p->kernel.func), answer);
+            p->kernel.extra = nullptr;
+            break;
+        case cudaGraphNodeTypeMemcpy: unlink(node, p->memcpy.copyParams); break;
+        case cudaGraphNodeTypeHost:
+            if (p->host.userData != nullptr) {
+                const auto *f = static_cast<const HostFunction *>(p->host.userData);
+                p->host.fn = f->function, p->host.userData = f->data;
+            }
+            break;
+        case cudaGraphNodeTypeMemAlloc:
+            p->alloc.accessDescs = p->alloc.accessDescCount > 0 ? static_cast<cudaMemAccessDesc *>(content) : nullptr;
+            break;
+        case cudaGraphNodeTypeConditional:
+            if (p->conditional.phGraph_out != nullptr) p->conditional.phGraph_out = static_cast<cudaGraph_t *>(content);
+            break;
+        default: break;
+    }
+    return error;
 }
 #endif
 

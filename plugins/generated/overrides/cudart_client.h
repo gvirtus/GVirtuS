@@ -1,6 +1,7 @@
 /** Shared by the hand-written files of the CUDA runtime client. */
 #pragma once
 #include <cuda_runtime_api.h>
+#include <cudart_declared.h>
 #include <gvirtus/frontend/Call.h>
 
 #include <memory>

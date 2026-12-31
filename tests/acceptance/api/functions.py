@@ -8,9 +8,12 @@ and a C++ program that calls each function with plausible arguments is written:
     functions.py run   LIBRARY --out DIR --native LD_PATH [--client LD_PATH] --report FILE
     functions.py summary REPORT...
 
-GVIRTUS_CONFIG and GVIRTUS_HOME tell the client where the server is, as usual. For
-cuSPARSE and cuSOLVER the calls are made in sequences (sequences.py), since they need
-the objects and the work areas of previous ones.
+GVIRTUS_CONFIG and GVIRTUS_HOME tell the client where the server is, as usual. Except
+for NPP the calls are made in sequences (sequences.py, core_sequences.py, *.flows),
+since they need the objects and the work areas of previous ones.
+
+Both sides must see the same GPUs: set CUDA_VISIBLE_DEVICES to the devices of the
+server for the native execution too, and leave it unset on both sides for NVML.
 
 Both executions start from the same memory; status, host results and all the device
 memory a function could write must then be equal. The native execution is repeated,
@@ -19,6 +22,8 @@ to recognize functions that are not deterministic. The report tells
     same        succeeded and wrote the same results
     refused     GVirtuS said that it does not support the call, with a warning
     not deterministic  the native execution, repeated, gives different results too
+    status only  measurements, or addresses in a library: the call succeeded, and
+                they were not compared
     same error  refused natively and through GVirtuS with the same status: the
                 arguments were not good enough, so this proves little
     absent      declared in the headers, not exported by the library
@@ -41,6 +46,7 @@ import types
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', '..', 'tools', 'wrapper-generator')]
 import generate as G  # noqa: E402
+import core_sequences  # noqa: E402
 import sequences  # noqa: E402
 
 
@@ -223,7 +229,33 @@ class Npp:
 
 
 LIBRARIES = {'npp': Npp, 'cusparse': sequences.Cusparse, 'cusolver': sequences.Cusolver, 'cublas': sequences.Cublas,
-             'cublasLt': sequences.CublasLt, 'cudnn': sequences.Cudnn, 'nvjpeg': sequences.Nvjpeg}
+             'cublasLt': sequences.CublasLt, 'cudnn': sequences.Cudnn, 'nvjpeg': sequences.Nvjpeg,
+             'cufft': core_sequences.Cufft, 'curand': core_sequences.Curand, 'nvml': core_sequences.Nvml,
+             'cudart': core_sequences.Runtime, 'cuda': core_sequences.Driver}
+
+
+def device_code(args, kernels):
+    """Compiles with the nvcc in PATH: into the test, or into an array of it. Returns the sources of the arrays."""
+    args.objects, sources = [], []
+    if not kernels:
+        return sources
+    version = subprocess.check_output(['nvcc', '--version'], universal_newlines=True)
+    arch = '75' if int(re.search(r'release (\d+)', version).group(1)) >= 13 else '70'
+    for name, file, flags in kernels:
+        target = os.path.join(args.out, name + ('.o' if flags is None else '.bin'))
+        code = 'lto_' if flags and 'fatbin' in flags else 'compute_'  # for any later device
+        subprocess.check_call(['nvcc', '-w', '-gencode', 'arch=compute_%s,code=%s%s' % (arch, code, arch), '-o', target,
+                               os.path.join(HERE, file)] + (['-c'] if flags is None else flags.split()))
+        if flags is None:
+            args.objects.append(target)
+            continue
+        content = open(target, 'rb').read()
+        path = os.path.join(args.out, name + '.cpp')
+        with open(path, 'w') as f:
+            f.write('#include <cstddef>\nextern "C" const unsigned char %s[];\nalignas(16) const unsigned char %s[] = {%s, 0};\nextern "C" const size_t %s_size = %d;\n' % (
+                name, name, ','.join(map(str, content)), name, len(content)))
+        sources.append(path)
+    return sources
 
 
 def build(args):
@@ -274,11 +306,12 @@ def build(args):
         r = subprocess.run(['g++', '-std=c++17', '-O0', '-w', '-fpermissive', '-c', path, '-o', target, '-I' + HERE] + ['-I' + i for i in args.include],
                            stderr=subprocess.PIPE, universal_newlines=True)
         return r.stderr if r.returncode else ''
+    sources += device_code(args, getattr(library, 'kernels', []))
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         errors = [e for e in pool.map(compile, sources + [main]) if e]
     if errors:
         sys.exit('\n'.join('\n'.join(l for l in e.split('\n') if 'error' in l)[:3000] for e in errors[:4]))
-    subprocess.check_call(['g++', '-rdynamic', '-o', os.path.join(args.out, 'test')] + [s[:-4] + '.o' for s in sources + [main]] +
+    subprocess.check_call(['g++', '-rdynamic', '-o', os.path.join(args.out, 'test')] + [s[:-4] + '.o' for s in sources + [main]] + args.objects +
                           ['-L' + d for d in args.libs.split(':')] + ['-Wl,--no-as-needed'] + ['-l' + l for l in library.link + ['cudart']] + ['-ldl', '-Wl,-rpath-link,' + args.libs])
     print('%d %s, %d without a test: %s' % (len(tests), 'sequences' if flows else 'functions', len(skipped), ' '.join(s[0] for s in skipped[:40])))
 
@@ -287,6 +320,7 @@ def execute(program, path, environment, first, last, silence):
     """Results by name. Restarts after a function that crashes, or does not end."""
     env = dict(os.environ, LD_LIBRARY_PATH=path, **environment)
     results, log = {}, tempfile.TemporaryFile()
+    attempts = 5  # the memory of the process before this one may not be free yet
     while first < last:
         p = subprocess.Popen([program, str(first), str(last)], stdout=subprocess.PIPE, stderr=log, env=env)
         current, pending, ended, reason = None, b'', False, None
@@ -319,6 +353,10 @@ def execute(program, path, environment, first, last, silence):
         if ended:
             break
         if current is None:
+            if not results and reason and attempts > 0:
+                attempts -= 1
+                time.sleep(2)
+                continue
             if not results:
                 raise SystemExit('cannot run %s: %s' % (program, reason))
             index, current = index + 1, None
@@ -357,17 +395,20 @@ def run(args):
     refused = remote.pop('', {})
     good, report, totals = LIBRARIES[args.library].good, {}, collections.Counter()
 
+    runs = collections.defaultdict(list)  # repetitions of a sequence: all its steps look at the same ones
+
     def repeated(name, path, times):
-        i = names.index(name.split('/')[0])
+        sequence, blank = name.split('/')[0], [0, 'crash', 0, '']
+        i = names.index(sequence)
 
         def once(_):
-            return execute(os.path.join(args.out, 'test'), path, {}, i, i + 1, args.silence).get(name, [0, 'crash', 0, ''])
+            return execute(os.path.join(args.out, 'test'), path, {}, i, i + 1, args.silence)
         # Several at a time: some results only vary when the GPU is busy, and then once in hundreds.
-        results, together = [], max(args.jobs, 8)
+        together = max(args.jobs, 8)
         with concurrent.futures.ThreadPoolExecutor(together) as pool:
-            while len(results) < times and len({x[3] for x in results}) < 2:
-                results += pool.map(once, range(together))
-        return results
+            while len(runs[sequence]) < times and len({x.get(name, blank)[3] for x in runs[sequence]}) < 2:
+                runs[sequence] += pool.map(once, range(together))
+        return [x.get(name, blank) for x in runs[sequence]]
     native[0].pop('', None)
     for name, a in native[0].items():
         b, r = native[1].get(name), remote.get(name)
@@ -375,14 +416,16 @@ def run(args):
             result = 'absent'
         elif a[1] == 'crash':
             result = 'crashes natively'
-        elif a != b:
-            result = 'not deterministic' if r is not None and r[1] == a[1] and r[0] == a[0] else 'DIFFERS'
         elif r != a and name.split('/')[-1].split('#')[0] in refused:
             result = 'refused'
+        elif a != b:
+            result = 'not deterministic' if r is not None and r[1] == a[1] and r[0] == a[0] else 'DIFFERS'
         elif r != a:
             result = 'DIFFERS'
         elif not eval(good, {'status': a[1]}):
             result = 'same error'
+        elif int(a[3], 16) == 1:
+            result = 'status only'
         else:
             result = 'same' if a[2] else 'same, nothing written'
         if result == 'DIFFERS' and args.client and args.rechecks:
@@ -401,7 +444,7 @@ def run(args):
 
 def summary(paths):
     """One line for each report, counting functions: one called in several sequences counts once, with its worst result."""
-    order = ['DIFFERS', 'refused', 'same', 'same, nothing written', 'not deterministic', 'same error', 'crashes natively', 'absent']
+    order = ['DIFFERS', 'refused', 'same', 'same, nothing written', 'status only', 'not deterministic', 'same error', 'crashes natively', 'absent']
     print('report,' + ','.join('"%s"' % o for o in ['functions'] + order))
     for path in paths:
         functions = {}

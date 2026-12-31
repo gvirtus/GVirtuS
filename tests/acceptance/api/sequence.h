@@ -153,6 +153,7 @@ template <class T, bool = std::is_arithmetic<T>::value>
 struct To {
     static T from(Number n) {
         T t;
+        memset(static_cast<void*>(&t), 0, sizeof(t));  // structures may have more than x and y
         assign(t, n, 0);
         return t;
     }
@@ -212,7 +213,7 @@ class Env {
     static constexpr size_t kBuffer = 16384, kWork = size_t{64} << 20, kHostWork = size_t{4} << 20;
 
     void Start(const char* flow) {
-        name = flow;
+        name = flow, capturing = false;
         for (auto& b : buffers)
             if (b.second.device)
                 free_list.push_back(b.second.address);
@@ -243,6 +244,14 @@ class Env {
         b.last = hash(all.data(), kBuffer);
         return a;
     }
+    /** Addresses, which are not the same in another process. */
+    void** Addresses(const std::string& key, const std::vector<void*>& values) {
+        void** a = Given<void*>(key, values);
+        buffers["h:" + key].compare = false;
+        return a;
+    }
+    /** A structure in host memory that contains addresses: what they point to is compared, not the structure. */
+    void Ignore(const std::string& key) { buffers["h:" + key].compare = false; }
     void* Work() { return work; }
     void* HostWork() { return host_work; }
     void** WorkList() {
@@ -298,15 +307,24 @@ class Env {
     void Contents(const void* p, size_t n) {
         if (p != nullptr) Note(hash(p, n * sizeof(T)));
     }
+    /** The call that ends returned measurements or addresses: only its status can be compared. */
+    void Loosely() { loosely = true; }
+    /** After a reset of the device: its memory does not exist any more. */
+    void Forget() { buffers.clear(), objects.clear(), free_list.clear(), work = nullptr; }
     void Step(const char* function, int status) {
-        need(cudaDeviceSynchronize(), "after the call");
+        // GVirtuS tells the failure of a call that nobody waits for at the next one that waits: this is it.
+        const int late = capturing ? 0 : cudaDeviceSynchronize();
+        if (status == 0)
+            status = late;
+        else
+            need(late, "after the call");
         std::uint64_t all = 0;
         bool changed = !notes.empty();
         for (auto n : notes) all = hash(&n, sizeof(n), all ^ 5);
         notes.clear();
         std::vector<char> copy(kBuffer);
         for (auto& b : buffers) {
-            if (!b.second.compare) continue;
+            if (!b.second.compare || (capturing && b.second.device)) continue;
             const void* data = b.second.address;
             if (b.second.device)
                 need(cudaMemcpy(copy.data(), data, kBuffer, cudaMemcpyDeviceToHost), "download"), data = copy.data();
@@ -324,10 +342,14 @@ class Env {
             all = hash(&h, sizeof(h), all);
         }
         cudaGetLastError();
+        if (loosely) all = 1, changed = true;
+        loosely = false;
         printf("= %s/%s 0 %d %d %016llx\n", name, function, status, changed, static_cast<unsigned long long>(all));
         fflush(stdout);
     }
     size_t index = 0;
+    bool loosely = false;
+    bool capturing = false;  // a stream records its work: waiting for the device would be an error
 
  private:
     struct Buffer {
@@ -426,7 +448,7 @@ void make(Env&, cusparseHandle_t* h, const std::string&) {
     }
 }  // namespace api
 
-#define CALL(name, invoke) CALL_AS(name, decltype(&name), invoke)
+#define CALL(name, ...) CALL_AS(name, decltype(&name), __VA_ARGS__)
 #define CALL_AS(name, type, ...)                                                             \
     {                                                                                        \
         using Function = std::common_type_t<type>;                                           \

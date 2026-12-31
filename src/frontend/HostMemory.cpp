@@ -101,7 +101,8 @@ int host_memory::Allocate(void **pointer, size_t size, unsigned flags) {
     // Whole pages, so that their protection can change without side effects.
     if (size > ~size_t{0} - kPage || posix_memalign(pointer, kPage, (size + kPage - 1) / kPage * kPage) != 0)
         return kOutOfMemory;
-    AddressSpace::Add(*pointer, size, AddressSpace::Kind::PinnedHost, flags);
+    // As the driver says: pinned memory always is mapped too.
+    AddressSpace::Add(*pointer, size, AddressSpace::Kind::PinnedHost, flags | kMapped);
     return kSuccess;
 }
 
@@ -115,7 +116,7 @@ int host_memory::Free(void *pointer) {
 int host_memory::Register(void *pointer, size_t size, unsigned flags) {
     if (pointer == nullptr || size == 0) return kInvalidValue;
     if (AddressSpace::Find(pointer)) return kAlreadyRegistered;
-    AddressSpace::Add(pointer, size, AddressSpace::Kind::PinnedHost, flags | kRegistered);
+    AddressSpace::Add(pointer, size, AddressSpace::Kind::PinnedHost, flags | kMapped | kRegistered);
     return kSuccess;
 }
 

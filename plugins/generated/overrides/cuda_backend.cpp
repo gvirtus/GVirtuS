@@ -10,10 +10,13 @@
 
 #include <cerrno>
 #include <cstring>
+#include <deque>
 #include <mutex>
 #include <random>
 #include <thread>
 #include <unordered_map>
+
+#include "gvirtus_images_backend.h"
 
 using gvirtus::backend::Arguments;
 using gvirtus::backend::TableHandler;
@@ -29,34 +32,11 @@ CUresult cuMemcpy3D_v2_ptds(const CUDA_MEMCPY3D *);
 CUresult cuMemcpy3DAsync_v2_ptsz(const CUDA_MEMCPY3D *, CUstream);
 }
 
+using Options = gvirtus::images::Options<CUjit_option>;
+
 #define ROUTINE(name) Reply name(Buffer &input)
 
 namespace {
-/** Options with the log buffers of the caller replaced by the ones of the reply. */
-struct Options {
-    unsigned count;
-    CUjit_option *options;
-    void **values;
-    char *info, *error;
-    std::vector<void *> actual;
-
-    explicit Options(Arguments &a) {
-        count = a.Value<unsigned>();
-        options = a.Pointer<CUjit_option *>();
-        values = a.Pointer<void **>();
-        info = a.Pointer<char *>();
-        error = a.Pointer<char *>();
-        for (unsigned i = 0; i < count; i++)
-            actual.push_back(options[i] == CU_JIT_INFO_LOG_BUFFER    ? info
-                             : options[i] == CU_JIT_ERROR_LOG_BUFFER ? error
-                                                                     : values[i]);
-    }
-    void Return() {  // sizes and times come back in the values
-        for (unsigned i = 0; i < count; i++)
-            if (options[i] != CU_JIT_INFO_LOG_BUFFER && options[i] != CU_JIT_ERROR_LOG_BUFFER) values[i] = actual[i];
-    }
-};
-
 ROUTINE(gvirtusModuleLoad) {
     Arguments a(input);
     auto *module = a.Pointer<CUmodule *>();
@@ -164,26 +144,39 @@ ROUTINE(gvirtusLinkOutput) {
     return a.Finish(CUDA_SUCCESS);
 }
 
+/** Offsets and sizes of the parameters of a function, or of a kernel of a library. */
+CUresult describe(CUfunction function, size_t most, std::vector<std::uint32_t> &offsets,
+                  std::vector<std::uint32_t> &sizes) {
+    using ParamInfo = CUresult (*)(CUfunction, size_t, size_t *, size_t *);
+    static const auto info = reinterpret_cast<ParamInfo>(dlsym(RTLD_DEFAULT, "cuFuncGetParamInfo"));
+    static const auto kernel_info = reinterpret_cast<ParamInfo>(dlsym(RTLD_DEFAULT, "cuKernelGetParamInfo"));
+    if (info == nullptr) throw std::string("this driver cannot describe kernel parameters: version 550 or later is needed");
+    ParamInfo get = info;
+    for (size_t i = 0; i < most; i++) {
+        size_t offset = 0, size = 0;
+        CUresult r = get(function, i, &offset, &size);
+        // Given a CUkernel, version 570 answers as if the function had no parameters.
+        if (i == 0 && r != CUDA_SUCCESS && kernel_info != nullptr) {
+            const CUresult other = kernel_info(function, i, &offset, &size);
+            if (other == CUDA_SUCCESS || r == CUDA_ERROR_INVALID_HANDLE) r = other, get = kernel_info;
+        }
+        if (r == CUDA_ERROR_INVALID_HANDLE) return r;
+        if (r != CUDA_SUCCESS) break;
+        offsets.push_back(static_cast<std::uint32_t>(offset));
+        sizes.push_back(static_cast<std::uint32_t>(size));
+    }
+    return CUDA_SUCCESS;
+}
 ROUTINE(gvirtusFunctionParameters) {
     Arguments a(input);
     const auto function = a.Value<CUfunction>();
     auto *count = a.Pointer<std::uint32_t *>();
     auto *table = a.Pointer<std::uint32_t *>();
-    using ParamInfo = CUresult (*)(CUfunction, size_t, size_t *, size_t *);
-    static const auto info = reinterpret_cast<ParamInfo>(dlsym(RTLD_DEFAULT, "cuFuncGetParamInfo"));
-    static const auto kernel_info = reinterpret_cast<ParamInfo>(dlsym(RTLD_DEFAULT, "cuKernelGetParamInfo"));
-    if (info == nullptr) throw std::string("this driver cannot describe kernel parameters: version 550 or later is needed");
-    std::uint32_t i = 0;
-    for (; i < *count; i++) {
-        size_t offset = 0, size = 0;
-        CUresult r = info(function, i, &offset, &size);
-        if (r == CUDA_ERROR_INVALID_HANDLE && kernel_info != nullptr) r = kernel_info(function, i, &offset, &size);
-        if (r == CUDA_ERROR_INVALID_HANDLE) return a.Finish(r);
-        if (r != CUDA_SUCCESS) break;
-        table[2 * i] = static_cast<std::uint32_t>(offset);
-        table[2 * i + 1] = static_cast<std::uint32_t>(size);
-    }
-    *count = i;
+    std::vector<std::uint32_t> offsets, sizes;
+    const CUresult error = describe(function, *count, offsets, sizes);
+    if (error != CUDA_SUCCESS) return a.Finish(error);
+    *count = static_cast<std::uint32_t>(offsets.size());
+    for (size_t i = 0; i < offsets.size(); i++) table[2 * i] = offsets[i], table[2 * i + 1] = sizes[i];
     return a.Finish(CUDA_SUCCESS);
 }
 
@@ -214,6 +207,28 @@ ROUTINE(gvirtusDriverLaunch) {
     return a.Finish(r);
 }
 
+ROUTINE(gvirtusLaunchTogether) {
+    Arguments a(input);
+    const auto count = a.Value<unsigned>();
+    const auto flags = a.Value<unsigned>();
+    std::vector<CUDA_LAUNCH_PARAMS> list;
+    std::deque<std::vector<void *>> addresses;  // which stay where they are
+    for (unsigned i = 0; i < count; i++) {
+        list.push_back(a.Value<CUDA_LAUNCH_PARAMS>());
+        size_t listed = 0;
+        const auto *offsets = reinterpret_cast<const std::uint32_t *>(a.Content(listed));
+        const auto size = static_cast<size_t>(a.Value<std::uint64_t>());
+        char *content = static_cast<char *>(a.Bytes(size));
+        addresses.emplace_back();
+        for (size_t k = 0; k < listed / sizeof(*offsets); k++) {
+            if (offsets[k] >= size) throw std::string("malformed request");
+            addresses.back().push_back(content + offsets[k]);
+        }
+        list.back().kernelParams = addresses.back().data();
+    }
+    return a.Finish(cuLaunchCooperativeKernelMultiDevice(list.data(), count, flags));
+}
+
 ROUTINE(gvirtusDriverKernelNode) {
     Arguments a(input);
     const int operation = a.Value<int>();
@@ -233,11 +248,121 @@ ROUTINE(gvirtusDriverKernelNode) {
     return a.Finish(cuGraphExecKernelNodeSetParams_v2(static_cast<CUgraphExec>(graph), *node, &p));
 }
 
+/** The operations of a batch. */
+CUstreamBatchMemOpParams *operations(Arguments &a, unsigned count) {
+    if (count == 0) return a.Pointer<CUstreamBatchMemOpParams *>();
+    size_t size = 0;
+    const char *content = a.Content(size);
+    if (size / sizeof(CUstreamBatchMemOpParams) != count) throw std::string("malformed request");
+    return reinterpret_cast<CUstreamBatchMemOpParams *>(const_cast<char *>(content));
+}
+ROUTINE(gvirtusBatchNode) {
+    Arguments a(input);
+    const int operation = a.Value<int>();
+    auto *node = a.Pointer<CUgraphNode *>();
+    void *graph = a.Value<void *>();
+    const auto *dependencies = a.Pointer<const CUgraphNode *>();
+    const auto count = static_cast<size_t>(a.Value<std::uint64_t>());
+    auto p = a.Value<CUDA_BATCH_MEM_OP_NODE_PARAMS>();
+    p.paramArray = operations(a, p.count);
+    if (operation == 0)
+        return a.Finish(cuGraphAddBatchMemOpNode(node, static_cast<CUgraph>(graph), dependencies, count, &p));
+    if (operation == 1) return a.Finish(cuGraphBatchMemOpNodeSetParams(*node, &p));
+    return a.Finish(cuGraphExecBatchMemOpNodeSetParams(static_cast<CUgraphExec>(graph), *node, &p));
+}
+
+// Parameters of a node, see cudart_backend_graphs.cpp.
+void give(Arguments &a, const void *content, size_t needed) {
+    auto *size = a.Pointer<std::uint64_t *>();
+    const auto room = *size;
+    char *target = room > 0 ? a.Space(room) : nullptr;
+    *size = needed;
+    if (needed > 0 && needed <= room) memcpy(target, content, needed);
+}
+/** The arguments of a kernel, packed: the driver gives them back one by one, or as they were given. */
+template <class T>
+std::vector<char> packed(const T &p) {
+    std::vector<char> result;
+    if (p.kernelParams != nullptr) {
+        std::vector<std::uint32_t> offsets, sizes;
+        if (describe(p.func != nullptr ? p.func : reinterpret_cast<CUfunction>(p.kern), 4096, offsets, sizes) !=
+            CUDA_SUCCESS)
+            return result;
+        for (size_t i = 0; i < offsets.size(); i++) {
+            result.resize(std::max<size_t>(result.size(), offsets[i] + sizes[i]));
+            memcpy(result.data() + offsets[i], p.kernelParams[i], sizes[i]);
+        }
+        return result;
+    }
+    const void *buffer = nullptr;
+    size_t size = 0;
+    for (void **extra = p.extra; extra != nullptr && *extra != CU_LAUNCH_PARAM_END; extra += 2) {
+        if (*extra == CU_LAUNCH_PARAM_BUFFER_POINTER) buffer = extra[1];
+        if (*extra == CU_LAUNCH_PARAM_BUFFER_SIZE) size = *static_cast<size_t *>(extra[1]);
+    }
+    if (buffer != nullptr) result.assign(static_cast<const char *>(buffer), static_cast<const char *>(buffer) + size);
+    return result;
+}
+ROUTINE(gvirtusDriverKernelNodeParams) {
+    Arguments a(input);
+    const auto node = a.Value<CUgraphNode>();
+    auto *p = a.Pointer<CUDA_KERNEL_NODE_PARAMS_v2 *>();
+    const CUresult error = cuGraphKernelNodeGetParams_v2(node, p);
+    const auto content = error == CUDA_SUCCESS ? packed(*p) : std::vector<char>();
+    give(a, content.data(), content.size());
+    return a.Finish(error);
+}
+ROUTINE(gvirtusDriverAllocationNodeParams) {
+    Arguments a(input);
+    const auto node = a.Value<CUgraphNode>();
+    auto *p = a.Pointer<CUDA_MEM_ALLOC_NODE_PARAMS *>();
+    const CUresult error = cuGraphMemAllocNodeGetParams(node, p);
+    give(a, p->accessDescs, error == CUDA_SUCCESS ? p->accessDescCount * sizeof(*p->accessDescs) : 0);
+    return a.Finish(error);
+}
+ROUTINE(gvirtusBatchNodeParams) {
+    Arguments a(input);
+    const auto node = a.Value<CUgraphNode>();
+    auto *p = a.Pointer<CUDA_BATCH_MEM_OP_NODE_PARAMS *>();
+    const CUresult error = cuGraphBatchMemOpNodeGetParams(node, p);
+    give(a, p->paramArray, error == CUDA_SUCCESS ? p->count * sizeof(*p->paramArray) : 0);
+    return a.Finish(error);
+}
+#if CUDA_VERSION >= 13020
+ROUTINE(gvirtusDriverNodeParams) {
+    Arguments a(input);
+    const auto node = a.Value<CUgraphNode>();
+    auto *p = a.Pointer<CUgraphNodeParams *>();
+    const CUresult error = cuGraphNodeGetParams(node, p);
+    std::vector<char> arguments;
+    const void *content = nullptr;
+    size_t size = 0;
+    if (error == CUDA_SUCCESS) switch (p->type) {
+            case CU_GRAPH_NODE_TYPE_KERNEL:
+                arguments = packed(p->kernel);
+                content = arguments.data(), size = arguments.size();
+                break;
+            case CU_GRAPH_NODE_TYPE_MEM_ALLOC:
+                content = p->alloc.accessDescs, size = p->alloc.accessDescCount * sizeof(*p->alloc.accessDescs);
+                break;
+            case CU_GRAPH_NODE_TYPE_BATCH_MEM_OP:
+                content = p->memOp.paramArray, size = p->memOp.count * sizeof(*p->memOp.paramArray);
+                break;
+            case CU_GRAPH_NODE_TYPE_CONDITIONAL:
+                content = p->conditional.phGraph_out, size = content ? p->conditional.size * sizeof(CUgraph) : 0;
+                break;
+            default: break;
+        }
+    give(a, content, size);
+    return a.Finish(error);
+}
+#endif
+
 #ifdef GVIRTUS_HAS_cuGraphAddNode
 ROUTINE(gvirtusDriverNode) {
     Arguments a(input);
     const int operation = a.Value<int>();
-    [[maybe_unused]] const bool with_edges = a.Value<int>() != 0;
+    [[maybe_unused]] const int with_edges = a.Value<int>();
     auto *node = a.Pointer<CUgraphNode *>();
     void *graph = a.Value<void *>();
     const auto *dependencies = a.Pointer<const CUgraphNode *>();
@@ -256,6 +381,8 @@ ROUTINE(gvirtusDriverNode) {
         p->kernel.extra = size > 0 ? extra : nullptr;
     } else if (p->type == CU_GRAPH_NODE_TYPE_MEM_ALLOC) {
         p->alloc.accessDescs = a.Pointer<const CUmemAccessDesc *>();
+    } else if (p->type == CU_GRAPH_NODE_TYPE_BATCH_MEM_OP) {
+        p->memOp.paramArray = operations(a, p->memOp.count);
     }
 #if CUDA_VERSION >= 12030
     else if (p->type == CU_GRAPH_NODE_TYPE_CONDITIONAL) {
@@ -269,8 +396,15 @@ ROUTINE(gvirtusDriverNode) {
         error = cuGraphNodeSetParams(*node, p);
     else if (operation == 2)
         error = cuGraphExecNodeSetParams(static_cast<CUgraphExec>(graph), *node, p);
+#ifdef GVIRTUS_HAS_cuGraphAddNode_v3
+    else if (operation == 3)
+        error = cuGraphNodeSetParams_v2(*node, p);
+    else if (with_edges == 2)
+        error = cuGraphAddNode_v3(node, static_cast<CUgraph>(graph), dependencies,
+                                  static_cast<const CUgraphEdgeData *>(edges), count, p);
+#endif
 #ifdef GVIRTUS_HAS_cuGraphAddNode_v2
-    else if (with_edges)
+    else if (with_edges != 0)
         error = cuGraphAddNode_v2(node, static_cast<CUgraph>(graph), dependencies,
                                   static_cast<const CUgraphEdgeData *>(edges), count, p);
 #endif
@@ -389,7 +523,15 @@ void gvirtus_register_overrides(TableHandler::Table &table) {
     table["gvirtusLinkOutput"] = gvirtusLinkOutput;
     table["gvirtusFunctionParameters"] = gvirtusFunctionParameters;
     table["gvirtusDriverLaunch"] = gvirtusDriverLaunch;
+    table["gvirtusLaunchTogether"] = gvirtusLaunchTogether;
     table["gvirtusDriverKernelNode"] = gvirtusDriverKernelNode;
+    table["gvirtusBatchNode"] = gvirtusBatchNode;
+    table["gvirtusBatchNodeParams"] = gvirtusBatchNodeParams;
+    table["gvirtusDriverKernelNodeParams"] = gvirtusDriverKernelNodeParams;
+    table["gvirtusDriverAllocationNodeParams"] = gvirtusDriverAllocationNodeParams;
+#if CUDA_VERSION >= 13020
+    table["gvirtusDriverNodeParams"] = gvirtusDriverNodeParams;
+#endif
 #ifdef GVIRTUS_HAS_cuGraphAddNode
     table["gvirtusDriverNode"] = gvirtusDriverNode;
 #endif
