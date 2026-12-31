@@ -161,6 +161,12 @@ function(gvirtus_wrap name)
         gvirtus_find_library(GVIRTUS_LIBRARY_cuda libcuda.so libcuda.so.1)
         target_link_libraries(gvirtus-plugin-cudart PRIVATE ${GVIRTUS_LIBRARY_cuda})
     endif()
+    if(name STREQUAL "nvjpeg")  # the batched decoder waits for the stream
+        target_link_libraries(gvirtus-plugin-nvjpeg PRIVATE ${GVIRTUS_LIBRARY_cudart})
+    endif()
+    if(NOT APPLE)  # otherwise a missing library is only noticed by the first call, which ends the session
+        target_link_options(gvirtus-plugin-${name} PRIVATE -Wl,--no-undefined)
+    endif()
     # RPATH, not RUNPATH: the backend must never load a client library by mistake,
     # whatever LD_LIBRARY_PATH says.
     target_link_options(gvirtus-plugin-${name} PRIVATE -Wl,--disable-new-dtags)

@@ -13,18 +13,18 @@ are in [data/coverage.csv](data/coverage.csv).
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Runtime (`libcudart`) | 435 | 301 | 102 | 32 | 18 |
 | Driver (`libcuda`) | 656 | 531 | 80 | 45 | 45 |
-| cuBLAS | 742 | 735 | 0 | 7 | 306 |
+| cuBLAS | 742 | 735 | 0 | 7 | 297 |
 | cuBLASLt | 177 | 29 | 15 | 133 | 1 |
-| cuDNN 9 | 222 | 211 | 7 | 4 | 6 |
+| cuDNN 9 | 222 | 211 | 7 | 4 | 7 |
 | cuFFT | 59 | 46 | 10 | 3 | 0 |
 | cuRAND | 27 | 23 | 4 | 0 | 0 |
 | cuSOLVER | 910 | 579 | 2 | 329 | 284 |
 | cuSOLVER for several GPUs (`libcusolverMg`) | 230 | 19 | 0 | 211 | 0 |
 | cuSPARSE | 423 | 423 | 0 | 0 | 232 |
-| nvJPEG | 78 | 75 | 3 | 0 | 0 |
+| nvJPEG | 78 | 75 | 3 | 0 | 1 |
 | NVML | 376 | 373 | 0 | 3 | 7 |
 | NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 1 162 |
-| **Total** | 18 002 | 15 884 | 224 | 1 894 | 2 061 |
+| **Total** | 18 002 | 15 884 | 224 | 1 894 | 2 054 |
 
 *Generated* and *by hand* functions are forwarded. *Undeclared* functions are
 exported by the NVIDIA library but absent from the headers GVirtuS reads: private
@@ -38,8 +38,8 @@ supported" and name the parameter.
 
 **Being forwarded is not the same as being tested.** The functions exercised are
 those used by the CUDA samples, by PyTorch, and by TensorFlow, and all those of NPP,
-cuSOLVER and cuSPARSE; see the [evaluation](evaluation.md#one-function-at-a-time).
-Of the other libraries, the functions that no program above uses have only been
+cuBLAS, cuDNN, cuSOLVER, cuSPARSE and nvJPEG; see the [evaluation](evaluation.md#one-function-at-a-time).
+Of the other libraries (runtime, driver, NVML, cuFFT, cuRAND), the functions that no program above uses have only been
 compiled.
 
 NVRTC, nvJitLink, and cuFFTW run on the client, since they do not need a GPU. For
@@ -79,7 +79,8 @@ MPI, may fail with `EFAULT` while the GPU owns it: use an ordinary buffer.
 | Pageable host memory in driver graphs | refused; use pinned or device memory |
 | `cu(da)LibraryGetUnifiedFunction`, `cuLogsRegisterCallback` | refused |
 | Callbacks for the CPU part of cuBLASXt; allocators of nvJPEG written by the user | refused |
-| Log callbacks and log files of cuSPARSE | refused |
+| Log callbacks and log files of cuBLAS and cuSPARSE; `cudnnGetCallback` | refused |
+| `nvjpegBufferPinnedRetrieve` | refused: the address is in the memory of the server. Images decoded to device memory are not affected |
 | Results of NPP in host memory, where NPP documents device memory | refused; it works natively only on systems where the GPU can read host memory |
 | Structures that contain pointers to further host arrays (some NVML functions, among others) | refused |
 

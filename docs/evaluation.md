@@ -137,35 +137,59 @@ differences below 10% as noise.
 
 ## One function at a time
 
-Programs use a small part of NPP, cuSOLVER and cuSPARSE. To check the rest,
-`tests/acceptance/api/functions.py` reads the headers of the toolkit, writes a call
-for each function they declare, and executes it natively and through GVirtuS from the
-same memory. The status, the results in host memory, and all the device memory that
-the function could write must be equal, byte by byte. The functions of cuSOLVER and
-cuSPARSE need objects and work areas made by others, so they are called in sequences:
-the size of the buffer, the analysis, the solution.
+Programs use a small part of each library. To check the rest of NPP, cuBLAS with
+cuBLASLt, cuDNN, cuSOLVER, cuSPARSE and nvJPEG, `tests/acceptance/api/functions.py`
+reads the headers of the toolkit, writes a call for each function they declare, and
+executes it natively and through GVirtuS from the same memory. The status, the results
+in host memory, and all the device memory that the function could write must be equal,
+byte by byte. Most functions, except those of NPP, need objects and work areas made by
+others, so they are called in sequences: the size of the buffer, the analysis, the
+solution. Those of cuBLAS are called twice, with the scalars in host and in device
+memory.
 
-A function called twice natively may give two results: some of NPP depend on the
-order in which threads finish. A function that refuses the arguments of the test, both
-natively and remotely, was forwarded, but its computation was not checked. The table
-keeps these cases apart. *Equal* includes the functions that write nothing but their
-status, such as those that destroy an object.
+A function called twice natively may give two results: some of NPP depend on the order
+in which threads finish, a few of them once in hundreds of executions. A function that
+refuses the arguments of the test, both natively and remotely, was forwarded, but its
+computation was not checked. The table keeps these cases apart. *Equal* includes the
+functions that write nothing but their status, such as those that destroy an object.
+
+One result on the V100, of `nppiFloodFillGradient_8u_C1IR_Ctx`, differed from the
+native one, and repeating the native call did not explain it. The 73 flood fill
+functions were then executed 480 times each on both sides: 36 vary natively, and the
+same 36 remotely, about as often and with the same most common result. The value in
+question is among the native ones, so the table counts it as not deterministic.
 
 | CUDA, GPU | Library | Functions | Equal | Different | Refused by GVirtuS | Not deterministic | Same error | Fails natively | Not exported |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 12.0, RTX 4080 SUPER | cuBLAS | 729 | 727 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 12.0, RTX 4080 SUPER | cuBLASLt | 44 | 44 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 12.0, RTX 4080 SUPER | cuDNN | 220 | 211 | 0 | 1 | 6 | 2 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | cuSOLVER | 598 | 592 | 0 | 0 | 0 | 0 | 0 | 6 |
 | 12.0, RTX 4080 SUPER | cuSPARSE | 454 | 410 | 0 | 2 | 0 | 2 | 1 | 39 |
-| 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 402 | 0 | 0 | 44 | 5 | 19 | 39 |
-| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 485 | 0 | 0 | 43 | 6 | 6 | 7 |
+| 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 412 | 0 | 0 | 34 | 5 | 19 | 39 |
+| 12.0, RTX 4080 SUPER | nvJPEG | 75 | 68 | 0 | 1 | 0 | 6 | 0 | 0 |
+| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 487 | 0 | 0 | 41 | 6 | 6 | 7 |
+| 12.8, Tesla V100 | cuBLAS | 735 | 733 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 12.8, Tesla V100 | cuBLASLt | 45 | 44 | 0 | 0 | 0 | 0 | 0 | 1 |
+| 12.8, Tesla V100 | cuDNN | 218 | 209 | 0 | 1 | 6 | 2 | 0 | 0 |
 | 12.8, Tesla V100 | cuSOLVER | 602 | 563 | 0 | 0 | 0 | 32 | 1 | 6 |
 | 12.8, Tesla V100 | cuSPARSE | 460 | 418 | 0 | 2 | 0 | 2 | 1 | 37 |
-| 12.8, Tesla V100 | NPP | 12 547 | 12 478 | 0 | 0 | 36 | 5 | 21 | 7 |
+| 12.8, Tesla V100 | NPP | 12 547 | 12 476 | 0 | 0 | 37 | 6 | 21 | 7 |
+| 12.8, Tesla V100 | nvJPEG | 78 | 71 | 0 | 1 | 0 | 6 | 0 | 0 |
+| 13.2, RTX 4080 SUPER | cuBLAS | 747 | 745 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 13.2, RTX 4080 SUPER | cuBLASLt | 52 | 50 | 0 | 0 | 1 | 0 | 0 | 1 |
+| 13.2, RTX 4080 SUPER | cuDNN | 220 | 211 | 0 | 1 | 6 | 2 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | cuSOLVER | 608 | 599 | 0 | 0 | 0 | 1 | 2 | 6 |
 | 13.2, RTX 4080 SUPER | cuSPARSE | 460 | 418 | 0 | 2 | 0 | 2 | 1 | 37 |
-| 13.2, RTX 4080 SUPER | NPP | 8 187 | 6 460 | 0 | 0 | 20 | 12 | 20 | 1 675 |
+| 13.2, RTX 4080 SUPER | NPP | 8 187 | 6 454 | 0 | 0 | 26 | 12 | 20 | 1 675 |
+| 13.2, RTX 4080 SUPER | nvJPEG | 81 | 74 | 0 | 1 | 0 | 6 | 0 | 0 |
+| 13.5, RTX PRO 6000 | cuBLAS | 747 | 745 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 13.5, RTX PRO 6000 | cuBLASLt | 54 | 45 | 0 | 0 | 7 | 1 | 0 | 1 |
+| 13.5, RTX PRO 6000 | cuDNN | 235 | 226 | 0 | 1 | 6 | 2 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuSOLVER | 620 | 614 | 0 | 0 | 0 | 0 | 0 | 6 |
 | 13.5, RTX PRO 6000 | cuSPARSE | 465 | 423 | 0 | 2 | 0 | 2 | 1 | 37 |
-| 13.5, RTX PRO 6000 | NPP | 7 753 | 6 488 | 0 | 0 | 20 | 35 | 6 | 1 204 |
+| 13.5, RTX PRO 6000 | NPP | 7 753 | 6 483 | 0 | 0 | 25 | 35 | 6 | 1 204 |
+| 13.5, RTX PRO 6000 | nvJPEG | 81 | 74 | 0 | 1 | 0 | 6 | 0 | 0 |
 
 The numbers are in [data/functions.csv](data/functions.csv). No difference is left. The
 first executions found these errors, now corrected:
@@ -178,7 +202,26 @@ first executions found these errors, now corrected:
 * `libcusolverMg` was not wrapped, so it ran on the client; the batched part of
   cusolverRf and the extraction of its factors were refused;
 * results of NPP documented in device memory were lost when the program gave host
-  memory; now the call is refused with a warning.
+  memory; now the call is refused with a warning;
+* the old functions of cuBLAS that return their result (`cublasSdot`, `cublasDnrm2`,
+  `cublasIsamax` and similar) were sent without waiting for it, and returned a random
+  number;
+* the parameters of Givens rotations, the scalars of `cublas?gemmGroupedBatched`, the
+  windows of cuDNN attention and `cublasLtMatmulAlgoGetHeuristicForStream` were
+  refused; `cublasUint8gemmBias` stopped the client;
+* the functions of cuDNN that measure algorithms returned only the first of them;
+* `cudnnBackendGetAttribute` wrote as many elements as requested, not as many as
+  exist. TensorFlow passes memory for the latter only: what followed was overwritten;
+* batched decoding of nvJPEG ended the session: a library was missing from the server;
+* a size near 2^64, such as that in a variable never set, passed a check of the server
+  and corrupted its memory. It is refused now, and `tests/backend` checks it;
+* when a call failed, the variables that it only writes were overwritten. They keep
+  their value now.
+
+The functions refused take or return the address of a function or of memory of the
+server: `cublasLoggerConfigure`, `cublasXtSetCpuRoutine`, `cudnnGetCallback`,
+`nvjpegBufferPinnedRetrieve`, `cusparseLoggerOpenFile` and `cusparseLoggerSetFile`.
+Those of cuDNN that are not deterministic report measured times.
 
 One defect belongs to the library: in CUDA 12.0 and 12.8,
 `nppiYCCKToCMYK_JPEG_601_8u_P4R_Ctx` writes the fourth plane through the element after
@@ -190,8 +233,8 @@ result is the documented one.
 * A physical Raspberry Pi, or other single-board computer.
 * Large models, training on several GPUs with NCCL, long runs.
 * The correctness of the functions that no test calls: see
-  [coverage](cuda-coverage.md). For NPP, cuSOLVER and cuSPARSE, all functions are
-  called, but with one set of arguments or a few: small images and matrices, one
+  [coverage](cuda-coverage.md). For the libraries tested one function at a time, all
+  are called, but with one set of arguments or a few: small images and matrices, one
   layout, host or device pointers as documented, no error cases.
 * Throughput of a GPU shared by many clients. Correctness was checked, not fairness.
 

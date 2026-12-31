@@ -324,6 +324,8 @@ class Generator:
         base, depth, const = self.header.resolve(p.tokens)
         if self.header.is_callback(base) and depth == 0:
             return 'call.Unbounded(reinterpret_cast<const void *>(%s), "callback %s");' % (n, n)
+        if self.header.is_callback(base):  # the address of a function means nothing on the other side
+            return self.refuse(f, p, 'callback %s' % n)
         if sized:
             size = 'sizeof(*%s)' % n + ' * (%s)' % p.dims[0]
             return 'call.%s(%s, %s);' % (('In', n, size) if const and depth < 2 else ('InOut', n, size))
@@ -340,8 +342,8 @@ class Generator:
         if depth == 1:
             if kind == 'void' or kind == 'opaque':
                 return 'call.Opaque(%s);' % n
-            if kind == 'char':
-                return 'call.String(%s);' % n if const else self.refuse(f, p)
+            if kind == 'char':  # unsigned characters are numbers, not text
+                return 'call.String(%s);' % n if const and 'unsigned' not in p.tokens else self.refuse(f, p)
             if kind == 'struct':
                 if self.header.struct_hides_pointers(base):
                     return self.refuse(f, p, 'structure with embedded pointers')
@@ -419,7 +421,8 @@ class Generator:
         lines = ['extern "C" %s %s(%s) {' % (ret, name, self.signature(f))]
         lines += ['  Call::NeedSymbol(%s);' % x[len('call.Symbol('):-2] for x in plans if x.startswith('call.Symbol(')]
         lines += ['  Call call("%s");' % name] + ['  ' + x for x in plans]
-        flags = R.one_way(self.library, name)
+        # A function that returns its result, as those of the first cuBLAS do, has to wait for it.
+        flags = R.one_way(self.library, name) and (ret == 'void' or self.is_status(f))
         condition = flags and self.library == 'cublas' and R.one_way_condition([p.name for p in f.params])
         lines.append('  if (%s) call.Post(); else call.Invoke();' % condition if condition else
                      '  call.%s();' % ('Post' if flags else 'Invoke'))

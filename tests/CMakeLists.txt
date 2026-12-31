@@ -38,6 +38,10 @@ if(NOT WIN32)
             COMMAND unix-socket-transport-v2-test)
 endif()
 
+add_executable(backend-arguments-test backend/ArgumentsTest.cpp)
+target_link_libraries(backend-arguments-test PRIVATE gvirtus-communicators)
+add_test(NAME backend-arguments COMMAND backend-arguments-test)
+
 add_executable(protocol-v2-frame-test protocol/FrameTest.cpp)
 target_link_libraries(protocol-v2-frame-test PRIVATE gvirtus-protocol-v2)
 add_test(NAME protocol-v2-frame COMMAND protocol-v2-frame-test)

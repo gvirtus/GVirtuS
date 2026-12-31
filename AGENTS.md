@@ -43,9 +43,9 @@ overrides is not finished until these pass:
 * `tests/acceptance/cuda_samples.py` with the samples of the installed toolkit;
 * `tests/acceptance/pytorch_programs.py` and `tensorflow_programs.py`: `--save` a
   native reference, then `--compare` through `gvirtus-run`;
-* `tests/acceptance/api/functions.py`, which calls each function of NPP, cuSOLVER and
-  cuSPARSE, if you touched their rules or the encoding of arguments. A new function
-  of cuSOLVER or cuSPARSE usually needs a sequence in `sequences.py`;
+* `tests/acceptance/api/functions.py`, which calls each function of NPP, cuBLAS,
+  cuDNN, cuSOLVER, cuSPARSE and nvJPEG, if you touched their rules or the encoding of
+  arguments. A new function, except of NPP, usually needs a sequence in `sequences.py`;
 * `tests/benchmarks/overhead.cu`, if performance may change.
 
 Report what you ran and what you did not. "It compiles" is not a test result.

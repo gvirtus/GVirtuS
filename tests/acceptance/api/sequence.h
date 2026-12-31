@@ -5,6 +5,7 @@
  */
 #pragma once
 #include <cuComplex.h>
+#include <cuda_bf16.h>
 #include <cusparse.h>
 #include <library_types.h>
 
@@ -175,6 +176,18 @@ struct To<__half, false> {
         return h;
     }
 };
+template <>
+struct To<__nv_bfloat16, false> {
+    static __nv_bfloat16 from(Number n) {
+        __nv_bfloat16 h;
+        const float f = static_cast<float>(n.re);
+        std::uint32_t b;
+        memcpy(&b, &f, 4);
+        const unsigned short v = static_cast<unsigned short>(b >> 16);
+        memcpy(&h, &v, 2);
+        return h;
+    }
+};
 template <class T>
 cudaDataType data_type();
 template <>
@@ -196,7 +209,7 @@ inline cudaDataType data_type<cuDoubleComplex>() {
 
 class Env {
  public:
-    static constexpr size_t kBuffer = 16384, kWork = size_t{32} << 20, kHostWork = size_t{4} << 20;
+    static constexpr size_t kBuffer = 16384, kWork = size_t{64} << 20, kHostWork = size_t{4} << 20;
 
     void Start(const char* flow) {
         name = flow;
@@ -217,6 +230,18 @@ class Env {
     template <class T>
     T* Host(const std::string& key, Kind kind, double constant = 0) {
         return static_cast<T*>(Get<T>("h:" + key, false, kind, constant));
+    }
+    /** An array that holds these values. */
+    template <class T>
+    T* Given(const std::string& key, const std::vector<T>& values, bool device = false) {
+        T* a = device ? Device<T>(key, Constant) : Host<T>(key, Constant);
+        Buffer& b = buffers[(device ? "d:" : "h:") + key];
+        std::vector<char> all(kBuffer);
+        need(cudaMemcpy(all.data(), a, kBuffer, cudaMemcpyDefault), "download");
+        memcpy(all.data(), values.data(), values.size() * sizeof(T));
+        need(cudaMemcpy(a, all.data(), kBuffer, cudaMemcpyDefault), "upload");
+        b.last = hash(all.data(), kBuffer);
+        return a;
     }
     void* Work() { return work; }
     void* HostWork() { return host_work; }
@@ -254,6 +279,10 @@ class Env {
     void Begin(const char* function) { printf("> %zu %s/%s\n", index, name, function), fflush(stdout); }
     void Absent(const char* function) { printf("= %s/%s 0 -987654 0 0\n", name, function); }
     void Note(std::uint64_t value) { notes.push_back(value + 1); }
+    template <class T>
+    void Value(const T& value) {
+        Note(hash(&value, sizeof(value)));
+    }
     void Text(const char* text) { Note(text == nullptr ? 0 : hash(text, strlen(text))); }
     /** Address returned by a call: which buffer, and where in it. */
     void Address(const void* p) {
@@ -282,10 +311,14 @@ class Env {
             if (b.second.device)
                 need(cudaMemcpy(copy.data(), data, kBuffer, cudaMemcpyDeviceToHost), "download"), data = copy.data();
             const std::uint64_t h = hash(data, kBuffer);
-            // API_DUMP=1 tells which array differs.
+            // API_DUMP=1 tells which array differs, API_DUMP=2 also how it begins.
             if (getenv("API_DUMP") != nullptr && h != b.second.last)
                 fprintf(stderr, "%s/%s writes %s: %016llx\n", name, function, b.first.c_str(),
                         static_cast<unsigned long long>(h));
+            if (getenv("API_DUMP") != nullptr && h != b.second.last && atoi(getenv("API_DUMP")) > 1) {
+                for (int i = 0; i < 256; i++) fprintf(stderr, "%02x", static_cast<const unsigned char*>(data)[i]);
+                fprintf(stderr, "\n");
+            }
             changed = changed || h != b.second.last;
             b.second.last = h;
             all = hash(&h, sizeof(h), all);
@@ -307,7 +340,7 @@ class Env {
     void* Get(const std::string& key, bool device, Kind kind, double constant) {
         auto found = buffers.find(key);
         if (found != buffers.end()) return found->second.address;
-        std::vector<T> v(kBuffer / sizeof(T));
+        std::vector<T> v(kBuffer / sizeof(T) + 1);  // the last one may be cut
         for (size_t i = 0; i < v.size(); i++) v[i] = To<T>::from(content(kind, constant, i));
         void* a = nullptr;
         if (device) {
@@ -393,15 +426,17 @@ void make(Env&, cusparseHandle_t* h, const std::string&) {
     }
 }  // namespace api
 
-#define CALL(name, invoke)                                                                          \
-    {                                                                                               \
-        static const auto function = reinterpret_cast<decltype(&name)>(dlsym(RTLD_DEFAULT, #name)); \
-        if (function == nullptr)                                                                    \
-            e.Absent(#name);                                                                        \
-        else {                                                                                      \
-            e.Begin(#name);                                                                         \
-            int status = 0;                                                                         \
-            invoke;                                                                                 \
-            e.Step(#name, status);                                                                  \
-        }                                                                                           \
+#define CALL(name, invoke) CALL_AS(name, decltype(&name), invoke)
+#define CALL_AS(name, type, ...)                                                             \
+    {                                                                                        \
+        using Function = std::common_type_t<type>;                                           \
+        static const auto function = reinterpret_cast<Function>(dlsym(RTLD_DEFAULT, #name)); \
+        if (function == nullptr) {                                                           \
+            e.Absent(#name);                                                                 \
+        } else {                                                                             \
+            e.Begin(#name);                                                                  \
+            int status = 0;                                                                  \
+            __VA_ARGS__;                                                                     \
+            e.Step(#name, status);                                                           \
+        }                                                                                    \
     }

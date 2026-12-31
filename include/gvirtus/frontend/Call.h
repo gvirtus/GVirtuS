@@ -81,7 +81,7 @@ class Call {
     if (Direct(pointer)) return;
     Tag(common::PointerTag::Out);
     Value<std::uint64_t>(size);
-    ExpectResult(pointer, size, size, 1);
+    ExpectResult(pointer, size, size, 1, 0, true);
   }
 
   /** One or more numbers passed by address, in host or device memory. */
@@ -187,6 +187,23 @@ class Call {
     OutRows(pointer, increment * element, element, count < 0 ? 0 : count);
   }
 
+  /**
+   * An array of which the library fills a part, and tells how much in *count.
+   * Only that part is written: programs may pass less memory than they declare.
+   * The content is sent if the library reads it, as it does with objects to fill.
+   */
+  template <class Count>
+  void OutCounted(void *pointer, size_t capacity, const Count *count, size_t element, bool send = false) {
+    static_assert(sizeof(Count) == 4 || sizeof(Count) == 8, "unexpected counter");
+    if (Direct(pointer)) return;
+    Tag(send ? common::PointerTag::InOut : common::PointerTag::Out);
+    Value<std::uint64_t>(capacity * element);
+    if (send) AppendContent(pointer, capacity * element);
+    ExpectResult(pointer, capacity * element, element, capacity, element, true);
+    mPending.back().count = count;
+    mPending.back().wide = sizeof(Count) == 8;
+  }
+
   /** Pitched output: bytes between the rows keep their value in the caller. */
   void OutRows(void *pointer, size_t pitch, size_t width, size_t height) {
     if (Direct(pointer)) return;
@@ -194,7 +211,7 @@ class Call {
     const size_t size = pitch * (height - 1) + width;
     Tag(common::PointerTag::Out);
     Value<std::uint64_t>(size);
-    ExpectResult(pointer, size, width, height, pitch);
+    ExpectResult(pointer, size, width, height, pitch, true);
   }
 
   void String(const char *text) {
@@ -269,6 +286,10 @@ class Call {
     size_t width;
     size_t rows;
     size_t pitch;
+    bool only_written;  // nothing was sent: a failed call leaves what the caller had
+    const void *count = nullptr;  // number of rows that are valid, once received
+    bool wide = false;            // of 64 bits
+    const char *source = nullptr;
   };
 
   /** Buffer for a request; preparing one may require others in the meantime. */
@@ -280,8 +301,9 @@ class Call {
   static constexpr size_t kDirectTransfer = 64 * 1024;
   static constexpr size_t kStringReserve = 1024;
   void AppendContent(const void *pointer, size_t size);
-  void ExpectResult(void *pointer, size_t size, size_t width, size_t rows, size_t pitch = 0) {
-    mPending.push_back({pointer, size, width, rows, pitch});
+  void ExpectResult(void *pointer, size_t size, size_t width, size_t rows, size_t pitch = 0,
+                    bool only_written = false) {
+    mPending.push_back({pointer, size, width, rows, pitch, only_written});
     mResultSize += size + 16;  // alignment included
   }
 

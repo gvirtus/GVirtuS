@@ -44,8 +44,8 @@ import generate as G  # noqa: E402
 import sequences  # noqa: E402
 
 
-def headers(names, include, compiler='g++'):
-    return G.Header(G.preprocess(types.SimpleNamespace(compiler=compiler, include=include, define=[]), names))
+def headers(names, include, compiler='g++', define=()):
+    return G.Header(G.preprocess(types.SimpleNamespace(compiler=compiler, include=include, define=list(define)), names))
 
 
 class Npp:
@@ -222,12 +222,14 @@ class Npp:
             yield f.name, lines, longest[0]
 
 
-LIBRARIES = {'npp': Npp, 'cusparse': sequences.Cusparse, 'cusolver': sequences.Cusolver}
+LIBRARIES = {'npp': Npp, 'cusparse': sequences.Cusparse, 'cusolver': sequences.Cusolver, 'cublas': sequences.Cublas,
+             'cublasLt': sequences.CublasLt, 'cudnn': sequences.Cudnn, 'nvjpeg': sequences.Nvjpeg}
 
 
 def build(args):
     library = LIBRARIES[args.library]()
-    header = headers(library.headers, args.include)
+    args.include += getattr(library, 'includes', [])
+    header = headers(library.headers, args.include, define=getattr(library, 'define', ()))
     os.makedirs(args.out, exist_ok=True)
     tests, skipped = [], []
     flows = isinstance(library, sequences.Sequences)
@@ -277,7 +279,7 @@ def build(args):
     if errors:
         sys.exit('\n'.join('\n'.join(l for l in e.split('\n') if 'error' in l)[:3000] for e in errors[:4]))
     subprocess.check_call(['g++', '-rdynamic', '-o', os.path.join(args.out, 'test')] + [s[:-4] + '.o' for s in sources + [main]] +
-                          ['-L' + args.libs, '-Wl,--no-as-needed'] + ['-l' + l for l in library.link + ['cudart']] + ['-ldl', '-Wl,-rpath-link,' + args.libs])
+                          ['-L' + d for d in args.libs.split(':')] + ['-Wl,--no-as-needed'] + ['-l' + l for l in library.link + ['cudart']] + ['-ldl', '-Wl,-rpath-link,' + args.libs])
     print('%d %s, %d without a test: %s' % (len(tests), 'sequences' if flows else 'functions', len(skipped), ' '.join(s[0] for s in skipped[:40])))
 
 
@@ -360,9 +362,12 @@ def run(args):
 
         def once(_):
             return execute(os.path.join(args.out, 'test'), path, {}, i, i + 1, args.silence).get(name, [0, 'crash', 0, ''])
-        # Several at a time: some results only vary when the GPU is busy.
-        with concurrent.futures.ThreadPoolExecutor(max(args.jobs, 2)) as pool:
-            return list(pool.map(once, range(times)))
+        # Several at a time: some results only vary when the GPU is busy, and then once in hundreds.
+        results, together = [], max(args.jobs, 8)
+        with concurrent.futures.ThreadPoolExecutor(together) as pool:
+            while len(results) < times and len({x[3] for x in results}) < 2:
+                results += pool.map(once, range(together))
+        return results
     native[0].pop('', None)
     for name, a in native[0].items():
         b, r = native[1].get(name), remote.get(name)
@@ -380,9 +385,9 @@ def run(args):
             result = 'same error'
         else:
             result = 'same' if a[2] else 'same, nothing written'
-        if result == 'DIFFERS' and args.client:
+        if result == 'DIFFERS' and args.client and args.rechecks:
             # Some functions give one of a few results, rarely: look again.
-            again = repeated(name, args.native, 60)
+            again = repeated(name, args.native, args.rechecks)
             if any(x[3] != a[3] for x in again) and r is not None and r[:2] in [x[:2] for x in again]:
                 result = 'not deterministic'
         why = {'why': refused[name.split('/')[-1].split('#')[0]]} if result == 'refused' else {}
@@ -411,7 +416,7 @@ def main():
     parser.add_argument('action', choices=['build', 'run', 'summary'])
     parser.add_argument('library', nargs='+', help=', '.join(LIBRARIES) + '; reports for summary')
     parser.add_argument('--include', action='append', default=[])
-    parser.add_argument('--libs', default='/usr/lib/x86_64-linux-gnu')
+    parser.add_argument('--libs', default='/usr/lib/x86_64-linux-gnu', help='directories to link with, separated by colons')
     parser.add_argument('--out', default='api-test')
     parser.add_argument('--native', default='')
     parser.add_argument('--client')
@@ -419,6 +424,7 @@ def main():
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--silence', type=float, default=60, help='seconds after which a function is considered blocked')
     parser.add_argument('--again', action='store_true', help='repeat the native execution')
+    parser.add_argument('--rechecks', type=int, default=600, help='native repetitions of a function that differs, at most')
     parser.add_argument('--show', type=int, default=40, help='differences to print')
     args = parser.parse_args()
     if args.action == 'summary':

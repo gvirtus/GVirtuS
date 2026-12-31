@@ -1,4 +1,16 @@
 cuda,library,gpu,functions,differs,refused,same,same_nothing_written,not_deterministic,same_error,crashes_natively,not_exported
+12.0,cublas,GeForce RTX 4080 SUPER,729,0,2,676,51,0,0,0,0
+12.8,cublas,Tesla V100,735,0,2,682,51,0,0,0,0
+13.2,cublas,GeForce RTX 4080 SUPER,747,0,2,688,57,0,0,0,0
+13.5,cublas,RTX PRO 6000 Blackwell,747,0,2,688,57,0,0,0,0
+12.0,cublasLt,GeForce RTX 4080 SUPER,44,0,0,21,23,0,0,0,0
+12.8,cublasLt,Tesla V100,45,0,0,21,23,0,0,0,1
+13.2,cublasLt,GeForce RTX 4080 SUPER,52,0,0,23,27,1,0,0,1
+13.5,cublasLt,RTX PRO 6000 Blackwell,54,0,0,19,26,7,1,0,1
+12.0,cudnn,GeForce RTX 4080 SUPER,220,0,1,114,97,6,2,0,0
+12.8,cudnn,Tesla V100,218,0,1,114,95,6,2,0,0
+13.2,cudnn,GeForce RTX 4080 SUPER,220,0,1,114,97,6,2,0,0
+13.5,cudnn,RTX PRO 6000 Blackwell,235,0,1,128,98,6,2,0,0
 12.0,cusolver,GeForce RTX 4080 SUPER,598,0,0,484,108,0,0,0,6
 12.8,cusolver,Tesla V100,602,0,0,457,106,0,32,1,6
 13.2,cusolver,GeForce RTX 4080 SUPER,608,0,0,486,113,0,1,2,6
@@ -7,8 +19,12 @@ cuda,library,gpu,functions,differs,refused,same,same_nothing_written,not_determi
 12.8,cusparse,Tesla V100,460,0,2,290,128,0,2,1,37
 13.2,cusparse,GeForce RTX 4080 SUPER,460,0,2,290,128,0,2,1,37
 13.5,cusparse,RTX PRO 6000 Blackwell,465,0,2,293,130,0,2,1,37
-12.0,npp,GeForce RTX 4080 SUPER,12509,0,0,12355,47,44,5,19,39
-12.8,npp,RTX PRO 6000 Blackwell,12547,0,0,12438,47,43,6,6,7
-12.8,npp,Tesla V100,12547,0,0,12431,47,36,5,21,7
-13.2,npp,GeForce RTX 4080 SUPER,8187,0,0,6437,23,20,12,20,1675
-13.5,npp,RTX PRO 6000 Blackwell,7753,0,0,6465,23,20,35,6,1204
+12.0,npp,GeForce RTX 4080 SUPER,12509,0,0,12365,47,34,5,19,39
+12.8,npp,RTX PRO 6000 Blackwell,12547,0,0,12440,47,41,6,6,7
+12.8,npp,Tesla V100,12547,0,0,12429,47,37,6,21,7
+13.2,npp,GeForce RTX 4080 SUPER,8187,0,0,6431,23,26,12,20,1675
+13.5,npp,RTX PRO 6000 Blackwell,7753,0,0,6460,23,25,35,6,1204
+12.0,nvjpeg,GeForce RTX 4080 SUPER,75,0,1,21,47,0,6,0,0
+12.8,nvjpeg,Tesla V100,78,0,1,22,49,0,6,0,0
+13.2,nvjpeg,GeForce RTX 4080 SUPER,81,0,1,23,51,0,6,0,0
+13.5,nvjpeg,RTX PRO 6000 Blackwell,81,0,1,23,51,0,6,0,0

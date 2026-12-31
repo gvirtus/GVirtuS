@@ -125,7 +125,7 @@ void Call::AppendContent(const void *pointer, size_t size) {
 void Call::OutString(const char **pointer) {
     if (pointer == nullptr) return Tag(common::PointerTag::Null);
     Tag(common::PointerTag::OutString);
-    mPending.push_back({pointer, 0, 0, 0, kText});
+    mPending.push_back({pointer, 0, 0, 0, kText, false});
     mResultSize += kStringReserve + 32;
 }
 
@@ -198,7 +198,10 @@ bool Call::Exchange() {
         return false;
     }
 
-    if (mPending.size() == 1 && payload >= kDirectTransfer && mPending[0].rows == 1 &&
+    // The positive codes of NPP are warnings: the results are there.
+    const bool failed = code != 0 && !(code > 0 && strncmp(mRoutine, "npp", 3) == 0);
+    if (!failed && mPending.size() == 1 && mPending[0].count == nullptr && payload >= kDirectTransfer &&
+        mPending[0].rows == 1 &&
         mPending[0].size + padding(mPending[0].size) >= payload && mPending[0].size <= payload &&
         !ManagedMemory::Overlaps(mPending[0].destination, mPending[0].size)) {
         // Bulk result: straight from the transport to the caller.
@@ -216,12 +219,22 @@ bool Call::Exchange() {
     mDone = true;
     communicators::Buffer *output = mFrontend->GetOutputBuffer();
     try {
-        for (const Pending &pending : mPending) {
+        for (Pending &pending : mPending) {
             if (pending.pitch == kText) continue;
             const char *source = output->ConsumeAligned(pending.size);
+            if (failed && pending.only_written) continue;
+            pending.source = source;
+            if (pending.count != nullptr) continue;
             for (size_t row = 0; row < pending.rows; row++)
                 memcpy(static_cast<char *>(pending.destination) + row * pending.pitch, source + row * pending.pitch,
                        pending.width);
+        }
+        for (const Pending &pending : mPending) {  // the counts have arrived
+            if (pending.count == nullptr || pending.source == nullptr) continue;
+            const std::int64_t count = pending.wide ? *static_cast<const std::int64_t *>(pending.count)
+                                                    : *static_cast<const std::int32_t *>(pending.count);
+            const size_t valid = count < 0 ? 0 : std::min(static_cast<size_t>(count), pending.rows);
+            memcpy(pending.destination, pending.source, valid * pending.width);
         }
         for (const Pending &pending : mPending)
             if (pending.pitch == kText) *static_cast<const char **>(pending.destination) = ReturnString();

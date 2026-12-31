@@ -41,7 +41,8 @@ ONE_WAY = {
               r'cudaMemPrefetchAsync\w*|cudaMemAdvise\w*',
     'cuda': r'cuMemcpy\w*|cuMemset\w*|cuEventRecord\w*|cuStreamWaitEvent\w*|cuGraphLaunch\w*|cuMemFreeAsync\w*|'
             r'cuMemPrefetchAsync\w*',
-    'cublas': r'cublas(?!Create|Destroy|Get|Set(Math|Atomics|Logger)|Logger|Xt)\w+',
+    # Products of mixed precision fail at once on the devices that lack them, and programs try them.
+    'cublas': r'cublas(?!(HS|TS)|Create|Destroy|Get|Set(Math|Atomics|Logger)|Logger|Xt)\w+',
     'cublasLt': r'cublasLtMatmul|cublasLtMatrixTransform',
     'cudnn': r'cudnn(Set\w+|Destroy\w+|BackendSetAttribute|BackendExecute|\w*Convolution(Forward|BackwardData|BackwardFilter)|'
              r'BatchNormalization\w+|Pooling(Forward|Backward)|Activation(Forward|Backward)|Softmax(Forward|Backward)|'
@@ -81,6 +82,7 @@ PLACEHOLDERS = {
 
 ARRAY = 'In({p}, static_cast<size_t>(%s) * sizeof(*{p}))'
 RESULTS = 'InOut({p}, static_cast<size_t>(%s) * sizeof(*{p}))'
+COUNTED = 'OutCounted({p}, static_cast<size_t>(%s), %s, sizeof(*{p}))'  # room, and address of the number of results
 ONE = 'InOut({p}, sizeof(*{p}))'
 GRAPH_EDGES = [
     (r'cud?a?Graph(Add|Remove)Dependencies(_v2)?', r'from|to|edgeData', ARRAY % 'numDependencies'),
@@ -158,7 +160,7 @@ def matrix(action, rows, cols, ld):
 # cublasXt accepts matrices in host memory.
 _SQUARE = 'side == CUBLAS_SIDE_LEFT ? m : n'
 XT = [
-    (r'cublasXtDeviceSelect', r'deviceId', ARRAY % 'nbDevices'),
+    (r'cublasXt(DeviceSelect|GetNumBoards)', r'deviceId', ARRAY % 'nbDevices'),
     (r'cublasXt\w+', r'blockDim|nbGpuBoards|nbBoards', ONE),
     (r'cublasXtSetCpuRoutine', r'.*', 'Refuse("host function")'),
     (r'cublasXt.gemm', r'A', matrix('In', 'transa == CUBLAS_OP_N ? m : k', 'transa == CUBLAS_OP_N ? k : m', 'lda')),
@@ -196,18 +198,22 @@ RULES = {
         (r'cublasGemmGroupedBatchedEx(_64)?', r'alpha_array|beta_array',
          'In({p}, static_cast<size_t>(group_count) * DataTypeSize(Ctype))'),
         (r'cublas\w*GroupedBatched\w*', r'(trans[ab]|[mnk]|ld[abc])_array|group_size', ARRAY % 'group_count'),
-        (r'.*[rR]otmg?(_64)?', r'param', 'InOut({p}, 5 * sizeof(*{p}))'),
-        (r'.*[rR]otm(Ex)?(_64)?', r'param', 'Scalar({p}, 5)'),
-        (r'.*', r'a|b|c|s|d1|d2|x1|\w*Bit\w*|smCountTarget', 'ScalarInOut({p})'),
+        (r'cublas[SDCZ]gemmGroupedBatched(_64)?', r'alpha_array|beta_array', ARRAY % 'group_count'),
+        # The first interface puts the type in the name: sa, dparam.
+        (r'.*rotmg(_v2)?', r'[sd]?param', 'InOut({p}, 5 * sizeof(*{p}))'),
+        (r'.*rotm(_v2)?(_64)?', r'[sd]?param', ARRAY % '5'),
+        (r'.*rotmg(_v2)?', r'[sd]?y1', 'Scalar({p})'),
+        (r'.*', r'[sdcz]?[abcs]|[sd]?(d1|d2|x1)|\w*Bit\w*|smCountTarget', 'ScalarInOut({p})'),
         (r'.*', r'alpha|beta|c|s', 'Scalar({p})'),
+        (r'cublasGetLoggerCallback', r'userCallback', ONE),  # none, since none can be set
         (r'cublasLogger\w*|cublasSetLogger\w*', r'.*', 'Refuse("callback")'),
     ],
     'cublasLt': [
         (r'.*SetAttribute', r'value|buf', 'In({p}, sizeInBytes)'),
         (r'.*GetAttribute', r'value|buf', 'Out({p}, sizeInBytes)'),
         (r'.*', r'alpha|beta', 'Scalar({p})'),
-        (r'.*GetHeuristic', r'heuristicResultsArray', RESULTS % 'requestedAlgoCount'),
-        (r'.*GetIds', r'algoIdsArray', RESULTS % 'requestedAlgoCount'),
+        (r'.*GetHeuristic(ForStream)?', r'heuristicResultsArray', COUNTED % ('requestedAlgoCount', 'returnAlgoCount')),
+        (r'.*GetIds', r'algoIdsArray', COUNTED % ('requestedAlgoCount', 'returnAlgoCount')),
         (r'.*', r'returnAlgoCount|capacity', ONE),
     ],
     'cufft': [
@@ -269,11 +275,17 @@ RULES = {
         (r'cusparseLogger\w*', r'.*', 'Refuse("callback")'),
     ],
     'cudnn': [
+        # cuDNN writes the whole array, whatever number it returns.
+        (r'cudnn\w*Convolution\w*Algorithm\w*', r'perfResults', RESULTS % 'requestedAlgoCount'),
+        # One window for each step of the queries, whose number the description of the attention gives.
+        (r'cudnnMultiHeadAttn\w+', r'(lo|hi)WinIdx', ARRAY % 'Call::FactorsOf(attnDesc).count'),
         (r'cudnnGetSeqDataDescriptor', r'paddingFill', 'InOut({p}, 4)'),
         (r'.*', r'(alpha|beta)(1|2|DataDiff|ParamDiff|Dgrid)?|valuePtr|paddingFill', 'Scalar({p})'),
         (r'cudnnGetLastErrorString', r'message', 'Out({p}, max_size)'),
         (r'cudnnBackendSetAttribute', r'arrayOfElements', 'In({p}, elementCount * CudnnTypeSize(attributeType))'),
-        (r'cudnnBackendGetAttribute', r'arrayOfElements', 'InOut({p}, requestedElementCount * CudnnTypeSize(attributeType))'),
+        (r'cudnnBackendGetAttribute', r'arrayOfElements',
+         'OutCounted({p}, static_cast<size_t>(requestedElementCount), elementCount, CudnnTypeSize(attributeType), '
+         'attributeType == CUDNN_TYPE_BACKEND_DESCRIPTOR)'),
         (r'cudnnSetRNNDataDescriptor', r'seqLengthArray', ARRAY % 'batchSize'),
         (r'cudnnSetSeqDataDescriptor', r'seqLengthArray', ARRAY % 'seqLengthArraySize'),
         (r'cudnnSetSeqDataDescriptor', r'axes', ARRAY % 'nbDims'),
@@ -286,6 +298,7 @@ RULES = {
     'nvjpeg': [
         # Functions of the client: the library uses its own ones instead.
         (r'nvjpeg\w*Create\w*', r'\w*_allocator', 'Opaque(static_cast<const void *>(nullptr))'),
+        (r'nvjpegBufferPinnedRetrieve', r'ptr', 'Refuse("memory of the server")'),
         (r'nvjpegEncodeRetrieveBitstream', r'data', 'Out({p}, length ? *length : 0)'),
         (r'nvjpegEncodeRetrieveBitstreamDevice', r'data', 'Opaque({p})'),
         (r'nvjpeg\w*', r'nComponents|subsampling|length|max_stream_length|is_supported|padding|width|height|components_num|'
@@ -353,6 +366,7 @@ RELEASERS = {'npp': [(r'npp[is]Free', '{0}')]}
 # Client-side bookkeeping after a successful call; {0} is the first parameter.
 DEVICE = 'AddressSpace::Add(reinterpret_cast<void *>(%s), %s, AddressSpace::Kind::Device)'
 AFTER = {
+    'cudnn': [(r'cudnnSetAttnDescriptor', 'Call::FactorsOf({0}).count = {16}')],
     'cufft': [
         (r'cufftPlan1d', 'gvirtus_fft_extents(*{0}, {2}, {3}, {1}, 0, 0)'),
         (r'cufftPlan2d', 'gvirtus_fft_extents(*{0}, {3}, 1, {1}, {2}, 0)'),

@@ -5,6 +5,7 @@ S, D, C and Z in turn. `function@name=expression` changes an argument of that ca
 Functions that no flow names are called alone. Arguments come from the first entry
 that matches the function and the parameter: in the flow, then in the class.
 """
+import os
 import re
 
 TYPES = {'S': 'float', 'D': 'double', 'C': 'cuComplex', 'Z': 'cuDoubleComplex', 'H': '__half'}
@@ -15,7 +16,9 @@ class Sequences:
     support = None
     HOST = r'(?!)'          # parameters in host memory
     HOST_FUNCTIONS = r'(?!)'  # functions that only know host memory
-    ALIAS, ENUMS = {}, {}
+    ALIAS, ENUMS, KINDS = {}, {}, []
+    OVERLOADED = r'(?!)'    # the headers add C++ versions with the same name
+    includes = []           # directories of this project with headers the test needs
 
     def placed(self, f, p):
         return 'Host' if re.fullmatch(self.HOST, p.name) or re.fullmatch(self.HOST_FUNCTIONS, f.name) else 'Device'
@@ -44,7 +47,7 @@ class Sequences:
             if header.kind(base) == 'handle':
                 return 'nullptr'
             value = next((v for fn, pn, v in self.NUMBERS if re.fullmatch(pn, p.name) and re.fullmatch(fn, f.name)), '0')
-            if base in ('cuComplex', 'cuDoubleComplex', '__half', 'cuFloatComplex'):
+            if base in ('cuComplex', 'cuDoubleComplex', '__half', '__nv_bfloat16', 'cuFloatComplex'):
                 return 'api::To<%s>::from({%s, 0})' % (base, value)
             return '(%s)(%s)' % (base, value)
         t = base if base != 'void' else T
@@ -54,7 +57,7 @@ class Sequences:
                 'false' if x else 'true' for x in (self.placed(f, p) == 'Host', name.startswith('h_'))])
         if depth == 2:
             return '(%s)&e.Object<void *>("&%s")' % (type_, p.name)
-        if header.kind(base) in ('opaque', 'struct') and base not in ('cuComplex', 'cuDoubleComplex', '__half', 'cuFloatComplex') and base != 'void':
+        if header.kind(base) in ('opaque', 'struct') and base not in ('cuComplex', 'cuDoubleComplex', '__half', '__nv_bfloat16', 'cuFloatComplex') and base != 'void':
             return 'nullptr'
         return '(%s)e.%s<%s>("%s", api::%s)' % (type_, self.placed(f, p), t if header.kind(base) != 'char' else 'char', name, self.kind(f, name))
 
@@ -74,11 +77,14 @@ class Sequences:
         elif ret.endswith('Status_t'):
             text = 'status = (int)%s' % call
         else:
-            text = 'e.Note((std::uint64_t)%s)' % call
+            text = 'e.Value(%s)' % call
         for p in f.params if re.fullmatch(r'cusolverRfExtract\w*', f.name) else []:
             if p.tokens.count('*') == 2:
                 n = '9' if re.search('Mp|RowPtr', p.name) else '*e.Host<int>("%s", api::Junk)' % ('nnz1' if 'M' in p.name else 'h_nnz' + p.name[-1])
                 text += '; e.Contents<%s>(e.Object<void *>("&%s"), %s)' % (header.resolve(p.tokens)[0], p.name, n)
+        if re.fullmatch(self.OVERLOADED, f.name):
+            text = '%s, %s (*)(%s), %s' % (f.name, ' '.join(f.ret), ', '.join(' '.join(p.tokens) + (' *' if p.dims else '') for p in f.params), text)
+            return 'CALL_AS(%s)' % text
         return 'CALL(%s, %s%s)' % (f.name, text, ''.join('; e.Address(e.Object<void *>("&%s"))' % n for n in outputs))
 
     def flows(self, header, exported=None):
@@ -345,3 +351,317 @@ class Cusolver(Sequences):
         ('rfbatch', 'RfBatchSetupHost RfBatchAnalyze RfBatchResetValues RfBatchRefactor RfBatchSolve@nrhs=1 RfBatchZeroPivot', [('batchSize', '2')], 'D'),
     ] + [('gesv' + p, 'Dn%sgesv_bufferSize Dn%sgesv' % (p, p)) for p in 'SS SH SB SX DD DS DH DB DX CC CK CE CY ZZ ZC ZK ZE ZY'.split()] \
       + [('gels' + p, 'Dn%sgels_bufferSize Dn%sgels' % (p, p)) for p in 'SS SH SB SX DD DS DH DB DX CC CK CE CY ZZ ZC ZK ZE ZY'.split()]
+
+
+# cuBLAS -------------------------------------------------------------------------
+
+OVERRIDES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'plugins', 'generated', 'overrides')
+
+
+class Cublas(Sequences):
+    """Functions stand alone here, but scalars may be in host or in device memory: both are tried."""
+    headers, prefix, short, support = ['cublas_api.h', 'cublas.h', 'gvirtus_cublasXt.h'], r'cublas(?!Lt)\w+', 'cublas', 'cublas_values.h'
+    link, includes, define = ['cublas'], [OVERRIDES], ['CUBLASAPI=']
+    OVERLOADED = r'cublas(Gemm\w*Ex|[GS]etEmulationStrategy)'
+    OBJECTS = r'cublas(Xt)?Handle_t'
+    SCALARS = r'alpha|beta|result|[abcs]|[csdz][abcs]|[sd]?d[12]|[sd]?[xy]1|[sd]?param'
+    HOST = SCALARS + r'|\w*[mM]ode|\w*[vV]ersion|value|streamId|smCountTarget|mask|emulationStrategy|mantissa\w+|maxMantissa\w+|nbBoards|nbGpuBoards|blockDim'
+    ALIAS = {'Aarray': 'A', 'Barray': 'B', 'Carray': 'C', 'xarray': 'x', 'yarray': 'y', 'TauArray': 'tau', 'devIpiv': 'P', 'Ainv': 'C'}
+    ENUMS = {'cublasFillMode_t': 'CUBLAS_FILL_MODE_LOWER', 'cublasSideMode_t': 'CUBLAS_SIDE_LEFT', 'cublasDiagType_t': 'CUBLAS_DIAG_NON_UNIT',
+             'cublasOperation_t': 'CUBLAS_OP_N', 'cublasComputeType_t': 'CUBLAS_COMPUTE_32F', 'cublasGemmAlgo_t': 'CUBLAS_GEMM_DEFAULT',
+             'cublasPointerMode_t': 'CUBLAS_POINTER_MODE_HOST', 'cublasAtomicsMode_t': 'CUBLAS_ATOMICS_ALLOWED'}
+    ARGUMENTS = [
+        (r'cublasXt\w*|cublasXtGetNumBoards', r'deviceId', 'e.Host<int>("deviceId", api::Iota)'),
+        (r'cublasXt[SDCZ]\w+', r'A|B|C|AP', None),  # replaced below: host memory
+        (r'\w*', r'trans[abc]?_array', 'e.Host<int>("operations", api::Constant, 0)'), (r'\w*', r'group_size', 'e.Host<{t}>("one", api::Constant, 1)'),
+        (r'\w*', r'(alpha|beta)_array', 'e.Host<{t}>("scalars", api::Constant, 2)'), (r'\w*', r'(\w|ld\w)_array', 'e.Host<{t}>("eight", api::Constant, 8)'),
+        (r'cublasSet(Vector|Matrix)\w*', r'x|A|hostPtr', 'e.Host<{T}>("source", api::Dense)'), (r'cublasGetVector\w*', r'y|hostPtr', 'e.Host<{T}>("target", api::Junk)'),
+        (r'cublasGetMatrix\w*', r'B', 'e.Host<{T}>("target", api::Junk)'), (r'cublasFree', 'devicePtr', 'e.Object<void *>("&devicePtr")'),
+        (r'\w*(gels|geqrf|getrs)Batched', r'info', 'e.Host<int>("status", api::Junk)'), (r'cublasSetWorkspace\w*', r'workspace', 'e.Work()'),
+        (r'cublasXerbla', r'srName', '"test"'), (r'cublasLogger\w+', r'\w*[nN]ame', '"/dev/null"'),
+        (r'cublasGetLoggerCallback', r'\w+', 'e.Host<void *>("callback", api::Junk)')]
+    NUMBERS = [
+        (r'\w*[sth]bs?m?v\w*|\w*gbmv\w*', r'k', '2'), (r'\w*', r'k[lu]|inc\w|nrhs|nbDevices|\w+_(bias|mult|shift)', '1'), (r'\w*', r'[A-Z]_\w+', '1'),
+        (r'\w*', r'stride[ABCa]', '64'), (r'\w*', r'stride[xy]', '8'), (r'\w*', r'batch\w+|group_count', '2'), (r'\w*', r'elemSize', '4'),
+        (r'\w*', r'workspaceSizeInBytes', '16 << 20'), (r'\w*', r'blockDim', '1024'), (r'\w*', r'smCountTarget', '4'), (r'\w*', r'transa?|transb', "'N'"),
+        (r'\w*', r'uplo|side', "'L'"), (r'\w*', r'diag', "'N'"), (r'\w*', r'alpha|beta', '2'), (r'\w*', r'[cs]|cb', '0.5'),
+        (r'\w*', r'm|n|k|ld\w+|rows|cols', '8')]
+    KINDS = [(r'\w*', r'P', 'IotaOne'), (r'\w*', r'A|AP', 'Dense'), (r'\w*', r'B|C', 'General'), (r'\w*', r'x|y', 'Vector'), (r'\w*', r'tau|info|\w*Array', 'Junk')]
+    FLOWS = [
+        ('handle', 'Create_v2 SetPointerMode_v2 GetPointerMode_v2 SetAtomicsMode GetAtomicsMode SetStream_v2 GetStream_v2 GetVersion_v2 SetSmCountTarget GetSmCountTarget '
+         'SetMathMode GetMathMode SetEmulation\\w+ GetEmulation\\w+ (Set|Get)FixedPoint\\w+ SetWorkspace_v2 Destroy_v2',
+         [('handle', '{h}e.Object<cublasHandle_t>("own")')]),
+        ('xt', 'XtCreate XtDeviceSelect XtSetBlockDim XtGetBlockDim XtSetPinningMemMode XtGetPinningMemMode XtSetCpuRatio XtDestroy',
+         [('handle', '{h}e.Object<cublasXtHandle_t>("own")')]),
+        ('memory', 'Alloc Free'), ('getrf', '{t}getrfBatched {t}getriBatched'), ('getrs', '{t}getrfBatched {t}getrsBatched'),
+    ]
+
+    def argument(self, header, f, p, i, T, flow):
+        if re.match(r'cublasXt[SDCZ]', f.name) and re.fullmatch('A|B|C|AP', p.name):
+            return '(%s)e.Host<%s>("%s", api::%s)' % (' '.join(p.tokens), header.resolve(p.tokens)[0], p.name, self.kind(f, p.name))
+        flow = [(a, b, c.replace('{h}', '&' if re.search('Create', f.name) else '')) for a, b, c in flow]
+        if self.device and re.fullmatch(self.SCALARS, p.name) and '*' in p.tokens or re.fullmatch(self.SCALARS, p.name) and '*' in p.tokens:
+            base = header.resolve(p.tokens)[0]
+            value = {'param': '-1', 'sparam': '-1', 'dparam': '-1', 'c': '0.5', 's': '0.25', 'cs': '0.25', 'result': '-7'}.get(p.name, '2')
+            return '(%s)e.%s<%s>("%s", api::Constant, %s)' % (' '.join(p.tokens), 'Device' if self.device else 'Host', T if base == 'void' else base, p.name, value)
+        return super().argument(header, f, p, i, T, flow)
+
+    def flows(self, header):
+        functions = {n: f for n, f in header.functions.items() if re.fullmatch(self.prefix, n)}
+        self.device = False
+        self.ARGUMENTS = [a for a in self.ARGUMENTS if a[2]]
+        for name, steps in super().flows(header):
+            if not name.startswith('alone-'):
+                yield name, steps
+                continue
+            f = functions[name[6:]]
+            letter = re.match(r'cublas(?:Xt)?I?([SDCZ])(?:[sdcz])?[a-z0-9]', f.name)
+            T = TYPES[letter.group(1)] if letter and not re.match(r'cublas(Set|Get|Create|Destroy|Shutdown|Scal|Swap|Dot|Copy|Xt(Create|Destroy|Device))', f.name) else 'float'
+            own = [('\\w*', 'computeType', 'CUBLAS_COMPUTE_32F')]
+            yield 'host-' + f.name, [self.call(header, f, T, own)] + (
+                [self.call(header, functions['cublasGetError'], T, [])] if not any(p.name == 'handle' for p in f.params) and 'Error' not in f.name else [])
+            if any(p.name == 'handle' and 'cublasHandle_t' in p.tokens for p in f.params) and any(
+                    re.fullmatch(self.SCALARS, p.name) and '*' in p.tokens for p in f.params):
+                mode = functions['cublasSetPointerMode_v2']
+                self.device = True
+                call = self.call(header, f, T, own)
+                self.device = False
+                yield 'device-' + f.name, [self.call(header, mode, T, [('\\w*', 'mode', 'CUBLAS_POINTER_MODE_DEVICE')]), call,
+                                           self.call(header, mode, T, [])]
+
+
+# cuDNN --------------------------------------------------------------------------
+
+class Named(Sequences):
+    """In the texts, {p} is the name of the parameter and {h} takes the address of an object if the function wants it."""
+
+    def argument(self, header, f, p, i, T, flow):
+        own = {'{h}': '&' if '*' in p.tokens else '', '{p}': p.name,
+               '{f}': '(void *)&e.Object<void *>("&%s")' % p.name if f.name.startswith('cudnnGet') else 'nullptr'}
+
+        def fill(text):
+            for k, v in own.items():
+                text = text.replace(k, v)
+            return text
+        saved, numbers = self.ARGUMENTS, self.NUMBERS
+        self.NUMBERS = [(a, b, fill(c)) for a, b, c in numbers]
+        self.ARGUMENTS = [(a, b, fill(c)) for a, b, c in saved]
+        try:
+            return super().argument(header, f, p, i, T, [(a, b, fill(c)) for a, b, c in flow])
+        finally:
+            self.ARGUMENTS, self.NUMBERS = saved, numbers
+
+
+class Cudnn(Named):
+    """Objects are described in cudnn_values.h: images of 2x4x4x4 numbers, filters of 3x3, sequences of 4 steps."""
+    headers, prefix, short, support, link = ['cudnn.h'], r'cudnn\w+', 'cudnn', 'cudnn_values.h', ['cudnn']
+    OBJECTS = r'cudnn(\w*Descriptor|Handle|FusedOps\w+Pack|FusedOpsPlan)_t|cudaGraph_t'
+    ENUMS = {'cudnnBatchNormMode_t': 'CUDNN_BATCHNORM_SPATIAL', 'cudnnNormMode_t': 'CUDNN_NORM_PER_CHANNEL', 'cudnnNormAlgo_t': 'CUDNN_NORM_ALGO_PERSIST',
+             'cudnnSoftmaxMode_t': 'CUDNN_SOFTMAX_MODE_CHANNEL', 'cudnnFusedOps_t': 'api::kFused', 'cudnnRNNMode_t': 'CUDNN_LSTM',
+             'cudnnRNNBiasMode_t': 'CUDNN_RNN_DOUBLE_BIAS', 'cudnnForwardMode_t': 'CUDNN_FWD_MODE_TRAINING', 'cudnnWgradMode_t': 'CUDNN_WGRAD_MODE_ADD',
+             'cudnnBackendDescriptorType_t': 'CUDNN_BACKEND_TENSOR_DESCRIPTOR', 'cudnnActivationMode_t': 'CUDNN_ACTIVATION_RELU',
+             'cudnnGnnAggOp_t': 'CUDNN_GNN_AGG_MAX'}
+    TENSOR = 'e.Object<cudnnTensorDescriptor_t>("%s", api::make<{T}>)'
+    ONE = 'e.Host<float>("%s", api::Constant, %s)'
+    ARGUMENTS = [
+        (r'cudnnGnnAgg\w+', r'graph', 'api::graph(e)'),
+        (r'cudnn(Create|Destroy)', r'handle', '{h}e.Object<cudnnHandle_t>("own")'),
+        (r'cudnnGetStream', r'streamId', '&e.Object<cudaStream_t>("&stream")'),
+        # tensors that are not images
+        (r'cudnn\w*(Batch)?Normalization\w*', r'(bn|dBn)ScaleBias\w*Desc', TENSOR % 'channel'),
+        (r'cudnn\w*Normalization\w*', r'd?[nN]ormScaleBiasDesc', TENSOR % 'groupScale'), (r'cudnn\w*Normalization\w*', r'normMeanVarDesc', TENSOR % 'groupMean'),
+        (r'cudnnConvolution\w+', r'biasDesc|dbDesc', TENSOR % 'channel'), (r'cudnn(Get)?Reduc\w+', r'cDesc', TENSOR % 'channel'),
+        (r'cudnn\w*CTC\w*', r'(probs|gradients)Desc', TENSOR % 'probabilities'), (r'cudnnRNN\w+', r'[hc]Desc', TENSOR % 'state'),
+        (r'cudnnDerive\w+', r'derived\w+', TENSOR % '{p}'), (r'cudnnGetMultiHeadAttnWeights|cudnnGetRNNWeightParams', r'[wmb]Desc', TENSOR % '{p}'),
+        (r'cudnnConvolutionBias\w+|cudnn\w*Normalization\w*', r'activationDesc', 'e.Object<cudnnActivationDescriptor_t>("identity", api::make<{T}>)'),
+        # arrays of numbers
+        (r'cudnnGet\w+', r'\w*[dD]imA|\w*[sS]trideA|pad\w*A|dilationA|foldA|axes|seqLengthArray', 'e.Host<{t}>("{p}", api::Junk)'),
+        (r'cudnnSetFilterNd\w+', r'filterDimA', 'e.Given<int>("dims", {4, 4, 3, 3})'), (r'cudnnSetSeqData\w+', 'dimA', 'e.Given<int>("dims", {4, 2, 1, 8})'),
+        (r'cudnnSet\w+', r'dimA', 'e.Given<int>("dims", {2, 4, 4, 4})'), (r'cudnnSetTensorNd\w+', r'strideA', 'e.Given<int>("strides", {64, 16, 4, 1})'),
+        (r'cudnnSetTensorTransform\w+', r'pad\w+A', 'e.Host<int32_t>("none", api::Constant, 0)'),
+        (r'cudnnSet\w+', r'windowDimA', 'e.Given<int>("window", {3, 3})'), (r'cudnnSet\w+', r'pad\w*A|\w*[sS]trideA|dilationA|foldA', 'e.Host<{t}>("ones", api::Constant, 1)'),
+        (r'cudnnSetSeqData\w+', r'axes', 'e.Given<cudnnSeqDataAxis_t>("axes", {CUDNN_SEQDATA_TIME_DIM, CUDNN_SEQDATA_BATCH_DIM, CUDNN_SEQDATA_BEAM_DIM, CUDNN_SEQDATA_VECT_DIM})'),
+        (r'cudnnSet\w+', r'seqLengthArray', 'e.Given<int>("lengths", {4, 4})'), (r'cudnnSetSeqData\w+', r'paddingFill', 'nullptr'),
+        (r'cudnnCTCLoss_v8', r'labels', 'e.Given<int>("labels", {1, 2, 3, 1}, true)'), (r'cudnnCTCLoss_v8', r'labelLengths', 'e.Given<int>("labelLengths", {2, 2}, true)'),
+        (r'cudnnCTCLoss_v8', r'inputLengths', 'e.Given<int>("inputLengths", {8, 8}, true)'), (r'cudnn\w*CTC\w+', r'labels|hostLabels', 'e.Given<int>("labels", {1, 2, 3, 1})'),
+        (r'cudnn\w*CTC\w+', r'labelLengths|hostLabelLengths', 'e.Given<int>("labelLengths", {2, 2})'), (r'cudnn\w*CTC\w+', r'inputLengths|hostInputLengths', 'e.Given<int>("inputLengths", {8, 8})'),
+        (r'cudnnMultiHead\w+', r'loWinIdx', 'e.Host<int>("low", api::Constant, 0)'), (r'cudnnMultiHead\w+', r'hiWinIdx', 'e.Host<int>("high", api::Constant, 4)'),
+        (r'cudnnMultiHead\w+', r'devSeq\w+', 'e.Device<int>("lengths", api::Constant, 4)'), (r'cudnnMultiHead\w+', 'residuals', 'nullptr'),
+        (r'cudnnRNN\w+', r'devSeqLengths', 'nullptr'), (r'\w*', r'perfResults', 'e.Host<{t}>("performance", api::Junk)'), (r'\w*', r'arrayOfElements', 'e.Host<int64_t>("elements", api::Constant, 5)'),
+        # work areas are large, and what they hold is not a result
+        (r'\w*', r'work[sS]pace', 'e.Work()'), (r'\w*', r'reserveSpace', '(char *)e.Work() + (16 << 20)'), (r'cudnn(Set|Restore)Dropout\w+', r'states', '(char *)e.Work() + api::kStates'),
+        (r'cudnnAddTensor|cudnnOpTensor|cudnnScaleTensor|cudnnTransform\w+', r'alpha\d?', ONE % ('alpha', '2')), (r'cudnnAddTensor|cudnnOpTensor|cudnnTransform\w+', r'beta', ONE % ('beta', '3')),
+        (r'cudnnConvolutionBias\w+', r'alpha2', ONE % ('alpha2', '0.5')), (r'\w*', r'alpha\w*', ONE % ('one', '1')), (r'\w*', r'beta\w*', ONE % ('zero', '0')),
+        (r'\w*', r'valuePtr', ONE % ('value', '1.5')), (r'cudnnSet\w+', r'paddingFill', ONE % ('zero', '0')), (r'cudnnGet\w+', r'paddingFill', ONE % ('fill', '9')),
+        (r'cudnn[SG]etCallback', r'udata|fptr', '{f}'), (r'cudnnSetRNNDescriptor\w*|cudnnSetAttn\w+', r'\w*dropoutDesc|\w+DropoutDesc', 'nullptr'),
+    ]
+    NUMBERS = [
+        (r'cudnnGnn\w+', 'nodeFeatDim', '4'), (r'cudnnGnn\w+', 'edgeFeatDim', '2'), (r'cudnnGnn\w+', 'concatFeatDim', '1'),
+        (r'cudnnLongFFT\w+', 'batch|dim', '1'), (r'cudnnLongFFT\w+', 'seqLen|kernelSize', '4096'), (r'cudnnFFT\w+', 'kernelSize', '128'),
+        (r'cudnn\w*Conv1d\w*', 'batch', '2'), (r'cudnn\w*Conv1d\w*', 'dim', '4'), (r'cudnn\w*Conv1d\w*', 'seqLen', '128'),
+        (r'cudnn\w*Conv1d\w*', 'kernelSize(Proj)?', '3'), (r'cudnn\w*Conv1d\w*', 'kernelSizeMixer', '8'),
+        (r'cudnnMultiHead\w+', r'(weight|workSpace|reserveSpace)SizeInBytes', '*e.Host<size_t>("{p}", api::Junk)'),
+        (r'\w*', r'[wW]orkspaceSizeInBytes|workSpaceSizeInBytes|workSpaceSize', '16 << 20'), (r'\w*', r'reserveSpaceSize(InBytes)?', '8 << 20'), (r'\w*', r'weight\w*Size(InBytes)?|max_size', '16384'),
+        (r'\w*Dropout\w+', 'stateSizeInBytes', 'api::kStatesSize'), (r'\w*', 'indicesSizeInBytes', '16384'), (r'\w*', r'dropout', '0.5'), (r'\w*', r'seed', '11'),
+        (r'cudnn\w*Norm\w+', 'groupCnt', '1'), (r'\w*', r'epsilon', '1e-3'), (r'\w*', r'exponentialAverageFactor', '0.25'), (r'\w*', r'requestedAlgoCount', '4'),
+        (r'cudnnSetFilter4d\w+', r'h|w', '3'), (r'cudnnSetTensor4dDescriptor\w*', r'n', '2'), (r'cudnnSet(Filter|Tensor)4d\w+', r'[kchw]|hStride', '4'),
+        (r'\w*', 'nStride', '64'), (r'\w*', 'cStride', '16'), (r'\w*', 'wStride', '1'), (r'cudnnSetConvolution2d\w+', r'\w+', '1'), (r'\w*', r'window\w+', '3'),
+        (r'\w*', r'(vertical|horizontal)\w+|groupCount', '1'), (r'cudnn\w*(ConvolutionNd|PoolingNd)Descriptor', r'nbDims\w*|arrayLength\w*', '2'),
+        (r'cudnnGetRNNData\w+', r'arrayLengthRequested', '2'), (r'\w*', r'nbDims\w*', '4'), (r'\w*', r'seqLength(ArraySize|SizeRequested)|batchSize|miniBatch|maxBatchSize|nHeads|maxLabelLength', '2'),
+        (r'\w*', r'(max|\w+Max)SeqLength|vectorSize|inputSize|hiddenSize|projSize|[qkv]ProjSize', '4'), (r'\w*', r'[qkv]Size|oProjSize', '8'), (r'\w*', r'numLayers|maxBeamSize', '1'),
+        (r'\w*', 'smScaler', '0.5'), (r'\w*', 'currIdx', '-1'), (r'\w*', 'lrnN', '3'), (r'\w*', r'lrn\w+|coef|swish_beta', '0.75'), (r'\w*', 'lclip', '-0.5'), (r'\w*', 'rclip', '0.5'),
+        (r'\w*', r'requestedElementCount|elementCount', '1'), (r'\w*', 'mask', '0')]
+    KINDS = [(r'\w*', r'x|xData|A|dy|dyData|srcData|probs|theta|hx|cx|queries|keys|values|dout|z|zData|savedMean|estimatedMean|normBias|bnBias\w*|normBiasData|bias|biasData', 'Vector'),
+             (r'\w*', r'w|B|C|filterData|weightSpace|weights|y|yData|grid|dgrid', 'General'), (r'\w*', r'(bn|norm)Scale\w*|\w*Variance|result\w+', 'Constant'), (r'\w*', r'means', 'Diagonal'),
+             (r'\w*', r'weight|weightsProj|weightsMixer|(node|edge|concat)Features', 'General'), (r'\w*', r'skipBias|gradOutput', 'Vector'),
+             (r'cudnn\w*Conv1d\w*|cudnnGnn\w+', r'd(weight\w*|bias|skipBias)|grad\w+', 'Constant')]  # accumulated
+    CONV = 'GetConvolution%sWorkspaceSize Convolution%s'
+    BACKEND = 'e.Object<cudnnBackendDescriptor_t>("own")'
+    X = 'e.Object<cudnnTensorDescriptor_t>("%s", api::make<{T}>)'
+    FLOWS = [
+        ('handle', 'Create SetStream GetStream QueryRuntimeError Destroy', [('handle', '{h}e.Object<cudnnHandle_t>("own")')]),
+        ('tensor', 'CreateTensorDescriptor SetTensor4dDescriptor GetTensor4dDescriptor SetTensor4dDescriptorEx GetTensorNdDescriptor SetTensorNdDescriptor GetTensorSizeInBytes '
+         'SetTensorNdDescriptorEx GetTensorNdDescriptor DestroyTensorDescriptor'),
+        ('filter', 'CreateFilterDescriptor SetFilter4dDescriptor GetFilter4dDescriptor SetFilterNdDescriptor GetFilterNdDescriptor GetFilterSizeInBytes DestroyFilterDescriptor'),
+        ('convolution', 'CreateConvolutionDescriptor SetConvolution2dDescriptor GetConvolution2dDescriptor GetConvolution2dForwardOutputDim SetConvolutionNdDescriptor '
+         'GetConvolutionNdDescriptor GetConvolutionNdForwardOutputDim SetConvolutionGroupCount GetConvolutionGroupCount SetConvolutionMathType GetConvolutionMathType '
+         'SetConvolutionReorderType GetConvolutionReorderType DestroyConvolutionDescriptor'),
+        ('pooling', 'CreatePoolingDescriptor SetPooling2dDescriptor GetPooling2dDescriptor GetPooling2dForwardOutputDim SetPoolingNdDescriptor GetPoolingNdDescriptor '
+         'GetPoolingNdForwardOutputDim DestroyPoolingDescriptor'),
+        ('activation', 'CreateActivationDescriptor SetActivationDescriptor SetActivationDescriptorSwishBeta GetActivationDescriptorSwishBeta GetActivationDescriptor DestroyActivationDescriptor'),
+        ('lrn', 'CreateLRNDescriptor SetLRNDescriptor GetLRNDescriptor DestroyLRNDescriptor', [('lrnDesc', 'e.Object<cudnnLRNDescriptor_t>("normDesc")')]),
+        ('opTensor', 'CreateOpTensorDescriptor SetOpTensorDescriptor GetOpTensorDescriptor DestroyOpTensorDescriptor'),
+        ('reduction', 'CreateReduceTensorDescriptor SetReduceTensorDescriptor GetReduceTensorDescriptor DestroyReduceTensorDescriptor'),
+        ('maximum', 'GetReductionIndicesSize GetReductionWorkspaceSize ReduceTensor', [('reduceTensorDesc', 'e.Object<cudnnReduceTensorDescriptor_t>("maximum", api::make<{T}>)')]),
+        ('transform', 'CreateTensorTransformDescriptor SetTensorTransformDescriptor GetTensorTransformDescriptor DestroyTensorTransformDescriptor'),
+        ('transformed', 'InitTransformDest TransformTensorEx', [('transDesc', 'e.Object<cudnnTensorTransformDescriptor_t>("transformDesc", api::make<{T}>)')]),
+        ('spatial', 'CreateSpatialTransformerDescriptor SetSpatialTransformerNdDescriptor DestroySpatialTransformerDescriptor'),
+        ('sampler', 'SpatialTfGridGeneratorForward SpatialTfSamplerForward SpatialTfSamplerBackward SpatialTfGridGeneratorBackward'),
+        ('dropout', 'CreateDropoutDescriptor DropoutGetStatesSize SetDropoutDescriptor GetDropoutDescriptor RestoreDropoutDescriptor DestroyDropoutDescriptor'),
+        ('dropping', 'DropoutGetReserveSpaceSize DropoutForward DropoutBackward'),
+        ('ctc', 'CreateCTCLossDescriptor SetCTCLossDescriptor GetCTCLossDescriptor SetCTCLossDescriptorEx GetCTCLossDescriptorEx SetCTCLossDescriptor_v8 GetCTCLossDescriptor_v8 '
+         'SetCTCLossDescriptor_v9 GetCTCLossDescriptor_v9 DestroyCTCLossDescriptor'),
+        ('ctcLoss', 'GetCTCLossWorkspaceSize CTCLoss'), ('ctcLoss_v8', 'GetCTCLossWorkspaceSize_v8 CTCLoss_v8'),
+        ('rnnData', 'CreateRNNDataDescriptor SetRNNDataDescriptor GetRNNDataDescriptor DestroyRNNDataDescriptor'),
+        ('rnn', 'CreateRNNDescriptor SetRNNDescriptor_v8 GetRNNDescriptor_v8 RNNSetClip_v8 RNNGetClip_v8 RNNSetClip_v9 RNNGetClip_v9 DestroyRNNDescriptor'),
+        ('lstm', 'GetRNNWeightSpaceSize GetRNNTempSpaceSizes GetRNNWeightParams BuildRNNDynamic RNNForward RNNBackwardData_v8 RNNBackwardWeights_v8'),
+        ('lstm-padded', 'GetRNNTempSpaceSizes RNNForward RNNBackwardData_v8 RNNBackwardWeights_v8',
+         [('rnnDesc', 'e.Object<cudnnRNNDescriptor_t>("padded", api::make<{T}>)'), ('devSeqLengths', 'e.Given<int32_t>("lengths", {4, 3}, true)'),
+          ('xDesc|yDesc', 'e.Object<cudnnRNNDataDescriptor_t>("paddedData", api::make<{T}>)')]),
+        ('sequences', 'CreateSeqDataDescriptor SetSeqDataDescriptor GetSeqDataDescriptor DestroySeqDataDescriptor'),
+        ('attention', 'CreateAttnDescriptor SetAttnDescriptor GetAttnDescriptor DestroyAttnDescriptor'),
+        ('attending', 'GetMultiHeadAttnBuffers GetMultiHeadAttnWeights MultiHeadAttnForward MultiHeadAttnBackwardData MultiHeadAttnBackwardWeights'),
+        ('normalization', 'GetBatchNormalizationForwardTrainingExWorkspaceSize GetBatchNormalizationTrainingExReserveSpaceSize BatchNormalizationForwardTrainingEx '
+         'GetBatchNormalizationBackwardExWorkspaceSize BatchNormalizationBackwardEx'),
+        ('groups', 'GetNormalizationForwardTrainingWorkspaceSize GetNormalizationTrainingReserveSpaceSize NormalizationForwardTraining '
+         'GetNormalizationBackwardWorkspaceSize NormalizationBackward'),
+        ('forward', CONV % ('Forward', 'Forward')), ('backwardData', CONV % ('BackwardData', 'BackwardData')), ('backwardFilter', CONV % ('BackwardFilter', 'BackwardFilter')),
+        ('fusedPlan', 'CreateFusedOpsPlan MakeFusedOpsPlan FusedOpsExecute DestroyFusedOpsPlan'),
+        ('fusedConstants', 'CreateFusedOpsConstParamPack SetFusedOpsConstParamPackAttribute GetFusedOpsConstParamPackAttribute DestroyFusedOpsConstParamPack',
+         [('paramLabel', 'CUDNN_PARAM_BN_MODE'), ('param', 'e.Host<int>("param", api::Constant, 1)')]),
+        ('fusedVariants', 'CreateFusedOpsVariantParamPack SetFusedOpsVariantParamPackAttribute@ptr=e.Device<float>("ptr",~api::Vector) '
+         'GetFusedOpsVariantParamPackAttribute@ptr=&e.Object<void~*>("&ptr") DestroyFusedOpsVariantParamPack',
+         [('paramLabel', 'CUDNN_PTR_BN_SCALE')]),
+        ('backend', 'BackendCreateDescriptor BackendSetAttribute '
+         'BackendSetAttribute@attributeName=CUDNN_ATTR_TENSOR_BYTE_ALIGNMENT@arrayOfElements=e.Given<int64_t>("alignment",~{4}) '
+         'BackendSetAttribute@attributeName=CUDNN_ATTR_TENSOR_DIMENSIONS@elementCount=2@arrayOfElements=e.Given<int64_t>("dims",~{8,~8}) '
+         'BackendSetAttribute@attributeName=CUDNN_ATTR_TENSOR_STRIDES@elementCount=2@arrayOfElements=e.Given<int64_t>("strides",~{8,~1}) '
+         'BackendSetAttribute@attributeName=CUDNN_ATTR_TENSOR_DATA_TYPE@attributeType=CUDNN_TYPE_DATA_TYPE@arrayOfElements=e.Host<int>("float",~api::Constant,~0) '
+         'BackendFinalize BackendGetAttribute@attributeName=CUDNN_ATTR_TENSOR_DIMENSIONS@requestedElementCount=4 '
+         'BackendGetAttribute@attributeName=CUDNN_ATTR_TENSOR_DIMENSIONS@requestedElementCount=8@arrayOfElements=api::edge<int64_t>(2) BackendDestroyDescriptor',
+         [('attributeName', 'CUDNN_ATTR_TENSOR_UNIQUE_ID'), ('attributeType', 'CUDNN_TYPE_INT64')]),
+        ('plan', 'GetExecutionPlanWorkspaceSize BackendExecute'),
+        ('aggregation', 'GnnAggSimpleForward GnnAggSimpleBackward'), ('fused1d', 'B2BCausalConv1dForward B2BCausalConv1dBackward'),
+        ('long1d', 'LongFFTCausalConv1dGetBufferSizes LongFFTCausalConv1dForward LongFFTCausalConv1dBackward'),
+        ('graph', 'BackendExecute BackendPopulateCudaGraph BackendUpdateCudaGraph', [('executionPlan', 'e.Object<cudnnBackendDescriptor_t>("graphPlan", api::make<{T}>)')]),
+    ]
+
+    def placed(self, f, p):
+        return 'Device' if 'void' in p.tokens else 'Host'
+
+
+# nvJPEG -------------------------------------------------------------------------
+
+class Nvjpeg(Named):
+    """Two images of 48x48 pixels are decoded in every way, and one is encoded."""
+    headers, prefix, short, support, link = ['nvjpeg.h'], r'nvjpeg\w+', 'nvjpeg', 'nvjpeg_values.h', ['nvjpeg']
+    OBJECTS = r'nvjpeg(Handle|Jpeg(State|Decoder|Stream)|Buffer(Pinned|Device)|DecodeParams|Encoder(State|Params))_t'
+    ALIAS = {'nvjpeg_handle': 'handle', 'decoder_handle': 'decoder', 'jpeg_bitstream': 'jpeg_stream', 'encode_params': 'encoder_params',
+             ('nvjpegBufferDevice_t', 'buffer'): 'device_buffer', ('nvjpegBufferPinned_t', 'buffer'): 'pinned_buffer'}
+    ENUMS = {'nvjpegOutputFormat_t': 'NVJPEG_OUTPUT_RGB', 'nvjpegInputFormat_t': 'NVJPEG_INPUT_RGB', 'nvjpegJpegEncoding_t': 'NVJPEG_ENCODING_BASELINE_DCT',
+             'nvjpegExifOrientation_t': 'NVJPEG_ORIENTATION_NORMAL'}
+    ARGUMENTS = [
+        (r'nvjpegDecodeBatched(Ex)?', r'data', 'api::jpegs()'), (r'nvjpegDecodeBatched(Ex)?', r'lengths', 'api::sizes()'),
+        (r'\w*', r'destinations', 'api::images(e, "decoded", false, 2)'), (r'nvjpegDecodeBatchedEx', r'decode_params', 'api::parameters<{T}>(e)'),
+        (r'\w*', r'destination', 'api::images(e, "decoded")'), (r'\w*', r'source', 'api::images(e, "source", true)'),
+        (r'nvjpegEncodeRetrieveBitstreamDevice', r'data', 'e.Device<unsigned char>("bitstream", api::Junk)'),
+        (r'nvjpegEncodeRetrieveBitstream', r'data', 'e.Host<unsigned char>("bitstream", api::Junk)'),
+        (r'nvjpegEncodeRetrieve\w+', r'length', 'e.Host<size_t>("length", api::Constant, 16384)'),
+        (r'\w*', r'data', 'api::kImage0'), (r'nvjpegDecoderCreate', r'implementation', 'NVJPEG_BACKEND_HYBRID')]
+    NUMBERS = [(r'nvjpegDecodeParamsSetROI', r'offset_\w', '8'), (r'\w*', r'roi_\w+', '32'), (r'\w*', r'(image_)?(width|height)', 'api::kPixels'),
+               (r'\w*', r'length', 'sizeof(api::kImage0)'), (r'\w*', r'batch_size', '2'), (r'\w*', r'max_cpu_threads|save_\w+|component|optimized|allow_cmyk', '1'),
+               (r'\w*', r'quality', '90'), (r'\w*', r'restart_interval', '4'), (r'\w*', r'size', '65536'), (r'\w*', r'padding', '1024')]
+    OWN = [('handle', '{h}e.Object<nvjpegHandle_t>("own")')]
+    BITS = 'EncodeRetrieveBitstream@data=nullptr EncodeRetrieveBitstream EncodeRetrieveBitstreamDevice@data=nullptr EncodeRetrieveBitstreamDevice'
+    FLOWS = [
+        ('simple', 'CreateSimple SetDeviceMemoryPadding GetDeviceMemoryPadding SetPinnedMemoryPadding GetPinnedMemoryPadding Destroy', OWN),
+        ('create', 'Create Destroy', OWN), ('createEx', 'CreateEx Destroy', OWN), ('createExV2', 'CreateExV2 Destroy', OWN),
+        ('decode', 'JpegStateCreate Decode JpegStateDestroy'),
+        ('batch', 'JpegStateCreate DecodeBatchedInitialize DecodeBatchedPreAllocate DecodeBatched DecodeBatchedEx DecodeBatchedParseJpegTables JpegStateDestroy'),
+        ('stream', 'JpegStreamCreate JpegStreamParseHeader JpegStreamGet\\w+ JpegStreamParse JpegStreamGet\\w+ JpegStreamParseTables JpegStreamDestroy'),
+        ('deviceBuffer', 'BufferDeviceCreate BufferDeviceResize BufferDeviceRetrieve BufferDeviceDestroy'), ('deviceBufferV2', 'BufferDeviceCreateV2 BufferDeviceDestroy'),
+        ('pinnedBuffer', 'BufferPinnedCreate BufferPinnedResize BufferPinnedDestroy'), ('pinnedContent', 'BufferPinnedRetrieve'), ('pinnedBufferV2', 'BufferPinnedCreateV2 BufferPinnedDestroy'),
+        ('decodeParams', 'DecodeParamsCreate DecodeParamsSetOutputFormat DecodeParamsSetAllowCMYK DecodeParamsSetExifOrientation DecodeParamsSetScaleFactor DecodeParamsSetROI DecodeJpeg DecodeParamsDestroy'),
+        ('stages', 'DecoderCreate DecoderJpegSupported DecoderStateCreate StateAttachPinnedBuffer StateAttachDeviceBuffer DecodeJpegHost DecodeJpegTransferToDevice DecodeJpegDevice '
+         'JpegStateDestroy@jpeg_handle=e.Object<nvjpegJpegState_t>("decoder_state") DecoderDestroy'),
+        ('decodeJpeg', 'DecodeJpeg'),
+        ('encoder', 'EncoderStateCreate EncoderParamsCreate EncoderParamsSetEncoding EncoderParamsSetQuality EncoderParamsSetOptimizedHuffman EncoderParamsSetRestartInterval '
+         'EncoderParamsSetSamplingFactors EncodeGetBufferSize EncodeImage ' + BITS + ' EncoderParamsDestroy EncoderStateDestroy'),
+        ('encoderBackend', 'EncoderStateCreateWithBackend EncodeImage EncodeRetrieveBitstream@data=nullptr EncodeRetrieveBitstream EncoderStateDestroy'),
+        ('yuv', 'EncodeYUV ' + BITS), ('encode', 'Encode ' + BITS),
+        ('metadata', 'EncoderParamsCopyMetadata EncoderParamsCopyQuantizationTables EncodeImage ' + BITS),
+    ]
+
+    def placed(self, f, p):
+        return 'Host'
+
+
+# cuBLASLt -----------------------------------------------------------------------
+
+class CublasLt(Named):
+    """Descriptors are kept by the client, and travel with every call that uses them."""
+    headers, prefix, short, support, link = ['cublasLt.h'], r'cublasLt\w+', 'cublasLt', 'cublasLt_values.h', ['cublasLt']
+    OBJECTS = r'cublasLt(Handle|MatrixLayout|MatmulDesc|MatrixTransformDesc|MatmulPreference|EmulationDesc)_t'
+    ALIAS = {'operationDesc': 'matmulDesc', 'computeDesc': 'matmulDesc'}
+    ENUMS = {'cublasComputeType_t': 'CUBLAS_COMPUTE_32F', 'cublasLtMatrixLayoutAttribute_t': 'CUBLASLT_MATRIX_LAYOUT_LD',
+             'cublasLtMatmulDescAttributes_t': 'CUBLASLT_MATMUL_DESC_TRANSA', 'cublasLtMatmulPreferenceAttributes_t': 'CUBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES',
+             'cublasLtMatrixTransformDescAttributes_t': 'CUBLASLT_MATRIX_TRANSFORM_DESC_TRANSA', 'cublasLtMatmulAlgoConfigAttributes_t': 'CUBLASLT_ALGO_CONFIG_TILE_ID',
+             'cublasLtMatmulAlgoCapAttributes_t': 'CUBLASLT_ALGO_CAP_STRIDED_BATCH_SUPPORT', 'cublasLtEmulationDescAttributes_t': 'CUBLASLT_EMULATION_DESC_STRATEGY'}
+    LONG = r'cublasLt(MatrixLayout|MatmulPreference)[GS]etAttribute'
+    ARGUMENTS = [
+        (r'\w*Init_internal', r'matLayout|matmulDesc|pref|transformDesc|emulationDesc', '({t})e.Host<char>("memory", api::Constant)'),
+        (r'cublasLtMatrixLayoutSetAttribute', 'buf', 'e.Given<int64_t>("buf", {8})'), (r'cublasLtMatmulPreferenceSetAttribute', 'buf', 'e.Given<uint64_t>("buf", {1 << 20})'),
+        (r'\w*SetAttribute', 'buf', 'e.Given<int>("buf", {0})'), (r'\w*GetAttribute', 'buf', 'e.Host<char>("value", api::Junk)'),
+        (r'\w*', r'alpha', 'e.Host<{T}>("alpha", api::Constant, 2)'), (r'\w*', r'beta', 'e.Host<{T}>("beta", api::Constant, 3)'),
+        (r'\w*', r'D', 'e.Device<{T}>("C", api::General)'), (r'\w*', r'Ddesc', 'e.Object<cublasLtMatrixLayout_t>("Cdesc", api::make<{T}>)'),
+        (r'cublasLtMatmul', r'algo', 'nullptr'), (r'\w*', r'algo', 'e.Host<{t}>("algo", api::Junk)'), (r'\w*', r'heuristicResultsArray|result|algoIdsArray', 'e.Host<{t}>("{p}", api::Junk)'),
+        (r'\w*', r'workspace', 'e.Work()'), (r'\w*', r'(rows|cols|ld)_array', 'e.Device<int64_t>("eight", api::Constant, 8)'), (r'\w*', r'logFile', '"/dev/null"'), (r'\w*', 'file', 'nullptr')]
+    NUMBERS = [(LONG, r'sizeInBytes', '8'), (r'\w*Attribute', r'sizeInBytes', '4'), (r'\w*MatrixLayoutInit_internal', 'size', 'sizeof(cublasLtMatrixLayoutOpaque_t)'),
+               (r'\w*MatmulDescInit_internal', 'size', 'sizeof(cublasLtMatmulDescOpaque_t)'), (r'\w*PreferenceInit_internal', 'size', 'sizeof(cublasLtMatmulPreferenceOpaque_t)'),
+               (r'\w*TransformDescInit_internal', 'size', 'sizeof(cublasLtMatrixTransformDescOpaque_t)'), (r'\w*Emulation\w+', 'size', 'sizeof(cublasLtEmulationDescOpaque_t)'),
+               (r'\w*', r'rows|cols|ld', '8'), (r'\w*', r'requestedAlgoCount|groupCount', '2'), (r'\w*', 'capacity', '50'), (r'\w*', 'workspaceSizeInBytes', '16 << 20')]
+    KINDS = [(r'\w*', 'A', 'Dense'), (r'\w*', 'B|C', 'General')]
+    FLOWS = [
+        ('handle', 'Create Destroy', [('lightHandle', '{h}e.Object<cublasLtHandle_t>("own")')]),
+        ('layout', 'MatrixLayoutCreate MatrixLayoutSetAttribute MatrixLayoutGetAttribute MatrixLayoutDestroy'), ('grouped', 'GroupedMatrixLayoutCreate MatrixLayoutDestroy'),
+        ('product', 'MatmulDescCreate MatmulDescSetAttribute MatmulDescGetAttribute MatmulDescDestroy'),
+        ('preference', 'MatmulPreferenceCreate MatmulPreferenceSetAttribute MatmulPreferenceGetAttribute MatmulPreferenceDestroy', [('pref', '{h}e.Object<cublasLtMatmulPreference_t>("preference")')]),
+        ('transformation', 'MatrixTransformDescCreate MatrixTransformDescSetAttribute MatrixTransformDescGetAttribute MatrixTransformDescDestroy'),
+        ('emulation', 'EmulationDescCreate EmulationDescSetAttribute EmulationDescGetAttribute EmulationDescDestroy'), ('cache', 'HeuristicsCacheSetCapacity HeuristicsCacheGetCapacity'),
+        ('matmul', 'Matmul'), ('chosen', 'MatmulAlgoGetHeuristic MatmulAlgoCheck MatmulAlgoCapGetAttribute MatmulAlgoConfigGetAttribute MatmulAlgoConfigSetAttribute Matmul', [('algo', 'api::proposed(e)')]),
+        ('listed', 'MatmulAlgoGetIds MatmulAlgoInit@algoId=*e.Host<int>("algoIdsArray",~api::Junk) MatmulAlgoCheck'),
+        ('transform', 'MatrixTransform', [('Bdesc', 'e.Object<cublasLtMatrixLayout_t>("rows", api::make<{T}>)')]),
+    ]
+
+    def placed(self, f, p):
+        return 'Device' if p.name in 'ABCD' else 'Host'

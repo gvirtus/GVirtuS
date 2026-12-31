@@ -21,6 +21,7 @@ class Arguments {
       : mInput(input), mOutput(std::make_shared<communicators::Buffer>()) {
     // Results are produced in place, so the buffer must not move afterwards.
     const auto results = mInput.Get<std::uint64_t>();
+    if (results > communicators::Buffer::kLimit) throw std::string("malformed request: size of the results");
     mOutput->Reserve(results + kTailReserve);
     mCapacity = results;
   }
@@ -108,6 +109,7 @@ class Arguments {
       }
       case common::PointerTag::Scratch: {
         const auto size = Value<std::uint64_t>();
+        if (size > communicators::Buffer::kLimit) throw std::string("malformed request: size of a work area");
         mScratch.push_back(std::make_unique<std::uint64_t[]>(size / 8 + 1));
         return mScratch.back().get();
       }
@@ -130,7 +132,7 @@ class Arguments {
   }
 
   char *Output(size_t size) {
-    if (size + 16 > mCapacity) throw std::string("malformed request: results exceed the announced size");
+    if (mCapacity < 16 || size > mCapacity - 16) throw std::string("malformed request: results exceed the announced size");
     mCapacity -= size + 16;
     return mOutput->AppendAligned(size);
   }

@@ -56,6 +56,9 @@ namespace gvirtus::communicators {
  */
 class Buffer {
  public:
+  /** Sizes arrive from the network: with larger ones the sums below would wrap around. */
+  static constexpr size_t kLimit = size_t{1} << 62;
+
   Buffer(size_t initial_size = 0, size_t block_size = BLOCK_SIZE);
   Buffer(const Buffer &orig);
   Buffer(std::istream &in);
@@ -148,6 +151,7 @@ class Buffer {
 
   template <class T>
   void Read(Communicator *c, size_t n = 1) {
+    if (n > kLimit / sizeof(T)) throw std::string("Buffer::Read(*c, n): malformed size.");
     auto required_size = mLength + sizeof(T) * n;
     if (required_size >= mSize) {
       mSize = (required_size / mBlockSize + 1) * mBlockSize;
@@ -250,6 +254,7 @@ class Buffer {
 
   /** Ensures room for size more bytes without moving the content afterwards. */
   void Reserve(size_t size) {
+    if (size > kLimit) throw std::string("Buffer::Reserve(): malformed size.");
     if (mLength + size < mSize) return;
     // Geometric growth keeps a long sequence of small additions linear.
     const size_t wanted = mLength + size > 2 * mSize ? mLength + size : 2 * mSize;
