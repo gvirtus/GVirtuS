@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 332" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Bandwidth with authentication and with encryption, host to device, 256 MiB</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Bandwidth with authentication and with encryption, host to device, 256 MiB</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Authenticate</text>
+<rect x="141.4" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="162.4" y="48" font-size="12" fill="#191919" text-anchor="start">Encrypt</text>
+<path d="M190 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="190" y="312" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M280 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="280" y="312" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<path d="M370 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="370" y="312" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<path d="M460 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="460" y="312" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<path d="M550 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="550" y="312" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<path d="M640 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="640" y="312" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<path d="M730 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="730" y="312" font-size="11" fill="#666666" text-anchor="middle">6</text>
+<path d="M820 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="312" font-size="11" fill="#666666" text-anchor="middle">7</text>
+<text x="820" y="328" font-size="11" fill="#666666" text-anchor="end">GB/s</text>
+<text x="180" y="96" font-size="12" fill="#191919" text-anchor="end">Same machine</text>
+<path d="M190 74 h461.993 q4 0 4 4 v8 q0 4 -4 4 h-461.993 z" fill="#257de0"/>
+<text x="661.993" y="86" font-size="11" fill="#191919" text-anchor="start">5.18</text>
+<path d="M190 92 h181.373 q4 0 4 4 v8 q0 4 -4 4 h-181.373 z" fill="#f47230"/>
+<text x="381.373" y="104" font-size="11" fill="#191919" text-anchor="start">2.06</text>
+<text x="180" y="152" font-size="12" fill="#191919" text-anchor="end">InfiniBand RDMA</text>
+<path d="M190 130 h578.975 q4 0 4 4 v8 q0 4 -4 4 h-578.975 z" fill="#257de0"/>
+<text x="778.975" y="142" font-size="11" fill="#191919" text-anchor="start">6.48</text>
+<path d="M190 148 h278.78 q4 0 4 4 v8 q0 4 -4 4 h-278.78 z" fill="#f47230"/>
+<text x="478.78" y="160" font-size="11" fill="#191919" text-anchor="start">3.14</text>
+<text x="180" y="208" font-size="12" fill="#191919" text-anchor="end">TCP over InfiniBand</text>
+<path d="M190 186 h295.799 q4 0 4 4 v8 q0 4 -4 4 h-295.799 z" fill="#257de0"/>
+<text x="495.799" y="198" font-size="11" fill="#191919" text-anchor="start">3.33</text>
+<path d="M190 204 h164.381 q4 0 4 4 v8 q0 4 -4 4 h-164.381 z" fill="#f47230"/>
+<text x="364.381" y="216" font-size="11" fill="#191919" text-anchor="start">1.87</text>
+<text x="180" y="264" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet</text>
+<path d="M190 242 h6.593 q4 0 4 4 v8 q0 4 -4 4 h-6.593 z" fill="#257de0"/>
+<text x="206.593" y="254" font-size="11" fill="#191919" text-anchor="start">0.12</text>
+<path d="M190 260 h6.575 q4 0 4 4 v8 q0 4 -4 4 h-6.575 z" fill="#f47230"/>
+<text x="206.575" y="272" font-size="11" fill="#191919" text-anchor="start">0.12</text></svg>

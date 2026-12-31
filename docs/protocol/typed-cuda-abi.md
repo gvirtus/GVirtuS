@@ -1,5 +1,8 @@
 # Protocol v2 typed CUDA ABI
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [Data flow](../data-flow.md).
+
 Protocol v2 does not serialize native CUDA or C++ structures. Its CUDA ABI uses
 fixed-width fields, explicit network byte order, a version number, and zeroed
 reserved fields.

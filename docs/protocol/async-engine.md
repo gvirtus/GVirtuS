@@ -1,5 +1,8 @@
 # Protocol v2 asynchronous request engine
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [Data flow](../data-flow.md).
+
 Protocol v2 tracks multiple outstanding requests by their 64-bit request IDs.
 Queued, CUDA-submitted, completed, failed, and cancelled are distinct states;
 submission never implies GPU completion.

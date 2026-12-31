@@ -1,5 +1,8 @@
 # CUDA API support matrix
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [CUDA coverage](../cuda-coverage.md).
+
 This matrix distinguishes legacy implementation, Protocol v2 modeling, and
 actual CUDA integration. “Typed model” does not mean that a CUDA-capable
 end-to-end test has passed.

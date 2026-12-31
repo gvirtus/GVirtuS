@@ -1,6 +1,9 @@
 # TCP transport
 
-TCP is GVirtuS's universal Protocol v1 compatibility transport. It builds
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [Data flow](../data-flow.md).
+
+TCP is GVirtuS's universal transport. It builds
 without RDMA headers or libraries; enable the legacy RDMA communicator
 separately with `-DGVIRTUS_ENABLE_RDMA=ON`.
 
@@ -41,6 +44,5 @@ encryption. TLS remains a separate implementation requirement.
 
 ## Security
 
-Plain TCP provides no peer authentication or encryption. Restrict it to a
-trusted network until a TLS transport is available. Never expose the backend's
-plain TCP listener directly to an untrusted network.
+Plain TCP provides no peer authentication or encryption. For the communicator used at
+run time an optional layer adds them: see [Security](../security.md).

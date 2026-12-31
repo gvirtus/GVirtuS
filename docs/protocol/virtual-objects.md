@@ -1,5 +1,8 @@
 # Protocol v2 virtual CUDA objects
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [Data flow](../data-flow.md).
+
 Protocol v2 represents CUDA objects with opaque 64-bit tokens. Backend CUDA
 handles and addresses remain inside backend session state and are never used as
 wire identities.

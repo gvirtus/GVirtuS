@@ -1,5 +1,8 @@
 # Typed CUDART memory operations
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [CUDA coverage](../cuda-coverage.md).
+
 Protocol v2 assigns stable numeric operation identifiers to `cudaMalloc3D`,
 two- and three-dimensional copies, and their asynchronous variants. These
 requests do not contain `cudaPitchedPtr`, `cudaExtent`, `cudaPos`,

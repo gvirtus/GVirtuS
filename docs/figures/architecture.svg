@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 610" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Architecture of GVirtuS</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><rect x="20" y="20" width="400" height="570" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="220" y="42" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Client</text>
+<text x="220" y="58" font-size="12" fill="#666666" text-anchor="middle">no GPU, no NVIDIA driver needed</text>
+<rect x="50" y="75" width="340" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="220" y="101.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">CUDA program</text>
+<text x="220" y="117.5" font-size="12" fill="#666666" text-anchor="middle">C++, PyTorch, TensorFlow, unmodified</text>
+<path d="M220 133 L220 168" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="294" y="154.5" font-size="12" fill="#666666" text-anchor="middle">the usual CUDA calls</text>
+<rect x="50" y="170" width="340" height="142" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="220" y="192" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Client libraries</text>
+<text x="220" y="208" font-size="12" fill="#666666" text-anchor="middle">names and symbol versions of the originals</text>
+<rect x="64" y="226" width="73" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="100.5" y="247" font-size="12" fill="#191919" text-anchor="middle">cudart</text>
+<rect x="143" y="226" width="73" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="179.5" y="247" font-size="12" fill="#191919" text-anchor="middle">cuda</text>
+<rect x="222" y="226" width="73" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="258.5" y="247" font-size="12" fill="#191919" text-anchor="middle">cuBLAS</text>
+<rect x="301" y="226" width="73" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="337.5" y="247" font-size="12" fill="#191919" text-anchor="middle">cuDNN</text>
+<rect x="64" y="266" width="73" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="100.5" y="287" font-size="12" fill="#191919" text-anchor="middle">cuFFT</text>
+<rect x="143" y="266" width="73" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="179.5" y="287" font-size="12" fill="#191919" text-anchor="middle">cuSOLVER</text>
+<rect x="222" y="266" width="73" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="258.5" y="287" font-size="12" fill="#191919" text-anchor="middle">NPP</text>
+<rect x="301" y="266" width="73" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="337.5" y="287" font-size="12" fill="#191919" text-anchor="middle">NVML …</text>
+<path d="M220 312 L220 346" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="50" y="348" width="340" height="104" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="220" y="382.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Frontend core</text>
+<text x="220" y="398.5" font-size="12" fill="#666666" text-anchor="middle">encodes the calls, tells device addresses from host</text>
+<text x="220" y="413.5" font-size="12" fill="#666666" text-anchor="middle">ones, keeps shared memory coherent, orders</text>
+<text x="220" y="428.5" font-size="12" fill="#666666" text-anchor="middle">the work of all threads</text>
+<path d="M220 452 L220 486" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="50" y="488" width="340" height="76" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="220" y="516" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Communicator</text>
+<text x="220" y="532" font-size="12" fill="#666666" text-anchor="middle">TCP or InfiniBand RDMA</text>
+<text x="220" y="547" font-size="12" fill="#666666" text-anchor="middle">optional authentication or TLS 1.3</text>
+<rect x="580" y="20" width="400" height="570" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="780" y="42" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Server</text>
+<text x="780" y="58" font-size="12" fill="#666666" text-anchor="middle">owns the GPUs</text>
+<rect x="610" y="488" width="340" height="76" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="780" y="516" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Listener</text>
+<text x="780" y="532" font-size="12" fill="#666666" text-anchor="middle">accepts connections, hands each one</text>
+<text x="780" y="547" font-size="12" fill="#666666" text-anchor="middle">to the session of its client</text>
+<path d="M390 526 L610 526" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" marker-start="url(#start)"/>
+<text x="500" y="519" font-size="12" fill="#666666" text-anchor="middle">requests and replies</text>
+<path d="M691 488 L691 440" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="610" y="318" width="162" height="120" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="691" y="353" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Session of client A</text>
+<text x="691" y="369" font-size="12" fill="#666666" text-anchor="middle">one process, one</text>
+<text x="691" y="384" font-size="12" fill="#666666" text-anchor="middle">CUDA context,</text>
+<text x="691" y="399" font-size="12" fill="#666666" text-anchor="middle">one thread per</text>
+<text x="691" y="414" font-size="12" fill="#666666" text-anchor="middle">client thread</text>
+<path d="M691 318 L691 280" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<path d="M869 488 L869 440" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="788" y="318" width="162" height="120" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="869" y="353" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Session of client B</text>
+<text x="869" y="369" font-size="12" fill="#666666" text-anchor="middle">one process, one</text>
+<text x="869" y="384" font-size="12" fill="#666666" text-anchor="middle">CUDA context,</text>
+<text x="869" y="399" font-size="12" fill="#666666" text-anchor="middle">one thread per</text>
+<text x="869" y="414" font-size="12" fill="#666666" text-anchor="middle">client thread</text>
+<path d="M869 318 L869 280" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="610" y="206" width="340" height="72" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="780" y="232" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Backend plugins</text>
+<text x="780" y="248" font-size="12" fill="#666666" text-anchor="middle">decode the call, execute it on the original</text>
+<text x="780" y="263" font-size="12" fill="#666666" text-anchor="middle">library, return results and errors</text>
+<path d="M780 206 L780 172" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="610" y="118" width="340" height="52" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="780" y="149" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">NVIDIA libraries and driver</text>
+<path d="M695 118 L695 100" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<path d="M865 118 L865 100" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="610" y="66" width="162" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="691" y="87" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">GPU 0</text>
+<rect x="788" y="66" width="162" height="32" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="869" y="87" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">GPU n</text></svg>

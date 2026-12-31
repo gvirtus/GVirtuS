@@ -1,5 +1,8 @@
 # Protocol v2 framing
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [Data flow](../data-flow.md).
+
 Protocol v2 is introduced alongside the existing Protocol v1 implementation.
 This foundation does not change connection routing or the default protocol.
 

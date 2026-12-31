@@ -1,5 +1,8 @@
 # Protocol v2 virtual device memory
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [Data flow](../data-flow.md).
+
 Protocol v2 never exposes a backend CUDA address to a frontend. Each connection
 owns a virtual-memory registry identified by a non-zero 16-bit namespace. The
 namespace occupies the high bits of an opaque 64-bit token; the remaining bits

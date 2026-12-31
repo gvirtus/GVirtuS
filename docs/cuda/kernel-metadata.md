@@ -1,5 +1,8 @@
 # Kernel metadata and launch preparation
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [CUDA coverage](../cuda-coverage.md).
+
 Protocol v2 associates each virtual function handle with authoritative kernel
 metadata obtained from fatbinary/function registration, module metadata, or a
 generated schema. The registry stores the mangled name, argument-blob size,

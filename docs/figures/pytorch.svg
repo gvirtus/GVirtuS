@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 774" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>PyTorch programs</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">PyTorch programs</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Native</text>
+<rect x="101.2" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="122.2" y="48" font-size="12" fill="#191919" text-anchor="start">InfiniBand RDMA</text>
+<rect x="243.7" y="38" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="264.7" y="48" font-size="12" fill="#191919" text-anchor="start">Gigabit Ethernet</text>
+<path d="M190 64 V738" stroke="#e6e6e6" stroke-width="1"/>
+<text x="190" y="754" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M316 64 V738" stroke="#e6e6e6" stroke-width="1"/>
+<text x="316" y="754" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<path d="M442 64 V738" stroke="#e6e6e6" stroke-width="1"/>
+<text x="442" y="754" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<path d="M568 64 V738" stroke="#e6e6e6" stroke-width="1"/>
+<text x="568" y="754" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<path d="M694 64 V738" stroke="#e6e6e6" stroke-width="1"/>
+<text x="694" y="754" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<path d="M820 64 V738" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="754" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<text x="820" y="770" font-size="11" fill="#666666" text-anchor="end">seconds</text>
+<text x="180" y="105" font-size="12" fill="#191919" text-anchor="end">tensors</text>
+<path d="M190 74 h27.5 q4 0 4 4 v8 q0 4 -4 4 h-27.5 z" fill="#257de0"/>
+<text x="227.5" y="86" font-size="11" fill="#191919" text-anchor="start">0.25</text>
+<path d="M190 92 h37.58 q4 0 4 4 v8 q0 4 -4 4 h-37.58 z" fill="#f47230"/>
+<text x="237.58" y="104" font-size="11" fill="#191919" text-anchor="start">0.33</text>
+<path d="M190 110 h152.24 q4 0 4 4 v8 q0 4 -4 4 h-152.24 z" fill="#00b894"/>
+<text x="352.24" y="122" font-size="11" fill="#191919" text-anchor="start">1.24</text>
+<text x="180" y="179" font-size="12" fill="#191919" text-anchor="end">transfers</text>
+<path d="M190 148 h8.6 q4 0 4 4 v8 q0 4 -4 4 h-8.6 z" fill="#257de0"/>
+<text x="208.6" y="160" font-size="11" fill="#191919" text-anchor="start">0.10</text>
+<path d="M190 166 h9.86 q4 0 4 4 v8 q0 4 -4 4 h-9.86 z" fill="#f47230"/>
+<text x="209.86" y="178" font-size="11" fill="#191919" text-anchor="start">0.11</text>
+<path d="M190 184 h47.66 q4 0 4 4 v8 q0 4 -4 4 h-47.66 z" fill="#00b894"/>
+<text x="247.66" y="196" font-size="11" fill="#191919" text-anchor="start">0.41</text>
+<text x="180" y="253" font-size="12" fill="#191919" text-anchor="end">linear_algebra</text>
+<path d="M190 222 h9.86 q4 0 4 4 v8 q0 4 -4 4 h-9.86 z" fill="#257de0"/>
+<text x="209.86" y="234" font-size="11" fill="#191919" text-anchor="start">0.11</text>
+<path d="M190 240 h14.9 q4 0 4 4 v8 q0 4 -4 4 h-14.9 z" fill="#f47230"/>
+<text x="214.9" y="252" font-size="11" fill="#191919" text-anchor="start">0.15</text>
+<path d="M190 258 h53.96 q4 0 4 4 v8 q0 4 -4 4 h-53.96 z" fill="#00b894"/>
+<text x="253.96" y="270" font-size="11" fill="#191919" text-anchor="start">0.46</text>
+<text x="180" y="327" font-size="12" fill="#191919" text-anchor="end">fourier</text>
+<path d="M190 296 h3.15 q3.15 0 3.15 3.15 v9.7 q0 3.15 -3.15 3.15 h-3.15 z" fill="#257de0"/>
+<text x="202.3" y="308" font-size="11" fill="#191919" text-anchor="start">0.05</text>
+<path d="M190 314 h4.82 q4 0 4 4 v8 q0 4 -4 4 h-4.82 z" fill="#f47230"/>
+<text x="204.82" y="326" font-size="11" fill="#191919" text-anchor="start">0.07</text>
+<path d="M190 332 h32.54 q4 0 4 4 v8 q0 4 -4 4 h-32.54 z" fill="#00b894"/>
+<text x="232.54" y="344" font-size="11" fill="#191919" text-anchor="start">0.29</text>
+<text x="180" y="401" font-size="12" fill="#191919" text-anchor="end">sparse</text>
+<path d="M190 370 h2.52 q2.52 0 2.52 2.52 v10.96 q0 2.52 -2.52 2.52 h-2.52 z" fill="#257de0"/>
+<text x="201.04" y="382" font-size="11" fill="#191919" text-anchor="start">0.04</text>
+<path d="M190 388 h3.78 q3.78 0 3.78 3.78 v8.44 q0 3.78 -3.78 3.78 h-3.78 z" fill="#f47230"/>
+<text x="203.56" y="400" font-size="11" fill="#191919" text-anchor="start">0.06</text>
+<path d="M190 406 h27.5 q4 0 4 4 v8 q0 4 -4 4 h-27.5 z" fill="#00b894"/>
+<text x="227.5" y="418" font-size="11" fill="#191919" text-anchor="start">0.25</text>
+<text x="180" y="475" font-size="12" fill="#191919" text-anchor="end">train_convnet</text>
+<path d="M190 444 h241.7 q4 0 4 4 v8 q0 4 -4 4 h-241.7 z" fill="#257de0"/>
+<text x="441.7" y="456" font-size="11" fill="#191919" text-anchor="start">1.95</text>
+<path d="M190 462 h249.26 q4 0 4 4 v8 q0 4 -4 4 h-249.26 z" fill="#f47230"/>
+<text x="449.26" y="474" font-size="11" fill="#191919" text-anchor="start">2.01</text>
+<path d="M190 480 h549.14 q4 0 4 4 v8 q0 4 -4 4 h-549.14 z" fill="#00b894"/>
+<text x="749.14" y="492" font-size="11" fill="#191919" text-anchor="start">4.39</text>
+<text x="180" y="549" font-size="12" fill="#191919" text-anchor="end">transformer_mixed_precision</text>
+<path d="M190 518 h22.46 q4 0 4 4 v8 q0 4 -4 4 h-22.46 z" fill="#257de0"/>
+<text x="222.46" y="530" font-size="11" fill="#191919" text-anchor="start">0.21</text>
+<path d="M190 536 h35.06 q4 0 4 4 v8 q0 4 -4 4 h-35.06 z" fill="#f47230"/>
+<text x="235.06" y="548" font-size="11" fill="#191919" text-anchor="start">0.31</text>
+<path d="M190 554 h389.12 q4 0 4 4 v8 q0 4 -4 4 h-389.12 z" fill="#00b894"/>
+<text x="589.12" y="566" font-size="11" fill="#191919" text-anchor="start">3.12</text>
+<text x="180" y="623" font-size="12" fill="#191919" text-anchor="end">recurrent</text>
+<path d="M190 592 h7.34 q4 0 4 4 v8 q0 4 -4 4 h-7.34 z" fill="#257de0"/>
+<text x="207.34" y="604" font-size="11" fill="#191919" text-anchor="start">0.09</text>
+<path d="M190 610 h8.6 q4 0 4 4 v8 q0 4 -4 4 h-8.6 z" fill="#f47230"/>
+<text x="208.6" y="622" font-size="11" fill="#191919" text-anchor="start">0.10</text>
+<path d="M190 628 h138.38 q4 0 4 4 v8 q0 4 -4 4 h-138.38 z" fill="#00b894"/>
+<text x="338.38" y="640" font-size="11" fill="#191919" text-anchor="start">1.13</text>
+<text x="180" y="697" font-size="12" fill="#191919" text-anchor="end">resnet_inference</text>
+<path d="M190 666 h60.26 q4 0 4 4 v8 q0 4 -4 4 h-60.26 z" fill="#257de0"/>
+<text x="260.26" y="678" font-size="11" fill="#191919" text-anchor="start">0.51</text>
+<path d="M190 684 h59 q4 0 4 4 v8 q0 4 -4 4 h-59 z" fill="#f47230"/>
+<text x="259" y="696" font-size="11" fill="#191919" text-anchor="start">0.50</text>
+<path d="M190 702 h197.6 q4 0 4 4 v8 q0 4 -4 4 h-197.6 z" fill="#00b894"/>
+<text x="397.6" y="714" font-size="11" fill="#191919" text-anchor="start">1.60</text></svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 444" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Effect of overlapping the network and the bus, authenticated, 256 MiB</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Effect of overlapping the network and the bus, authenticated, 256 MiB</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">One after the other</text>
+<rect x="188.3" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="209.3" y="48" font-size="12" fill="#191919" text-anchor="start">Overlapped</text>
+<path d="M240 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="240" y="424" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M322.857 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="322.857" y="424" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<path d="M405.714 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="405.714" y="424" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<path d="M488.571 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="488.571" y="424" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<path d="M571.429 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="571.429" y="424" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<path d="M654.286 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="654.286" y="424" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<path d="M737.143 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="737.143" y="424" font-size="11" fill="#666666" text-anchor="middle">6</text>
+<path d="M820 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="424" font-size="11" fill="#666666" text-anchor="middle">7</text>
+<text x="820" y="440" font-size="11" fill="#666666" text-anchor="end">GB/s</text>
+<text x="230" y="96" font-size="12" fill="#191919" text-anchor="end">Same machine, to device</text>
+<path d="M240 74 h209.78 q4 0 4 4 v8 q0 4 -4 4 h-209.78 z" fill="#257de0"/>
+<text x="459.78" y="86" font-size="11" fill="#191919" text-anchor="start">2.58</text>
+<path d="M240 92 h425.009 q4 0 4 4 v8 q0 4 -4 4 h-425.009 z" fill="#f47230"/>
+<text x="675.009" y="104" font-size="11" fill="#191919" text-anchor="start">5.18</text>
+<text x="230" y="152" font-size="12" fill="#191919" text-anchor="end">Same machine, to host</text>
+<path d="M240 130 h149.924 q4 0 4 4 v8 q0 4 -4 4 h-149.924 z" fill="#257de0"/>
+<text x="399.924" y="142" font-size="11" fill="#191919" text-anchor="start">1.86</text>
+<path d="M240 148 h430.147 q4 0 4 4 v8 q0 4 -4 4 h-430.147 z" fill="#f47230"/>
+<text x="680.147" y="160" font-size="11" fill="#191919" text-anchor="start">5.24</text>
+<text x="230" y="208" font-size="12" fill="#191919" text-anchor="end">InfiniBand RDMA, to device</text>
+<path d="M240 186 h203.565 q4 0 4 4 v8 q0 4 -4 4 h-203.565 z" fill="#257de0"/>
+<text x="453.565" y="198" font-size="11" fill="#191919" text-anchor="start">2.51</text>
+<path d="M240 204 h532.707 q4 0 4 4 v8 q0 4 -4 4 h-532.707 z" fill="#f47230"/>
+<text x="782.707" y="216" font-size="11" fill="#191919" text-anchor="start">6.48</text>
+<text x="230" y="264" font-size="12" fill="#191919" text-anchor="end">InfiniBand RDMA, to host</text>
+<path d="M240 242 h146.145 q4 0 4 4 v8 q0 4 -4 4 h-146.145 z" fill="#257de0"/>
+<text x="396.145" y="254" font-size="11" fill="#191919" text-anchor="start">1.81</text>
+<path d="M240 260 h434.679 q4 0 4 4 v8 q0 4 -4 4 h-434.679 z" fill="#f47230"/>
+<text x="684.679" y="272" font-size="11" fill="#191919" text-anchor="start">5.29</text>
+<text x="230" y="320" font-size="12" fill="#191919" text-anchor="end">TCP over InfiniBand, to device</text>
+<path d="M240 298 h171.326 q4 0 4 4 v8 q0 4 -4 4 h-171.326 z" fill="#257de0"/>
+<text x="421.326" y="310" font-size="11" fill="#191919" text-anchor="start">2.12</text>
+<path d="M240 316 h272.005 q4 0 4 4 v8 q0 4 -4 4 h-272.005 z" fill="#f47230"/>
+<text x="522.005" y="328" font-size="11" fill="#191919" text-anchor="start">3.33</text>
+<text x="230" y="376" font-size="12" fill="#191919" text-anchor="end">TCP over InfiniBand, to host</text>
+<path d="M240 354 h126.964 q4 0 4 4 v8 q0 4 -4 4 h-126.964 z" fill="#257de0"/>
+<text x="376.964" y="366" font-size="11" fill="#191919" text-anchor="start">1.58</text>
+<path d="M240 372 h307.518 q4 0 4 4 v8 q0 4 -4 4 h-307.518 z" fill="#f47230"/>
+<text x="557.518" y="384" font-size="11" fill="#191919" text-anchor="start">3.76</text></svg>

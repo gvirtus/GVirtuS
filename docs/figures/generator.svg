@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Generation of the wrappers</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><rect x="20" y="18" width="290" height="60" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="165" y="45.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">CUDA headers</text>
+<text x="165" y="61.5" font-size="12" fill="#666666" text-anchor="middle">declarations of the installed version</text>
+<path d="M310 48 L398 125" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="20" y="94" width="290" height="60" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="165" y="121.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Original libraries</text>
+<text x="165" y="137.5" font-size="12" fill="#666666" text-anchor="middle">exported symbols and their versions</text>
+<path d="M310 124 L398 151" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="20" y="170" width="290" height="60" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="165" y="197.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Rules</text>
+<text x="165" y="213.5" font-size="12" fill="#666666" text-anchor="middle">size of host arrays, meaning of calls</text>
+<path d="M310 200 L398 177" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="20" y="246" width="290" height="60" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="165" y="273.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Hand-written files</text>
+<text x="165" y="289.5" font-size="12" fill="#666666" text-anchor="middle">launches, graphs, memory, callbacks</text>
+<path d="M310 276 L398 203" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="400" y="100" width="200" height="130" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="500" y="155" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">generate.py</text>
+<text x="500" y="171" font-size="12" fill="#666666" text-anchor="middle">runs when the</text>
+<text x="500" y="186" font-size="12" fill="#666666" text-anchor="middle">project is configured</text>
+<rect x="690" y="18" width="290" height="60" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="835" y="45.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Client library</text>
+<text x="835" y="61.5" font-size="12" fill="#666666" text-anchor="middle">every exported symbol, same version</text>
+<path d="M600 125 L688 48" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="690" y="94" width="290" height="60" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="835" y="121.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Backend plugin</text>
+<text x="835" y="137.5" font-size="12" fill="#666666" text-anchor="middle">linked to the original library</text>
+<path d="M600 151 L688 124" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="690" y="170" width="290" height="60" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="835" y="197.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Export list</text>
+<text x="835" y="213.5" font-size="12" fill="#666666" text-anchor="middle">to build clients on machines without CUDA</text>
+<path d="M600 177 L688 200" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="690" y="246" width="290" height="60" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="835" y="273.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Coverage report</text>
+<text x="835" y="289.5" font-size="12" fill="#666666" text-anchor="middle">what is forwarded, restricted, refused</text>
+<path d="M600 203 L688 276" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/></svg>

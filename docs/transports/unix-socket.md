@@ -1,5 +1,8 @@
 # Unix-domain socket transport v2
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [Data flow](../data-flow.md).
+
 `UnixSocketTransport` provides the transport-v2 contract for local connected
 Unix stream sockets. It adopts an already connected descriptor and preserves
 connection and Protocol-v2 session identity in endpoint metadata.

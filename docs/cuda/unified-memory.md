@@ -1,5 +1,8 @@
 # Distributed managed-memory coherence
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [CUDA coverage](../cuda-coverage.md).
+
 GVirtuS managed memory spans separate frontend and backend address spaces. CUDA
 Unified Memory does not make those hosts coherent; Protocol v2 therefore models
 coherence explicitly per session.

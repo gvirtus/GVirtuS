@@ -1,0 +1,97 @@
+# AGENTS.md
+
+Guidance for those who change this repository, coding agents in particular. The
+design is in [docs/](docs/README.md); here is what you need to work safely.
+
+## What this is
+
+CUDA calls of an unmodified program are encoded by client libraries, sent to a
+server, and executed there on the real libraries. Correctness means: **the output is
+the one of the native execution.** Speed comes second, coverage third.
+
+## Map
+
+| Path | Content |
+| --- | --- |
+| `src/frontend`, `include/gvirtus/frontend` | client: `Call` encodes, `AddressSpace` tells device from host memory and keeps shared memory coherent, `Frontend` owns connections |
+| `src/backend`, `include/gvirtus/backend` | server: `Backend` listens, `Session` serves one client process, `Arguments` decodes |
+| `src/communicators` | TCP, RDMA, security (TLS 1.3) |
+| `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake |
+| `tools/wrapper-generator/generate.py`, `rules.py` | writes both sides of each CUDA function |
+| `plugins/generated/overrides` | what cannot be generated |
+| `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
+| `include/gvirtus/protocol`, `transport` | experimental Protocol v2, not used at run time |
+
+## Build and test
+
+Without a GPU, on Linux or macOS:
+
+```bash
+cmake -S . -B build -DGVIRTUS_BUILD_TESTS=ON -DGVIRTUS_BUILD_CUDA_PLUGINS=OFF && cmake --build build -j 8 && ctest --test-dir build --output-on-failure
+```
+
+With the toolkit, but not necessarily a GPU, build everything: the wrappers are
+compiled against the real headers, which finds most mistakes in the rules.
+
+```bash
+GVIRTUS_HOME=$PWD/install cmake -S . -B build-cuda -DGVIRTUS_CUDA_ROOT=/usr/local/cuda && cmake --build build-cuda -j 8 && cmake --install build-cuda
+```
+
+With a GPU, compare with native execution. A change to the core, the generator or the
+overrides is not finished until these pass:
+
+* `tests/acceptance/cuda_samples.py` with the samples of the installed toolkit;
+* `tests/acceptance/pytorch_programs.py` and `tensorflow_programs.py`: `--save` a
+  native reference, then `--compare` through `gvirtus-run`;
+* `tests/benchmarks/overhead.cu`, if performance may change.
+
+Report what you ran and what you did not. "It compiles" is not a test result.
+
+## To add or fix a function
+
+1. Find it in `$GVIRTUS_HOME/share/gvirtus/<library>.coverage.json`. If it is
+   *restricted*, the report names the parameters whose extent is unknown.
+2. Add a rule to `rules.py`: function regex, parameter regex, action. The first match
+   wins. Check the size in the reference of the library; **never guess it.**
+3. If a declaration and a size are not enough (callbacks, structures with pointers,
+   state on the client) write an override: `OVERRIDE(...)` in
+   `<library>_frontend.cpp`, and a routine in `<library>_backend.cpp`. The generator
+   skips overridden functions.
+4. Do not edit generated files: they are in the build directory.
+
+## Rules that are easy to break
+
+* **Both sides follow the same order** of arguments. Changing `Call` means changing
+  `Arguments`; changing the format means increasing `kSessionVersion`.
+* **`Post` is for calls whose result nobody needs now.** A call that returns a value,
+  or whose failure the program handles at once, must use `Invoke`.
+* **Order is global in a process.** Do not send requests around `Frontend`: the order
+  numbers would have holes, and the server would wait for ever.
+* **Host memory may be protected.** Before the kernel, or a library not instrumented,
+  touches managed or pinned memory of the program, go through `ManagedMemory`. A
+  system call on a protected page fails with `EFAULT`; it does not fault. The usual
+  ones are replaced in `SystemCalls.cpp`; the client itself must not use those names
+  while it holds an order number (deadlock), hence `recvfrom` in the communicator.
+* **Signal handler and page faults**: no allocation, no locks that the interrupted
+  code could hold.
+* **State shared by the server and its plugins must be defined in one library.** A
+  function-local static in a header becomes two objects.
+* **CUDA versions differ.** No `#if` on versions in the core. In overrides, check that
+  12.0 and 13.x compile.
+* **An unsupported case returns an error and prints one warning.** It never returns
+  success, and never guesses.
+* The client must build without CUDA libraries, on ARM64 and on macOS.
+
+## Security
+
+The server runs code for its clients. Never weaken a check to make a test pass, never
+fall back to an unprotected connection, never listen on a public address in examples
+or tests without `authenticate` or `encrypt`. Do not commit keys. Sizes that arrive
+from the network must be checked before they are used.
+
+## Style
+
+C++17, 4 spaces, 120 columns, no trailing whitespace (CI rejects it). Names and
+comments in English; a comment says why, not what. Keep the documentation in step:
+figures are drawn by `docs/figures/diagrams.py` and `charts.py`; numbers live in
+`docs/data`, and are measured, never estimated.

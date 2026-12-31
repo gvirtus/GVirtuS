@@ -1,0 +1,106 @@
+# Architecture
+
+## The problem
+
+A GPU is attached to one machine and is driven by software that assumes to run on
+that machine. Clusters, clouds and edge devices break the assumption: the program
+may live in a virtual machine or a container without access to the device, on a
+node that has no GPU, or on a single-board computer that could never host one.
+
+GVirtuS separates the *program* from the *device* at the level of the application
+programming interface. The program calls CUDA as usual; the calls are executed by
+another process, on the machine that owns the GPU. Nothing is changed in the
+program, in the hypervisor, or in the driver.
+
+## Why the API is the right place to cut
+
+| Level | What crosses the boundary | Consequence |
+| --- | --- | --- |
+| Device (PCI passthrough) | registers, DMA | one guest for each GPU, same machine only |
+| Driver (`ioctl`) | private, undocumented structures | breaks at each driver release |
+| **API (GVirtuS)** | **documented calls of public libraries** | **portable, any distance, sharing for free** |
+| Framework (tensors) | operations of one framework | every framework needs its own support |
+
+The API is documented, versioned, and stable. Its cost is its size: the CUDA
+libraries export about 17 000 functions. GVirtuS does not write them by hand; see
+[Generated wrappers](#generated-wrappers).
+
+## Components
+
+![Architecture: the client libraries encode the calls of the program, a session on the server executes them on the NVIDIA libraries](figures/architecture.svg)
+
+**Client libraries.** For each CUDA library there is a replacement with the same
+file name, the same exported functions, and the same symbol versions
+(`libcudart.so.12`, `libcublas.so.12`, `libcuda.so.1`, `libnvidia-ml.so.1`, …). The
+dynamic linker loads them in place of the originals. They need neither a GPU nor
+the NVIDIA driver, and they also build on ARM64 and macOS.
+
+**Frontend core** (`src/frontend`). It is shared by all the client libraries and
+holds what the client must know: which addresses belong to the device, which host
+memory the GPU can access, in which order the threads issued their work. It
+encodes arguments and decodes results.
+
+**Communicator** (`src/communicators`). It moves bytes and knows nothing of CUDA.
+TCP and InfiniBand RDMA are available; [authentication and encryption](security.md)
+are a layer on top of either.
+
+**Listener and sessions** (`src/backend`). The server forks a process for every
+client process. All the threads of the client reach the same process, each with a
+connection and a thread of its own, because CUDA objects belong to a process and
+are shared by its threads. The session is the unit of isolation: a client that
+crashes, leaks or corrupts its device memory loses only its own context. Several
+sessions on the same GPU are what makes *multiplexing*: the driver schedules them
+exactly as it schedules several local programs.
+
+**Backend plugins.** They decode each call and execute it on the original library.
+
+## Generated wrappers
+
+![The generator reads headers, exported symbols, rules and hand-written files, and writes both sides of each library](figures/generator.svg)
+
+When the project is configured, `tools/wrapper-generator/generate.py` reads the
+headers of the *installed* toolkit and the symbols exported by its libraries, and
+writes both sides of every function. The same sources therefore support all the
+CUDA versions they were tested with, from 12.0 to 13.5, and follow new functions
+without being edited.
+
+A C declaration says that a parameter is a `float *`; it does not say whether it is
+an input or an output, nor how many elements it has. Three sources fill the gap:
+
+1. *Types and conventions*: `const`, opaque handles, `size_t *` results.
+2. *Rules* (`rules.py`): the extent of host arrays as a function of the other
+   parameters, for example `spitch * (height - 1) + width`.
+3. *Run-time knowledge*: the client knows every device allocation, so the same
+   `double *` can be forwarded as an address or as content.
+
+When the extent of a *host* array still is unknown, the call is **refused with a
+warning**. A wrong guess would produce wrong numbers silently, which is worse than
+an error. These functions are called *restricted* in the
+[coverage report](cuda-coverage.md).
+
+What a declaration cannot express is written by hand in
+`plugins/generated/overrides`: kernel registration and launch, task graphs, shared
+memory, callbacks, arrays, large copies.
+
+## Design decisions
+
+| Decision | Reason |
+| --- | --- |
+| One server process for each client process | isolation, exact CUDA semantics, no state to clean after a crash |
+| Launches, asynchronous copies and most library calls have no reply | the round trip dominates remote execution; see [data flow](data-flow.md) |
+| Errors of these calls are reported by the next call that waits | CUDA itself reports asynchronous errors this way |
+| Managed memory has the same address on both sides | kernels can follow pointers stored in it |
+| Loopback and no security by default | nothing is exposed until the administrator chooses to |
+| An unknown extent is an error | correctness before coverage |
+
+## Source layout
+
+| Path | Content |
+| --- | --- |
+| `include/gvirtus`, `src/frontend`, `src/backend`, `src/communicators` | the core |
+| `plugins/generated` | build of the wrappers, and hand-written parts |
+| `plugins/cudart`, `plugins/cublas`, … | the previous hand-written plugins (`-DGVIRTUS_PLUGIN_SET=legacy`) |
+| `tools/wrapper-generator` | generator and rules |
+| `tools/gvirtus-run` | launcher for programs, PyTorch and TensorFlow included |
+| `tests/acceptance`, `tests/benchmarks` | checks against native execution, measures |
+| `include/gvirtus/protocol`, `docs/protocol` | the experimental Protocol v2 library, **not** used at run time |

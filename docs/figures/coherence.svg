@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Coherence of memory shared with the GPU</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><rect x="70" y="110" width="270" height="110" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="205" y="155" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Owned by the host</text>
+<text x="205" y="171" font-size="12" fill="#666666" text-anchor="middle">pages readable and writable</text>
+<text x="205" y="186" font-size="12" fill="#666666" text-anchor="middle">in the program</text>
+<rect x="660" y="110" width="270" height="110" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="795" y="155" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Owned by the device</text>
+<text x="795" y="171" font-size="12" fill="#666666" text-anchor="middle">pages of the program protected,</text>
+<text x="795" y="186" font-size="12" fill="#666666" text-anchor="middle">kernels use the copy on the server</text>
+<path d="M340 140 L660 140" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="500" y="116" font-size="12" fill="#666666" text-anchor="middle">launch, or any call that may start the GPU:</text>
+<text x="500" y="131" font-size="12" fill="#666666" text-anchor="middle">the bytes changed by the host are sent</text>
+<path d="M660 195 L340 195" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="500" y="217" font-size="12" fill="#666666" text-anchor="middle">first access of the program: page fault,</text>
+<text x="500" y="232" font-size="12" fill="#666666" text-anchor="middle">wait for the GPU, content returned</text>
+<path d="M130 110 L130 66 L280 66 L280 110" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="205" y="54" font-size="12" fill="#666666" text-anchor="middle">reads and writes at full speed</text>
+<path d="M720 110 L720 66 L870 66 L870 110" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="795" y="54" font-size="12" fill="#666666" text-anchor="middle">further launches: nothing to send</text>
+<text x="500" y="300" font-size="13" fill="#666666" text-anchor="middle">Managed memory has the same address on both sides, so that kernels can follow pointers stored in it.</text></svg>

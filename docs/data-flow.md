@@ -1,0 +1,122 @@
+# Data flow
+
+Remote execution is a problem of latency before it is one of bandwidth. A kernel
+launch takes about 2 µs on a local GPU; a round trip takes 12 µs on InfiniBand and
+more than 100 µs on gigabit Ethernet. A client that waited for the outcome of each
+call would be slow on any network. This chapter follows a call from the program to
+the GPU, and shows where GVirtuS avoids waiting.
+
+## Four kinds of calls
+
+![Sequence of one-way calls, two-way calls, calls answered by the client, and page faults](figures/call-flow.svg)
+
+**One-way.** Launches, asynchronous copies, `memset`, events, and the compute
+functions of cuBLAS, cuDNN, cuFFT and cuSPARSE only submit work. The client sends
+them and returns at once. If one fails, the server remembers the first error and
+attaches it to the next reply.
+
+**Two-way.** Calls that return a value, or that wait, need the reply. They are also
+the points where a deferred error emerges.
+
+**Answered by the client.** The current device, for example, is known already.
+
+**Page faults.** Memory shared by host and GPU is read by the program without any
+call; the access itself is intercepted.
+
+## Order
+
+A CUDA program may launch work from one thread, signal another thread, and expect
+the second one to see the effects. Each thread has its own connection, and
+connections do not preserve a common order. Every one-way request therefore carries
+a number that is unique in the client process, and every request states how many
+one-way requests it follows. The server delays a request until those are done. The
+price is one comparison when the order is already right, which is almost always.
+
+Processes that share memory through CUDA IPC have no common counter. After the
+first exchange of an IPC handle, all calls except launches become two-way.
+
+## Memory
+
+### Device memory
+
+Device addresses are those of the server, passed as they are. The client records
+every allocation, so that it can tell `cudaMemcpy(dst, src, n, cudaMemcpyDefault)`
+from host to device from its opposite, and an array in device memory from the same
+array on the host.
+
+### Large copies
+
+A copy of 256 KiB or more is split in blocks that travel through a ring of pinned
+buffers on the server. While a block is on the network the previous one is on the
+PCIe bus, so that the slower of the two sets the pace, not their sum.
+[Measured](evaluation.md#overlapped-copies), the overlap is worth a factor between
+1.6 and 2.9. The content goes directly from the memory of the program to the
+connection, without intermediate copies in the client.
+
+### Memory shared by host and GPU
+
+![State diagram: a block is owned by the host or by the device](figures/coherence.svg)
+
+Managed memory (`cudaMallocManaged`), pinned memory (`cudaMallocHost`) and
+registered memory (`cudaHostRegister`) can be accessed by both sides. Across a
+network there are two copies, kept coherent by the page protection of the client:
+
+* before any call that may start the GPU, the bytes changed by the host are sent,
+  and the pages are protected;
+* the first access of the program faults; the client waits for the GPU, receives
+  the content, and lets the access continue.
+
+A program that polls shared memory *without making any CUDA call*, waiting for a
+kernel that is still running, does not see the change until the kernel ends. For
+the same reason the client reports that the device does not support concurrent
+access to managed memory: programs that ask have an alternative path.
+
+## The message format
+
+Integers are little-endian; both sides are 64-bit.
+
+| Request | Bytes | Meaning |
+| --- | ---: | --- |
+| magic | 4 | `GVS2` |
+| name length | 2 | length of the function name |
+| flags | 2 | 1: one-way |
+| payload | 8 | bytes of arguments |
+| order | 8 | number of this one-way request, or 0 |
+| after | 8 | one-way requests that must have completed |
+| name, arguments | | |
+
+| Reply | Bytes | Meaning |
+| --- | ---: | --- |
+| code | 4 | status of the function; negative: error of GVirtuS |
+| deferred | 4 | first error of the previous one-way requests |
+| seconds | 8 | execution time on the server |
+| payload | 8 | bytes of results |
+| output, errors | 4 + 4 | text printed by kernels, shown by the client |
+| text, results | | |
+
+A pointer argument is a tag followed by what the tag requires:
+
+| Tag | Content |
+| --- | --- |
+| `Null` | nothing |
+| `Opaque` | a device address or a handle |
+| `In` | size and content |
+| `InOut` | size and content, which is also returned |
+| `Out` | size; the content is returned |
+| `Scratch` | size of a work area whose content does not matter |
+| `OutString`, `Strings` | text |
+
+The client chooses the tag, because only the client knows where an address lives.
+The definitions are in `include/gvirtus/common/Wire.h`.
+
+## Sessions
+
+The first request of a connection is `gvirtusSession`, with a random 128-bit
+identifier chosen by the client process. A connection that carries the identifier
+of a running session is handed to the process of that session; otherwise it starts
+a new one. With TCP this uses the port of the server only. With RDMA, whose
+connections cannot be handed over, each session opens a second port for the
+further threads of its client, and says so in the reply.
+
+If the client dies, its connections close and the session ends within five
+seconds, even in the middle of a kernel; the driver then frees the memory.

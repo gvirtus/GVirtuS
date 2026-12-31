@@ -1,0 +1,203 @@
+# Deployment
+
+![Clients in cluster nodes, virtual machines, containers, single-board computers and workstations, sharing the GPUs of a server](figures/scenarios.svg)
+
+The server owns the GPUs and runs `gvirtus-backend`. Everything else is a client:
+the scenarios differ only in the network between the two.
+
+## Build
+
+On a machine with the CUDA toolkit:
+
+```bash
+sudo apt-get install build-essential cmake git python3 liblog4cplus-dev libssl-dev
+```
+
+```bash
+export GVIRTUS_HOME=/opt/gvirtus && cmake -S . -B build -DGVIRTUS_CUDA_ROOT=/usr/local/cuda && cmake --build build -j 8 && cmake --install build
+```
+
+The result contains both sides and can be copied to the clients that have the same
+architecture.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `GVIRTUS_CUDA_ROOT` | `CUDA_HOME`, or where `nvcc` is | toolkit to support |
+| `GVIRTUS_CUDNN_ROOT` | | cuDNN, when it is outside the toolkit |
+| `GVIRTUS_DRIVER_INCLUDE` | | directory of a `cuda.h` newer than the toolkit; see [below](#pytorch-and-tensorflow) |
+| `GVIRTUS_ENABLE_RDMA` | `OFF` | InfiniBand; needs `rdma-core` development files |
+| `GVIRTUS_SECURITY` | `AUTO` | authentication and encryption; needs OpenSSL 1.1.1 |
+| `GVIRTUS_FRONTEND_ONLY` | `OFF`, `ON` on macOS | client side only |
+| `GVIRTUS_CUDA_INCLUDE`, `GVIRTUS_CUDA_EXPORTS` | | headers and symbol lists, for a client without toolkit |
+| `GVIRTUS_REMOTE_COMPILERS` | `OFF` | also forward NVRTC and nvJitLink |
+| `GVIRTUS_BUILD_TESTS` | `OFF` | unit tests |
+
+## Configure
+
+`$GVIRTUS_HOME/etc/properties.json` has the same format on both sides:
+
+```json
+{
+  "communicator": [{
+    "endpoint": { "suite": "tcp/ip", "protocol": "tcp",
+                  "server_address": "10.0.0.5", "port": "9999" },
+    "plugins": [ "cudart", "cuda", "cublas" ]
+  }],
+  "cuda_libraries": [],
+  "security": { "mode": "encrypt", "psk_file": "/etc/gvirtus/psk" }
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `suite`, `protocol` | `tcp/ip`, `tcp`; or `infiniband-rdma`, `ib` |
+| `server_address`, `port` | where the server listens and the client connects. For InfiniBand, the IP address of the InfiniBand interface |
+| `plugins` | libraries loaded by the server; keep the installed list unless you want fewer |
+| `cuda_libraries` | server: directories of CUDA libraries to use in place of the toolkit's |
+| `security` | see [security](security.md). Do not listen outside the loopback interface without it |
+
+| Variable | Meaning |
+| --- | --- |
+| `GVIRTUS_HOME` | installation directory |
+| `GVIRTUS_CONFIG` | configuration file of the client |
+| `GVIRTUS_BACKEND` | `host:port`, in place of the address in the file |
+| `GVIRTUS_LOGLEVEL` | 0 (everything) to 60000 (nothing); 10000 is debug |
+| `GVIRTUS_SYNCHRONOUS` | `1`: every call waits, so that an error is reported by the call that caused it |
+
+## Run
+
+On the server:
+
+```bash
+$GVIRTUS_HOME/bin/gvirtus-backend $GVIRTUS_HOME/etc/properties.json
+```
+
+On the client:
+
+```bash
+$GVIRTUS_HOME/bin/gvirtus-run -b gpu-server:9999 ./my_cuda_program
+```
+
+`gvirtus-run` puts the client libraries before those of NVIDIA. For programs that
+do not record library paths, `LD_LIBRARY_PATH=$GVIRTUS_HOME/lib/frontend:$GVIRTUS_HOME/lib`
+is equivalent. Compile with the shared runtime, since a static one cannot be replaced:
+
+```bash
+nvcc -cudart shared program.cu -o program
+```
+
+## Remote nodes
+
+On a cluster, prefer InfiniBand RDMA to TCP over the same adapter: the round trip is
+less than half. `authenticate` is adequate if the network is trusted. With RDMA the
+server also opens one ephemeral port for each client with several threads; with TCP
+only the configured port is used.
+
+One server can expose several GPUs, and `CUDA_VISIBLE_DEVICES` in its environment
+selects which. Clients see them as local devices 0, 1, ….
+
+## Multiplexing
+
+Nothing has to be configured: each client gets a process on the server, and the
+driver shares the GPU among them. The capture shows a GPU used at the same time by
+two instances of PyTorch and by a container.
+
+![nvidia-smi on the server, with three gvirtus-backend processes](figures/multiplexing.svg)
+
+The memory of the GPU is not partitioned; clients that need it all, such as
+TensorFlow with its default settings, should be told to grow on demand
+(`TF_FORCE_GPU_ALLOW_GROWTH=true`).
+
+## Containers
+
+The container needs the client libraries and a route to the server; no `--gpus`, no
+device, no NVIDIA runtime. With the server on the same host, listening on the
+address of the bridge, with security enabled:
+
+```bash
+docker run --rm -v $GVIRTUS_HOME:$GVIRTUS_HOME:ro -v /etc/gvirtus:/etc/gvirtus:ro -e GVIRTUS_BACKEND=172.17.0.1:9999 my-image $GVIRTUS_HOME/bin/gvirtus-run ./my_cuda_program
+```
+
+The image must have the libraries GVirtuS depends on (`liblog4cplus`, and
+`libssl3` for security). The key must belong to the user inside the container.
+
+## Virtual machines
+
+A QEMU/KVM guest needs neither PCI passthrough nor vGPU licences. Install the client
+in the guest and point it to the host. With the user-mode network of QEMU the host is
+`10.0.2.2`, and even a server on the loopback interface can be reached:
+
+```bash
+gvirtus-run -b 10.0.2.2:9999 ./my_cuda_program
+```
+
+With a bridged network use the address of the host, and enable security.
+
+## Raspberry Pi and other single-board computers
+
+A 64-bit system is required, because CUDA structures have a different layout in
+32-bit programs. The board needs only the client, built from three things copied from
+the server: these sources, the `include` directory of the toolkit, and the symbol
+lists in `$GVIRTUS_HOME/share/gvirtus`.
+
+```bash
+cmake -S . -B build -DGVIRTUS_FRONTEND_ONLY=ON -DGVIRTUS_CUDA_INCLUDE=$HOME/cuda-include -DGVIRTUS_CUDA_EXPORTS=$HOME/exports && cmake --build build -j 4 && cmake --install build
+```
+
+There are two ways to have a program for the board:
+
+* cross-compile it with `nvcc -target-dir aarch64-linux -cudart shared` on a machine
+  with the toolkit for ARM64 (not tested);
+* write the host part in C and load the kernels as PTX, compiled anywhere: only a C
+  compiler is needed. `tests/acceptance/frontend_only/portable_client.c` is a
+  complete example, with cuBLAS and cuFFT.
+
+Over Wi-Fi or gigabit Ethernet the link is the limit: 0.11 GB/s. Send little, compute
+much. Use `encrypt`: the cipher adapts to processors without AES instructions.
+
+> Tested on ARM64 in a Debian 12 container, the base of Raspberry Pi OS, with a
+> remote server. No physical board was available.
+
+## macOS
+
+CUDA has not supported macOS since 2019, but a Mac can be a client. The build is the
+one of the single-board computers. A convenient and safe path to a server that
+listens on loopback is an SSH tunnel:
+
+```bash
+ssh -N -L 9999:127.0.0.1:9999 user@gpu-server
+```
+
+## PyTorch and TensorFlow
+
+The official packages run unmodified:
+
+```bash
+gvirtus-run -b gpu-server:9999 python train.py
+```
+
+They bring their own CUDA libraries, often newer than the toolkit on the server.
+Three rules avoid surprises:
+
+1. **The server must have libraries at least as new as the client's.** List the
+   directories of the same packages in `cuda_libraries`, for example
+   `…/site-packages/nvidia/cudnn/lib`, `…/nvidia/cublas/lib`.
+2. **The major version must agree**: a build for CUDA 12 needs a GVirtuS built for
+   CUDA 12.
+3. **If the package uses functions newer than the toolkit**, point
+   `GVIRTUS_DRIVER_INCLUDE` to newer `cuda.h` and `nvml.h` when building. TensorFlow
+   2.22 with CUDA 12.0 requires it.
+
+The GPU must be one the package supports. Recent cuDNN has no kernels for Volta, for
+example, natively as well as remotely.
+
+## When something is wrong
+
+| Symptom | Cause |
+| --- | --- |
+| `no answer from the backend` | server not running, address, firewall |
+| `the peer is not authenticated`, handshake errors | different `mode` or key: the log of the server tells |
+| `not supported by the backend` | different versions of GVirtuS, or a library missing from `plugins` |
+| a warning that names a function and a parameter | see [what does not work](cuda-coverage.md#what-does-not-work) |
+| the program uses the local GPU, or finds none | CUDA linked statically: check with `ldd` |
+| an error reported by an unrelated call | asynchronous error; repeat with `GVIRTUS_SYNCHRONOUS=1` |

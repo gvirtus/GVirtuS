@@ -1,5 +1,8 @@
 # Transport v2 contract
 
+> **Experimental.** This describes the Protocol v2 library, which programs do not
+> use. For what runs today see [Data flow](../data-flow.md).
+
 Transport v2 is a parallel, transport-neutral interface. It does not alter the
 Protocol v1 `Communicator` ABI.
 
