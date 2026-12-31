@@ -183,7 +183,8 @@ gvirtus_wrap(cublas HEADERS cublas_api.h cublas.h gvirtus_cublasXt.h DEFINES CUB
 gvirtus_wrap(cublasLt HEADERS cublasLt.h)
 gvirtus_wrap(cufft HEADERS cufft.h cufftXt.h gvirtus_cufft.h)
 gvirtus_wrap(curand HEADERS curand.h)
-gvirtus_wrap(cusolver HEADERS cusolverDn.h cusolverSp.h cusolverRf.h cusolverSp_LOWLEVEL_PREVIEW.h cusolverMg.h)
+gvirtus_wrap(cusolver HEADERS cusolverDn.h cusolverSp.h cusolverRf.h cusolverSp_LOWLEVEL_PREVIEW.h)
+gvirtus_wrap(cusolverMg HEADERS cusolverMg.h)
 gvirtus_wrap(cusparse HEADERS cusparse.h)
 gvirtus_wrap(nvjpeg HEADERS nvjpeg.h)
 gvirtus_wrap(cudnn HEADERS cudnn.h INCLUDES ${GVIRTUS_CUDNN_ROOT}/include /usr/include /usr/include/x86_64-linux-gnu

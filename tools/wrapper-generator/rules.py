@@ -19,13 +19,13 @@ ERRORS = {
     'cudart': (801, 999, 999), 'cuda': (801, 999, 999),
     'cublas': (10, 14, 14), 'cublasLt': (10, 14, 14),
     'cufft': (16, 5, 5), 'curand': (999, 999, 999),
-    'cusolver': (8, 7, 7), 'cusparse': (9, 7, 7),
+    'cusolver': (8, 7, 7), 'cusolverMg': (8, 7, 7), 'cusparse': (9, 7, 7),
     'cudnn': (3000, 4000, 4000), 'nvjpeg': (9, 8, 8), 'npp': (-9999, -2, -2),
     'nvrtc': (11, 11, 11), 'nvJitLink': (6, 6, 6), 'nvml': (3, 9, 999),
 }
 
 # Libraries whose non-const pointers usually are arrays.
-ARRAY_LIBRARIES = {'cublas', 'cublasLt', 'cufft', 'curand', 'cusolver', 'cusparse', 'nvjpeg', 'npp'}
+ARRAY_LIBRARIES = {'cublas', 'cublasLt', 'cufft', 'curand', 'cusolver', 'cusolverMg', 'cusparse', 'nvjpeg', 'npp'}
 
 # Host scalars passed by address.
 SCALAR_INPUTS = r'alpha|beta|a|b|c|s|d1|d2|x1|y1|tol|threshold|percentage|h|boost|val'
@@ -75,6 +75,7 @@ PLACEHOLDERS = {
     'cols': ['n', 'm'],
     'nnz': ['nnz', 'nnzA', 'nnzb'],
     'num': ['n', 'num'],
+    'labels': ['nMaxMarkerLabelID', 'nCompressedLabelCount'],
     'count': ['count', 'numDependencies', 'numExtSems', 'nGPUs', 'nGPU', 'len', 'size'],
 }
 
@@ -231,11 +232,16 @@ RULES = {
         (r'cusolverSp\w*(qr|perm)\w*Host', r'x|q', 'InOut({p}, static_cast<size_t>({cols}) * sizeof(*{p}))'),
         (r'cusolverSp\w*csrlsqvqrHost', r'p', 'InOut({p}, static_cast<size_t>(n) * sizeof(*{p}))'),
         (r'cusolverSp\w*metisnd\w*', r'options', 'In({p}, 40 * sizeof(*{p}))'),
-        (r'cusolverRfSetupHost', r'h_csrRowPtr.', 'In({p}, static_cast<size_t>(n + 1) * sizeof(*{p}))'),
-        (r'cusolverRfSetupHost', r'h_csr(ColInd|Val)A', 'In({p}, static_cast<size_t>(nnzA) * sizeof(*{p}))'),
-        (r'cusolverRfSetupHost', r'h_csr(ColInd|Val)L', 'In({p}, static_cast<size_t>(nnzL) * sizeof(*{p}))'),
-        (r'cusolverRfSetupHost', r'h_csr(ColInd|Val)U', 'In({p}, static_cast<size_t>(nnzU) * sizeof(*{p}))'),
-        (r'cusolverRfSetupHost', r'h_[PQ]', 'In({p}, static_cast<size_t>(n) * sizeof(*{p}))'),
+        (r'cusolverDn\w*gesvdaStridedBatched', r'h_R_nrmF', RESULTS % 'batchSize'),
+        (r'cusolverRfBatchSetupHost', r'h_csrValA_array', 'Arrays({p}, nnzA, batchSize)'),
+        (r'cusolverRfBatchResetValues', r'csrValA_array', ARRAY % 'batchSize'),
+        (r'cusolverRfBatchSolve', r'XF_array', 'In({p}, Call::FactorsOf(handle).count * sizeof(*{p}))'),
+        (r'cusolverRfBatchZeroPivot', r'position', 'InOut({p}, Call::FactorsOf(handle).count * sizeof(*{p}))'),
+        (r'cusolverRf(Batch)?SetupHost', r'h_csrRowPtr.', 'In({p}, static_cast<size_t>(n + 1) * sizeof(*{p}))'),
+        (r'cusolverRf(Batch)?SetupHost', r'h_csr(ColInd|Val)A', 'In({p}, static_cast<size_t>(nnzA) * sizeof(*{p}))'),
+        (r'cusolverRf(Batch)?SetupHost', r'h_csr(ColInd|Val)L', 'In({p}, static_cast<size_t>(nnzL) * sizeof(*{p}))'),
+        (r'cusolverRf(Batch)?SetupHost', r'h_csr(ColInd|Val)U', 'In({p}, static_cast<size_t>(nnzU) * sizeof(*{p}))'),
+        (r'cusolverRf(Batch)?SetupHost', r'h_[PQ]', 'In({p}, static_cast<size_t>(n) * sizeof(*{p}))'),
         (r'cusolverSp\w*(Host|HostSetup)', r'csrVal\w*', 'InOut({p}, static_cast<size_t>({nnz}) * sizeof(*{p}))'),
         (r'cusolverSp\w*(Host|HostSetup)', r'csrColInd\w*|map', 'InOut({p}, static_cast<size_t>({nnz}) * sizeof(*{p}))'),
         (r'cusolverSp\w*(Host|HostSetup)', r'csrRowPtr\w*', 'InOut({p}, static_cast<size_t>({rows} + 1) * sizeof(*{p}))'),
@@ -243,7 +249,14 @@ RULES = {
         (r'cusolver\w*', r'vl|vu', 'Scalar({p})'),
         (r'cusolver\w*', r'(d_|dev|h_)?[iI]nfo|iter|meig(64)?|rankA|min_norm|numnz|mu|issym|zero|boost|maxiters|residual|'
                          r'executed_sweeps|outer_niters|[lL]work|num_eigs|\w*Bit\w*', ONE),
-        (r'cusolverRfBatch\w*|cusolverRf\w*Host', r'.*', 'Unbounded({p}, "host batch")'),
+    ],
+    # Several GPUs driven by one thread: arrays with an address for each device.
+    'cusolverMg': [
+        (r'cusolverMgDeviceSelect', r'deviceId', ARRAY % 'nbDevices'),
+        (r'cusolverMgCreateDeviceGrid', r'deviceId', ARRAY % 'numRowDevices * numColDevices'),
+        (r'cusolverMg\w*', r'array_d_\w+', 'In({p}, Call::FactorsOf(handle).count * sizeof(*{p}))'),
+        (r'cusolverMg\w*', r'W', 'InOut({p}, static_cast<size_t>(N) * DataTypeSize(dataTypeW))'),
+        (r'cusolverMg\w*', r'(h_)?info|lwork', ONE),
     ],
     'cusparse': [
         (r'cusparse(SpVV|DotEx)', r'result', 'InOut({p}, DataTypeSize(computeType))'),
@@ -285,6 +298,15 @@ RULES = {
         (r'nvjpeg\w*', r'data|header', 'In({p}, length)'),
     ],
     'npp': [
+        (r'nppiLUT_Trilinear\w*', r'pLevels', 'Arrays({p}, aLevels, 3)'),
+        (r'nppiEvenLevelsHost\w*', r'hpLevels', RESULTS % 'nLevels'),
+        (r'.*', r'hpLocations', ARRAY % 'nLocations'),
+        (r'nppi?Get\w*', r'p\w+', ONE),
+        (r'nppiCompressedMarkerLabelsUF(Info|GetContours)\w*', r'pContoursPixelCountsListHost',
+         RESULTS % '{labels}'),
+        # Results in device memory, although declared as arrays: a kernel writes them
+        # after the call returned, which is too late for a copy to the client.
+        (r'nppi(?!FloodFill|Get)\w*', r'a(Min|Max|Sum|Mean|Norm\w*|Dp|Counts|Index[XY])', 'Unbounded({p}, "result in host memory")'),
         (r'npp\w*DeviceC\w*', r'pConstants?', 'Opaque({p})'),
         (r'.*', r'pConstants?|aConstants?|aValues?|nConstants?|aThreshold\w*|aTwist\w*', ARRAY % '{channels}'),
         (r'.*', r'p?StepBytes|pStep|pNewNumber|\w*BufferSize|pBufferSize|hp\w+', ONE),
@@ -345,9 +367,12 @@ AFTER = {
         (r'cusolverSp\w*csrperm_bufferSizeHost', 'Call::NeedHostWorkspace(*{9})'),
         (r'cusolverSp\w*csr(lu|chol)BufferInfoHost', 'Call::NeedHostWorkspace(*{9})'),
         (r'cusolverSp\w*csrqrBufferInfoHost', 'Call::NeedHostWorkspace(*{10})'),
+        (r'cusolverRfSetup(Host|Device)', 'Call::FactorsOf({15}).rows = {0}'),
+        (r'cusolverRfBatchSetupHost', 'Call::FactorsOf({16}).rows = {1}, Call::FactorsOf({16}).count = {0}'),
         (r'cusolverSpXcsrluAnalysisHost', 'Call::FactorsOf({6}).rows = {1}'),
         (r'cusolverSpXcsrluNnzHost', 'Call::FactorsOf({3}).lower = *{1}, Call::FactorsOf({3}).upper = *{2}'),
     ],
+    'cusolverMg': [(r'cusolverMgDeviceSelect', 'Call::FactorsOf({0}).count = {1}')],
     'cudart': [
         (r'cudaMalloc(Async|FromPoolAsync)?', DEVICE % ('*{0}', '{1}')),
         (r'cudaMallocPitch', DEVICE % ('*{0}', '*{1} * {3}')),

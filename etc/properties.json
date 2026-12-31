@@ -15,6 +15,7 @@
         "cufft",
         "curand",
         "cusolver",
+        "cusolverMg",
         "cusparse",
         "cudnn",
         "nvjpeg",

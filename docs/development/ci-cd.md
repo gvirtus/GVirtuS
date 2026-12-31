@@ -28,6 +28,7 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/cuda_samples.py` | the samples of the CUDA toolkit |
 | `tests/acceptance/pytorch_programs.py` | twelve PyTorch programs |
 | `tests/acceptance/tensorflow_programs.py` | seven TensorFlow programs |
+| `tests/acceptance/api/functions.py` | every function of NPP, cuSOLVER and cuSPARSE, one at a time |
 | `tests/acceptance/shared_memory_io.cu` | files and sockets on memory shared with the GPU |
 | `tests/acceptance/frontend_only/portable_client.c` | clients without toolkit: ARM64, macOS |
 | `tests/benchmarks/overhead.cu` | latency, bandwidth, a computation |

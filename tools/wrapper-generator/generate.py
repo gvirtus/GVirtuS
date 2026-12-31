@@ -307,7 +307,12 @@ class Generator:
         n = p.name
         # Rules only concern what lies behind a pointer.
         plain = not p.callback and '*' not in p.tokens and not p.dims
+        # An array whose size is declared is on the host, even if its elements are
+        # device addresses: the planes of an NPP image, for instance.
+        sized = p.dims and all(p.dims)
         rule = None if plain else lookup(self.library, f.name, n)
+        if sized and self.library == 'npp' and rule and not rule.startswith(('Arrays', 'Unbounded')):
+            rule = None
         if rule:
             text = self.expand(f, rule.replace('{p}', n))
             if text is not None:
@@ -319,7 +324,7 @@ class Generator:
         base, depth, const = self.header.resolve(p.tokens)
         if self.header.is_callback(base) and depth == 0:
             return 'call.Unbounded(reinterpret_cast<const void *>(%s), "callback %s");' % (n, n)
-        if p.dims and all(p.dims):  # fixed size
+        if sized:
             size = 'sizeof(*%s)' % n + ' * (%s)' % p.dims[0]
             return 'call.%s(%s, %s);' % (('In', n, size) if const and depth < 2 else ('InOut', n, size))
         if p.dims:

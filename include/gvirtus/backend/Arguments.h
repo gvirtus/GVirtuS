@@ -48,6 +48,13 @@ class Arguments {
     return mInput.ConsumeAligned(size);
   }
 
+  /** Space for a result whose size the client was told before: it must agree. */
+  char *Space(size_t size) {
+    if (Value<common::PointerTag>() != common::PointerTag::Out || Value<std::uint64_t>() != size)
+      throw std::string("result of another size expected");
+    return Output(size);
+  }
+
   std::shared_ptr<communicators::Result> Finish(int code) {
     CopyBack();
     return std::make_shared<communicators::Result>(code, mOutput);

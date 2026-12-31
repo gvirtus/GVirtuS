@@ -135,12 +135,64 @@ how much data they move.
 The programs are small and were run once for each configuration: consider
 differences below 10% as noise.
 
+## One function at a time
+
+Programs use a small part of NPP, cuSOLVER and cuSPARSE. To check the rest,
+`tests/acceptance/api/functions.py` reads the headers of the toolkit, writes a call
+for each function they declare, and executes it natively and through GVirtuS from the
+same memory. The status, the results in host memory, and all the device memory that
+the function could write must be equal, byte by byte. The functions of cuSOLVER and
+cuSPARSE need objects and work areas made by others, so they are called in sequences:
+the size of the buffer, the analysis, the solution.
+
+A function called twice natively may give two results: some of NPP depend on the
+order in which threads finish. A function that refuses the arguments of the test, both
+natively and remotely, was forwarded, but its computation was not checked. The table
+keeps these cases apart. *Equal* includes the functions that write nothing but their
+status, such as those that destroy an object.
+
+| CUDA, GPU | Library | Functions | Equal | Different | Refused by GVirtuS | Not deterministic | Same error | Fails natively | Not exported |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 12.0, RTX 4080 SUPER | cuSOLVER | 598 | 592 | 0 | 0 | 0 | 0 | 0 | 6 |
+| 12.0, RTX 4080 SUPER | cuSPARSE | 454 | 410 | 0 | 2 | 0 | 2 | 1 | 39 |
+| 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 402 | 0 | 0 | 44 | 5 | 19 | 39 |
+| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 485 | 0 | 0 | 43 | 6 | 6 | 7 |
+| 12.8, Tesla V100 | cuSOLVER | 602 | 563 | 0 | 0 | 0 | 32 | 1 | 6 |
+| 12.8, Tesla V100 | cuSPARSE | 460 | 418 | 0 | 2 | 0 | 2 | 1 | 37 |
+| 12.8, Tesla V100 | NPP | 12 547 | 12 478 | 0 | 0 | 36 | 5 | 21 | 7 |
+| 13.2, RTX 4080 SUPER | cuSOLVER | 608 | 599 | 0 | 0 | 0 | 1 | 2 | 6 |
+| 13.2, RTX 4080 SUPER | cuSPARSE | 460 | 418 | 0 | 2 | 0 | 2 | 1 | 37 |
+| 13.2, RTX 4080 SUPER | NPP | 8 187 | 6 460 | 0 | 0 | 20 | 12 | 20 | 1 675 |
+| 13.5, RTX PRO 6000 | cuSOLVER | 620 | 614 | 0 | 0 | 0 | 0 | 0 | 6 |
+| 13.5, RTX PRO 6000 | cuSPARSE | 465 | 423 | 0 | 2 | 0 | 2 | 1 | 37 |
+| 13.5, RTX PRO 6000 | NPP | 7 753 | 6 488 | 0 | 0 | 20 | 35 | 6 | 1 204 |
+
+The numbers are in [data/functions.csv](data/functions.csv). No difference is left. The
+first executions found these errors, now corrected:
+
+* arrays of plane addresses in planar image functions were sent as if they were in
+  device memory, which stopped the server;
+* `nppiEvenLevelsHost`, `nppiGet*` and the lookup tables of three channels
+  transferred too little host memory, or none;
+* NPP statuses from -1 to -3 were taken for failures of the connection;
+* `libcusolverMg` was not wrapped, so it ran on the client; the batched part of
+  cusolverRf and the extraction of its factors were refused;
+* results of NPP documented in device memory were lost when the program gave host
+  memory; now the call is refused with a warning.
+
+One defect belongs to the library: in CUDA 12.0 and 12.8,
+`nppiYCCKToCMYK_JPEG_601_8u_P4R_Ctx` writes the fourth plane through the element after
+the end of `pDst`. The server supplies that element, equal to the fourth, so that the
+result is the documented one.
+
 ## What was not evaluated
 
 * A physical Raspberry Pi, or other single-board computer.
 * Large models, training on several GPUs with NCCL, long runs.
 * The correctness of the functions that no test calls: see
-  [coverage](cuda-coverage.md).
+  [coverage](cuda-coverage.md). For NPP, cuSOLVER and cuSPARSE, all functions are
+  called, but with one set of arguments or a few: small images and matrices, one
+  layout, host or device pointers as documented, no error cases.
 * Throughput of a GPU shared by many clients. Correctness was checked, not fairness.
 
 ## To repeat it

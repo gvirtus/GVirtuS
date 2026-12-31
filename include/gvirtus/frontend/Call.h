@@ -126,9 +126,9 @@ class Call {
     while (size > current && !HostWorkspace().compare_exchange_weak(current, size)) {
     }
   }
-  /** Rows and non-zeros of the factors behind an opaque solver object. */
+  /** Rows and non-zeros of the factors behind an opaque solver object, matrices or devices it works on. */
   struct Factors {
-    size_t rows, lower, upper;
+    size_t rows, lower, upper, count;
   };
   static Factors &FactorsOf(const void *info);
 
@@ -157,6 +157,29 @@ class Call {
 
   /** Array of strings, for example compiler options. */
   void Strings(const char *const *strings, size_t count);
+
+  /** Array of host arrays, each with its own number of elements. */
+  template <class T>
+  void Arrays(T *const *arrays, const int *elements, size_t count) {
+    if (elements == nullptr) return Tag(common::PointerTag::Null);
+    Arrays(arrays, [elements](size_t i) { return elements[i]; }, count);
+  }
+  template <class T>
+  void Arrays(T *const *arrays, int elements, size_t count) {
+    Arrays(arrays, [elements](size_t) { return elements; }, count);
+  }
+  template <class T, class Elements>
+  auto Arrays(T *const *arrays, Elements elements, size_t count) -> decltype(elements(count), void()) {
+    if (arrays == nullptr) return Tag(common::PointerTag::Null);
+    Tag(common::PointerTag::Strings);
+    Value<std::uint64_t>(count);
+    for (size_t i = 0; i < count; i++) {
+      const size_t size = elements(i) > 0 ? static_cast<size_t>(elements(i)) * sizeof(T) : 0;
+      Value<std::uint64_t>(size);
+      char *content = mInput->AppendAligned(size, mShift);
+      if (size > 0) memcpy(content, arrays[i], size);
+    }
+  }
 
   /** Vector whose elements are increment elements apart. */
   void OutStrided(void *pointer, std::int64_t count, std::int64_t increment, size_t element) {

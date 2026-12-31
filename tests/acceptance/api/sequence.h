@@ -1,0 +1,407 @@
+/**
+ * Support for the libraries whose functions depend on one another. A sequence of
+ * calls shares the memory and the objects of an environment, where they have the
+ * name of the parameter: what a call writes in csrRowPtrC, the next one reads.
+ */
+#pragma once
+#include <cuComplex.h>
+#include <cusparse.h>
+#include <library_types.h>
+
+#include <map>
+
+#include "runtime.h"
+
+namespace api {
+constexpr int kRows = 8, kBlocks = 4, kNonZeros = 22, kBlockNonZeros = 10;
+
+/** Content of a buffer. All of them describe the same tridiagonal matrix. */
+enum Kind {
+    Junk,
+    Constant,
+    Vector,
+    Iota,
+    IotaOne,
+    Even,
+    Dense,
+    RowPtr,
+    RowEnd,
+    ColInd,
+    RowInd,
+    Values,
+    BlockRowPtr,
+    BlockRowEnd,
+    BlockColInd,
+    BlockValues,
+    Diagonal,
+    General,
+    LowerRowPtr,
+    LowerColInd,
+    LowerValues,
+    UpperRowPtr,
+    UpperColInd,
+    UpperValues,
+    Parity
+};
+
+struct Number {
+    double re, im;
+};
+inline Number element(int i, int j) {
+    if (i == j) return {4 + 0.25 * i, 0};
+    if (i - j == 1) return {-1, -0.5};
+    if (j - i == 1) return {-1, 0.5};
+    return {0, 0};
+}
+struct Pattern {
+    std::vector<int> row, col, ptr{0}, block_col, block_ptr{0};
+    std::vector<Number> value, block_value;
+    double lower[kRows] = {}, pivot[kRows] = {};
+    Pattern() {
+        for (int i = 0; i < kRows; i++) {
+            for (int j = 0; j < kRows; j++)
+                if (abs(i - j) <= 1) row.push_back(i), col.push_back(j), value.push_back(element(i, j));
+            ptr.push_back(static_cast<int>(col.size()));
+        }
+        for (int i = 0; i < kBlocks; i++) {
+            for (int j = 0; j < kBlocks; j++) {
+                if (abs(i - j) > 1) continue;
+                block_col.push_back(j);
+                for (int k = 0; k < 4; k++) block_value.push_back(element(2 * i + k / 2, 2 * j + k % 2));
+            }
+            block_ptr.push_back(static_cast<int>(block_col.size()));
+        }
+        for (int i = 0; i < kRows; i++) {
+            lower[i] = i ? -1 / pivot[i - 1] : 0;
+            pivot[i] = element(i, i).re + lower[i];
+        }
+    }
+};
+inline Number content(Kind kind, double constant, size_t k) {
+    static const Pattern p;
+    const auto at = [k](const auto& v) { return k < v.size() ? Number{static_cast<double>(v[k]), 0} : Number{0, 0}; };
+    const auto number = [k](const std::vector<Number>& v) { return k < v.size() ? v[k] : Number{0, 0}; };
+    const int i = static_cast<int>(k % kRows), j = static_cast<int>(k / kRows % kRows),
+              half = static_cast<int>((k + 1) / 2);
+    switch (kind) {
+        case Constant:
+            return {constant, 0};
+        case Vector:
+            return {1 + 0.5 * (k % 7), 0.25 * (k % 3)};
+        case Iota:
+            return {static_cast<double>(k), 0};
+        case IotaOne:
+            return {static_cast<double>(k + 1), 0};
+        case Even:
+            return {static_cast<double>(2 * k), 0};
+        case Parity:
+            return {static_cast<double>(k % 4), 0};
+        case Dense:
+            return {1.0 / (1 + abs(i - j)) + (i == j ? 8 : 0), 0.125 * (j - i)};
+        case RowPtr:
+            return at(p.ptr);
+        case RowEnd:
+            return k < kRows ? Number{static_cast<double>(p.ptr[k + 1]), 0} : Number{0, 0};
+        case ColInd:
+            return at(p.col);
+        case RowInd:
+            return at(p.row);
+        case Values:
+            return number(p.value);
+        case BlockRowPtr:
+            return at(p.block_ptr);
+        case BlockRowEnd:
+            return k < kBlocks ? Number{static_cast<double>(p.block_ptr[k + 1]), 0} : Number{0, 0};
+        case BlockColInd:
+            return at(p.block_col);
+        case BlockValues:
+            return number(p.block_value);
+        case Diagonal:
+            return {6, 0};
+        case General:
+            return {static_cast<double>((3 * i * i + 5 * j + i * j) % 13 - 6),
+                    static_cast<double>((i + 2 * j) % 5)};  // needs pivoting
+        // Factors with the diagonal of ones stored in L: rows of one, then two, entries.
+        case LowerRowPtr:
+            return {k == 0 ? 0.0 : k <= kRows ? 2.0 * k - 1 : 0, 0};
+        case LowerColInd:
+            return {static_cast<double>(k == 0 ? 0 : (k - 1) / 2 + (k + 1) % 2), 0};
+        case LowerValues:
+            return {k % 2 == 0 ? 1.0 : half < kRows ? p.lower[half] : 0, 0};
+        case UpperRowPtr:
+            return {k < kRows ? 2.0 * k : k == kRows ? 2.0 * kRows - 1 : 0, 0};
+        case UpperColInd:
+            return {static_cast<double>(half), 0};
+        case UpperValues:
+            return {k % 2 ? -1.0 : k / 2 < kRows ? p.pivot[k / 2] : 0, 0};
+        case Junk:
+            break;
+    }
+    return {-77.5, 3};
+}
+
+template <class T>
+auto assign(T& t, Number n, int) -> decltype(t.x, void()) {
+    t.x = static_cast<decltype(t.x)>(n.re), t.y = static_cast<decltype(t.y)>(n.im);
+}
+template <class T>
+void assign(T& t, Number, long) {
+    memset(&t, 0x5a, sizeof(t));
+}  // enumerations, handles
+template <class T, bool = std::is_arithmetic<T>::value>
+struct To {
+    static T from(Number n) {
+        T t;
+        assign(t, n, 0);
+        return t;
+    }
+};
+template <class T>
+struct To<T, true> {
+    static T from(Number n) { return static_cast<T>(n.re); }
+};
+template <>
+struct To<__half, false> {
+    static __half from(Number n) {
+        __half h;
+        const float f = static_cast<float>(n.re);
+        std::uint32_t b;
+        memcpy(&b, &f, 4);
+        const unsigned short v = f == 0
+                                     ? 0
+                                     : static_cast<unsigned short>(
+                                           (b >> 16 & 0x8000) | (((b >> 23 & 0xff) - 112) << 10) | (b >> 13 & 0x3ff));
+        memcpy(&h, &v, 2);
+        return h;
+    }
+};
+template <class T>
+cudaDataType data_type();
+template <>
+inline cudaDataType data_type<float>() {
+    return CUDA_R_32F;
+}
+template <>
+inline cudaDataType data_type<double>() {
+    return CUDA_R_64F;
+}
+template <>
+inline cudaDataType data_type<cuComplex>() {
+    return CUDA_C_32F;
+}
+template <>
+inline cudaDataType data_type<cuDoubleComplex>() {
+    return CUDA_C_64F;
+}
+
+class Env {
+ public:
+    static constexpr size_t kBuffer = 16384, kWork = size_t{32} << 20, kHostWork = size_t{4} << 20;
+
+    void Start(const char* flow) {
+        name = flow;
+        for (auto& b : buffers)
+            if (b.second.device)
+                free_list.push_back(b.second.address);
+            else
+                free(b.second.address);
+        buffers.clear(), objects.clear(), notes.clear();
+        if (work == nullptr) need(cudaMalloc(&work, kWork), "allocation"), host_work = calloc(1, kHostWork);
+        need(cudaMemset(work, 0, kWork), "memset");
+        memset(host_work, 0, kHostWork);
+    }
+    template <class T>
+    T* Device(const std::string& key, Kind kind, double constant = 0) {
+        return static_cast<T*>(Get<T>("d:" + key, true, kind, constant));
+    }
+    template <class T>
+    T* Host(const std::string& key, Kind kind, double constant = 0) {
+        return static_cast<T*>(Get<T>("h:" + key, false, kind, constant));
+    }
+    void* Work() { return work; }
+    void* HostWork() { return host_work; }
+    void** WorkList() {
+        static void* list[1];
+        list[0] = work;
+        return list;
+    }
+    /** Array, in device memory or not, of the addresses of `count` matrices, whose data are or are not in device
+     * memory. */
+    template <class T>
+    T** Batch(const std::string& key, Kind kind, size_t stride, bool device = true, bool data = true, int count = 2) {
+        T* first = data ? Device<T>(key, kind) : Host<T>(key, kind);
+        std::vector<T*> v(count);
+        for (int i = 0; i < count; i++) v[i] = first + i * stride;
+        void* a = device ? Device<char>(key + "[]", Junk) : Host<char>(key + "[]", Junk);
+        need(cudaMemcpy(a, v.data(), v.size() * sizeof(T*), cudaMemcpyDefault), "upload");
+        buffers[(device ? "d:" : "h:") + key + "[]"].compare = false;
+        return static_cast<T**>(a);
+    }
+    /** An object of the library, made when first used unless a call of the sequence made it. */
+    template <class T>
+    T& Object(const std::string& key, void (*make)(Env&, T*, const std::string&) = nullptr) {
+        auto found = objects.find(key);
+        if (found == objects.end()) {
+            found = objects.emplace(key, nullptr).first;
+            if (make != nullptr) {
+                T made{};
+                make(*this, &made, key);
+                memcpy(&objects[key], &made, sizeof(made));
+            }
+        }
+        return *reinterpret_cast<T*>(&objects[key]);
+    }
+    void Begin(const char* function) { printf("> %zu %s/%s\n", index, name, function), fflush(stdout); }
+    void Absent(const char* function) { printf("= %s/%s 0 -987654 0 0\n", name, function); }
+    void Note(std::uint64_t value) { notes.push_back(value + 1); }
+    void Text(const char* text) { Note(text == nullptr ? 0 : hash(text, strlen(text))); }
+    /** Address returned by a call: which buffer, and where in it. */
+    void Address(const void* p) {
+        for (const auto& b : buffers) {
+            const char* a = static_cast<const char*>(b.second.address);
+            if (p >= a && p < a + kBuffer)
+                return Note(hash(b.first.data(), b.first.size()) + (static_cast<const char*>(p) - a));
+        }
+        Note(p != nullptr);
+    }
+    /** Host arrays made by the library: the first `n` elements. */
+    template <class T>
+    void Contents(const void* p, size_t n) {
+        if (p != nullptr) Note(hash(p, n * sizeof(T)));
+    }
+    void Step(const char* function, int status) {
+        need(cudaDeviceSynchronize(), "after the call");
+        std::uint64_t all = 0;
+        bool changed = !notes.empty();
+        for (auto n : notes) all = hash(&n, sizeof(n), all ^ 5);
+        notes.clear();
+        std::vector<char> copy(kBuffer);
+        for (auto& b : buffers) {
+            if (!b.second.compare) continue;
+            const void* data = b.second.address;
+            if (b.second.device)
+                need(cudaMemcpy(copy.data(), data, kBuffer, cudaMemcpyDeviceToHost), "download"), data = copy.data();
+            const std::uint64_t h = hash(data, kBuffer);
+            // API_DUMP=1 tells which array differs.
+            if (getenv("API_DUMP") != nullptr && h != b.second.last)
+                fprintf(stderr, "%s/%s writes %s: %016llx\n", name, function, b.first.c_str(),
+                        static_cast<unsigned long long>(h));
+            changed = changed || h != b.second.last;
+            b.second.last = h;
+            all = hash(&h, sizeof(h), all);
+        }
+        cudaGetLastError();
+        printf("= %s/%s 0 %d %d %016llx\n", name, function, status, changed, static_cast<unsigned long long>(all));
+        fflush(stdout);
+    }
+    size_t index = 0;
+
+ private:
+    struct Buffer {
+        void* address;
+        bool device;
+        bool compare;
+        std::uint64_t last;
+    };
+    template <class T>
+    void* Get(const std::string& key, bool device, Kind kind, double constant) {
+        auto found = buffers.find(key);
+        if (found != buffers.end()) return found->second.address;
+        std::vector<T> v(kBuffer / sizeof(T));
+        for (size_t i = 0; i < v.size(); i++) v[i] = To<T>::from(content(kind, constant, i));
+        void* a = nullptr;
+        if (device) {
+            if (free_list.empty())
+                need(cudaMalloc(&a, kBuffer), "allocation");
+            else
+                a = free_list.back(), free_list.pop_back();
+            need(cudaMemcpy(a, v.data(), kBuffer, cudaMemcpyHostToDevice), "upload");
+        } else {
+            a = malloc(kBuffer);
+            memcpy(a, v.data(), kBuffer);
+        }
+        buffers[key] = {a, device, true, hash(v.data(), kBuffer)};
+        return a;
+    }
+    const char* name = "";
+    void *work = nullptr, *host_work = nullptr;
+    std::map<std::string, Buffer> buffers;
+    std::map<std::string, void*> objects;
+    std::vector<void*> free_list;
+    std::vector<std::uint64_t> notes;
+};
+
+struct Flow {
+    const char* name;
+    void (*run)(Env&);
+};
+inline int run(const std::vector<Flow>& flows, int argc, char** argv, bool (*)(int)) {
+    const size_t first = argc > 1 ? strtoul(argv[1], nullptr, 10) : 0,
+                 last = argc > 2 ? strtoul(argv[2], nullptr, 10) : flows.size();
+    static Env env;
+    for (size_t i = first; i < last && i < flows.size(); i++) {
+        env.index = i;
+        env.Start(flows[i].name);
+        flows[i].run(env);
+    }
+    printf("END\n");
+    fflush(stdout);
+    _exit(0);
+}
+
+// Objects of cuSPARSE. T is the type of the numbers of the sequence.
+template <class T>
+void make(Env& e, cusparseSpMatDescr_t* m, const std::string& key) {
+    const bool output = key == "matC" || key == "result";
+    cusparseCreateCsr(m, kRows, kRows, output ? 0 : kNonZeros,
+                      e.Device<int>(output ? "outRowPtr" : "csrRowPtr", output ? Junk : RowPtr),
+                      output ? nullptr : e.Device<int>("csrColInd", ColInd),
+                      output ? nullptr : e.Device<T>("csrVal", Values), CUSPARSE_INDEX_32I, CUSPARSE_INDEX_32I,
+                      CUSPARSE_INDEX_BASE_ZERO, data_type<T>());
+}
+template <class T>
+void make(Env& e, cusparseSpVecDescr_t* v, const std::string& key) {
+    cusparseCreateSpVec(v, kRows, 4, e.Device<int>(key + ".indices", Even), e.Device<T>(key + ".values", Vector),
+                        CUSPARSE_INDEX_32I, CUSPARSE_INDEX_BASE_ZERO, data_type<T>());
+}
+template <class T>
+void make(Env& e, cusparseDnVecDescr_t* v, const std::string& key) {
+    cusparseCreateDnVec(v, kRows, e.Device<T>(key + ".values", Vector), data_type<T>());
+}
+template <class T>
+void make(Env& e, cusparseDnMatDescr_t* m, const std::string& key) {
+    cusparseCreateDnMat(m, kRows, kRows, kRows, e.Device<T>(key + ".values", key == "sparse" ? Constant : Dense),
+                        data_type<T>(), CUSPARSE_ORDER_COL);
+}
+template <class T>
+void make(Env&, cusparseMatDescr_t* d, const std::string&) {
+    cusparseCreateMatDescr(d);
+}
+template <class T>
+void make(Env&, cusparseHandle_t* h, const std::string&) {
+    static const cusparseHandle_t shared = [] {
+        cusparseHandle_t s;
+        cusparseCreate(&s);
+        return s;
+    }();
+    *h = shared;
+}
+#define MAKE(type, function)                       \
+    template <class T>                             \
+    void make(Env&, type* o, const std::string&) { \
+        function(o);                               \
+    }
+}  // namespace api
+
+#define CALL(name, invoke)                                                                          \
+    {                                                                                               \
+        static const auto function = reinterpret_cast<decltype(&name)>(dlsym(RTLD_DEFAULT, #name)); \
+        if (function == nullptr)                                                                    \
+            e.Absent(#name);                                                                        \
+        else {                                                                                      \
+            e.Begin(#name);                                                                         \
+            int status = 0;                                                                         \
+            invoke;                                                                                 \
+            e.Step(#name, status);                                                                  \
+        }                                                                                           \
+    }
