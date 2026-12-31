@@ -39,6 +39,7 @@
 #include <sys/syscall.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -46,6 +47,7 @@
 #include <gvirtus/common/LD_Lib.h>
 #include <gvirtus/communicators/Buffer.h>
 #include <gvirtus/communicators/Communicator.h>
+
 
 namespace gvirtus::frontend {
 /**
@@ -116,6 +118,47 @@ class Frontend {
    * @return the exit code of the last execution request.
    */
   int GetExitCode() { return mExitCode; }
+  void SetExitCode(int code) { mExitCode = code; }
+
+  /** Bytes sent from the caller's memory, inserted at an offset of the buffer. */
+  struct External {
+    size_t offset;
+    const void *data;
+    size_t size;
+  };
+  /**
+   * Sends a request without copying the external parts. With one_way there is no
+   * reply; otherwise ReceiveHeader() must follow, then the payload is read either
+   * with ReceivePayload() or piecewise from Stream(). False on failure.
+   */
+  bool Send(const char *routine, const communicators::Buffer &input,
+            const std::vector<External> &externals, bool one_way);
+  bool ReceiveHeader(const char *routine, size_t &payload);
+  bool ReceivePayload(const char *routine, size_t payload);
+  communicators::Communicator *Stream();
+  /** Marks the connection as unusable after a failure in the middle of a message. */
+  void Fail(const char *routine, const std::string &reason);
+  /** First error of the one-way requests since the last call to this method. */
+  int TakeDeferredError();
+
+  /** Device selected by this thread, or -1 when not known. */
+  static int &CurrentDevice();
+  /**
+   * Set by the thread that serves callbacks: its requests must not wait for work
+   * which may itself be waiting for a callback.
+   */
+  static bool &Unordered();
+  /** Context selected by this thread, or UnknownContext(). */
+  static void *&CurrentContext();
+  static void *UnknownContext() { return reinterpret_cast<void *>(~std::uintptr_t{0}); }
+  /** After a call that may change the current context. */
+  static void ForgetCurrent() {
+    CurrentDevice() = -1;
+    CurrentContext() = UnknownContext();
+  }
+
+  /** Logs a warning through the frontend logger (stderr). */
+  static void Warn(const std::string &message);
 
   inline bool initialized() { return mpInitialized; }  // should be commented
 
@@ -126,103 +169,6 @@ class Frontend {
    */
   bool Success(int success_value = 0) { return mExitCode == success_value; }
 
-#if 0
-  /**
-   * Adds a scalar variabile as an input parameter for the next execution
-   * request.
-   *
-   * @param var the variable to add as a parameter.
-   */
-  template <class T>void AddVariableForArguments(T var) {
-      mpInputBuffer->Add(var);
-  }
-
-  /**
-   * Adds a string (array of char(s)) as an input parameter for the next
-   * execution request.
-   *
-   * @param s the string to add as a parameter.
-   */
-  void AddStringForArguments(const char *s) {
-      mpInputBuffer->AddString(s);
-  }
-
-  /**
-   * Adds, marshalling it, an host pointer as an input parameter for the next
-   * execution request.
-   * The optional parameter n is usefull when adding an array: with n is
-   * possible to specify the length of the array in terms of elements.
-   *
-   * @param ptr the pointer to add as a parameter.
-   * @param n the length of the array, if ptr is an array.
-   */
-  template <class T>void AddHostPointerForArguments(T *ptr, size_t n = 1) {
-      mpInputBuffer->Add(ptr, n);
-  }
-
-  /**
-   * Adds a device pointer as an input parameter for the next execution
-   * request.
-   *
-   * @param ptr the pointer to add as a parameter.
-   */
-  void AddDevicePointerForArguments(const void *ptr) {
-      mpInputBuffer->Add((uint64_t) ptr);
-  }
-
-  /**
-   * Adds a symbol, a named variable, as an input parameter for the next
-   * execution request.
-   *
-   * @param symbol the symbol to add as a parameter.
-   */
-  void AddSymbolForArguments(const char *symbol) {
-      AddStringForArguments(CudaUtil::MarshalHostPointer((void *) symbol));
-      AddStringForArguments(symbol);
-  }
-
-  template <class T>T GetOutputVariable() {
-      return mpOutputBuffer->Get<T> ();
-  }
-
-  /**
-   * Retrives an host pointer from the output parameters of the last execution
-   * request.
-   * The optional parameter n is usefull when retriving an array: with n is
-   * possible to specify the length of the array in terms of elements.
-   *
-   * @param n the length of the array.
-   *
-   * @return the pointer from the output parameters.
-   */
-  template <class T>T * GetOutputHostPointer(size_t n = 1) {
-      return mpOutputBuffer->Assign<T> (n);
-  }
-
-  /**
-   * Retrives a device pointer from the output parameters of the last
-   * execution request.
-   *
-   * @return the pointer to the device memory.
-   */
-  void * GetOutputDevicePointer() {
-      return (void *) mpOutputBuffer->Get<uint64_t>();
-  }
-
-  /**
-   * Retrives a string, array of chars, from the output parameters of the last
-   * execution request.
-   *
-   * @return the string from the output parameters.
-   */
-  char * GetOutputString() {
-      return mpOutputBuffer->AssignString();
-  }
-
-  inline Buffer * GetLaunchBuffer() {
-      return mpLaunchBuffer;
-  }
-#endif
 
  private:
   /**
@@ -234,19 +180,13 @@ class Frontend {
   std::shared_ptr<common::LD_Lib<communicators::Communicator,
                                  std::shared_ptr<communicators::Endpoint>>>
       _communicator;
+  std::shared_ptr<communicators::Communicator> mStream;  // the same, or its protected form
   std::shared_ptr<communicators::Buffer> mpInputBuffer;
   std::shared_ptr<communicators::Buffer> mpOutputBuffer;
   std::shared_ptr<communicators::Buffer> mpLaunchBuffer;
 
-  int mExitCode;
-  static std::map<pthread_t, Frontend *> *mpFrontends;
-  bool mpInitialized;
-
-  uint64_t mRoutinesExecuted = 0;
-  uint64_t mDataSent = 0;
-  uint64_t mDataReceived = 0;
-  double mSendingTime = 0.0;
-  double mReceivingTime = 0.0;
-  double mRoutineExecutionTime = 0.0;
+  int mExitCode = -1;
+  int mDeferred = 0;
+  bool mpInitialized = false;
 };
 }  // namespace gvirtus::frontend

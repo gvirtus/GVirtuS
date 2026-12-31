@@ -57,7 +57,7 @@ class Endpoint_Tcp : public Endpoint {
 
  private:
   std::string _address;
-  std::uint16_t _port;
+  std::uint16_t _port = 0;
 };
 
 /**

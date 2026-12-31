@@ -1,0 +1,37 @@
+#!/bin/sh
+# Runs a program with the GVirtuS client libraries in place of the CUDA ones:
+#
+#     gvirtus-run [-c properties.json] [-b host:port] program [arguments...]
+#
+# LD_LIBRARY_PATH is enough for most programs. Python packages such as PyTorch
+# and TensorFlow record where their CUDA libraries are (RPATH), which has the
+# precedence: for them the client libraries are loaded first (LD_PRELOAD).
+set -e
+usage() { sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 64; }
+
+home=${GVIRTUS_HOME:-$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/.." && pwd)}
+backend=
+while getopts c:b:h option; do
+    case $option in
+    c) GVIRTUS_CONFIG=$OPTARG ;;
+    b) backend=$OPTARG ;;
+    *) usage ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -gt 0 ] || usage
+
+export GVIRTUS_HOME="$home"
+export GVIRTUS_CONFIG="${GVIRTUS_CONFIG:-$home/etc/properties.json}"
+[ -z "$backend" ] || export GVIRTUS_BACKEND="$backend"
+
+frontend=$home/lib/frontend
+preload=
+for name in cuda cudart cublasLt cublas cufft cusparse cusolver cudnn nvjpeg nvidia-ml; do
+    for library in "$frontend/lib$name".so.*; do
+        [ -e "$library" ] && preload="$preload${preload:+:}$library" && break
+    done
+done
+export LD_LIBRARY_PATH="$frontend:$home/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_PRELOAD="$preload${LD_PRELOAD:+:$LD_PRELOAD}"
+exec "$@"

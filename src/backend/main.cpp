@@ -26,6 +26,9 @@
 #include "gvirtus/backend/Property.h"
 
 #include "log4cplus/configurator.h"
+#include "log4cplus/consoleappender.h"
+#include "log4cplus/initializer.h"
+#include "log4cplus/layout.h"
 #include "log4cplus/logger.h"
 #include "log4cplus/loggingmacros.h"
 
@@ -38,8 +41,11 @@ std::string getEnvVar(std::string const & key) {
 
 void loggerConfig() {
     // Logger configuration
-    log4cplus::BasicConfigurator basicConfigurator;
-    basicConfigurator.configure();
+    static log4cplus::Initializer initializer;
+    log4cplus::SharedAppenderPtr appender(new log4cplus::ConsoleAppender(true, true));
+    appender->setLayout(std::unique_ptr<log4cplus::Layout>(
+        new log4cplus::PatternLayout(LOG4CPLUS_TEXT("%D{%Y-%m-%d %H:%M:%S.%q} %-5p %c - %m%n"))));
+    log4cplus::Logger::getRoot().addAppender(appender);
     logger = log4cplus::Logger::getInstance(LOG4CPLUS_TEXT("GVirtuS"));
 
     // Set the logging level
@@ -55,19 +61,24 @@ int main(int argc, char **argv) {
     LOG4CPLUS_INFO(logger, "🛈  - GVirtuS backend: 0.0.12 version");
 
     std::string config_path;
-#ifdef _CONFIG_FILE_JSON
-    config_path = _CONFIG_FILE_JSON;
-#endif
-    config_path = (argc == 2) ? std::string(argv[1]) : std::string("");
+    if (argc > 1) {
+        config_path = argv[1];
+    } else if (!(config_path = getEnvVar("GVIRTUS_CONFIG")).empty()) {
+        // explicit configuration
+    } else if (!getEnvVar("GVIRTUS_HOME").empty()) {
+        config_path = getEnvVar("GVIRTUS_HOME") + "/etc/properties.json";
+    } else {
+        config_path = "./properties.json";
+    }
 
     LOG4CPLUS_INFO(logger, "🛈  - Configuration: " << config_path);
 
-    // FIXME: Try - Catch? No.
+    bool ok = false;
     try {
         gvirtus::backend::Backend backend(config_path);
 
         LOG4CPLUS_INFO(logger, "🛈  - [Process " << getpid() << "] Up and running!");
-        backend.Start();
+        ok = backend.Start();
     }
     catch (std::string & exc) {
         LOG4CPLUS_ERROR(logger, "✖ - Exception:" << exc);
@@ -76,6 +87,10 @@ int main(int argc, char **argv) {
         LOG4CPLUS_ERROR(logger, "✖ - Exception:" << exc);
     }
 
+    catch (const std::exception & exc) {
+        LOG4CPLUS_ERROR(logger, "✖ - Exception: " << exc.what());
+    }
+
     LOG4CPLUS_INFO(logger, "🛈  - [Process " << getpid() << "] Shutdown");
-    return 0;
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

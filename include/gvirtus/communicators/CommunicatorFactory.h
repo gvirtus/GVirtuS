@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gvirtus/common/LD_Lib.h>
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <utility>
@@ -54,7 +55,7 @@ namespace gvirtus::communicators {
                 // Is the desired communicator supported?
                 if (foundIt == unsecureMatches.end()) {
                     // No, then throw an exception.
-                    throw std::runtime_error("Unsecure communicator not supported");
+                    throw std::string("Unsecure communicator not supported: ") + end->protocol();
                 }
             }
             else {
@@ -63,7 +64,7 @@ namespace gvirtus::communicators {
                 // Is the desired communicator supported?
                 if (foundIt == secureMatches.end()) {
                     // No, then throw an exception.
-                    throw std::runtime_error("Secure communicator not supported");
+                    throw std::string("Secure communicator not supported: ") + end->protocol();
                 }
             }
 
@@ -71,7 +72,7 @@ namespace gvirtus::communicators {
             std::cout << "CommunicatorFactory::get_communicator(): found protocol: " << end->protocol() << std::endl;
 #endif
 
-            std::string dl_string = gvirtus_home + "/lib/libgvirtus-communicators-" + end->protocol() + ".so";
+            std::string dl_string = gvirtus_home + "/lib/libgvirtus-communicators-" + end->protocol() + common::kLibrarySuffix;
 
 #ifdef DEBUG
             std::cout << "CommunicatorFactory::get_communicator(): dl_string: " << dl_string << std::endl;
@@ -106,24 +107,10 @@ namespace gvirtus::communicators {
 
         static std::string getGVirtuSHome() {
             std::string gvirtus_home = CommunicatorFactory::getEnvVar("GVIRTUS_HOME");
+#ifdef GVIRTUS_HOME
+            if (gvirtus_home.empty()) gvirtus_home = GVIRTUS_HOME;
+#endif
             return gvirtus_home;
-        }
-
-        static std::string getConfigFile() {
-            // Get the GVIRTUS_CONFIG environment varibale
-            std::string config_path = CommunicatorFactory::getEnvVar("GVIRTUS_CONFIG");
-
-            // Check if the configuration file is defined
-            if (config_path == "") {
-                // Check if the configuration file is in the GVIRTUS_HOME directory
-                config_path = CommunicatorFactory::getEnvVar("GVIRTUS_HOME") + "/etc/properties.json";
-
-                if (config_path == "") {
-                    // Finally consider the current directory
-                    config_path = "./properties.json";
-                }
-            }
-            return config_path;
         }
     };
 }  // namespace gvirtus::communicators

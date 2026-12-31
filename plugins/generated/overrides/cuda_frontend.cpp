@@ -1,0 +1,975 @@
+/** Hand-written part of the CUDA driver client. */
+#include <cuda.h>
+#include <cuda_declared.h>
+#include <dlfcn.h>
+#include <gvirtus/frontend/Call.h>
+#include <gvirtus/frontend/HostMemory.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <mutex>
+#include <shared_mutex>
+#include <unordered_map>
+
+using gvirtus::frontend::AddressSpace;
+using gvirtus::frontend::Call;
+using gvirtus::frontend::Frontend;
+namespace host_memory = gvirtus::frontend::host_memory;
+
+#define OVERRIDE(type, name, ...) extern "C" type name(__VA_ARGS__)
+
+namespace {
+constexpr gvirtus::frontend::ErrorCodes kErrors{801, 999, 999};
+CUresult status(Call &call) { return static_cast<CUresult>(call.Status(kErrors)); }
+/** The same, for the functions that also report the failures of earlier asynchronous work. */
+CUresult settled(Call &call) { return static_cast<CUresult>(call.DriverStatus(kErrors)); }
+
+// ---------------------------------------------------------------------------
+// Code images
+// ---------------------------------------------------------------------------
+struct Image {
+    const void *data = nullptr;
+    size_t size = 0;
+};
+
+/** Finds the extent of an image given only its address, as the driver does. */
+Image describe(const void *image) {
+    if (image == nullptr) return {};
+    std::uint32_t magic;
+    memcpy(&magic, image, sizeof(magic));
+    if (magic == 0x466243B1) {  // wrapper emitted by the compiler: the binary is elsewhere
+        const void *inner;
+        memcpy(&inner, static_cast<const char *>(image) + 8, sizeof(inner));
+        return describe(inner);
+    }
+    if (magic == 0xBA55ED50) {
+        std::uint16_t header;
+        std::uint64_t payload;
+        memcpy(&header, static_cast<const char *>(image) + 6, sizeof(header));
+        memcpy(&payload, static_cast<const char *>(image) + 8, sizeof(payload));
+        return {image, header + static_cast<size_t>(payload)};
+    }
+    if (memcmp(image, "\177ELF", 4) == 0) {
+        // 64-bit ELF: the file ends with a header table or with the last section.
+        const char *e = static_cast<const char *>(image);
+        std::uint64_t phoff, shoff;
+        std::uint16_t phentsize, phnum, shentsize, shnum;
+        memcpy(&phoff, e + 32, 8);
+        memcpy(&shoff, e + 40, 8);
+        memcpy(&phentsize, e + 54, 2);
+        memcpy(&phnum, e + 56, 2);
+        memcpy(&shentsize, e + 58, 2);
+        memcpy(&shnum, e + 60, 2);
+        size_t size = std::max<size_t>(phoff + size_t{phentsize} * phnum, shoff + size_t{shentsize} * shnum);
+        for (unsigned i = 0; i < shnum; i++) {
+            std::uint32_t type;
+            std::uint64_t offset, length;
+            const char *section = e + shoff + size_t{shentsize} * i;
+            memcpy(&type, section + 4, 4);
+            memcpy(&offset, section + 24, 8);
+            memcpy(&length, section + 32, 8);
+            if (type != 8) size = std::max<size_t>(size, offset + length);  // 8: occupies no space
+        }
+        return {image, size};
+    }
+    return {image, strlen(static_cast<const char *>(image)) + 1};  // PTX
+}
+
+bool read_file(const char *path, std::string &content) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file) return false;
+    content.assign(std::istreambuf_iterator<char>(file), {});
+    return true;
+}
+
+/**
+ * Options of the compiler in the driver. Values are packed in pointers; the ones
+ * that are pointers refer to log buffers of the caller.
+ */
+struct Options {
+    unsigned count;
+    CUjit_option *options;
+    void **values;
+    void *info = nullptr, *error = nullptr;
+    size_t infoSize = 0, errorSize = 0;
+
+    Options(unsigned n, CUjit_option *o, void **v) : count(o == nullptr || v == nullptr ? 0 : n), options(o), values(v) {
+        for (unsigned i = 0; i < count; i++) switch (options[i]) {
+                case CU_JIT_INFO_LOG_BUFFER: info = values[i]; break;
+                case CU_JIT_ERROR_LOG_BUFFER: error = values[i]; break;
+                case CU_JIT_INFO_LOG_BUFFER_SIZE_BYTES: infoSize = reinterpret_cast<std::uintptr_t>(values[i]); break;
+                case CU_JIT_ERROR_LOG_BUFFER_SIZE_BYTES: errorSize = reinterpret_cast<std::uintptr_t>(values[i]); break;
+                default: break;
+            }
+    }
+    void Send(Call &call) {
+        call.Value<unsigned>(count);
+        call.In(options, count * sizeof(*options));
+        call.InOut(values, count * sizeof(*values));
+        SendLogs(call);
+    }
+    void SendLogs(Call &call) const {
+        call.Out(info, infoSize);
+        call.Out(error, errorSize);
+    }
+};
+
+CUresult load_module(CUmodule *module, Image image, Options options) {
+    if (module == nullptr || image.data == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call("gvirtusModuleLoad");
+    call.InOut(module, sizeof(*module));
+    call.In(image.data, image.size);
+    options.Send(call);
+    call.Invoke();
+    return status(call);
+}
+}  // namespace
+
+OVERRIDE(CUresult, cuModuleLoadData, CUmodule *module, const void *image) {
+    return load_module(module, describe(image), {0, nullptr, nullptr});
+}
+OVERRIDE(CUresult, cuModuleLoadDataEx, CUmodule *module, const void *image, unsigned count, CUjit_option *options,
+         void **values) {
+    return load_module(module, describe(image), {count, options, values});
+}
+OVERRIDE(CUresult, cuModuleLoadFatBinary, CUmodule *module, const void *image) {
+    return load_module(module, describe(image), {0, nullptr, nullptr});
+}
+OVERRIDE(CUresult, cuModuleLoad, CUmodule *module, const char *path) {
+    std::string content;
+    if (path == nullptr || !read_file(path, content)) return CUDA_ERROR_FILE_NOT_FOUND;
+    return load_module(module, {content.c_str(), content.size() + 1}, {0, nullptr, nullptr});
+}
+
+namespace {
+CUresult load_library(CUlibrary *library, Image image, Options options, CUlibraryOption *libraryOptions, void **values,
+                      unsigned count) {
+    if (library == nullptr || image.data == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    for (unsigned i = 0; i < count; i++)
+        if (libraryOptions[i] == CU_LIBRARY_HOST_UNIVERSAL_FUNCTION_AND_DATA_TABLE) return CUDA_ERROR_NOT_SUPPORTED;
+    Call call("gvirtusLibraryLoad");
+    call.InOut(library, sizeof(*library));
+    call.In(image.data, image.size);
+    options.Send(call);
+    call.Value<unsigned>(count);
+    call.In(libraryOptions, count * sizeof(*libraryOptions));
+    call.In(values, count * sizeof(*values));
+    call.Invoke();
+    return status(call);
+}
+}  // namespace
+OVERRIDE(CUresult, cuLibraryLoadData, CUlibrary *library, const void *code, CUjit_option *options, void **values,
+         unsigned count, CUlibraryOption *libraryOptions, void **libraryValues, unsigned libraryCount) {
+    return load_library(library, describe(code), {count, options, values}, libraryOptions, libraryValues, libraryCount);
+}
+OVERRIDE(CUresult, cuLibraryLoadFromFile, CUlibrary *library, const char *path, CUjit_option *options, void **values,
+         unsigned count, CUlibraryOption *libraryOptions, void **libraryValues, unsigned libraryCount) {
+    std::string content;
+    if (path == nullptr || !read_file(path, content)) return CUDA_ERROR_FILE_NOT_FOUND;
+    return load_library(library, {content.c_str(), content.size() + 1}, {count, options, values}, libraryOptions,
+                        libraryValues, libraryCount);
+}
+
+// Linker: the logs passed at creation are filled by the following steps.
+namespace {
+struct Link {
+    Options options;
+    std::string output;
+};
+std::mutex links_mutex;
+std::unordered_map<CUlinkState, std::shared_ptr<Link>> links;
+std::shared_ptr<Link> find_link(CUlinkState state) {
+    std::lock_guard<std::mutex> lock(links_mutex);
+    auto it = links.find(state);
+    return it == links.end() ? nullptr : it->second;
+}
+CUresult link_add(CUlinkState state, CUjitInputType type, const void *data, size_t size, const char *name,
+                  Options options) {
+    const auto link = find_link(state);
+    if (link == nullptr) return CUDA_ERROR_INVALID_HANDLE;
+    Call call("gvirtusLinkAdd");
+    call.Value(state);
+    call.Value(type);
+    call.In(data, size);
+    call.String(name);
+    options.Send(call);
+    link->options.SendLogs(call);
+    call.Invoke();
+    return status(call);
+}
+}  // namespace
+OVERRIDE(CUresult, cuLinkCreate_v2, unsigned count, CUjit_option *options, void **values, CUlinkState *state) {
+    if (state == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    auto link = std::make_shared<Link>(Link{{count, options, values}, {}});
+    Call call("gvirtusLinkCreate");
+    call.InOut(state, sizeof(*state));
+    link->options.Send(call);
+    call.Invoke();
+    const CUresult result = status(call);
+    if (result == CUDA_SUCCESS) {
+        std::lock_guard<std::mutex> lock(links_mutex);
+        links[*state] = link;
+    }
+    return result;
+}
+OVERRIDE(CUresult, cuLinkAddData_v2, CUlinkState state, CUjitInputType type, void *data, size_t size, const char *name,
+         unsigned count, CUjit_option *options, void **values) {
+    return link_add(state, type, data, size, name, {count, options, values});
+}
+OVERRIDE(CUresult, cuLinkAddFile_v2, CUlinkState state, CUjitInputType type, const char *path, unsigned count,
+         CUjit_option *options, void **values) {
+    std::string content;
+    if (path == nullptr || !read_file(path, content)) return CUDA_ERROR_FILE_NOT_FOUND;
+    if (type == CU_JIT_INPUT_PTX) content.push_back('\0');
+    return link_add(state, type, content.data(), content.size(), path, {count, options, values});
+}
+OVERRIDE(CUresult, cuLinkComplete, CUlinkState state, void **cubin, size_t *size) {
+    const auto link = find_link(state);
+    if (link == nullptr) return CUDA_ERROR_INVALID_HANDLE;
+    std::uint64_t length = 0;
+    {
+        Call call("gvirtusLinkComplete");
+        call.Value(state);
+        call.InOut(&length, sizeof(length));
+        link->options.SendLogs(call);
+        call.Invoke();
+        const CUresult result = status(call);
+        if (result != CUDA_SUCCESS) return result;
+    }
+    link->output.resize(length);
+    Call call("gvirtusLinkOutput");
+    call.Value(state);
+    call.Out(&link->output[0], length);
+    call.Invoke();
+    if (cubin != nullptr) *cubin = &link->output[0];
+    if (size != nullptr) *size = length;
+    return status(call);
+}
+OVERRIDE(CUresult, cuLinkDestroy, CUlinkState state) {
+    {
+        std::lock_guard<std::mutex> lock(links_mutex);
+        links.erase(state);
+    }
+    Call call("cuLinkDestroy");
+    call.Value(state);
+    call.Invoke();
+    return status(call);
+}
+
+// ---------------------------------------------------------------------------
+// Launch
+// ---------------------------------------------------------------------------
+namespace {
+struct Layout {
+    std::vector<std::uint32_t> offsets, sizes;
+    size_t total = 0;
+};
+std::shared_mutex layouts_mutex;
+std::unordered_map<CUfunction, std::shared_ptr<const Layout>> layouts;
+
+std::shared_ptr<const Layout> layout_of(CUfunction function, CUresult &error) {
+    error = CUDA_SUCCESS;
+    {
+        std::shared_lock<std::shared_mutex> lock(layouts_mutex);
+        auto it = layouts.find(function);
+        if (it != layouts.end()) return it->second;
+    }
+    constexpr std::uint32_t kCapacity = 1100;
+    std::vector<std::uint32_t> table(2 * kCapacity);
+    std::uint32_t count = kCapacity;
+    Call call("gvirtusFunctionParameters");
+    call.Value(function);
+    call.InOut(&count, sizeof(count));
+    call.Out(table.data(), table.size() * sizeof(table[0]));
+    call.Invoke();
+    error = status(call);
+    if (error != CUDA_SUCCESS) return nullptr;
+    auto layout = std::make_shared<Layout>();
+    for (std::uint32_t i = 0; i < count; i++) {
+        layout->offsets.push_back(table[2 * i]);
+        layout->sizes.push_back(table[2 * i + 1]);
+        layout->total = std::max<size_t>(layout->total, table[2 * i] + table[2 * i + 1]);
+    }
+    std::unique_lock<std::shared_mutex> lock(layouts_mutex);
+    return layouts[function] = layout;
+}
+
+/** Appends the parameters, given one by one or already packed by the caller. */
+CUresult pack(Call &call, const Layout *layout, void **params, void **extra) {
+    if (layout != nullptr) {
+        call.Value<std::uint64_t>(layout->total);
+        char *destination = call.Bytes(layout->total);
+        for (size_t i = 0; i < layout->sizes.size(); i++)
+            memcpy(destination + layout->offsets[i], params[i], layout->sizes[i]);
+        host_memory::TranslateParameters(destination, layout->total);
+        return CUDA_SUCCESS;
+    }
+    const void *buffer = nullptr;
+    size_t size = 0;
+    for (; extra != nullptr && *extra != CU_LAUNCH_PARAM_END; extra += 2) {
+        if (*extra == CU_LAUNCH_PARAM_BUFFER_POINTER)
+            buffer = extra[1];
+        else if (*extra == CU_LAUNCH_PARAM_BUFFER_SIZE)
+            size = *static_cast<size_t *>(extra[1]);
+        else
+            return CUDA_ERROR_INVALID_VALUE;
+    }
+    call.Value<std::uint64_t>(size);
+    if (size > 0) {
+        char *destination = call.Bytes(size);
+        memcpy(destination, buffer, size);
+        host_memory::TranslateParameters(destination, size);
+    }
+    return CUDA_SUCCESS;
+}
+
+CUresult launch(int mode, const CUlaunchConfig &config, CUfunction function, void **params, void **extra) {
+    std::shared_ptr<const Layout> layout;
+    if (params != nullptr) {
+        CUresult error;
+        layout = layout_of(function, error);
+        if (layout == nullptr) return error;
+    }
+    Call call("gvirtusDriverLaunch");
+    call.Value<int>(mode);
+    call.Value(function);
+    call.Value(config);
+    call.In(config.attrs, config.numAttrs * sizeof(CUlaunchAttribute));
+    const CUresult error = pack(call, layout.get(), params, extra);
+    if (error != CUDA_SUCCESS) return error;
+    call.Post();
+    return settled(call);
+}
+}  // namespace
+namespace {
+/** operation 0: add, 1: change a node, 2: change a node of an executable graph */
+CUresult kernel_node(int operation, CUgraphNode *node, void *graph, const CUgraphNode *dependencies, size_t count,
+                     const CUDA_KERNEL_NODE_PARAMS_v2 &params) {
+    std::shared_ptr<const Layout> layout;
+    if (params.kernelParams != nullptr) {
+        CUresult error;
+        layout = layout_of(params.func != nullptr ? params.func : reinterpret_cast<CUfunction>(params.kern), error);
+        if (layout == nullptr) return error;
+    }
+    Call call("gvirtusDriverKernelNode");
+    call.Value<int>(operation);
+    call.InOut(node, sizeof(*node));
+    call.Value(graph);
+    call.In(dependencies, count * sizeof(*dependencies));
+    call.Value<std::uint64_t>(count);
+    call.Value(params);
+    const CUresult error = pack(call, layout.get(), params.kernelParams, params.extra);
+    if (error != CUDA_SUCCESS) return error;
+    call.Invoke();
+    return status(call);
+}
+CUDA_KERNEL_NODE_PARAMS_v2 extended(const CUDA_KERNEL_NODE_PARAMS_v1 *p) {
+    CUDA_KERNEL_NODE_PARAMS_v2 result{};
+    memcpy(&result, p, sizeof(*p));  // the second version only has more fields at the end
+    return result;
+}
+
+CUresult clusters(const char *routine, int *value, CUfunction function, const CUlaunchConfig *config) {
+    if (value == nullptr || config == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call(routine);
+    call.InOut(value, sizeof(*value));
+    call.Value(function);
+    call.Value(*config);
+    call.In(config->attrs, config->numAttrs * sizeof(CUlaunchAttribute));
+    call.Invoke();
+    return status(call);
+}
+}  // namespace
+OVERRIDE(CUresult, cuGraphAddKernelNode_v2, CUgraphNode *node, CUgraph graph, const CUgraphNode *dependencies,
+         size_t count, const CUDA_KERNEL_NODE_PARAMS_v2 *p) {
+    return p == nullptr || node == nullptr ? CUDA_ERROR_INVALID_VALUE
+                                           : kernel_node(0, node, graph, dependencies, count, *p);
+}
+OVERRIDE(CUresult, cuGraphAddKernelNode, CUgraphNode *node, CUgraph graph, const CUgraphNode *dependencies,
+         size_t count, const CUDA_KERNEL_NODE_PARAMS_v1 *p) {
+    return p == nullptr || node == nullptr ? CUDA_ERROR_INVALID_VALUE
+                                           : kernel_node(0, node, graph, dependencies, count, extended(p));
+}
+OVERRIDE(CUresult, cuGraphKernelNodeSetParams_v2, CUgraphNode node, const CUDA_KERNEL_NODE_PARAMS_v2 *p) {
+    return p == nullptr ? CUDA_ERROR_INVALID_VALUE : kernel_node(1, &node, nullptr, nullptr, 0, *p);
+}
+OVERRIDE(CUresult, cuGraphKernelNodeSetParams, CUgraphNode node, const CUDA_KERNEL_NODE_PARAMS_v1 *p) {
+    return p == nullptr ? CUDA_ERROR_INVALID_VALUE : kernel_node(1, &node, nullptr, nullptr, 0, extended(p));
+}
+OVERRIDE(CUresult, cuGraphExecKernelNodeSetParams_v2, CUgraphExec exec, CUgraphNode node,
+         const CUDA_KERNEL_NODE_PARAMS_v2 *p) {
+    return p == nullptr ? CUDA_ERROR_INVALID_VALUE : kernel_node(2, &node, exec, nullptr, 0, *p);
+}
+OVERRIDE(CUresult, cuGraphExecKernelNodeSetParams, CUgraphExec exec, CUgraphNode node,
+         const CUDA_KERNEL_NODE_PARAMS_v1 *p) {
+    return p == nullptr ? CUDA_ERROR_INVALID_VALUE : kernel_node(2, &node, exec, nullptr, 0, extended(p));
+}
+#ifdef GVIRTUS_HAS_cuGraphAddNode
+namespace {
+/** A node of any type. Operations as above; edges: with the edge data of the second version. */
+CUresult any_node(int operation, bool edges, CUgraphNode *node, void *graph, const CUgraphNode *dependencies,
+                  const void *edge_data, size_t count, CUgraphNodeParams *params) {
+    if (params == nullptr || node == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    CUgraphNodeParams p = *params;
+    std::shared_ptr<const Layout> layout;
+    std::vector<CUgraph> bodies;
+    CUresult error = CUDA_SUCCESS;
+
+    Call call("gvirtusDriverNode");
+    call.Value<int>(operation);
+    call.Value<int>(edges);
+    call.InOut(node, sizeof(*node));
+    call.Value(graph);
+    call.In(dependencies, count * sizeof(*dependencies));
+    call.In(edge_data, count * 8);
+    call.Value<std::uint64_t>(count);
+    auto on_device = [&](CUmemorytype &type, const void *host, CUdeviceptr &device) {
+        if (type == CU_MEMORYTYPE_UNIFIED) {
+            device = Call::DeviceAddress(device);
+        } else if (type == CU_MEMORYTYPE_HOST) {
+            const auto address = reinterpret_cast<std::uint64_t>(host);
+            if (Call::DeviceAddress(address) == address) return call.Refuse("pageable host memory in a graph");
+            type = CU_MEMORYTYPE_UNIFIED;
+            device = Call::DeviceAddress(address);
+        }
+    };
+    switch (p.type) {
+        case CU_GRAPH_NODE_TYPE_KERNEL:
+            if (p.kernel.kernelParams != nullptr) {
+                layout = layout_of(p.kernel.func != nullptr ? p.kernel.func : reinterpret_cast<CUfunction>(p.kernel.kern), error);
+                if (layout == nullptr) return error;
+            }
+            break;
+        case CU_GRAPH_NODE_TYPE_MEMSET: p.memset.dst = Call::DeviceAddress(p.memset.dst); break;
+        case CU_GRAPH_NODE_TYPE_MEMCPY: {
+            auto &copy = p.memcpy.copyParams;
+            on_device(copy.srcMemoryType, copy.srcHost, copy.srcDevice);
+            on_device(copy.dstMemoryType, copy.dstHost, copy.dstDevice);
+            break;
+        }
+        case CU_GRAPH_NODE_TYPE_HOST: call.Refuse("a host function of the driver interface in a graph"); break;
+        case CU_GRAPH_NODE_TYPE_EXT_SEMAS_SIGNAL:
+        case CU_GRAPH_NODE_TYPE_EXT_SEMAS_WAIT: call.Refuse("an external semaphore in a graph"); break;
+        case CU_GRAPH_NODE_TYPE_BATCH_MEM_OP: call.Refuse("a batch of memory operations in a graph"); break;
+        default: break;
+    }
+    call.InOut(&p, sizeof(p));
+    if (p.type == CU_GRAPH_NODE_TYPE_KERNEL) {
+        error = pack(call, layout.get(), p.kernel.kernelParams, p.kernel.extra);
+        if (error != CUDA_SUCCESS) return error;
+    } else if (p.type == CU_GRAPH_NODE_TYPE_MEM_ALLOC) {
+        call.In(p.alloc.accessDescs, p.alloc.accessDescCount * sizeof(*p.alloc.accessDescs));
+    }
+#if CUDA_VERSION >= 12030
+    else if (p.type == CU_GRAPH_NODE_TYPE_CONDITIONAL) {
+        bodies.resize(p.conditional.size);
+        call.Out(bodies.data(), bodies.size() * sizeof(bodies[0]));
+    }
+#endif
+    call.Invoke();
+    error = status(call);
+    if (error != CUDA_SUCCESS) return error;
+    if (p.type == CU_GRAPH_NODE_TYPE_MEM_ALLOC) {
+        params->alloc.dptr = p.alloc.dptr;
+        AddressSpace::Add(reinterpret_cast<void *>(p.alloc.dptr), p.alloc.bytesize, AddressSpace::Kind::Device);
+    }
+#if CUDA_VERSION >= 12030
+    else if (p.type == CU_GRAPH_NODE_TYPE_CONDITIONAL) {
+        params->conditional.phGraph_out = (new std::vector<CUgraph>(bodies))->data();  // valid as long as the node
+    }
+#endif
+    return error;
+}
+}  // namespace
+OVERRIDE(CUresult, cuGraphAddNode, CUgraphNode *node, CUgraph graph, const CUgraphNode *dependencies, size_t count,
+         CUgraphNodeParams *p) {
+    return any_node(0, false, node, graph, dependencies, nullptr, count, p);
+}
+#ifdef GVIRTUS_HAS_cuGraphAddNode_v2
+OVERRIDE(CUresult, cuGraphAddNode_v2, CUgraphNode *node, CUgraph graph, const CUgraphNode *dependencies,
+         const CUgraphEdgeData *edges, size_t count, CUgraphNodeParams *p) {
+    return any_node(0, true, node, graph, dependencies, edges, count, p);
+}
+#endif
+OVERRIDE(CUresult, cuGraphNodeSetParams, CUgraphNode node, CUgraphNodeParams *p) {
+    return any_node(1, false, &node, nullptr, nullptr, nullptr, 0, p);
+}
+OVERRIDE(CUresult, cuGraphExecNodeSetParams, CUgraphExec exec, CUgraphNode node, CUgraphNodeParams *p) {
+    return any_node(2, false, &node, exec, nullptr, nullptr, 0, p);
+}
+OVERRIDE(CUresult, cuGraphAddMemAllocNode, CUgraphNode *node, CUgraph graph, const CUgraphNode *dependencies,
+         size_t count, CUDA_MEM_ALLOC_NODE_PARAMS *p) {
+    if (p == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    CUgraphNodeParams any{};
+    any.type = CU_GRAPH_NODE_TYPE_MEM_ALLOC;
+    static_assert(sizeof(any.alloc) == sizeof(*p), "same structure");
+    memcpy(&any.alloc, p, sizeof(*p));
+    const CUresult error = any_node(0, false, node, graph, dependencies, nullptr, count, &any);
+    if (error == CUDA_SUCCESS) p->dptr = any.alloc.dptr;
+    return error;
+}
+namespace {
+CUresult copy_node(int operation, CUgraphNode *node, void *graph, const CUgraphNode *dependencies, size_t count,
+                   const CUDA_MEMCPY3D *copy, CUcontext context) {
+    if (copy == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    CUgraphNodeParams any{};
+    any.type = CU_GRAPH_NODE_TYPE_MEMCPY;
+    any.memcpy.copyCtx = context;
+    any.memcpy.copyParams = *copy;
+    return any_node(operation, false, node, graph, dependencies, nullptr, count, &any);
+}
+}  // namespace
+OVERRIDE(CUresult, cuGraphAddMemcpyNode, CUgraphNode *node, CUgraph graph, const CUgraphNode *dependencies,
+         size_t count, const CUDA_MEMCPY3D *copy, CUcontext context) {
+    return copy_node(0, node, graph, dependencies, count, copy, context);
+}
+OVERRIDE(CUresult, cuGraphExecMemcpyNodeSetParams, CUgraphExec exec, CUgraphNode node, const CUDA_MEMCPY3D *copy,
+         CUcontext context) {
+    return copy_node(2, &node, exec, nullptr, 0, copy, context);
+}
+#endif
+OVERRIDE(CUresult, cuOccupancyMaxActiveClusters, int *value, CUfunction function, const CUlaunchConfig *config) {
+    return clusters("cuOccupancyMaxActiveClusters", value, function, config);
+}
+OVERRIDE(CUresult, cuOccupancyMaxPotentialClusterSize, int *value, CUfunction function, const CUlaunchConfig *config) {
+    return clusters("cuOccupancyMaxPotentialClusterSize", value, function, config);
+}
+
+#define LAUNCH_PARAMETERS                                                                                        \
+    CUfunction f, unsigned gx, unsigned gy, unsigned gz, unsigned bx, unsigned by, unsigned bz, unsigned shared, \
+        CUstream stream, void **params
+OVERRIDE(CUresult, cuLaunchKernel, LAUNCH_PARAMETERS, void **extra) {
+    return launch(0, {gx, gy, gz, bx, by, bz, shared, stream, nullptr, 0}, f, params, extra);
+}
+OVERRIDE(CUresult, cuLaunchKernel_ptsz, LAUNCH_PARAMETERS, void **extra) {
+    return launch(1, {gx, gy, gz, bx, by, bz, shared, stream, nullptr, 0}, f, params, extra);
+}
+OVERRIDE(CUresult, cuLaunchKernelEx, const CUlaunchConfig *config, CUfunction f, void **params, void **extra) {
+    return config == nullptr ? CUDA_ERROR_INVALID_VALUE : launch(2, *config, f, params, extra);
+}
+OVERRIDE(CUresult, cuLaunchKernelEx_ptsz, const CUlaunchConfig *config, CUfunction f, void **params, void **extra) {
+    return config == nullptr ? CUDA_ERROR_INVALID_VALUE : launch(3, *config, f, params, extra);
+}
+OVERRIDE(CUresult, cuLaunchCooperativeKernel, LAUNCH_PARAMETERS) {
+    return launch(4, {gx, gy, gz, bx, by, bz, shared, stream, nullptr, 0}, f, params, nullptr);
+}
+OVERRIDE(CUresult, cuLaunchCooperativeKernel_ptsz, LAUNCH_PARAMETERS) {
+    return launch(5, {gx, gy, gz, bx, by, bz, shared, stream, nullptr, 0}, f, params, nullptr);
+}
+OVERRIDE(CUresult, cuModuleUnload, CUmodule module) {
+    {
+        std::unique_lock<std::shared_mutex> lock(layouts_mutex);
+        layouts.clear();  // function handles can be reused
+    }
+    Call call("cuModuleUnload");
+    call.Value(module);
+    call.Invoke();
+    return status(call);
+}
+
+// ---------------------------------------------------------------------------
+// Context cache: frameworks select and query the context around every call.
+// ---------------------------------------------------------------------------
+OVERRIDE(CUresult, cuCtxSetCurrent, CUcontext context) {
+    if (Frontend::CurrentContext() == context) return CUDA_SUCCESS;
+    Call call("cuCtxSetCurrent");
+    call.Value(context);
+    call.Invoke();
+    const CUresult result = status(call);
+    Frontend::ForgetCurrent();
+    if (result == CUDA_SUCCESS) Frontend::CurrentContext() = context;
+    return result;
+}
+OVERRIDE(CUresult, cuCtxGetCurrent, CUcontext *context) {
+    if (context == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    if (Frontend::CurrentContext() != Frontend::UnknownContext()) {
+        *context = static_cast<CUcontext>(Frontend::CurrentContext());
+        return CUDA_SUCCESS;
+    }
+    Call call("cuCtxGetCurrent");
+    call.InOut(context, sizeof(*context));
+    call.Invoke();
+    const CUresult result = status(call);
+    // A null context may become current behind our back, when the runtime starts.
+    if (result == CUDA_SUCCESS && *context != nullptr) Frontend::CurrentContext() = *context;
+    return result;
+}
+
+#ifdef GVIRTUS_HAS_cuCtxCreate_v4
+OVERRIDE(CUresult, cuCtxCreate_v4, CUcontext *context, CUctxCreateParams *params, unsigned flags, CUdevice device) {
+    if (params != nullptr && params->cigParams != nullptr) return CUDA_ERROR_NOT_SUPPORTED;  // Direct3D
+    return cuCtxCreate_v3(context, params == nullptr ? nullptr : params->execAffinityParams,
+                          params == nullptr ? 0 : params->numExecAffinityParams, flags, device);
+}
+#endif
+
+// ---------------------------------------------------------------------------
+// Memory
+// ---------------------------------------------------------------------------
+OVERRIDE(CUresult, cuModuleGetGlobal_v2, CUdeviceptr *address, size_t *size, CUmodule module, const char *name) {
+    CUdeviceptr found = 0;
+    size_t extent = 0;
+    Call call("cuModuleGetGlobal_v2");
+    call.InOut(&found, sizeof(found));
+    call.InOut(&extent, sizeof(extent));
+    call.Value(module);
+    call.String(name);
+    call.Invoke();
+    const CUresult result = status(call);
+    if (result != CUDA_SUCCESS) return result;
+    if (address != nullptr) *address = found;
+    if (size != nullptr) *size = extent;
+    void *pointer = reinterpret_cast<void *>(found);
+    if (AddressSpace::Find(pointer)) return result;
+    std::uint64_t managed = 0;
+    Call query("cuPointerGetAttribute");
+    query.InOut(&managed, sizeof(managed));
+    query.Value(CU_POINTER_ATTRIBUTE_IS_MANAGED);
+    query.Value(found);
+    query.Invoke();
+    if (status(query) == CUDA_SUCCESS && (managed & 0xff) != 0) {
+        host_memory::EnableCoherence();
+        if (!gvirtus::frontend::ManagedMemory::Map(pointer, extent, true))
+            Frontend::Warn(std::string(name) + ": the address of this managed variable is in use by the client");
+        AddressSpace::Add(pointer, extent, AddressSpace::Kind::Managed);
+    } else {
+        AddressSpace::Add(pointer, extent, AddressSpace::Kind::Device);
+    }
+    return result;
+}
+
+namespace {
+CUresult result(int code) { return static_cast<CUresult>(code); }
+void *pointer_of(CUdeviceptr p) { return reinterpret_cast<void *>(p); }
+bool is_host(CUdeviceptr p) {
+    AddressSpace::Range range;
+    return !AddressSpace::Find(pointer_of(p), &range) ||
+           (range.kind == AddressSpace::Kind::PinnedHost && range.remote == 0);
+}
+}  // namespace
+OVERRIDE(CUresult, cuMemAllocHost_v2, void **p, size_t size) { return result(host_memory::Allocate(p, size, 0)); }
+OVERRIDE(CUresult, cuMemHostAlloc, void **p, size_t size, unsigned flags) {
+    return result(host_memory::Allocate(p, size, flags));
+}
+OVERRIDE(CUresult, cuMemFreeHost, void *p) { return result(host_memory::Free(p)); }
+OVERRIDE(CUresult, cuMemHostRegister_v2, void *p, size_t size, unsigned flags) {
+    return result(host_memory::Register(p, size, flags));
+}
+OVERRIDE(CUresult, cuMemHostUnregister, void *p) { return result(host_memory::Unregister(p)); }
+OVERRIDE(CUresult, cuMemHostGetFlags, unsigned *flags, void *p) { return result(host_memory::Flags(flags, p)); }
+OVERRIDE(CUresult, cuMemHostGetDevicePointer_v2, CUdeviceptr *device, void *p, unsigned) {
+    return result(host_memory::DevicePointer(reinterpret_cast<void **>(device), p));
+}
+OVERRIDE(CUresult, cuMemAllocManaged, CUdeviceptr *device, size_t size, unsigned flags) {
+    return result(host_memory::AllocateManaged(reinterpret_cast<void **>(device), size, flags));
+}
+
+namespace {
+CUresult copy(const char *unified, const char *down, const char *up, CUdeviceptr target, CUdeviceptr source,
+              size_t size, bool async, CUstream stream) {
+    const bool host_target = is_host(target), host_source = is_host(source);
+    if (host_target && host_source) {
+        memcpy(pointer_of(target), pointer_of(source), size);
+        return CUDA_SUCCESS;
+    }
+    const std::string name = unified;
+    const bool per_thread = name.find("_pt") != std::string::npos;
+    if (const auto bulk = Call::Bulk(pointer_of(target), pointer_of(source), size, true, per_thread, async, stream))
+        return settled(*bulk);
+    Call call(host_target ? down : host_source ? up : unified);
+    if (host_target)
+        call.Out(pointer_of(target), size);
+    else
+        call.Value(target);
+    if (host_source)
+        call.In(pointer_of(source), size);
+    else
+        call.Value(source);
+    call.Value(size);
+    if (async) call.Value(stream);
+    call.Post();
+    return settled(call);
+}
+}  // namespace
+OVERRIDE(CUresult, cuMemcpy, CUdeviceptr d, CUdeviceptr s, size_t n) {
+    return copy("cuMemcpy", "cuMemcpyDtoH_v2", "cuMemcpyHtoD_v2", d, s, n, false, nullptr);
+}
+OVERRIDE(CUresult, cuMemcpy_ptds, CUdeviceptr d, CUdeviceptr s, size_t n) {
+    return copy("cuMemcpy_ptds", "cuMemcpyDtoH_v2_ptds", "cuMemcpyHtoD_v2_ptds", d, s, n, false, nullptr);
+}
+OVERRIDE(CUresult, cuMemcpyAsync, CUdeviceptr d, CUdeviceptr s, size_t n, CUstream stream) {
+    return copy("cuMemcpyAsync", "cuMemcpyDtoHAsync_v2", "cuMemcpyHtoDAsync_v2", d, s, n, true, stream);
+}
+OVERRIDE(CUresult, cuMemcpyAsync_ptsz, CUdeviceptr d, CUdeviceptr s, size_t n, CUstream stream) {
+    return copy("cuMemcpyAsync_ptsz", "cuMemcpyDtoHAsync_v2_ptsz", "cuMemcpyHtoDAsync_v2_ptsz", d, s, n, true, stream);
+}
+namespace {
+/** The direction is explicit: the device address may be unknown here, and must still be used as such. */
+CUresult one_way_copy(const char *routine, bool upload, bool per_thread, void *host, CUdeviceptr device, size_t size,
+                      bool async, CUstream stream) {
+    const void *target = upload ? pointer_of(device) : host, *source = upload ? host : pointer_of(device);
+    if (const auto bulk = Call::Bulk(target, source, size, true, per_thread, async, stream)) return settled(*bulk);
+    Call call(routine);
+    if (upload)
+        call.Value(Call::DeviceAddress(device)), call.In(host, size);
+    else
+        call.Out(host, size), call.Value(Call::DeviceAddress(device));
+    call.Value(size);
+    if (async) call.Value(stream);
+    call.Post();
+    return settled(call);
+}
+}  // namespace
+OVERRIDE(CUresult, cuMemcpyHtoD_v2, CUdeviceptr d, const void *s, size_t n) {
+    return one_way_copy("cuMemcpyHtoD_v2", true, false, const_cast<void *>(s), d, n, false, nullptr);
+}
+OVERRIDE(CUresult, cuMemcpyDtoH_v2, void *d, CUdeviceptr s, size_t n) {
+    return one_way_copy("cuMemcpyDtoH_v2", false, false, d, s, n, false, nullptr);
+}
+OVERRIDE(CUresult, cuMemcpyHtoDAsync_v2, CUdeviceptr d, const void *s, size_t n, CUstream stream) {
+    return one_way_copy("cuMemcpyHtoDAsync_v2", true, false, const_cast<void *>(s), d, n, true, stream);
+}
+OVERRIDE(CUresult, cuMemcpyDtoHAsync_v2, void *d, CUdeviceptr s, size_t n, CUstream stream) {
+    return one_way_copy("cuMemcpyDtoHAsync_v2", false, false, d, s, n, true, stream);
+}
+OVERRIDE(CUresult, cuMemcpyHtoD_v2_ptds, CUdeviceptr d, const void *s, size_t n) {
+    return one_way_copy("cuMemcpyHtoD_v2_ptds", true, true, const_cast<void *>(s), d, n, false, nullptr);
+}
+OVERRIDE(CUresult, cuMemcpyDtoH_v2_ptds, void *d, CUdeviceptr s, size_t n) {
+    return one_way_copy("cuMemcpyDtoH_v2_ptds", false, true, d, s, n, false, nullptr);
+}
+OVERRIDE(CUresult, cuMemcpyHtoDAsync_v2_ptsz, CUdeviceptr d, const void *s, size_t n, CUstream stream) {
+    return one_way_copy("cuMemcpyHtoDAsync_v2_ptsz", true, true, const_cast<void *>(s), d, n, true, stream);
+}
+OVERRIDE(CUresult, cuMemcpyDtoHAsync_v2_ptsz, void *d, CUdeviceptr s, size_t n, CUstream stream) {
+    return one_way_copy("cuMemcpyDtoHAsync_v2_ptsz", false, true, d, s, n, true, stream);
+}
+
+// Pitched copies: both structures are reduced to the three-dimensional one.
+namespace {
+CUDA_MEMCPY3D to_3d(const CUDA_MEMCPY2D &p) {
+    CUDA_MEMCPY3D q{};
+    q.srcXInBytes = p.srcXInBytes, q.srcY = p.srcY, q.srcMemoryType = p.srcMemoryType, q.srcHost = p.srcHost;
+    q.srcDevice = p.srcDevice, q.srcArray = p.srcArray, q.srcPitch = p.srcPitch, q.srcHeight = p.srcY + p.Height;
+    q.dstXInBytes = p.dstXInBytes, q.dstY = p.dstY, q.dstMemoryType = p.dstMemoryType, q.dstHost = p.dstHost;
+    q.dstDevice = p.dstDevice, q.dstArray = p.dstArray, q.dstPitch = p.dstPitch, q.dstHeight = p.dstY + p.Height;
+    q.WidthInBytes = p.WidthInBytes, q.Height = p.Height, q.Depth = 1;
+    return q;
+}
+
+CUresult copy_3d(int mode, CUDA_MEMCPY3D p, CUstream stream) {
+    if (p.WidthInBytes == 0 || p.Height == 0 || p.Depth == 0) return CUDA_SUCCESS;
+    if (p.srcMemoryType == CU_MEMORYTYPE_UNIFIED && is_host(p.srcDevice)) {
+        p.srcMemoryType = CU_MEMORYTYPE_HOST;
+        p.srcHost = pointer_of(p.srcDevice);
+    }
+    if (p.dstMemoryType == CU_MEMORYTYPE_UNIFIED && is_host(p.dstDevice)) {
+        p.dstMemoryType = CU_MEMORYTYPE_HOST;
+        p.dstHost = pointer_of(p.dstDevice);
+    }
+    const bool host_source = p.srcMemoryType == CU_MEMORYTYPE_HOST, host_target = p.dstMemoryType == CU_MEMORYTYPE_HOST;
+    if (p.srcPitch == 0) p.srcPitch = p.srcXInBytes + p.WidthInBytes;
+    if (p.dstPitch == 0) p.dstPitch = p.dstXInBytes + p.WidthInBytes;
+    if (p.srcHeight == 0) p.srcHeight = p.srcY + p.Height;
+    if (p.dstHeight == 0) p.dstHeight = p.dstY + p.Height;
+    const CUDA_MEMCPY3D original = p;
+    const size_t source_slice = p.srcPitch * p.srcHeight;
+    if (host_source) p.srcY = p.srcZ = 0;
+    if (host_target) p.dstY = p.dstZ = 0, p.dstHeight = p.Height;
+
+    Call call("gvirtusDriverCopy");
+    call.Value<int>(mode);
+    call.Value(stream);
+    call.Value(p);
+    if (host_source) {
+        const char *start = static_cast<const char *>(original.srcHost) + original.srcZ * source_slice +
+                            original.srcY * p.srcPitch;
+        call.In(start, (p.Depth - 1) * source_slice + (p.Height - 1) * p.srcPitch + p.srcXInBytes + p.WidthInBytes);
+    }
+    std::vector<char> rows(host_target ? p.dstPitch * p.Height * p.Depth : 0);
+    if (host_target) call.Out(rows.data(), rows.size());
+    call.Post();
+    const CUresult error = settled(call);
+    if (host_target && error == CUDA_SUCCESS)
+        for (size_t z = 0; z < p.Depth; z++)
+            for (size_t y = 0; y < p.Height; y++)
+                memcpy(static_cast<char *>(original.dstHost) +
+                           ((original.dstZ + z) * original.dstHeight + original.dstY + y) * p.dstPitch + p.dstXInBytes,
+                       rows.data() + (z * p.Height + y) * p.dstPitch + p.dstXInBytes, p.WidthInBytes);
+    return error;
+}
+}  // namespace
+OVERRIDE(CUresult, cuMemcpy2D_v2, const CUDA_MEMCPY2D *p) { return copy_3d(0, to_3d(*p), nullptr); }
+OVERRIDE(CUresult, cuMemcpy2D_v2_ptds, const CUDA_MEMCPY2D *p) { return copy_3d(1, to_3d(*p), nullptr); }
+OVERRIDE(CUresult, cuMemcpy2DUnaligned_v2, const CUDA_MEMCPY2D *p) { return copy_3d(0, to_3d(*p), nullptr); }
+OVERRIDE(CUresult, cuMemcpy2DUnaligned_v2_ptds, const CUDA_MEMCPY2D *p) { return copy_3d(1, to_3d(*p), nullptr); }
+OVERRIDE(CUresult, cuMemcpy2DAsync_v2, const CUDA_MEMCPY2D *p, CUstream s) { return copy_3d(2, to_3d(*p), s); }
+OVERRIDE(CUresult, cuMemcpy2DAsync_v2_ptsz, const CUDA_MEMCPY2D *p, CUstream s) { return copy_3d(3, to_3d(*p), s); }
+OVERRIDE(CUresult, cuMemcpy3D_v2, const CUDA_MEMCPY3D *p) { return copy_3d(0, *p, nullptr); }
+OVERRIDE(CUresult, cuMemcpy3D_v2_ptds, const CUDA_MEMCPY3D *p) { return copy_3d(1, *p, nullptr); }
+OVERRIDE(CUresult, cuMemcpy3DAsync_v2, const CUDA_MEMCPY3D *p, CUstream s) { return copy_3d(2, *p, s); }
+OVERRIDE(CUresult, cuMemcpy3DAsync_v2_ptsz, const CUDA_MEMCPY3D *p, CUstream s) { return copy_3d(3, *p, s); }
+
+namespace {
+CUresult pointer_attribute(void *data, CUpointer_attribute attribute, CUdeviceptr p) {
+    AddressSpace::Range range;
+    if (!AddressSpace::Find(pointer_of(p), &range) || range.kind != AddressSpace::Kind::PinnedHost) {
+        Call call("cuPointerGetAttribute");
+        call.InOut(data, 8);
+        call.Value(attribute);
+        call.Value(p);
+        call.Invoke();
+        return status(call);
+    }
+    // A host block of this process, unknown to the driver on the other side.
+    switch (attribute) {
+        case CU_POINTER_ATTRIBUTE_MEMORY_TYPE: *static_cast<unsigned *>(data) = CU_MEMORYTYPE_HOST; break;
+        case CU_POINTER_ATTRIBUTE_HOST_POINTER: *static_cast<void **>(data) = pointer_of(p); break;
+        case CU_POINTER_ATTRIBUTE_DEVICE_POINTER: {
+            void *device = nullptr;
+            const int error = host_memory::DevicePointer(&device, pointer_of(p));
+            *static_cast<void **>(data) = device;
+            return result(error);
+        }
+        case CU_POINTER_ATTRIBUTE_IS_MANAGED: *static_cast<unsigned *>(data) = 0; break;
+        case CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL: *static_cast<int *>(data) = range.device; break;
+        case CU_POINTER_ATTRIBUTE_RANGE_START_ADDR: *static_cast<std::uintptr_t *>(data) = range.base; break;
+        case CU_POINTER_ATTRIBUTE_RANGE_SIZE: *static_cast<size_t *>(data) = range.size; break;
+        case CU_POINTER_ATTRIBUTE_CONTEXT: return cuCtxGetCurrent(static_cast<CUcontext *>(data));
+        default: return CUDA_ERROR_NOT_SUPPORTED;
+    }
+    return CUDA_SUCCESS;
+}
+}  // namespace
+OVERRIDE(CUresult, cuPointerGetAttribute, void *data, CUpointer_attribute attribute, CUdeviceptr p) {
+    if (data == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    return pointer_attribute(data, attribute, p);
+}
+OVERRIDE(CUresult, cuPointerGetAttributes, unsigned count, CUpointer_attribute *attributes, void **data,
+         CUdeviceptr p) {
+    for (unsigned i = 0; i < count; i++)
+        if (pointer_attribute(data[i], attributes[i], p) != CUDA_SUCCESS) {
+            // Unlike the previous function, unknown addresses are not an error.
+            if (attributes[i] == CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL)
+                *static_cast<int *>(data[i]) = -2;
+            else
+                memset(data[i], 0, 4);
+        }
+    return CUDA_SUCCESS;
+}
+
+// ---------------------------------------------------------------------------
+// Callbacks, see the runtime
+// ---------------------------------------------------------------------------
+namespace {
+CUresult wait_stream(bool per_thread, CUstream stream) {
+    Call call(per_thread ? "cuStreamSynchronize_ptsz" : "cuStreamSynchronize");
+    call.Value(stream);
+    call.Invoke();
+    return settled(call);
+}
+CUresult host_function(bool per_thread, CUstream stream, CUhostFn function, void *data) {
+    if (function == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    const CUresult error = wait_stream(per_thread, stream);
+    if (error == CUDA_SUCCESS) function(data);
+    return error;
+}
+CUresult callback(bool per_thread, CUstream stream, CUstreamCallback function, void *data) {
+    if (function == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    function(stream, wait_stream(per_thread, stream), data);
+    return CUDA_SUCCESS;
+}
+}  // namespace
+OVERRIDE(CUresult, cuLaunchHostFunc, CUstream s, CUhostFn f, void *d) { return host_function(false, s, f, d); }
+OVERRIDE(CUresult, cuLaunchHostFunc_ptsz, CUstream s, CUhostFn f, void *d) { return host_function(true, s, f, d); }
+OVERRIDE(CUresult, cuLaunchHostFunc_v2, CUstream s, CUhostFn f, void *d, unsigned) {
+    return host_function(false, s, f, d);
+}
+OVERRIDE(CUresult, cuLaunchHostFunc_v2_ptsz, CUstream s, CUhostFn f, void *d, unsigned) {
+    return host_function(true, s, f, d);
+}
+OVERRIDE(CUresult, cuStreamAddCallback, CUstream s, CUstreamCallback f, void *d, unsigned) {
+    return callback(false, s, f, d);
+}
+OVERRIDE(CUresult, cuStreamAddCallback_ptsz, CUstream s, CUstreamCallback f, void *d, unsigned) {
+    return callback(true, s, f, d);
+}
+
+// ---------------------------------------------------------------------------
+// Entry points obtained by name: they must be the ones of this library.
+// ---------------------------------------------------------------------------
+namespace {
+const std::pair<const char *, const char *> kCurrentNames[] = {
+#include "cuda_names.inc"
+};
+void *self() {
+    static void *handle = [] {
+        Dl_info info;
+        dladdr(reinterpret_cast<void *>(&cuGetExportTable), &info);
+        return dlopen(info.dli_fname, RTLD_LAZY | RTLD_NOLOAD);
+    }();
+    return handle;
+}
+CUresult proc_address(const char *symbol, void **pfn, std::uint64_t flags) {
+    if (symbol == nullptr || pfn == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    *pfn = nullptr;
+    std::string name = symbol;
+    for (const auto &entry : kCurrentNames)
+        if (name == entry.first) name = entry.second;
+    if (flags & 2)  // per-thread default stream
+        for (const char *suffix : {"_ptsz", "_ptds"})
+            if ((*pfn = dlsym(self(), (name + suffix).c_str())) != nullptr) return CUDA_SUCCESS;
+    *pfn = dlsym(self(), name.c_str());
+    return *pfn == nullptr ? CUDA_ERROR_NOT_FOUND : CUDA_SUCCESS;
+}
+}  // namespace
+OVERRIDE(CUresult, cuGetProcAddress, const char *symbol, void **pfn, int, cuuint64_t flags) {
+    return proc_address(symbol, pfn, flags);
+}
+// The type of the last parameter is unknown to toolkits before 12.0.
+OVERRIDE(CUresult, cuGetProcAddress_v2, const char *symbol, void **pfn, int, cuuint64_t flags,
+         CUdriverProcAddressQueryResult *found) {
+    const CUresult error = proc_address(symbol, pfn, flags);
+    if (found != nullptr) *reinterpret_cast<int *>(found) = error == CUDA_SUCCESS ? 0 : 1;
+    return error == CUDA_ERROR_NOT_FOUND ? CUDA_SUCCESS : error;
+}
+
+// Private interfaces of the driver, tied to one build of it.
+OVERRIDE(CUresult, cuGetExportTable, const void **table, const CUuuid *) {
+    static std::once_flag once;
+    std::call_once(once, [] {
+        Frontend::Warn("this program looks for functions private to the driver, which cannot be forwarded. If it links "
+                       "cuBLAS or other CUDA libraries statically, its results may be wrong: link them dynamically");
+    });
+    if (table != nullptr) *table = nullptr;
+    return CUDA_ERROR_NOT_FOUND;
+}
+
+// Only POSIX file descriptors: the other types belong to other systems.
+OVERRIDE(CUresult, cuMemExportToShareableHandle, void *shared, CUmemGenericAllocationHandle handle,
+         CUmemAllocationHandleType type, unsigned long long flags) {
+    if (type != CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR) return CUDA_ERROR_NOT_SUPPORTED;
+    return result(host_memory::ExportShared(static_cast<int *>(shared), handle, false, flags));
+}
+OVERRIDE(CUresult, cuMemImportFromShareableHandle, CUmemGenericAllocationHandle *handle, void *shared,
+         CUmemAllocationHandleType type) {
+    if (type != CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR) return CUDA_ERROR_NOT_SUPPORTED;
+    std::uint64_t object = 0;
+    const int error =
+        host_memory::ImportShared(&object, static_cast<int>(reinterpret_cast<std::intptr_t>(shared)), false, 0);
+    if (error == 0 && handle != nullptr) *handle = object;
+    return result(error);
+}
+OVERRIDE(CUresult, cuMemPoolExportToShareableHandle, void *shared, CUmemoryPool pool, CUmemAllocationHandleType type,
+         unsigned long long flags) {
+    if (type != CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR) return CUDA_ERROR_NOT_SUPPORTED;
+    return result(host_memory::ExportShared(static_cast<int *>(shared), reinterpret_cast<std::uint64_t>(pool), true, flags));
+}
+OVERRIDE(CUresult, cuMemPoolImportFromShareableHandle, CUmemoryPool *pool, void *shared, CUmemAllocationHandleType type,
+         unsigned long long flags) {
+    if (type != CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR) return CUDA_ERROR_NOT_SUPPORTED;
+    return result(host_memory::ImportShared(reinterpret_cast<std::uint64_t *>(pool),
+                                            static_cast<int>(reinterpret_cast<std::intptr_t>(shared)), true, flags));
+}

@@ -3,6 +3,7 @@
 #include <gvirtus/common/LD_Lib.h>
 #include <gvirtus/common/Observable.h>
 #include <gvirtus/communicators/Communicator.h>
+#include <gvirtus/communicators/Security.h>
 #include <memory>
 #include <string>
 #include <tuple>
@@ -23,15 +24,21 @@ class Process : public common::Observable {
       std::shared_ptr<common::LD_Lib<communicators::Communicator,
                                      std::shared_ptr<communicators::Endpoint>>>
           communicator,
-      std::vector<std::string> &plugins);
+      std::vector<std::string> &plugins, const communicators::Security &security);
   ~Process() override;
   void Start();
 
  private:
+  void LoadHandlers();
+  void ServeDescriptors();
+  void ServeByReplacement();
+  [[noreturn]] void RunSession(communicators::Communicator *client);
+
   std::shared_ptr<common::LD_Lib<communicators::Communicator, std::shared_ptr<communicators::Endpoint>>> _communicator;
   std::vector<std::shared_ptr<common::LD_Lib<Handler>>> _handlers;
 
   std::vector<std::string> mPlugins;
+  communicators::Security mSecurity;
   log4cplus::Logger logger;
 };
 }  // namespace gvirtus::backend

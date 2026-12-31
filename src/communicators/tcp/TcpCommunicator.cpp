@@ -107,8 +107,11 @@ TcpCommunicator::TcpCommunicator(const std::string &communicator) {
     const char *valueptr = separator + 3;
     const char *portptr = strchr(valueptr, ':');
     if (portptr == NULL)
-        throw "Port not specified.";
-    mPort = (short) strtol(portptr + 1, NULL, 10);
+        throw std::string("TcpCommunicator: Port not specified.");
+    const long port = strtol(portptr + 1, NULL, 10);
+    if (port < 0 || port > 65535)
+        throw std::string("TcpCommunicator: Port out of range in '") + communicator + "'.";
+    mPort = static_cast<std::uint16_t>(port);
 
 #ifdef _WIN32
     char *hostname = _strdup(valueptr);
@@ -127,7 +130,7 @@ TcpCommunicator::TcpCommunicator(const std::string &communicator) {
     memcpy(mInAddr, *ent->h_addr_list, mInAddrSize);
 }
 
-TcpCommunicator::TcpCommunicator(const char *hostname, short port) {
+TcpCommunicator::TcpCommunicator(const char *hostname, std::uint16_t port) {
     mHostname = string(hostname);
     struct hostent *ent = gethostbyname(hostname);
     if (ent == NULL)
@@ -163,7 +166,13 @@ void TcpCommunicator::Serve() {
 
     socket_addr.sin_family = AF_INET;
     socket_addr.sin_port = htons(mPort);
-    socket_addr.sin_addr.s_addr = INADDR_ANY;
+    // Honour the configured address. The protocol is unauthenticated, so a
+    // loopback configuration must not be reachable from the network. Use
+    // 0.0.0.0 to listen on every interface.
+    if (mInAddr != nullptr && mInAddrSize == static_cast<int>(sizeof(socket_addr.sin_addr)))
+        memcpy(&socket_addr.sin_addr, mInAddr, sizeof(socket_addr.sin_addr));
+    else
+        socket_addr.sin_addr.s_addr = INADDR_ANY;
 
     int on = 1;
     setsockopt(mSocketFd, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on));
@@ -173,7 +182,7 @@ void TcpCommunicator::Serve() {
     if (bindResult != 0)
         throw "TcpCommunicator: Can't bind socket: " + std::string(strerror(errno)) + ".";
 
-    int listenResult = ::listen(mSocketFd, 5);
+    int listenResult = ::listen(mSocketFd, 128);
     if (listenResult != 0)
         throw "TcpCommunicator: Can't listen from socket: " + std::string(strerror(errno)) + ".";
 
@@ -207,7 +216,9 @@ const gvirtus::communicators::Communicator *TcpCommunicator::Accept() const {
 #ifdef DEBUG
     printf("TcpCommunicator::Accept() returned\n");
 #endif
-    return new TcpCommunicator(client_socket_fd, inet_ntoa(client_socket_addr.sin_addr));
+    auto *client = new TcpCommunicator(client_socket_fd, inet_ntoa(client_socket_addr.sin_addr));
+    client->SetBuffered(true);
+    return client;
 }
 
 void TcpCommunicator::Connect() {
@@ -216,6 +227,7 @@ void TcpCommunicator::Connect() {
 #endif
 
     struct sockaddr_in remote;
+    memset(&remote, 0, sizeof(remote));
 
     if ((mSocketFd = ::socket(AF_INET, SOCK_STREAM, 0)) < 0)
         throw "TcpCommunicator: Can't create socket: " + std::string(strerror(errno)) + ".";
@@ -228,15 +240,49 @@ void TcpCommunicator::Connect() {
     if (::connect(mSocketFd, (struct sockaddr *) &remote, sizeof(struct sockaddr_in)) != 0) {
         const std::string error = strerror(errno);
         Close();
-        throw "TcpCommunicator: Can't connect to socket: " + error + ".";
+        throw "TcpCommunicator: Can't connect to " + mHostname + ":" + std::to_string(mPort) + ": " + error + ".";
     }
+    SetBuffered(true);
 
 #ifdef DEBUG
     printf("TcpCommunicator::Connect() returned\n");
 #endif
 }
 
+void TcpCommunicator::SetBuffered(bool buffered) {
+    if (!buffered) Flush();
+    mBuffered = buffered;
+}
+
+void TcpCommunicator::Flush() {
+    if (mPending.empty()) return;
+    // Clear first: after a failed send the stream is unusable, and retrying the
+    // same bytes from Close() would throw again.
+    std::vector<char> pending;
+    pending.swap(mPending);
+    WriteFully(pending.data(), pending.size());
+    pending.clear();
+    mPending.swap(pending);  // keep the allocation
+}
+
+void TcpCommunicator::CloseDescriptor() {
+    mPending.clear();
+#ifndef _WIN32
+    if (mSocketFd >= 0) ::close(mSocketFd);
+#else
+    if (mSocketFd >= 0) closesocket(mSocketFd);
+#endif
+    mSocketFd = -1;
+}
+
 void TcpCommunicator::Close() {
+    if (mSocketFd >= 0) {
+        try {
+            Flush();
+        } catch (const std::string &) {
+            // The peer is gone; nothing left to deliver.
+        }
+    }
 #ifndef _WIN32
     close_socket(mSocketFd);
 #else
@@ -248,51 +294,86 @@ void TcpCommunicator::Close() {
 #endif
 }
 
-size_t TcpCommunicator::Read(char *buffer, size_t size) {
-#ifdef DEBUG
-    printf("TcpCommunicator::Read() called\n");
-#endif
+std::unique_ptr<gvirtus::communicators::Communicator> TcpCommunicator::Adopt(int fd) const {
+    std::unique_ptr<TcpCommunicator> client(new TcpCommunicator(fd, "session-peer"));
+    client->SetBuffered(true);
+    return client;
+}
 
-    size_t received = 0;
-    while (received < size) {
+/**
+ * One recv(): returns the bytes available, at most size, or 0 at end of stream.
+ * Written as recvfrom(), because the client library redefines recv() and send() for
+ * the program (SystemCalls.cpp), with a lock that must not be taken here.
+ */
+size_t TcpCommunicator::Receive(char *buffer, size_t size) {
+    for (;;) {
 #ifndef _WIN32
-        const ssize_t result = recv(mSocketFd, buffer + received, size - received, 0);
+        const ssize_t result = recvfrom(mSocketFd, buffer, size, 0, nullptr, nullptr);
         if (result < 0 && errno == EINTR) continue;
         if (result < 0)
             throw "TcpCommunicator: Receive failed: " + std::string(strerror(errno)) + ".";
 #else
         const int chunk = static_cast<int>(std::min(
-            size - received, static_cast<size_t>(std::numeric_limits<int>::max())));
-        const int result = recv(mSocketFd, buffer + received, chunk, 0);
+            size, static_cast<size_t>(std::numeric_limits<int>::max())));
+        const int result = recv(mSocketFd, buffer, chunk, 0);
         if (result == SOCKET_ERROR) throw std::string("TcpCommunicator: Receive failed.");
 #endif
-        if (result == 0) return received;
-        received += static_cast<size_t>(result);
+        return static_cast<size_t>(result);
     }
+}
 
-#ifdef DEBUG
-    for (unsigned int i = 0; i < size; i++) printf("%d LETTO %02X\n", i, buffer[i]);
-#endif
-
-#ifdef DEBUG
-    printf("TcpCommunicator::Read() returned %zu\n", received);
-#endif
-
+size_t TcpCommunicator::Read(char *buffer, size_t size) {
+    constexpr size_t kReadAhead = 64 * 1024;
+    Flush();
+    size_t received = 0;
+    while (received < size) {
+        if (mInboundHead < mInboundTail) {
+            const size_t chunk = std::min(size - received, mInboundTail - mInboundHead);
+            memcpy(buffer + received, mInbound.data() + mInboundHead, chunk);
+            mInboundHead += chunk;
+            received += chunk;
+            continue;
+        }
+        size_t result;
+        if (mBuffered && size - received < kReadAhead) {
+            // Requests start with a NUL-terminated name and short headers;
+            // reading ahead avoids one system call per byte.
+            if (mInbound.empty()) mInbound.resize(kReadAhead);
+            result = Receive(mInbound.data(), mInbound.size());
+            mInboundHead = 0;
+            mInboundTail = result;
+        } else {
+            result = Receive(buffer + received, size - received);
+            received += result;
+        }
+        if (result == 0) return received;
+    }
     return received;
 }
 
 size_t TcpCommunicator::Write(const char *buffer, size_t size) {
-#ifdef DEBUG
-    printf("TcpCommunicator::Write() called\n");
-#endif
+    constexpr size_t kCoalesceLimit = 64 * 1024;
+    if (!mBuffered) {
+        WriteFully(buffer, size);
+        return size;
+    }
+    if (mPending.size() + size <= kCoalesceLimit) {
+        mPending.insert(mPending.end(), buffer, buffer + size);
+        return size;
+    }
+    Flush();
+    WriteFully(buffer, size);
+    return size;
+}
 
+void TcpCommunicator::WriteFully(const char *buffer, size_t size) {
     size_t sent = 0;
     while (sent < size) {
 #ifndef _WIN32
 #ifdef MSG_NOSIGNAL
-        const ssize_t result = send(mSocketFd, buffer + sent, size - sent, MSG_NOSIGNAL);
+        const ssize_t result = sendto(mSocketFd, buffer + sent, size - sent, MSG_NOSIGNAL, nullptr, 0);
 #else
-        const ssize_t result = send(mSocketFd, buffer + sent, size - sent, 0);
+        const ssize_t result = sendto(mSocketFd, buffer + sent, size - sent, 0, nullptr, 0);
 #endif
         if (result < 0 && errno == EINTR) continue;
         if (result < 0)
@@ -306,19 +387,9 @@ size_t TcpCommunicator::Write(const char *buffer, size_t size) {
         if (result == 0) throw std::string("TcpCommunicator: Send made no progress.");
         sent += static_cast<size_t>(result);
     }
-
-#ifdef DEBUG
-    for (unsigned int i = 0; i < size; i++) printf("%d SCRITTO %02X \n", i, buffer[i]);
-#endif
-
-#ifdef DEBUG
-    printf("TcpCommunicator::Write() returned %zu\n", size);
-#endif
-
-    return sent;
 }
 
-void TcpCommunicator::Sync() {}
+void TcpCommunicator::Sync() { Flush(); }
 
 #ifndef GVIRTUS_TCP_NO_PLUGIN_FACTORY
 extern "C" std::shared_ptr <TcpCommunicator> create_communicator(

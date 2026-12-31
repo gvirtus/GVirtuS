@@ -14,6 +14,18 @@ if(NOT WIN32)
             GVIRTUS_TCP_NO_PLUGIN_FACTORY)
     add_test(NAME tcp-communicator-lifecycle COMMAND tcp-communicator-test)
 
+    if(TARGET gvirtus-communicators-secure)
+        add_executable(secure-communicator-test
+                transport/SecureCommunicatorTest.cpp
+                ${PROJECT_SOURCE_DIR}/src/communicators/secure/SecureCommunicator.cpp
+                ${PROJECT_SOURCE_DIR}/src/communicators/tcp/TcpCommunicator.cpp)
+        target_include_directories(secure-communicator-test PRIVATE
+                ${PROJECT_SOURCE_DIR}/src/communicators/tcp)
+        target_compile_definitions(secure-communicator-test PRIVATE GVIRTUS_TCP_NO_PLUGIN_FACTORY)
+        target_link_libraries(secure-communicator-test PRIVATE OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+        add_test(NAME secure-communicator COMMAND secure-communicator-test)
+    endif()
+
     add_executable(tcp-transport-v2-test transport/TcpTransportV2Test.cpp)
     target_link_libraries(tcp-transport-v2-test PRIVATE gvirtus-transport-v2)
     add_test(NAME tcp-transport-v2 COMMAND tcp-transport-v2-test)
@@ -118,3 +130,6 @@ add_custom_target(gvirtus-hardware-independent-tests DEPENDS
         transport-v2-contract-test)
 add_dependencies(gvirtus-hardware-independent-tests
         transport-v2-selection-test)
+if(TARGET secure-communicator-test)
+    add_dependencies(gvirtus-hardware-independent-tests secure-communicator-test)
+endif()

@@ -33,24 +33,31 @@
  *
  */
 
+#include <gvirtus/common/Session.h>
+#include <gvirtus/common/Wire.h>
 #include <gvirtus/communicators/CommunicatorFactory.h>
 #include <gvirtus/communicators/EndpointFactory.h>
+#include <gvirtus/communicators/Security.h>
 #include <gvirtus/frontend/Frontend.h>
 
 #include <pthread.h>
+#include <strings.h>
+#ifdef __linux__
 #include <sys/syscall.h>
-#include <sys/types.h>
+#endif
+#include <sys/uio.h>
 #include <unistd.h>
-#include <iostream>
 
+#include <atomic>
 #include <chrono>
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <mutex>
+#include <random>
+#include <sstream>
+#include <thread>
 
-#include <stdlib.h> /* getenv */
-#include "log4cplus/configurator.h"
-#include "log4cplus/logger.h"
-#include "log4cplus/loggingmacros.h"
-
-using namespace std;
 
 using gvirtus::communicators::Buffer;
 using gvirtus::communicators::Communicator;
@@ -60,160 +67,339 @@ using gvirtus::frontend::Frontend;
 
 using std::chrono::steady_clock;
 
-static Frontend msFrontend;
-map<pthread_t, Frontend *> *Frontend::mpFrontends = NULL;
-static bool initialized = false;
+namespace {
 
-log4cplus::Logger logger;
-
-std::string getEnvVar(std::string const &key) {
-    char *env_var = getenv(key.c_str());
-    return (env_var == nullptr) ? std::string("") : std::string(env_var);
+std::string env(const char *key) {
+    const char *value = getenv(key);
+    return value == nullptr ? std::string() : std::string(value);
 }
 
-void Frontend::Init(Communicator *c) {
-    // Logger configuration
-    log4cplus::BasicConfigurator basicConfigurator;
-    basicConfigurator.configure();
-    logger = log4cplus::Logger::getInstance(LOG4CPLUS_TEXT("GVirtuS Frontend"));
+bool enabled(const char *key) {
+    const std::string value = env(key);
+    return strcasecmp(value.c_str(), "on") == 0 || strcasecmp(value.c_str(), "true") == 0 || value == "1";
+}
 
-    // Set the logging level
-    std::string logLevelString = getEnvVar("GVIRTUS_LOGLEVEL");
-    log4cplus::LogLevel logLevel = logLevelString.empty() ? log4cplus::INFO_LOG_LEVEL : std::stoi(logLevelString);
+double seconds_since(steady_clock::time_point start) {
+    return std::chrono::duration<double>(steady_clock::now() - start).count();
+}
 
-    logger.setLogLevel(logLevel);
+// Same values as log4cplus, which the backend uses. A logging library would start
+// threads in the application and touch its standard output.
+constexpr int kInfo = 20000, kWarning = 30000, kError = 40000;
 
-    pid_t tid = syscall(SYS_gettid);
+/**
+ * State shared by the connections of this process. Never destroyed: CUDA
+ * applications call the runtime from atexit() handlers and static destructors.
+ */
+struct Shared {
+    std::mutex mutex;
+    pid_t owner = getpid();
+    std::string session;
+    std::uint16_t sessionPort = 0;
+    bool failureReported = false;
+    bool statistics = false;
+    std::atomic<std::uint64_t> issued{0};
+    std::atomic<std::uint64_t> routines{0}, sent{0}, received{0};
+    std::atomic<double> sending{0}, receiving{0}, executing{0};
+    int logLevel = kWarning;
+};
 
-    // Get the GVIRTUS_CONFIG environment varibale
-    std::string config_path = getEnvVar("GVIRTUS_CONFIG");
+void add(std::atomic<double> &total, double value) {
+    double current = total.load();
+    while (!total.compare_exchange_weak(current, current + value)) {
+    }
+}
 
-    // Check if the configuration file is defined
-    if (config_path.empty()) {
-        // Check if the configuration file is in the GVIRTUS_HOME directory
-        config_path = getEnvVar("GVIRTUS_HOME") + "/etc/properties.json";
-        if (config_path.empty()) {
-            // Finally consider the current directory
-            config_path = "./properties.json";
-        }
+void dump_statistics();
+
+Shared &shared() {
+    static Shared *instance = [] {
+        auto *s = new Shared();
+        const std::string level = env("GVIRTUS_LOGLEVEL");
+        s->logLevel = level.empty() ? kWarning : std::atoi(level.c_str());
+        std::random_device random;
+        char id[33];
+        snprintf(id, sizeof(id), "%08x%08x%08x%08x", random(), random(), random(), random());
+        s->session = id;
+        s->statistics = enabled("GVIRTUS_DUMP_STATS");
+        if (s->statistics) atexit(dump_statistics);
+        return s;
+    }();
+    return *instance;
+}
+
+void log(int level, const std::ostream &message) {
+    if (level < shared().logLevel) return;
+    const std::string line = std::string("GVirtuS ") + (level >= kError ? "error: " : level >= kWarning ? "warning: " : "info: ") +
+                             static_cast<const std::ostringstream &>(message).str() + "\n";
+    const iovec part{const_cast<char *>(line.data()), line.size()};  // not write(): see SystemCalls.cpp
+    if (writev(STDERR_FILENO, &part, 1) < 0) return;
+}
+
+void dump_statistics() {
+    Shared &s = shared();
+    std::cerr << "[GVIRTUS_STATS] Executed " << s.routines << " routine(s) in " << s.executing << " second(s)\n"
+              << "[GVIRTUS_STATS] Sent " << s.sent / (1024 * 1024.0) << " Mb(s) in " << s.sending << " second(s)\n"
+              << "[GVIRTUS_STATS] Received " << s.received / (1024 * 1024.0) << " Mb(s) in " << s.receiving
+              << " second(s)\n";
+}
+
+std::string configuration_path() {
+    std::string path = env("GVIRTUS_CONFIG");
+    if (!path.empty()) return path;
+    const std::string home = env("GVIRTUS_HOME");
+    if (!home.empty()) return home + "/etc/properties.json";
+    if (access("./properties.json", R_OK) == 0) return "./properties.json";
+#ifdef GVIRTUS_HOME
+    return std::string(GVIRTUS_HOME) + "/etc/properties.json";
+#else
+    return "./properties.json";
+#endif
+}
+
+/** Owns the Frontend of a thread and closes its connection when it ends. */
+struct ThreadSlot {
+    Frontend *frontend = nullptr;
+    pid_t owner = 0;
+    ~ThreadSlot() {
+        // The main thread keeps its connection: exit handlers still need it. A
+        // forked child shares the socket and must not touch it.
+        if (frontend != nullptr && owner == getpid() && !mainThread) delete frontend;
+        frontend = nullptr;
+    }
+    bool mainThread = false;
+};
+
+thread_local ThreadSlot slot;
+}  // namespace
+
+std::string getEnvVar(std::string const &key) { return env(key.c_str()); }
+
+void Frontend::Init(Communicator *) {
+    mpInputBuffer = std::make_shared<Buffer>();
+    mpOutputBuffer = std::make_shared<Buffer>();
+    mpLaunchBuffer = std::make_shared<Buffer>();
+    mExitCode = common::kTransportFailure;
+    mpInitialized = false;
+    mStream.reset();
+
+    Shared &s = shared();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (s.owner != getpid()) {
+        // After a fork() this is a different client, with its own session.
+        s.owner = getpid();
+        s.session += "-" + std::to_string(getpid());
+        s.sessionPort = 0;
+        s.issued = 0;
     }
 
-    std::unique_ptr<char> default_endpoint;
-
-    // no frontend found
-    if (mpFrontends->find(tid) == mpFrontends->end()) {
-        Frontend *f = new Frontend();
-        mpFrontends->insert(make_pair(tid, f));
-    }
-
-    LOG4CPLUS_INFO(logger, "🛈  - GVirtuS frontend version " + config_path);
-
+    const std::string path = configuration_path();
+    log(kInfo, std::ostringstream() << "Configuration: " << path);
     try {
-        auto endpoint = EndpointFactory::get_endpoint(config_path);
+        auto endpoint = EndpointFactory::get_endpoint(path);
+        const std::string address = env("GVIRTUS_BACKEND");  // host:port, instead of the configured one
+        if (const auto colon = address.rfind(':'); colon != std::string::npos) {
+            const std::string host = address.substr(0, colon), port = address.substr(colon + 1);
+            if (auto tcp = std::dynamic_pointer_cast<communicators::Endpoint_Tcp>(endpoint)) tcp->address(host).port(port);
+            if (auto rdma = std::dynamic_pointer_cast<communicators::Endpoint_Rdma>(endpoint)) rdma->address(host).port(port);
+        }
+        const auto security = communicators::Security::Load(path);
+        if (s.sessionPort != 0)
+            if (auto rdma = std::dynamic_pointer_cast<communicators::Endpoint_Rdma>(endpoint))
+                rdma->port(std::to_string(s.sessionPort));
+        _communicator = CommunicatorFactory::get_communicator(endpoint);
 
-        mpFrontends->find(tid)->second->_communicator = CommunicatorFactory::get_communicator(endpoint);
-        mpFrontends->find(tid)->second->_communicator->obj_ptr()->Connect();
+        // An RDMA listener is replaced after every client (see Process.cpp), so a
+        // refused connection is part of normal operation there.
+        const int attempts = endpoint->protocol() == "ib" ? 100 : 1;
+        for (int attempt = 1;; attempt++) {
+            try {
+                _communicator->obj_ptr()->Connect();
+                break;
+            } catch (const std::string &) {
+                if (attempt >= attempts) throw;
+                std::this_thread::sleep_for(std::chrono::milliseconds(10 + (getpid() + attempt * 7) % 40));
+            }
+        }
+        mStream = _communicator->obj_ptr();
+        mpInitialized = true;
+
+        Buffer request;
+        request.AddString(s.session.c_str());
+        Execute(common::kSessionRoutine, &request);
+        if (mExitCode != 0) throw std::string("The backend refused the session.");
+        {
+            mpOutputBuffer->Get<std::uint32_t>();  // version
+            if (s.sessionPort == 0)
+                s.sessionPort = static_cast<std::uint16_t>(mpOutputBuffer->Get<std::uint32_t>());
+            mStream = security.Protect(mStream, false, s.session);
+        }
+    } catch (const std::string &e) {
+        // The application sees a CUDA initialisation error and decides what to
+        // do: many programs fall back to the CPU. Never exit() on its behalf.
+        if (!s.failureReported) log(kError, std::ostringstream() << e);
+        s.failureReported = true;
+        mpInitialized = false;
     }
-    catch (const string & ex) {
-        LOG4CPLUS_ERROR(logger, "✖ - " << fs::path(__FILE__).filename() << ":" << __LINE__ << ":" << " Exception occurred: " << ex);
-        exit(EXIT_FAILURE);
-    }
-
-
-    mpFrontends->find(tid)->second->mpInputBuffer = std::make_shared<Buffer>();
-    mpFrontends->find(tid)->second->mpOutputBuffer = std::make_shared<Buffer>();
-    mpFrontends->find(tid)->second->mpLaunchBuffer = std::make_shared<Buffer>();
-    mpFrontends->find(tid)->second->mExitCode = -1;
-    mpFrontends->find(tid)->second->mpInitialized = true;
-
+    mExitCode = mpInitialized ? 0 : common::kTransportFailure;
 }
 
 Frontend::~Frontend() {
-    if (mpFrontends == nullptr) {
-        delete mpFrontends;
-        return;
-    }
-
-    pid_t tid = syscall(SYS_gettid);  // getting frontend's tid
-
-    auto env = getenv("GVIRTUS_DUMP_STATS");
-    auto dump_stats =
-            env != nullptr && (strcasecmp(env, "on") == 0 || strcasecmp(env, "true") == 0 || strcmp(env, "1") == 0);
-
-    map<pthread_t, Frontend *>::iterator it;
-    for (it = mpFrontends->begin(); it != mpFrontends->end(); it++) {
-        if (dump_stats) {
-            std::cerr << "[GVIRTUS_STATS] Executed " << it->second->mRoutinesExecuted << " routine(s) in "
-                      << it->second->mRoutineExecutionTime << " second(s)\n"
-                      << "[GVIRTUS_STATS] Sent " << it->second->mDataSent / (1024 * 1024.0) << " Mb(s) in "
-                      << it->second->mSendingTime
-                      << " second(s)\n"
-                      << "[GVIRTUS_STATS] Received " << it->second->mDataReceived / (1024 * 1024.0) << " Mb(s) in "
-                      << it->second->mReceivingTime
-                      << " second(s)\n";
-        }
-        mpFrontends->erase(it);
-    }
+    if (mStream != nullptr) mStream->Close();
 }
 
 Frontend *Frontend::GetFrontend(Communicator *c) {
-    if (mpFrontends == nullptr)
-        mpFrontends = new map<pthread_t, Frontend *>();
+    if (slot.frontend != nullptr && slot.owner == getpid()) return slot.frontend;
+    // Either the first use in this thread or a forked child, whose inherited
+    // object refers to the connection of the parent and is abandoned on purpose.
+    auto *frontend = new Frontend();
+    slot.frontend = frontend;
+    slot.owner = getpid();
+#ifdef __linux__
+    slot.mainThread = syscall(SYS_gettid) == getpid();
+#else
+    slot.mainThread = pthread_main_np() != 0;
+#endif
+    frontend->Init(c);
+    return frontend;
+}
 
-    pid_t tid = syscall(SYS_gettid);  // getting frontend's tid
+Communicator *Frontend::Stream() { return mStream.get(); }
 
-    if (mpFrontends->find(tid) != mpFrontends->end())
-        return mpFrontends->find(tid)->second;
+int &Frontend::CurrentDevice() {
+    static thread_local int device = -1;
+    return device;
+}
 
-    Frontend *f = new Frontend();
+bool &Frontend::Unordered() {
+    static thread_local bool unordered = false;
+    return unordered;
+}
+
+void *&Frontend::CurrentContext() {
+    static thread_local void *context = UnknownContext();
+    return context;
+}
+
+namespace {
+std::atomic<int> unreported_errors{0};
+void report_errors() {
+    if (unreported_errors > 0)
+        log(kWarning, std::ostringstream() << "the program ends without having been told that an asynchronous call failed: "
+                                              "its results may be wrong. See the log of the backend");
+}
+}  // namespace
+
+int Frontend::TakeDeferredError() {
+    const int error = mDeferred;
+    if (error != 0) unreported_errors--;
+    mDeferred = 0;
+    return error;
+}
+
+void Frontend::Fail(const char *routine, const std::string &reason) {
+    // The stream is out of step; every later call must fail as well.
+    log(kError, std::ostringstream() << routine << ": " << reason);
+    mpInitialized = false;
+    mExitCode = common::kTransportFailure;
+    mpOutputBuffer->Reset();
+}
+
+bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<External> &externals, bool one_way) {
+    mExitCode = common::kTransportFailure;
+    if (!mpInitialized) return false;
+    Shared &s = shared();
+    auto *communicator = Stream();
     try {
-        f->Init(c);
-        mpFrontends->insert(make_pair(tid, f));
+        const auto start = steady_clock::now();
+        common::RequestHeader header{};
+        header.magic = common::RequestHeader::kMagic;
+        header.nameLength = static_cast<std::uint16_t>(strlen(routine));
+        header.payload = input.GetBufferSize();
+        for (const External &e : externals) header.payload += e.size;
+        if (one_way) {
+            header.flags = common::RequestHeader::kOneWay;
+            header.after = s.issued.fetch_add(1);
+            header.order = header.after + 1;
+        } else {
+            header.after = Unordered() ? 0 : s.issued.load();
+        }
+        communicator->Write(reinterpret_cast<const char *>(&header), sizeof(header));
+        communicator->Write(routine, header.nameLength);
+        const char *content = input.GetBuffer();
+        size_t offset = 0;
+        for (const External &e : externals) {
+            communicator->Write(content + offset, e.offset - offset);
+            communicator->Write(static_cast<const char *>(e.data), e.size);
+            offset = e.offset;
+        }
+        communicator->Write(content + offset, input.GetBufferSize() - offset);
+        communicator->Sync();
+        if (s.statistics) {
+            add(s.sending, seconds_since(start));
+            s.routines++;
+            s.sent += header.payload;
+        }
+        if (one_way) mExitCode = 0;
+        return true;
+    } catch (const std::string &e) {
+        Fail(routine, e);
+        return false;
     }
-    catch (const char *e) {
-        cerr << "Error: cannot create Frontend ('" << e << "')" << endl;
-    }
+}
 
-    return f;
+bool Frontend::ReceiveHeader(const char *routine, size_t &payload) {
+    try {
+        common::ReplyHeader header;
+        Stream()->ReadExact(reinterpret_cast<char *>(&header), sizeof(header));
+        mExitCode = header.code;
+        if (header.deferred != 0 && mDeferred == 0) {
+            mDeferred = header.deferred;
+            unreported_errors++;
+            static std::once_flag once;
+            std::call_once(once, [] { atexit(report_errors); });
+        }
+        payload = header.payload;
+        for (const auto &text : {std::make_pair(header.output, stdout), std::make_pair(header.errors, stderr)}) {
+            if (text.first == 0) continue;
+            std::string content(text.first, '\0');
+            Stream()->ReadExact(&content[0], content.size());
+            fwrite(content.data(), 1, content.size(), text.second);
+        }
+        Shared &s = shared();
+        if (s.statistics) {
+            add(s.executing, header.seconds);
+            s.received += payload;
+        }
+    } catch (const std::string &e) {
+        Fail(routine, e);
+        return false;
+    }
+    if (mExitCode == common::kUnknownRoutine)
+        log(kWarning, std::ostringstream() << routine << " is not supported by the backend");
+    return true;
+}
+
+bool Frontend::ReceivePayload(const char *routine, size_t payload) {
+    try {
+        mpOutputBuffer->Reset();
+        if (payload > 0) mpOutputBuffer->Read<char>(Stream(), payload);
+        return true;
+    } catch (const std::string &e) {
+        Fail(routine, e);
+        return false;
+    }
 }
 
 void Frontend::Execute(const char *routine, const Buffer *input_buffer) {
-    if (input_buffer == nullptr) input_buffer = mpInputBuffer.get();
-
-    pid_t tid = syscall(SYS_gettid);
-    if (mpFrontends->find(tid) == mpFrontends->end()) {
-        // error
-        cerr << " ERROR - can't send any job request " << endl;
-        return;
-    }
-
-    /* sending job */
-    auto frontend = mpFrontends->find(tid)->second;
-    frontend->mRoutinesExecuted++;
-    auto start = steady_clock::now();
-    frontend->_communicator->obj_ptr()->Write(routine, strlen(routine) + 1);
-    frontend->mDataSent += input_buffer->GetBufferSize();
-    input_buffer->Dump(frontend->_communicator->obj_ptr().get());
-    frontend->_communicator->obj_ptr()->Sync();
-    frontend->mSendingTime += std::chrono::duration_cast<std::chrono::milliseconds>(steady_clock::now() - start) .count() / 1000.0;
-    frontend->mpOutputBuffer->Reset();
-
-    frontend->_communicator->obj_ptr()->Read((char *) &frontend->mExitCode, sizeof(int));
-    double time_taken;
-    frontend->_communicator->obj_ptr()->Read(reinterpret_cast<char *>(&time_taken), sizeof(time_taken));
-    frontend->mRoutineExecutionTime += time_taken;
-
-    start = steady_clock::now();
-    size_t out_buffer_size;
-    frontend->_communicator->obj_ptr()->Read((char *) &out_buffer_size, sizeof(size_t));
-    frontend->mDataReceived += out_buffer_size;
-    if (out_buffer_size > 0)
-        frontend->mpOutputBuffer->Read<char>( frontend->_communicator->obj_ptr().get(), out_buffer_size);
-    frontend->mReceivingTime += std::chrono::duration_cast<std::chrono::milliseconds>(steady_clock::now() - start).count() / 1000.0;
+    static const std::vector<External> none;
+    size_t payload = 0;
+    mpOutputBuffer->Reset();
+    if (Send(routine, input_buffer == nullptr ? *mpInputBuffer : *input_buffer, none, false) &&
+        ReceiveHeader(routine, payload))
+        ReceivePayload(routine, payload);
 }
 
-void Frontend::Prepare() {
-    pid_t tid = syscall(SYS_gettid);
-    if (this->mpFrontends->find(tid) != mpFrontends->end())
-        mpFrontends->find(tid)->second->mpInputBuffer->Reset();
-}
+void Frontend::Prepare() { mpInputBuffer->Reset(); }
+
+void Frontend::Warn(const std::string &message) { log(kWarning, std::ostringstream() << message); }

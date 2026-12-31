@@ -53,6 +53,7 @@ class Result {
 
   void Dump(Communicator *c);
 
+  std::shared_ptr<Buffer> GetOutputBuffer() const { return mpOutputBuffer; }
   void TimeTaken(double time_taken);
   double TimeTaken() const;
 

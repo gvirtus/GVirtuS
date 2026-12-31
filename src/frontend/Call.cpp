@@ -1,0 +1,351 @@
+#include <gvirtus/frontend/Call.h>
+#include <gvirtus/frontend/HostMemory.h>
+
+#include <unistd.h>
+
+#include <map>
+#include <algorithm>
+#include <atomic>
+#include <cstdlib>
+#include <mutex>
+#include <set>
+
+using gvirtus::frontend::AddressSpace;
+using gvirtus::frontend::Call;
+using gvirtus::frontend::Frontend;
+
+namespace {
+const char *intern(const char *data, size_t length) {
+    static auto *mutex = new std::mutex();
+    static auto *strings = new std::set<std::string>();
+    std::lock_guard<std::mutex> lock(*mutex);
+    return strings->emplace(data, length).first->c_str();
+}
+
+constexpr size_t kText = ~size_t{0};  // pitch of a pending string
+
+size_t padding(size_t position) { return (16 - position % 16) % 16; }
+
+bool synchronous() {
+    static const bool value = [] {
+        const char *text = getenv("GVIRTUS_SYNCHRONOUS");
+        return text != nullptr && *text != '\0' && *text != '0';
+    }();
+    return value;
+}
+}  // namespace
+
+namespace {
+/** Set by the first exchange of a handle meant for another process. */
+std::atomic<bool> shares_with_processes{false};
+}  // namespace
+
+void Call::Refuse(const char *reason) {
+    mRefused = true;
+    Frontend::Warn(std::string(mRoutine) + ": " + reason + " cannot be forwarded, the call was not executed");
+}
+
+void Call::Missing(const char *routine) {
+    Frontend::Warn(std::string(routine) + " is not in the CUDA headers used to build this client, and is not supported");
+}
+
+bool Call::Direct(const void *pointer) {
+    if (pointer == nullptr) {
+        Tag(common::PointerTag::Null);
+        return true;
+    }
+    AddressSpace::Range range;
+    if (!AddressSpace::Find(pointer, &range)) return false;
+    if (range.kind != AddressSpace::Kind::PinnedHost) {
+        Opaque(pointer);
+        return true;
+    }
+    if (range.remote == 0) return false;
+    Remote(range.remote + (reinterpret_cast<std::uintptr_t>(pointer) - range.base));
+    return true;
+}
+
+std::uint64_t Call::PinnedAddress(std::uint64_t address) {
+    void *host = reinterpret_cast<void *>(address), *device = nullptr;
+    AddressSpace::Range range;
+    if (!AddressSpace::Find(host, &range) || range.kind != AddressSpace::Kind::PinnedHost) return address;
+    return host_memory::DevicePointer(&device, host) == 0 ? reinterpret_cast<std::uint64_t>(device) : address;
+}
+
+std::unique_ptr<Call> Call::Bulk(const void *target, const void *source, size_t size, bool driver, bool per_thread,
+                                 bool async, const void *stream) {
+    constexpr size_t kLeast = 256 * 1024;
+    static_assert(kLeast >= kDirectTransfer, "the content must be the end of the request");
+    if (size < kLeast) return nullptr;
+    auto on_host = [&](const void *address) {
+        AddressSpace::Range range;
+        return !AddressSpace::Find(address, &range) || (range.kind == AddressSpace::Kind::PinnedHost && range.remote == 0);
+    };
+    const bool upload = on_host(source);
+    if (upload == on_host(target)) return nullptr;
+    const void *host = upload ? source : target;
+    if (ManagedMemory::Overlaps(host, size)) return nullptr;
+
+    auto call = std::make_unique<Call>(upload ? "gvirtusMemcpyUpload" : "gvirtusMemcpyDownload");
+    common::BulkCopy copy{};
+    copy.device = DeviceAddress(reinterpret_cast<std::uint64_t>(upload ? target : source));
+    copy.size = size;
+    copy.stream = reinterpret_cast<std::uint64_t>(stream);
+    copy.driver = driver, copy.per_thread = per_thread, copy.async = async;
+    memcpy(call->Bytes(sizeof(copy)), &copy, sizeof(copy));
+    if (call->mInput->GetBufferSize() != common::BulkCopy::kOffset + sizeof(copy)) throw std::string("unexpected layout");
+    if (upload)
+        call->In(host, size);
+    else
+        call->ExpectResult(const_cast<void *>(host), size, size, 1);
+    call->Post();
+    return call;
+}
+
+void Call::Scalar(const void *pointer, size_t) {
+    if (Direct(pointer)) return;
+    // The real size is unknown here: send 16 bytes without crossing the page.
+    const size_t page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
+    const size_t readable = page - reinterpret_cast<std::uintptr_t>(pointer) % page;
+    char value[16] = {};
+    memcpy(value, pointer, std::min(sizeof(value), readable));
+    In(value, sizeof(value));
+}
+
+void Call::AppendContent(const void *pointer, size_t size) {
+    if (size >= kDirectTransfer && !ManagedMemory::Overlaps(pointer, size)) {
+        mInput->AppendAligned(0, mShift);
+        mExternals.push_back({mInput->GetBufferSize(), pointer, size});
+        mShift += size;
+        return;
+    }
+    memcpy(mInput->AppendAligned(size, mShift), pointer, size);
+}
+
+void Call::OutString(const char **pointer) {
+    if (pointer == nullptr) return Tag(common::PointerTag::Null);
+    Tag(common::PointerTag::OutString);
+    mPending.push_back({pointer, 0, 0, 0, kText});
+    mResultSize += kStringReserve + 32;
+}
+
+void Call::Strings(const char *const *strings, size_t count) {
+    if (strings == nullptr) return Tag(common::PointerTag::Null);
+    Tag(common::PointerTag::Strings);
+    Value<std::uint64_t>(count);
+    for (size_t i = 0; i < count; i++) {
+        const size_t size = strlen(strings[i]) + 1;
+        Value<std::uint64_t>(size);
+        memcpy(mInput->AppendAligned(size, mShift), strings[i], size);
+    }
+}
+
+void Call::Post() {
+    if (mRefused) return;
+    // Another process that shares memory or events with this one learns by other
+    // means that a call returned: the call must have been executed by then.
+    const bool visible = shares_with_processes && strstr(mRoutine, "aunch") == nullptr;
+    if (!mPending.empty() || visible || synchronous()) {
+        Invoke();
+        return;
+    }
+    ManagedMemory::ReleaseToDevice();
+    memcpy(mInput->Data(), &mResultSize, sizeof(mResultSize));
+    mFrontend->Send(mRoutine, *mInput, mExternals, true);
+}
+
+size_t &Call::Depth() {
+    static thread_local size_t depth = 0;
+    return depth;
+}
+
+gvirtus::communicators::Buffer *Call::Acquire(Frontend *frontend) {
+    const size_t depth = Depth()++;
+    if (depth == 0) {
+        frontend->Prepare();
+        return frontend->GetInputBuffer();
+    }
+    static thread_local std::vector<std::unique_ptr<communicators::Buffer>> nested;
+    while (nested.size() < depth) nested.push_back(std::make_unique<communicators::Buffer>());
+    nested[depth - 1]->Reset();
+    return nested[depth - 1].get();
+}
+
+bool Call::Invoke() {
+    if (!shares_with_processes && (strstr(mRoutine, "Ipc") != nullptr || strstr(mRoutine, "portHandle") != nullptr))
+        shares_with_processes = true;
+    if (!Exchange()) return false;
+    // Calls after which the program may look at what the device wrote.
+    static const char *const waits[] = {"Synchronize", "Query", "cpy", "Wait"};
+    for (const char *name : waits)
+        if (strstr(mRoutine, name) != nullptr) {
+            ManagedMemory::ReceiveFromDevice();
+            break;
+        }
+    return true;
+}
+
+bool Call::Exchange() {
+    if (mRefused) return false;
+    ManagedMemory::ReleaseToDevice();
+    memcpy(mInput->Data(), &mResultSize, sizeof(mResultSize));
+    size_t payload = 0;
+    if (!mFrontend->Send(mRoutine, *mInput, mExternals, false) || !mFrontend->ReceiveHeader(mRoutine, payload))
+        return false;
+    const int code = mFrontend->GetExitCode();
+    if (code == common::kUnknownRoutine || code == common::kHandlerFailure) {
+        mFrontend->ReceivePayload(mRoutine, payload);
+        return false;
+    }
+
+    if (mPending.size() == 1 && payload >= kDirectTransfer && mPending[0].rows == 1 &&
+        mPending[0].size + padding(mPending[0].size) >= payload && mPending[0].size <= payload &&
+        !ManagedMemory::Overlaps(mPending[0].destination, mPending[0].size)) {
+        // Bulk result: straight from the transport to the caller.
+        try {
+            mFrontend->Stream()->ReadExact(static_cast<char *>(mPending[0].destination), mPending[0].size);
+        } catch (const std::string &e) {
+            mFrontend->Fail(mRoutine, e);
+            return false;
+        }
+        mDone = true;
+        return mFrontend->ReceivePayload(mRoutine, payload - mPending[0].size);
+    }
+
+    if (!mFrontend->ReceivePayload(mRoutine, payload)) return false;
+    mDone = true;
+    communicators::Buffer *output = mFrontend->GetOutputBuffer();
+    try {
+        for (const Pending &pending : mPending) {
+            if (pending.pitch == kText) continue;
+            const char *source = output->ConsumeAligned(pending.size);
+            for (size_t row = 0; row < pending.rows; row++)
+                memcpy(static_cast<char *>(pending.destination) + row * pending.pitch, source + row * pending.pitch,
+                       pending.width);
+        }
+        for (const Pending &pending : mPending)
+            if (pending.pitch == kText) *static_cast<const char **>(pending.destination) = ReturnString();
+    } catch (const std::string &e) {
+        mFrontend->Fail(mRoutine, e);
+        mDone = false;
+        return false;
+    }
+    return true;
+}
+
+const char *Call::ReturnString() {
+    if (!mDone) return "GVirtuS: no answer from the backend";
+    const auto size = Return<std::uint64_t>();
+    if (size == 0) return nullptr;
+    return intern(mFrontend->GetOutputBuffer()->ConsumeAligned(size), size - 1);
+}
+
+void (*&Call::SymbolHook())(const void *) {
+    static void (*hook)(const void *) = nullptr;
+    return hook;
+}
+
+void gvirtus::frontend::AdoptDeviceMemory(const void *address) {
+    if (address == nullptr || AddressSpace::Find(address)) return;
+    std::uint64_t base = 0, size = 0;
+    Call call("cuMemGetAddressRange_v2");
+    call.InOut(&base, sizeof(base));
+    call.InOut(&size, sizeof(size));
+    call.Value(reinterpret_cast<std::uint64_t>(address));
+    if (!call.Invoke() || call.Status({801, 999, 999}) != 0 || base == 0) {
+        base = reinterpret_cast<std::uint64_t>(address);
+        size = 1;
+    }
+    AddressSpace::Add(reinterpret_cast<const void *>(base), size, AddressSpace::Kind::Device);
+}
+
+void gvirtus::frontend::ForgetDeviceMemory(const void *address) {
+    AddressSpace::Range range;
+    if (AddressSpace::Remove(address, &range) && range.kind == AddressSpace::Kind::Managed)
+        ManagedMemory::Unmap(const_cast<void *>(address));
+}
+
+int &Call::LastRuntimeError() {
+    static thread_local int error = 0;
+    return error;
+}
+
+int Call::DriverStatus(const ErrorCodes &codes) {
+    int status = Status(codes);
+    const int deferred = mFrontend->TakeDeferredError();
+    if (status == 0 && deferred != 0) {
+        const bool foreign = deferred < 0 || deferred >= common::kForeignError;
+        if (foreign) Frontend::Warn("an earlier asynchronous library call failed, see the log of the backend");
+        status = foreign ? codes.internal : deferred;
+    }
+    return status;
+}
+
+int Call::RuntimeStatus(const ErrorCodes &codes) {
+    constexpr int kNotReady = 600;
+    const int status = DriverStatus(codes);
+    if (status != 0 && status != kNotReady) LastRuntimeError() = status;
+    return status;
+}
+
+size_t gvirtus::frontend::DataTypeSize(int type) {
+    switch (type) {
+        case 0: return 4;    // R_32F
+        case 1: return 8;    // R_64F
+        case 2: return 2;    // R_16F
+        case 3: return 1;    // R_8I
+        case 4: return 8;    // C_32F
+        case 5: return 16;   // C_64F
+        case 6: return 4;    // C_16F
+        case 7: return 2;    // C_8I
+        case 8: return 1;    // R_8U
+        case 9: return 2;    // C_8U
+        case 10: return 4;   // R_32I
+        case 11: return 8;   // C_32I
+        case 12: return 4;   // R_32U
+        case 13: return 8;   // C_32U
+        case 14: return 2;   // R_16BF
+        case 15: return 4;   // C_16BF
+        default: return 16;
+    }
+}
+
+size_t gvirtus::frontend::CudnnTypeSize(int type) {
+    switch (type) {
+        case 0:              // HANDLE
+        case 3:              // INT64
+        case 5:              // DOUBLE
+        case 6:              // VOID_PTR
+        case 15: return 8;   // BACKEND_DESCRIPTOR
+        case 2:              // BOOLEAN
+        case 24: return 1;   // CHAR
+        case 26: return 16;  // FRACTION
+        default: return 4;   // FLOAT, INT32 and the enumerations
+    }
+}
+
+std::atomic<size_t> &Call::HostWorkspace() {
+    static std::atomic<size_t> size{0};
+    return size;
+}
+
+Call::Factors &Call::FactorsOf(const void *info) {
+    static std::mutex mutex;
+    static auto *factors = new std::map<const void *, Factors>();  // references stay valid
+    std::lock_guard<std::mutex> lock(mutex);
+    return (*factors)[info];
+}
+
+/** Features that need the host and the device to share memory physically. */
+void gvirtus::frontend::HideSharedMemory(int *value, int attribute) {
+    switch (attribute) {  // the numbers are the same in the runtime and in the driver
+        case 86:   // host native atomics
+        case 88:   // access to pageable memory
+        case 89:   // concurrent access to managed memory
+        case 100:  // use of the page tables of the host
+        case 101:  // direct access to managed memory from the host
+            if (value != nullptr) *value = 0;
+            break;
+        default: break;
+    }
+}

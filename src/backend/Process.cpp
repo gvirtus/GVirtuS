@@ -1,202 +1,161 @@
 #include "gvirtus/backend/Process.h"
 
-#include <gvirtus/common/JSON.h>
-#include <gvirtus/common/SignalException.h>
-#include <gvirtus/common/SignalState.h>
-
-#include <gvirtus/backend/Process.h>
-#include <pthread.h>
 #include <signal.h>
+#include <sys/wait.h>
+#ifdef __linux__
+#include <sys/prctl.h>
+#endif
 #include <unistd.h>
-#include <functional>
-#include <thread>
-#include <iostream>
 
-#define DEBUG
+#include <cerrno>
+#include <chrono>
+#include <cstring>
+#include <memory>
+#include <thread>
+
+#include "Session.h"
 
 using gvirtus::backend::Process;
 using gvirtus::common::LD_Lib;
-using gvirtus::communicators::Buffer;
 using gvirtus::communicators::Communicator;
 using gvirtus::communicators::Endpoint;
 
-using std::chrono::steady_clock;
+extern std::string getEnvVar(std::string const &key);
 
-using namespace std;
-
-Process::Process(std::shared_ptr<LD_Lib<Communicator, std::shared_ptr<Endpoint>>> communicator, vector <string> &plugins) : Observable() {
+Process::Process(std::shared_ptr<LD_Lib<Communicator, std::shared_ptr<Endpoint>>> communicator,
+                 std::vector<std::string> &plugins, const communicators::Security &security)
+    : Observable(), mSecurity(security) {
     logger = log4cplus::Logger::getInstance(LOG4CPLUS_TEXT("Process"));
-
-    // Set the logging level
-    log4cplus::LogLevel logLevel = log4cplus::INFO_LOG_LEVEL;
-    char *val = getenv("GVIRTUS_LOGLEVEL");
-
-    std::string logLevelString = (val == NULL ? std::string("") : std::string(val));
-
-    if (!logLevelString.empty()) {
-        logLevel = std::stoi(logLevelString);
-    }
-    logger.setLogLevel(logLevel);
-
-    signal(SIGCHLD, SIG_IGN);
+    const std::string level = getEnvVar("GVIRTUS_LOGLEVEL");
+    logger.setLogLevel(level.empty() ? log4cplus::INFO_LOG_LEVEL : std::stoi(level));
     _communicator = communicator;
     mPlugins = plugins;
 }
 
-bool getstring(Communicator *c, string &s) {
-#ifdef DEBUG
-    printf("getstring called.\n");
+void Process::LoadHandlers() {
+    std::string home = getEnvVar("GVIRTUS_HOME");
+#ifdef GVIRTUS_HOME
+    if (home.empty()) home = GVIRTUS_HOME;
 #endif
-
-    // TODO: FIX LISKOV SUBSTITUTION AND DIPENDENCE INVERSION!!!!!
-    if (c->to_string() == "tcpcommunicator") {
-        s = "";
-        char ch = 0;
-        while (c->Read(&ch, 1) == 1) {
-            // If reading is ended, return true
-            if (ch == 0) {
-                return true;
-            }
-            s += ch;
-        }
-        return false;
-    }
-    else if (c->to_string() == "rdmacommunicator") {
+    for (const auto &plugin : mPlugins) {
+        const std::string path = home + "/lib/libgvirtus-plugin-" + plugin + ".so";
         try {
-            s = "";
-            size_t size = 30;
-            char *buf = (char *) malloc(size);
-            size = c->Read(buf, size);
-
-            // if read, return true
-            if (size > 0) {
-                s += std::string(buf);
-                printf("append\n");
-                //free(buf);
-                printf("free\n");
-                return true;
-            }
+            auto library = std::make_shared<LD_Lib<Handler>>(path, "create_t");
+            library->build_obj();
+            _handlers.push_back(library);
+            LOG4CPLUS_INFO(logger, "Loaded plugin " << plugin);
+        } catch (const std::string &e) {
+            LOG4CPLUS_ERROR(logger, "Plugin " << plugin << ": " << e);
         }
-        catch (std::string & exc) {
-            cerr << exc;
-        }
-        catch (const char * exc) {
-            cerr << std::string(exc);
-        }
-        return false;
     }
-
-    throw "Communicator getstring read error... Unknown communicator type...";
 }
 
-extern std::string getEnvVar(std::string const &key);
+void Process::RunSession(Communicator *client) {
+    // From here on this process belongs to one client. It must be the first one
+    // to initialise CUDA, because CUDA does not survive a fork().
+    signal(SIGCHLD, SIG_DFL);
+    signal(SIGINT, SIG_IGN);  // Ctrl-C on the server must not corrupt running clients
+    const int server = getppid();
+    LOG4CPLUS_DEBUG(logger, "[Process " << getpid() << "] Session started");
+    Session session(_handlers, *_communicator->obj_ptr(), server, mSecurity, logger);
+    session.Run(std::unique_ptr<Communicator>(client));
+    LOG4CPLUS_DEBUG(logger, "[Process " << getpid() << "] Session ended");
+    // Skip static destructors: the driver reclaims every resource of the client
+    // when the process ends, whatever state the client left behind.
+    _exit(EXIT_SUCCESS);
+}
 
-std::string getGVirtuSHome() {
-    std::string gvirtus_home = getEnvVar("GVIRTUS_HOME");
-    return gvirtus_home;
+/** Transports backed by a descriptor: accept here, serve in a child. */
+void Process::ServeDescriptors() {
+    auto listener = _communicator->obj_ptr();
+    listener->Serve();
+    LOG4CPLUS_INFO(logger, "[Process " << getpid() << "] Accepting connections");
+    for (;;) {
+        std::unique_ptr<Communicator> client;
+        try {
+            client.reset(const_cast<Communicator *>(listener->Accept()));
+        } catch (const std::string &e) {
+            // For example EMFILE: transient, and never a reason to stop serving.
+            LOG4CPLUS_ERROR(logger, e);
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            continue;
+        }
+        const pid_t pid = fork();
+        if (pid == 0) {
+            listener->StopListening();
+            RunSession(client.release());
+        }
+        if (pid < 0) LOG4CPLUS_ERROR(logger, "fork: " << strerror(errno));
+        client->StopListening();  // the child owns the connection
+        if (pid < 0) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+}
+
+/**
+ * Transports whose connections cannot cross a fork(), such as RDMA queue pairs.
+ * A child listens, accepts exactly one client, releases the address and signals
+ * the parent, which starts the next child. A client that connects in between is
+ * refused and tries again.
+ */
+void Process::ServeByReplacement() {
+    int failures = 0;
+    for (;;) {
+        int ready[2];
+        if (pipe(ready) != 0) throw "pipe: " + std::string(strerror(errno));
+        const pid_t pid = fork();
+        if (pid < 0) throw "fork: " + std::string(strerror(errno));
+        if (pid == 0) {
+            close(ready[0]);
+#ifdef __linux__
+            prctl(PR_SET_PDEATHSIG, SIGTERM);  // do not keep listening for a dead server
+#endif
+            try {
+                auto listener = _communicator->obj_ptr();
+                listener->Serve();
+                if (write(ready[1], "L", 1) != 1) _exit(EXIT_FAILURE);
+                auto *client = const_cast<Communicator *>(listener->Accept());
+                listener->StopListening();
+                close(ready[1]);
+#ifdef __linux__
+                prctl(PR_SET_PDEATHSIG, 0);  // an established session may outlive it
+#endif
+                RunSession(client);
+            } catch (const std::string &e) {
+                LOG4CPLUS_ERROR(logger, "[Process " << getpid() << "] " << e);
+            }
+            _exit(EXIT_FAILURE);
+        }
+        close(ready[1]);
+        char byte;
+        ssize_t count;
+        bool listening = false;
+        while ((count = read(ready[0], &byte, 1)) != 0) {
+            if (count < 0 && errno == EINTR) continue;
+            if (count < 0) break;
+            listening = true;
+        }
+        close(ready[0]);
+        failures = listening ? 0 : failures + 1;
+        if (failures >= 50) throw std::string("cannot listen on the configured endpoint");
+        if (failures > 0) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
 }
 
 void Process::Start() {
-    LOG4CPLUS_DEBUG(logger, "✓ - [Process " << getpid() << "] Process::Start() called.");
-
-    for_each(mPlugins.begin(), mPlugins.end(), [this](const std::string &plug) {
-                 std::string gvirtus_home = getGVirtuSHome();
-
-                 std::string to_append = "libgvirtus-plugin-" + plug + ".so";
-                 LOG4CPLUS_DEBUG(logger, "✓ - [Process " << getpid() << "] appending " << to_append << ".");
-
-                 auto ld_path = fs::path(gvirtus_home + "/lib").append(to_append);
-
-                 try {
-                     auto dl = std::make_shared<LD_Lib<Handler>>(ld_path, "create_t");
-                     dl->build_obj();
-                     _handlers.push_back(dl);
-                 }
-                 catch (const std::string &e) {
-                     LOG4CPLUS_ERROR(logger, e);
-                 }
-             }
-    );
-
-    // inserisci i sym dei plugin in h
-    std::function<void(Communicator *)> execute = [=](Communicator *client_comm) {
-        LOG4CPLUS_DEBUG(logger, "✓ - [Process " << getpid() << "]" << "Process::Start()'s \"execute\" lambda called");
-        // carica i puntatori ai simboli dei moduli in mHandlers
-
-        string routine;
-        std::shared_ptr<Buffer> input_buffer = std::make_shared<Buffer>();
-
-        while (getstring(client_comm, routine)) {
-            LOG4CPLUS_DEBUG(logger, "✓ - Received routine " << routine);
-
-            input_buffer->Reset(client_comm);
-
-            std::shared_ptr<Handler> h = nullptr;
-            for (auto &ptr_el : _handlers) {
-                if (ptr_el->obj_ptr()->CanExecute(routine)) {
-                    h = ptr_el->obj_ptr();
-                    break;
-                }
-            }
-
-            std::shared_ptr<communicators::Result> result;
-            if (h == nullptr) {
-                LOG4CPLUS_ERROR(logger, "✖ - [Process " << getpid() << "]: Requested unknown routine " << routine << ".");
-                result = std::make_shared<communicators::Result>(-1, std::make_shared<Buffer>());
-            } else {
-                // esegue la routine e salva il risultato in result
-                auto start = steady_clock::now();
-                result = h->Execute(routine, input_buffer);
-                result->TimeTaken(std::chrono::duration_cast<std::chrono::milliseconds>(steady_clock::now() - start).count() / 1000.0);
-            }
-
-            // scrive il risultato sul communicator
-            result->Dump(client_comm);
-            if (result->GetExitCode() != 0 && routine.compare("cudaLaunch")) {
-                LOG4CPLUS_DEBUG(logger, "✓ - [Process " << getpid() << "]: Requested '" << routine << "' routine.");
-                LOG4CPLUS_DEBUG(logger, "✓ - - [Process " << getpid() << "]: Exit Code '" << result->GetExitCode() << "'.");
-            }
-        }
-
-        Notify("process-ended");
-    };
-
-    /*
-    common::SignalState sig_hand;
-    sig_hand.setup_signal_state(SIGINT);
-*/
-
+    LoadHandlers();
+    if (_handlers.empty()) {
+        LOG4CPLUS_ERROR(logger, "No plugin could be loaded: nothing to serve.");
+        return;
+    }
+    signal(SIGCHLD, SIG_IGN);  // sessions are reaped by the kernel
     try {
-        _communicator->obj_ptr()->Serve();
-
-        int pid = 0;
-        while (true) {
-            Communicator *client = const_cast<Communicator *>(_communicator->obj_ptr()->Accept());
-
-            if (client != nullptr) {
-                //      if ((pid = fork()) == 0) {
-                std::thread(execute, client).detach();
-                //        exit(0);
-                //      }
-
-            } else
-                _communicator->obj_ptr()->run();
-
-            // check if process received SIGINT
-
-            if (common::SignalState::get_signal_state(SIGINT)) {
-                LOG4CPLUS_DEBUG(logger, "✓ - SIGINT received, killing server on [Process " << getpid() << "]...");
-                break;
-            }
-
-        }
+        if (_communicator->obj_ptr()->to_string() == "rdmacommunicator")
+            ServeByReplacement();
+        else
+            ServeDescriptors();
+    } catch (const std::string &e) {
+        LOG4CPLUS_ERROR(logger, "[Process " << getpid() << "] " << e);
     }
-    catch (std::string &exc) {
-        LOG4CPLUS_ERROR(logger, "✖ - [Process " << getpid() << "]: " << exc);
-    }
-
-    LOG4CPLUS_DEBUG(logger, "✓ - Process::Start() returned [Process " << getpid() << "].");
-    //exit(EXIT_SUCCESS);
 }
 
 Process::~Process() {
@@ -204,4 +163,3 @@ Process::~Process() {
     _handlers.clear();
     mPlugins.clear();
 }
-

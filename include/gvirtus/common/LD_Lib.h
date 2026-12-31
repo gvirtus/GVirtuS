@@ -9,6 +9,12 @@
 
 namespace gvirtus::common {
 
+#ifdef __APPLE__
+    constexpr const char *kLibrarySuffix = ".dylib";
+#else
+    constexpr const char *kLibrarySuffix = ".so";
+#endif
+
     template<class T, typename... Args> class LD_Lib {
     private:
         using create_t = std::shared_ptr<T>(Args...);

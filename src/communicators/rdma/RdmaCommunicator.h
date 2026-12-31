@@ -2,61 +2,95 @@
 // Created by Mariano Aponte on 07/12/23.
 //
 
-#ifndef RDMACM_RDMACOMMUNICATOR_H
-#define RDMACM_RDMACOMMUNICATOR_H
+#pragma once
 
 #include "gvirtus/communicators/Communicator.h"
-#include "ktmrdma.h"
-#include <rdma/rdma_cma.h>
-#include <rdma/rdma_verbs.h>
-#include <string>
-#include <netdb.h>
 
-#define BACKLOG 8
-#define BUF_SIZE 1024
-#define DEBUG
+#include <rdma/rdma_cma.h>
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace gvirtus::communicators {
 
 /**
- * @brief RdmaCommunicator represents a communication interface using RDMA (Remote Direct Memory Access).
+ * Byte stream over a reliable-connected queue pair (InfiniBand or RoCE).
+ *
+ * Both peers pre-post a ring of registered receive buffers before the
+ * connection is established and exchange SEND messages of at most one buffer.
+ * Read() consumes them as a stream, so message boundaries never have to match
+ * between the peers. A buffer is re-posted once consumed; explicit credits keep
+ * the sender from overrunning the ring.
  */
-namespace gvirtus::communicators {
-    class RdmaCommunicator : public Communicator {
-    private:
-        rdma_cm_id * rdmaCmId;
-        rdma_cm_id * rdmaCmListenId;
+class RdmaCommunicator : public Communicator {
+ public:
+  RdmaCommunicator(const std::string &hostname, const std::string &port);
+  ~RdmaCommunicator() override;
 
-        char hostname[256];
-        char port[6];
+  RdmaCommunicator(const RdmaCommunicator &) = delete;
+  RdmaCommunicator &operator=(const RdmaCommunicator &) = delete;
 
-        ibv_wc workCompletion;
+  void Serve() override;
+  const Communicator *Accept() const override;
+  void Connect() override;
+  size_t Read(char *buffer, size_t size) override;
+  size_t Write(const char *buffer, size_t size) override;
+  void Sync() override;
+  void Close() override;
 
-        ibv_mr * memoryRegion;
+  std::string to_string() override { return "rdmacommunicator"; }
 
-        char preregisteredBuffer[1024 * 5];
-        ibv_mr * preregisteredMr;
+  /** Port the listener is bound to; meaningful after Serve() with port 0. */
+  std::uint16_t ListeningPort() const;
+  void StopListening() override;
+  bool PeerClosed() const override;
+  std::unique_ptr<Communicator> SessionListener(std::uint16_t &port) const override;
 
-    public:
-        RdmaCommunicator() = default;
-        RdmaCommunicator(char * hostname, char * port);
-        RdmaCommunicator(rdma_cm_id * rdmaCmId);
+ private:
+  static constexpr size_t kChunkSize = 256 * 1024;
+  static constexpr int kRingDepth = 32;  // data buffers per direction
 
-        ~RdmaCommunicator();
+  struct Received {
+    int slot;
+    size_t length;
+    size_t offset;
+  };
 
-        void Serve();
-        const Communicator *const Accept() const;
+  explicit RdmaCommunicator(rdma_cm_id *id);
+  void SetupQueuePair();
+  void PostReceive(int slot);
+  void PostSend(size_t length, std::uint32_t credits, int slot);
+  void ReturnCredits();
+  int AcquireSendSlot();
+  /** Handles one completion; returns false if none arrived without blocking. */
+  bool Progress(bool wait);
+  void FlushChunk();
+  void Destroy();
 
-        void Connect();
+  std::string mHostname;
+  std::string mPort;
 
-        size_t Read(char * buffer, size_t size);
-        size_t Write(const char * buffer, size_t size);
+  rdma_event_channel *mChannel = nullptr;
+  rdma_cm_id *mId = nullptr;
+  rdma_cm_id *mListenId = nullptr;
+  ibv_pd *mPd = nullptr;
+  ibv_comp_channel *mCompletionChannel = nullptr;
+  ibv_cq *mCq = nullptr;
+  ibv_mr *mRecvMr = nullptr;
+  ibv_mr *mSendMr = nullptr;
+  char *mRecvRing = nullptr;
+  char *mSendRing = nullptr;
 
-        void Sync();
-
-        void Close();
-
-        std::string to_string() {return "rdmacommunicator";};
-    };
-
-}
-
-#endif //RDMACM_RDMACOMMUNICATOR_H
+  std::vector<int> mFreeSend;
+  std::vector<Received> mReceived;  // FIFO, consumed from mReceivedHead
+  size_t mReceivedHead = 0;
+  int mCurrentSend = -1;
+  size_t mCurrentFill = 0;
+  int mSendCredits = 0;
+  std::uint32_t mCreditsToReturn = 0;
+  bool mConnected = false;
+  bool mPeerClosed = false;
+};
+}  // namespace gvirtus::communicators
