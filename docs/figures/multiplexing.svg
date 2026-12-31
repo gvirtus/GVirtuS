@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 752 470" role="img" font-size="13" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><title>Terminal: multiplexing</title><rect width="100%" height="100%" rx="10" fill="#1d1f21"/><circle cx="22" cy="20" r="6" fill="#ff5f57"/><circle cx="42" cy="20" r="6" fill="#febc2e"/><circle cx="62" cy="20" r="6" fill="#28c840"/>
 <text x="20" y="58" fill="#7ee2a8" xml:space="preserve" textLength="93.96">$ nvidia-smi</text>
-<text x="20" y="75" fill="#e8e8e8" xml:space="preserve" textLength="242.73">Thu Dec 31 17:26:19 2026       </text>
+<text x="20" y="75" fill="#e8e8e8" xml:space="preserve" textLength="187.92">Thu Dec 31 17:26:19 2026</text>
 <text x="20" y="92" fill="#e8e8e8" xml:space="preserve" textLength="712.53">+-----------------------------------------------------------------------------------------+</text>
 <text x="20" y="109" fill="#e8e8e8" xml:space="preserve" textLength="712.53">| NVIDIA-SMI 595.58.03              Driver Version: 595.58.03      CUDA Version: 13.2     |</text>
 <text x="20" y="126" fill="#e8e8e8" xml:space="preserve" textLength="712.53">+-----------------------------------------+------------------------+----------------------+</text>
