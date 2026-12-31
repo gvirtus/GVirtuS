@@ -11,8 +11,8 @@ build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 
 
 | Library | Exported | Generated | By hand | Undeclared | Restricted |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Runtime (`libcudart`) | 435 | 290 | 113 | 32 | 16 |
-| Driver (`libcuda`) | 656 | 470 | 141 | 45 | 14 |
+| Runtime (`libcudart`) | 435 | 288 | 115 | 32 | 3 |
+| Driver (`libcuda`) | 656 | 469 | 142 | 45 | 4 |
 | cuBLAS | 742 | 735 | 0 | 7 | 297 |
 | cuBLASLt | 177 | 29 | 15 | 133 | 1 |
 | cuDNN 9 | 222 | 211 | 7 | 4 | 7 |
@@ -24,7 +24,7 @@ build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 
 | nvJPEG | 78 | 75 | 3 | 0 | 1 |
 | NVML | 376 | 366 | 7 | 3 | 0 |
 | NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 1 162 |
-| **Total** | 18 002 | 15 805 | 304 | 1 893 | 2 014 |
+| **Total** | 18 002 | 15 802 | 307 | 1 893 | 1 991 |
 
 *Generated* and *by hand* functions are forwarded. *Undeclared* functions are
 exported by the NVIDIA library but absent from the headers GVirtuS reads: private
@@ -38,10 +38,11 @@ supported" and name the parameter.
 
 **Being forwarded is not the same as being tested.** Every library is tested one function
 at a time against native execution; see the [evaluation](evaluation.md#one-function-at-a-time).
-The functions that no test calls are those of the graphics interfaces, of external
-memory and semaphores, of checkpoints, a few that need hardware or privileges the test
-machines do not have, and those of NVML that would change the state of a GPU, which are
-called only without a device.
+No declared function is left without a call. For some the call can only fail, natively
+too: those of external memory and semaphores receive no object, or an invalid one;
+those of checkpoints another process, which does not use CUDA; and those of NVML that
+would change the state of a GPU no device. The interoperability with graphics is only
+tested for its answer to invalid arguments.
 
 NVRTC, nvJitLink, and cuFFTW run on the client, since they do not need a GPU. For
 clients without a toolkit, `-DGVIRTUS_REMOTE_COMPILERS=ON` forwards the first two.
@@ -53,7 +54,7 @@ clients without a toolkit, `-DGVIRTUS_REMOTE_COMPILERS=ON` forwards the first tw
 | Feature | Behaviour |
 | --- | --- |
 | OpenGL, EGL, Vulkan, VDPAU interoperability | not supported: the graphics objects are on another machine |
-| External memory and semaphores, DMA-BUF | not supported: file descriptors of the local kernel |
+| External memory and semaphores, DMA-BUF | not supported: file descriptors of the local kernel. The nodes of a graph for semaphores are accepted if they are empty |
 | Checkpoints of a process (`cuCheckpointProcess*`), memory limits of a control group (NVML) | refused: the process and the group are not on the server |
 | GPUDirect Storage (`cufile`) | not provided |
 | Concurrent access to managed memory, access to pageable memory | reported as unavailable, so that programs choose another path |
@@ -78,8 +79,8 @@ MPI, may fail with `EFAULT` while the GPU owns it: use an ordinary buffer.
 | Feature | Behaviour |
 | --- | --- |
 | Pageable host memory in graphs of the *driver* interface, captured or not | refused; use pinned or device memory |
-| Graph nodes for batches of copies (after CUDA 13.2); a callback in `cu(da)StreamBeginRecaptureToGraph` | refused |
-| `cu(da)LibraryGetUnifiedFunction`, `cu(da)DeviceRegisterAsyncNotification` with a function, callbacks of core dumps | refused |
+| Graph nodes for batches of copies (after CUDA 13.2), added one by one or met by the callback of `cu(da)StreamBeginRecaptureToGraph` | refused |
+| `cu(da)LibraryGetUnifiedFunction` | refused |
 | Decompression by the device (`cuMemBatchDecompressAsync`) from or to host memory | refused; it works with device memory |
 | Callbacks for the CPU part of cuBLASXt; allocators of nvJPEG written by the user | refused |
 | Log callbacks and log files of cuBLAS and cuSPARSE; `cudnnGetCallback` | refused |

@@ -199,6 +199,58 @@ inline cudaHostNodeParams *host(Env &e) {
     p.fn = called, p.userData = I;
     return &p;
 }
+#if CUDART_VERSION >= 13050
+/** What a listener of a recapture is told: compared when the capture ends. */
+inline std::vector<long long> &told() {
+    static std::vector<long long> all;
+    return all;
+}
+inline cudaError_t CUDART_CB change(void* data, cudaGraphNode_t node, const cudaGraphNodeParams* before,
+                                    const cudaGraphNodeParams* after, cudaGraphRecaptureStatus status) {
+    for (long long v : {(long long)(data != nullptr), (long long)(node != nullptr), (long long)before->type,
+                        (long long)after->type, (long long)status})
+        told().push_back(v);
+    for (const auto *p : {before, after}) {
+        if (p->type == cudaGraphNodeTypeKernel) {
+            float factor = 0;
+            memcpy(&factor, p->kernel.kernelParams[3], sizeof(factor));
+            told().push_back(p->kernel.blockDim.x), told().push_back((long long)(factor * 100));
+        } else if (p->type == cudaGraphNodeTypeMemset) {
+            told().push_back(p->memset.value), told().push_back(p->memset.width);
+        }
+    }
+    return cudaSuccess;
+}
+inline void changed(Env &e) {
+    for (auto v : told()) e.Value(v);
+    told().clear();
+}
+inline cudaGraphRecaptureCallbackData *changes(Env &e) {
+    static cudaGraphRecaptureCallbackData d;
+    d.callbackFunc = change, d.userData = I;
+    return &d;
+}
+#endif
+/** Descriptions of external objects with a file descriptor that is not open. */
+inline cudaExternalMemoryHandleDesc *no_memory(Env &) {
+    cudaExternalMemoryHandleDesc *d = zero<cudaExternalMemoryHandleDesc>();
+    d->type = cudaExternalMemoryHandleTypeOpaqueFd, d->handle.fd = -1, d->size = 4096;
+    return d;
+}
+/** Zeros, for a structure whose name depends on the version. */
+struct Zeros {
+    template <class T>
+    operator T *() const {
+        alignas(16) static char zeros[1024];
+        static_assert(sizeof(T) <= sizeof(zeros), "too small");
+        return reinterpret_cast<T *>(zeros);
+    }
+};
+inline cudaExternalSemaphoreHandleDesc *no_semaphore(Env &) {
+    cudaExternalSemaphoreHandleDesc *d = zero<cudaExternalSemaphoreHandleDesc>();
+    d->type = cudaExternalSemaphoreHandleTypeOpaqueFd, d->handle.fd = -1;
+    return d;
+}
 /** Not from a list of values: the holes of the structure would be random. */
 inline cudaLaunchConfig_t *configuration(cudaStream_t stream) {
     static cudaLaunchConfig_t c;

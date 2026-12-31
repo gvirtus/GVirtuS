@@ -17,6 +17,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `src/backend`, `include/gvirtus/backend` | server: `Backend` listens, `Session` serves one client process, `Arguments` decodes |
 | `src/communicators` | TCP, RDMA, security (TLS 1.3) |
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake |
+| `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `tools/wrapper-generator/generate.py`, `rules.py` | writes both sides of each CUDA function |
 | `plugins/generated/overrides` | what cannot be generated |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |

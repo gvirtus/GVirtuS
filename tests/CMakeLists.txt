@@ -42,6 +42,11 @@ add_executable(backend-arguments-test backend/ArgumentsTest.cpp)
 target_link_libraries(backend-arguments-test PRIVATE gvirtus-communicators)
 add_test(NAME backend-arguments COMMAND backend-arguments-test)
 
+add_executable(client-functions-test backend/ClientFunctionsTest.cpp)
+target_include_directories(client-functions-test PRIVATE ${PROJECT_SOURCE_DIR}/plugins/generated/overrides)
+target_link_libraries(client-functions-test PRIVATE gvirtus-common Threads::Threads)
+add_test(NAME client-functions COMMAND client-functions-test)
+
 add_executable(protocol-v2-frame-test protocol/FrameTest.cpp)
 target_link_libraries(protocol-v2-frame-test PRIVATE gvirtus-protocol-v2)
 add_test(NAME protocol-v2-frame COMMAND protocol-v2-frame-test)

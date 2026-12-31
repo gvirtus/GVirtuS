@@ -3,6 +3,7 @@
 
 #include <gvirtus/frontend/HostFunctions.h>
 #include <gvirtus/frontend/HostMemory.h>
+#include <unistd.h>
 
 #include <atomic>
 #include <cstdio>
@@ -11,6 +12,8 @@
 #include <mutex>
 #include <set>
 #include <string>
+
+#include "gvirtus_recapture.h"
 
 using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Call;
@@ -370,31 +373,185 @@ OVERRIDE(CUresult, cuGraphBatchMemOpNodeGetParams, CUgraphNode node, CUDA_BATCH_
     return error;
 }
 #if CUDA_VERSION >= 13020
-OVERRIDE(CUresult, cuGraphNodeGetParams, CUgraphNode node, CUgraphNodeParams *p) {
-    Answer &answer = answer_of(node);
-    const CUresult error = node_params("gvirtusDriverNodeParams", node, p, answer);
-    if (error != CUDA_SUCCESS) return error;
+namespace {
+/** Replaces what belongs to the server: arrays, functions of the program and copies of its memory. */
+bool localize([[maybe_unused]] CUgraphNode node, CUgraphNodeParams &p, Answer &answer) {
     void *content = answer.content.data();
-    switch (p->type) {
-        case CU_GRAPH_NODE_TYPE_KERNEL: unpack(p->kernel, answer); break;
+    switch (p.type) {
+        case CU_GRAPH_NODE_TYPE_KERNEL: unpack(p.kernel, answer); break;
         case CU_GRAPH_NODE_TYPE_HOST:
-            if (p->host.userData != nullptr) {
-                const auto *f = static_cast<const HostFunction *>(p->host.userData);
-                p->host.fn = f->function, p->host.userData = f->data;
+            if (p.host.userData != nullptr) {
+                const auto *f = static_cast<const HostFunction *>(p.host.userData);
+                p.host.fn = f->function, p.host.userData = f->data;
             }
             break;
         case CU_GRAPH_NODE_TYPE_MEM_ALLOC:
-            p->alloc.accessDescs = p->alloc.accessDescCount > 0 ? static_cast<CUmemAccessDesc *>(content) : nullptr;
+            p.alloc.accessDescs = p.alloc.accessDescCount > 0 ? static_cast<CUmemAccessDesc *>(content) : nullptr;
             break;
         case CU_GRAPH_NODE_TYPE_BATCH_MEM_OP:
-            p->memOp.paramArray = static_cast<CUstreamBatchMemOpParams *>(content);
+            p.memOp.paramArray = static_cast<CUstreamBatchMemOpParams *>(content);
             break;
         case CU_GRAPH_NODE_TYPE_CONDITIONAL:
-            if (p->conditional.phGraph_out != nullptr) p->conditional.phGraph_out = static_cast<CUgraph *>(content);
+            if (p.conditional.phGraph_out != nullptr) p.conditional.phGraph_out = static_cast<CUgraph *>(content);
             break;
-        default: break;
+        default:
+            // Newer types hold arrays that are not sent.
+            if (static_cast<int>(p.type) > 13) {
+                Frontend::Warn("the parameters of this type of node cannot be read");
+                return false;
+            }
+            break;
+    }
+    return true;
+}
+}  // namespace
+OVERRIDE(CUresult, cuGraphNodeGetParams, CUgraphNode node, CUgraphNodeParams *p) {
+    Answer &answer = answer_of(node);
+    const CUresult error = node_params("gvirtusDriverNodeParams", node, p, answer);
+    return error != CUDA_SUCCESS || localize(node, *p, answer) ? error : CUDA_ERROR_NOT_SUPPORTED;
+}
+#endif
+
+// ---------------------------------------------------------------------------
+// Capture into a graph that exists, whose nodes may change if the program agrees.
+// ---------------------------------------------------------------------------
+#ifdef GVIRTUS_HAS_cuStreamBeginRecaptureToGraph
+#undef cuStreamBeginRecaptureToGraph
+namespace {
+struct Listener {
+    CUgraphRecaptureCallback function;
+    void *data;
+};
+/** Each capture gives other names to the functions: for the program nothing changed. */
+bool same(const CUgraphNodeParams &before, const CUgraphNodeParams &after) {
+    if (before.type == CU_GRAPH_NODE_TYPE_HOST && after.type == CU_GRAPH_NODE_TYPE_HOST)
+        return before.host.fn == after.host.fn && before.host.userData == after.host.userData;
+    return false;
+}
+int changed(void *data, int, const char *message, size_t length) {
+    using namespace gvirtus::recapture;
+    Header header;
+    if (length < sizeof(header)) return CUDA_ERROR_NOT_SUPPORTED;
+    memcpy(&header, message, sizeof(header));
+    const auto node = reinterpret_cast<CUgraphNode>(header.node);
+    const auto status = static_cast<CUgraphRecaptureStatus>(header.status);
+    const char *next = message + sizeof(header);
+    alignas(CUgraphNodeParams) char space[2 * sizeof(CUgraphNodeParams)];  // it has no default constructor
+    auto *params = reinterpret_cast<CUgraphNodeParams *>(space);
+    Answer answers[2];
+    bool present[2];
+    for (int i = 0; i < 2; i++) {
+        present[i] = extract(header, i, next, message + length, params[i], answers[i].content);
+        if (present[i] && !localize(node, params[i], answers[i])) return CUDA_ERROR_NOT_SUPPORTED;
+    }
+    if (status != CU_GRAPH_RECAPTURE_ERROR && present[0] && present[1] && same(params[0], params[1]))
+        return CUDA_SUCCESS;
+    const auto *listener = static_cast<const Listener *>(data);
+    return listener->function(listener->data, node, present[0] ? &params[0] : nullptr,
+                              present[1] ? &params[1] : nullptr, status);
+}
+CUresult recapture(bool per_thread, CUstream stream, CUstreamCaptureMode mode, CUgraph graph,
+                   const Listener& listener) {
+    Call call("gvirtusDriverRecapture");
+    call.Value<int>(per_thread);
+    call.Value(stream);
+    call.Value(mode);
+    call.Value(graph);
+    // Kept for ever: the server may ask at any time.
+    call.Opaque(listener.function == nullptr ? nullptr : host_functions::Publish(changed, new Listener(listener)));
+    call.Invoke();
+    const CUresult error = status(call);
+    if (error == CUDA_SUCCESS) {
+        captures++;
     }
     return error;
+}
+}  // namespace
+OVERRIDE(CUresult, cuStreamBeginRecaptureToGraph, CUstream stream, CUstreamCaptureMode mode, CUgraph graph,
+         CUgraphRecaptureCallback function, void *data) {
+    return recapture(false, stream, mode, graph, {function, data});
+}
+OVERRIDE(CUresult, cuStreamBeginRecaptureToGraph_ptsz, CUstream stream, CUstreamCaptureMode mode, CUgraph graph,
+         CUgraphRecaptureCallback function, void *data) {
+    return recapture(true, stream, mode, graph, {function, data});
+}
+#endif
+
+// ---------------------------------------------------------------------------
+// Notifications about the budget of memory
+// ---------------------------------------------------------------------------
+#ifdef GVIRTUS_HAS_cuDeviceRegisterAsyncNotification
+namespace {
+struct Notified {
+    CUasyncCallback function;
+    void *data;
+};
+void notified(void *data, int, char *message, size_t length) {
+    CUasyncNotificationInfo info;
+    CUasyncCallbackHandle handle;
+    if (length != sizeof(info) + sizeof(handle)) return;
+    memcpy(&info, message, sizeof(info));
+    memcpy(&handle, message + sizeof(info), sizeof(handle));
+    const auto *listener = static_cast<const Notified *>(data);
+    listener->function(&info, listener->data, handle);
+}
+}  // namespace
+OVERRIDE(CUresult, cuDeviceRegisterAsyncNotification, CUdevice device, CUasyncCallback function, void *data,
+         CUasyncCallbackHandle *handle) {
+    if (function == nullptr || handle == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call("gvirtusNotificationsListen");
+    call.Value<int>(1);
+    call.Value<int>(device);
+    call.Opaque(host_functions::Publish(notified, new Notified{function, data}));
+    call.InOut(handle, sizeof(*handle));
+    call.Invoke();
+    return status(call);
+}
+#endif
+
+// ---------------------------------------------------------------------------
+// Core dumps of the device. The files are written by the server; the listeners are functions of the program.
+// ---------------------------------------------------------------------------
+#ifdef GVIRTUS_HAS_cuCoredumpRegisterStartCallback
+namespace {
+struct Dumped {
+    CUcoredumpStatusCallback function;
+    void *data;
+};
+int dumped(void *data, int device, const char *, size_t) {
+    const auto *listener = static_cast<const Dumped *>(data);
+    listener->function(listener->data, getpid(), device);
+    return 0;
+}
+CUresult listen_to_dumps(int complete, CUcoredumpStatusCallback function, void* data,
+                         CUcoredumpCallbackHandle* handle) {
+    if (function == nullptr || handle == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call("gvirtusCoredumpListen");
+    call.Value<int>(complete);
+    call.Opaque(host_functions::Publish(dumped, new Dumped{function, data}));
+    call.InOut(handle, sizeof(*handle));
+    call.Invoke();
+    const CUresult error = status(call);
+    if (error == CUDA_SUCCESS && complete != 0) {
+        static std::once_flag once;
+        std::call_once(once, [] {
+            atexit([] {
+                Call wait("gvirtusCoredumpWait");
+                wait.Invoke();
+                status(wait);
+            });
+        });
+    }
+    return error;
+}
+}  // namespace
+OVERRIDE(CUresult, cuCoredumpRegisterStartCallback, CUcoredumpStatusCallback function, void *data,
+         CUcoredumpCallbackHandle *handle) {
+    return listen_to_dumps(0, function, data, handle);
+}
+OVERRIDE(CUresult, cuCoredumpRegisterCompleteCallback, CUcoredumpStatusCallback function, void *data,
+         CUcoredumpCallbackHandle *handle) {
+    return listen_to_dumps(1, function, data, handle);
 }
 #endif
 

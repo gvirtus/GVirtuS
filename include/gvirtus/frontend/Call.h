@@ -239,6 +239,10 @@ class Call {
   }
 
   void Refuse(const char *reason);
+  /** A structure that means something on the server only if its lists are empty. */
+  void WithoutLists(const void *pointer, size_t size, bool empty, const char *reason) {
+    empty ? In(pointer, size) : Refuse(reason);
+  }
 
   /**
    * Issues a copy between host and device that is large enough to be worth a

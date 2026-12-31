@@ -1,3 +1,4 @@
+#include <gvirtus/common/ClientFunctions.h>
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Call.h>
 #include <gvirtus/frontend/HostFunctions.h>
@@ -7,6 +8,7 @@
 #include <string>
 #include <thread>
 
+using gvirtus::common::client_functions::Event;
 using gvirtus::frontend::Call;
 using gvirtus::frontend::Frontend;
 using gvirtus::frontend::ManagedMemory;
@@ -14,13 +16,6 @@ using gvirtus::frontend::ManagedMemory;
 namespace gvirtus::frontend::host_functions {
 namespace {
 constexpr ErrorCodes kErrors{801, 999, 999};
-
-struct Event {  // the same in cudart_backend_graphs.cpp
-    std::uint64_t function;
-    std::uint64_t sequence;
-    std::uint64_t length;  // of the message
-    std::int64_t level;
-};
 
 std::mutex mutex;
 std::function<void(const std::function<void()> &)> surroundings;
@@ -42,6 +37,10 @@ void serve() {
             text.Out(&message[0], message.size());
             text.Invoke();
             text.Status(kErrors);
+        }
+        if (f->question != nullptr) {
+            event.level = f->question(f->data, static_cast<int>(event.level), message.data(), message.size());
+            continue;
         }
         const auto run = [&] {
             if (f->listener != nullptr)
@@ -69,8 +68,9 @@ void *publish(const HostFunction &function) {
 }
 }  // namespace
 
-void *Publish(Function function, void *data) { return publish({function, data, nullptr}); }
-void *Publish(Listener listener, void *data) { return publish({nullptr, data, listener}); }
+void *Publish(Function function, void *data) { return publish({function, data, nullptr, nullptr}); }
+void *Publish(Listener listener, void *data) { return publish({nullptr, data, listener, nullptr}); }
+void *Publish(Question question, void *data) { return publish({nullptr, data, nullptr, question}); }
 
 void SetSurroundings(std::function<void(const std::function<void()> &run)> around) {
     std::lock_guard<std::mutex> lock(mutex);

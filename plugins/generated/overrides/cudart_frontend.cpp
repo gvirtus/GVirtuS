@@ -416,6 +416,23 @@ OVERRIDE(cudaError_t, cudaLaunchCooperativeKernel, const void *function, dim3 gr
     cudaLaunchConfig_t config{grid, block, shared, stream, &cooperative, 1};
     return launch_ex("cudaLaunchKernelExC", &config, function, args);
 }
+#ifdef GVIRTUS_HAS_cudaLaunchCooperativeKernelMultiDevice
+OVERRIDE(cudaError_t, cudaLaunchCooperativeKernelMultiDevice, cudaLaunchParams *list, unsigned count, unsigned flags) {
+    if (list == nullptr || count == 0) return report(cudaErrorInvalidValue);
+    Call call("gvirtusRuntimeLaunchTogether");
+    call.Value(count);
+    call.Value(flags);
+    for (unsigned i = 0; i < count; i++) {
+        const auto layout = layout_of(list[i].func);
+        if (layout == nullptr) return report(cudaErrorInvalidDeviceFunction);
+        if (list[i].args == nullptr && !layout->sizes.empty()) return report(cudaErrorInvalidValue);
+        call.Value(list[i]);
+        pack(call, *layout, list[i].args);
+    }
+    call.Invoke();
+    return status(call);
+}
+#endif
 OVERRIDE(cudaError_t, cudaLaunchCooperativeKernel_ptsz, const void *function, dim3 grid, dim3 block, void **args,
          size_t shared, cudaStream_t stream) {
     cudaLaunchAttribute cooperative{};

@@ -258,10 +258,21 @@ def device_code(args, kernels):
     return sources
 
 
+def toolkit_version(directories):
+    for directory in directories:
+        path = os.path.join(directory, 'cuda.h')
+        if os.path.exists(path):
+            found = re.search(r'^#define CUDA_VERSION (\d+)', open(path, errors='replace').read(), re.M)
+            if found:
+                return int(found.group(1))
+    sys.exit('no cuda.h in ' + ' '.join(directories))
+
+
 def build(args):
     library = LIBRARIES[args.library]()
     args.include += getattr(library, 'includes', [])
     header = headers(library.headers, args.include, define=getattr(library, 'define', ()))
+    header.version = toolkit_version(args.include)
     os.makedirs(args.out, exist_ok=True)
     tests, skipped = [], []
     flows = isinstance(library, sequences.Sequences)
@@ -289,6 +300,9 @@ def build(args):
         os.remove(os.path.join(args.out, 'native.json'))
     with open(os.path.join(args.out, 'names.json'), 'w') as f:
         json.dump([t[0] for t in tests], f)
+    with open(os.path.join(args.out, 'calls.json'), 'w') as f:
+        calls = {n for t in tests for line in t[1] for n in re.findall(r'\bCALL\w*\((\w+)', line)} if flows else {t[0] for t in tests}
+        json.dump(sorted(calls), f)
     parts = range(len(sources))
     main = os.path.join(args.out, 'main.cpp')
     with open(main, 'w') as f:
@@ -438,6 +452,9 @@ def run(args):
         totals[result] += 1
     json.dump(report, open(args.report, 'w'), indent=0)
     print(dict(totals))
+    # A sequence ends where the native library crashes.
+    lost = set(json.load(open(os.path.join(args.out, 'calls.json')))) - {n.split('/')[-1].split('#')[0] for n in report}
+    print('%d never reached: %s' % (len(lost), ' '.join(sorted(lost))))
     for name in [n for n, r in report.items() if r['result'] == 'DIFFERS'][:args.show]:
         print('DIFFERS', name, report[name]['native'], report[name]['remote'])
 

@@ -14,10 +14,13 @@
 
 #include <atomic>
 #include <map>
+#include <cstring>
 #include <mutex>
+#include <set>
 #include <thread>
 
 #include "cudart_client.h"
+#include "gvirtus_recapture.h"
 
 using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Frontend;
@@ -63,6 +66,7 @@ struct Records {
     std::map<const void *, const void *> owners;                   // node -> graph
     std::map<unsigned long long, Links> captures;
     std::multimap<const void *, Links> running;
+    std::set<const void *> recaptured;
 };
 Records &records() {
     static auto *instance = new Records();
@@ -164,6 +168,7 @@ void forget(const void *graph) {
 // Host functions
 // ---------------------------------------------------------------------------
 using gvirtus::frontend::host_functions::HostFunction;
+namespace host_functions = gvirtus::frontend::host_functions;
 
 /** The memory of the graphs that run is shared with the functions they call. */
 void surround(const std::function<void()> &run) {
@@ -235,6 +240,8 @@ cudaError_t end_capture(const char *routine, bool per_thread, cudaStream_t strea
     const cudaError_t error = status(call);
     if (active) captures--;
     std::lock_guard<std::mutex> lock(records().mutex);
+    // The nodes of a graph that is captured again are all replaced, and with them the memory they use.
+    if (active && graph != nullptr && records().recaptured.erase(*graph) != 0) records().graphs.erase(*graph);
     auto it = records().captures.find(id);
     if (active && it != records().captures.end()) {
         for (const auto &l : it->second)
@@ -980,15 +987,23 @@ void **unpacked(const void *function, Answer &answer) {
 /** The address of the program instead of the one of its copy in the backend. */
 void unlink(const void *node, void *&address) {
     std::lock_guard<std::mutex> lock(records().mutex);
-    const auto owner = records().owners.find(node);
-    if (owner == records().owners.end()) return;
-    for (const auto &l : records().graphs[owner->second][node]) {
-        const auto offset = reinterpret_cast<std::uintptr_t>(address) - reinterpret_cast<std::uintptr_t>(l->remote);
-        if (offset < l->size) {
+    const auto found = [&](const Links &links) {
+        for (const auto &l : links) {
+            const auto offset = reinterpret_cast<std::uintptr_t>(address) - reinterpret_cast<std::uintptr_t>(l->remote);
+            if (offset >= l->size) continue;
             address = static_cast<char *>(l->host) + offset;
-            return;
+            return true;
         }
-    }
+        return false;
+    };
+    const auto owner = records().owners.find(node);
+    if (owner != records().owners.end() && found(records().graphs[owner->second][node])) return;
+    // The nodes made by a capture have no owner here.
+    for (const auto &capture : records().captures)
+        if (found(capture.second)) return;
+    for (const auto &graph : records().graphs)
+        for (const auto &entry : graph.second)
+            if (found(entry.second)) return;
 }
 void unlink(const void *node, cudaMemcpy3DParms &p) {
     unlink(node, p.srcPtr.ptr);
@@ -1020,32 +1035,144 @@ OVERRIDE(cudaError_t, cudaGraphMemcpyNodeGetParams, cudaGraphNode_t node, cudaMe
     return error;
 }
 #if CUDART_VERSION >= 13020
-OVERRIDE(cudaError_t, cudaGraphNodeGetParams, cudaGraphNode_t node, cudaGraphNodeParams *p) {
-    Answer &answer = answer_of(node);
-    const cudaError_t error = node_params("gvirtusAnyNodeParams", node, p, answer);
-    if (error != cudaSuccess) return error;
+namespace {
+/** Replaces what belongs to the server: arrays, functions of the program and copies of its memory. */
+bool localize([[maybe_unused]] cudaGraphNode_t node, cudaGraphNodeParams &p, Answer &answer) {
     void *content = answer.content.data();
-    switch (p->type) {
+    switch (p.type) {
         case cudaGraphNodeTypeKernel:
-            p->kernel.kernelParams = unpacked(reinterpret_cast<const void *>(p->kernel.func), answer);
-            p->kernel.extra = nullptr;
+            p.kernel.kernelParams = unpacked(reinterpret_cast<const void *>(p.kernel.func), answer);
+            p.kernel.extra = nullptr;
             break;
-        case cudaGraphNodeTypeMemcpy: unlink(node, p->memcpy.copyParams); break;
+        case cudaGraphNodeTypeMemcpy: unlink(node, p.memcpy.copyParams); break;
         case cudaGraphNodeTypeHost:
-            if (p->host.userData != nullptr) {
-                const auto *f = static_cast<const HostFunction *>(p->host.userData);
-                p->host.fn = f->function, p->host.userData = f->data;
+            if (p.host.userData != nullptr) {
+                const auto *f = static_cast<const HostFunction *>(p.host.userData);
+                p.host.fn = f->function, p.host.userData = f->data;
             }
             break;
         case cudaGraphNodeTypeMemAlloc:
-            p->alloc.accessDescs = p->alloc.accessDescCount > 0 ? static_cast<cudaMemAccessDesc *>(content) : nullptr;
+            p.alloc.accessDescs = p.alloc.accessDescCount > 0 ? static_cast<cudaMemAccessDesc *>(content) : nullptr;
             break;
         case cudaGraphNodeTypeConditional:
-            if (p->conditional.phGraph_out != nullptr) p->conditional.phGraph_out = static_cast<cudaGraph_t *>(content);
+            if (p.conditional.phGraph_out != nullptr) p.conditional.phGraph_out = static_cast<cudaGraph_t *>(content);
             break;
-        default: break;
+        default:
+            // Newer types hold arrays that are not sent.
+            if (static_cast<int>(p.type) > 13) {
+                Frontend::Warn("the parameters of this type of node cannot be read");
+                return false;
+            }
+            break;
+    }
+    return true;
+}
+}  // namespace
+OVERRIDE(cudaError_t, cudaGraphNodeGetParams, cudaGraphNode_t node, cudaGraphNodeParams *p) {
+    Answer &answer = answer_of(node);
+    const cudaError_t error = node_params("gvirtusAnyNodeParams", node, p, answer);
+    return error != cudaSuccess || localize(node, *p, answer) ? error : cudaErrorNotSupported;
+}
+#endif
+
+// ---------------------------------------------------------------------------
+// Capture into a graph that exists, whose nodes may change if the program agrees.
+// ---------------------------------------------------------------------------
+#ifdef GVIRTUS_HAS_cudaStreamBeginRecaptureToGraph
+namespace {
+struct Listener {
+    cudaGraphRecaptureCallback_t function;
+    void *data;
+};
+/** Each capture gives other names to the functions and to the copies of host memory: for the program nothing changed.
+ */
+bool same(const cudaGraphNodeParams &before, const cudaGraphNodeParams &after) {
+    if (before.type == cudaGraphNodeTypeHost && after.type == cudaGraphNodeTypeHost)
+        return before.host.fn == after.host.fn && before.host.userData == after.host.userData;
+    return before.type == after.type && after.type == cudaGraphNodeTypeMemcpy &&
+               memcmp(&before.memcpy.copyParams, &after.memcpy.copyParams, sizeof(after.memcpy.copyParams)) == 0;
+}
+int changed(void *data, int, const char *message, size_t length) {
+    using namespace gvirtus::recapture;
+    Header header;
+    if (length < sizeof(header)) return cudaErrorNotSupported;
+    memcpy(&header, message, sizeof(header));
+    const auto node = reinterpret_cast<cudaGraphNode_t>(header.node);
+    const auto status = static_cast<cudaGraphRecaptureStatus>(header.status);
+    const char *next = message + sizeof(header);
+    alignas(cudaGraphNodeParams) char space[2 * sizeof(cudaGraphNodeParams)];  // it has no default constructor
+    auto *params = reinterpret_cast<cudaGraphNodeParams *>(space);
+    Answer answers[2];
+    bool present[2];
+    for (int i = 0; i < 2; i++) {
+        present[i] = extract(header, i, next, message + length, params[i], answers[i].content);
+        if (present[i] && !localize(node, params[i], answers[i])) return cudaErrorNotSupported;
+    }
+    if (status != cudaGraphRecaptureError && present[0] && present[1] && same(params[0], params[1])) return cudaSuccess;
+    const auto *listener = static_cast<const Listener *>(data);
+    return listener->function(listener->data, node, present[0] ? &params[0] : nullptr,
+                              present[1] ? &params[1] : nullptr, status);
+}
+cudaError_t recapture(bool per_thread, cudaStream_t stream, cudaStreamCaptureMode mode, cudaGraph_t graph,
+                      const Listener& listener) {
+    Call call("gvirtusRecapture");
+    call.Value<int>(per_thread);
+    call.Value(stream);
+    call.Value(mode);
+    call.Value(graph);
+    // Kept for ever: the server may ask at any time.
+    call.Opaque(listener.function == nullptr ? nullptr : host_functions::Publish(changed, new Listener(listener)));
+    call.Invoke();
+    const cudaError_t error = status(call);
+    if (error == cudaSuccess) {
+        captures++;
+        std::lock_guard<std::mutex> lock(records().mutex);
+        records().recaptured.insert(graph);
     }
     return error;
+}
+}  // namespace
+OVERRIDE(cudaError_t, cudaStreamBeginRecaptureToGraph, cudaStream_t stream, cudaStreamCaptureMode mode,
+         cudaGraph_t graph, cudaGraphRecaptureCallbackData *data) {
+    return recapture(false, stream, mode, graph,
+                     data == nullptr ? Listener{} : Listener{data->callbackFunc, data->userData});
+}
+OVERRIDE(cudaError_t, cudaStreamBeginRecaptureToGraph_ptsz, cudaStream_t stream, cudaStreamCaptureMode mode,
+         cudaGraph_t graph, cudaGraphRecaptureCallbackData *data) {
+    return recapture(true, stream, mode, graph,
+                     data == nullptr ? Listener{} : Listener{data->callbackFunc, data->userData});
+}
+#endif
+
+// ---------------------------------------------------------------------------
+// Notifications about the budget of memory
+// ---------------------------------------------------------------------------
+#ifdef GVIRTUS_HAS_cudaDeviceRegisterAsyncNotification
+namespace {
+struct Notified {
+    cudaAsyncCallback function;
+    void *data;
+};
+void notified(void *data, int, char *message, size_t length) {
+    cudaAsyncNotificationInfo_t info;
+    cudaAsyncCallbackHandle_t handle;
+    if (length != sizeof(info) + sizeof(handle)) return;
+    memcpy(&info, message, sizeof(info));
+    memcpy(&handle, message + sizeof(info), sizeof(handle));
+    const auto *listener = static_cast<const Notified *>(data);
+    listener->function(&info, listener->data, handle);
+}
+}  // namespace
+OVERRIDE(cudaError_t, cudaDeviceRegisterAsyncNotification, int device, cudaAsyncCallback function, void *data,
+         cudaAsyncCallbackHandle_t *handle) {
+    if (function == nullptr || handle == nullptr) return report(cudaErrorInvalidValue);
+    Call call("gvirtusNotificationsListen");
+    call.Value<int>(0);
+    call.Value<int>(device);
+    call.Opaque(host_functions::Publish(notified, new Notified{function, data}));
+    call.InOut(handle, sizeof(*handle));
+    call.Invoke();
+    return status(call);
 }
 #endif
 

@@ -406,7 +406,11 @@ CUresult any_node(int operation, int edges, CUgraphNode *node, void *graph, cons
             return host_node(operation == 3 ? 1 : operation, node, graph, dependencies, count, p.host.fn,
                              p.host.userData);
         case CU_GRAPH_NODE_TYPE_EXT_SEMAS_SIGNAL:
-        case CU_GRAPH_NODE_TYPE_EXT_SEMAS_WAIT: call.Refuse("an external semaphore in a graph"); break;
+            if (p.extSemSignal.numExtSems > 0) call.Refuse("an external semaphore in a graph");
+            break;
+        case CU_GRAPH_NODE_TYPE_EXT_SEMAS_WAIT:
+            if (p.extSemWait.numExtSems > 0) call.Refuse("an external semaphore in a graph");
+            break;
         case CU_GRAPH_NODE_TYPE_BATCH_MEM_OP: batch = on_the_device(p.memOp.paramArray, p.memOp.count); break;
         default:
             // Newer types, not in every header, hold arrays with addresses of the client.

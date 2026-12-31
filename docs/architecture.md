@@ -93,7 +93,7 @@ memory, callbacks, arrays, large copies.
 | Loopback and no security by default | nothing is exposed until the administrator chooses to |
 | An unknown extent is an error | correctness before coverage |
 | Pinned memory has another address for the device | the pages of the client are not those of the server; programs that ask for the address (`cudaHostGetDevicePointer`) work, those that assume it is the same are handled when the address is an argument of a call |
-| Functions of the program run in a thread of the client | the server cannot call them; it waits for the end of those that the stream must wait for. Listeners of the log are told later than they would be natively |
+| Functions of the program run in a thread of the client | the server cannot call them; it waits for the end of those that the stream must wait for. Listeners of the log are told later than they would be natively. When the server needs an answer, as when a graph is captured again and a node has changed, it waits for it, and gives up if the client is gone |
 
 ## Source layout
 

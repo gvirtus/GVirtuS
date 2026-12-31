@@ -219,8 +219,8 @@ class Scripted(Sequences):
     Sequences written by hand, in <library>.flows: the functions of the runtime and of the driver need one another more
     than those of the mathematical libraries. Each one is repeated with the other names a function has: _v2 for a later
     version with the same number of parameters, _ptsz and _ptds for a default stream of each thread; not a line that starts
-    with '=', whose structures belong to one version. A script that needs the types of some versions says it after its
-    name, [name: CUDA_VERSION >= 12080].
+    with '=', whose structures belong to one version. A line "@ function = expression" calls the function in another way.
+    A script that needs the types of some versions says it after its name, [name: CUDA_VERSION >= 12080].
     """
     ENDINGS = ('', '_ptds', '_ptsz', '_v2', '_v2_ptds', '_v2_ptsz', '_v3', '_v3_ptsz', '_v4')
     NOT_CALLED = {}
@@ -250,11 +250,22 @@ class Scripted(Sequences):
                 scripts[-1][2].append(line)
         covered, result = set(), []
         for name, condition, lines in scripts:
+            # Evaluated here, and not by the compiler: a function whose only script is left out must be reported.
+            if condition and not eval(condition.replace('&&', ' and '), {self.version: header.version}):
+                continue
             for ending in self.ENDINGS:
                 steps, own = [], 0
                 for line in lines:
                     if line.startswith('!'):
                         steps.append(line[1:].strip())
+                        continue
+                    if line.startswith('@'):
+                        n, _, expression = line[1:].strip().partition(' = ')
+                        if not ending and n in functions:
+                            step = self.step(header, functions[n], n + '()', '')
+                            steps.append(step.replace('function()', expression))
+                            own += n not in covered
+                            covered.add(n)
                         continue
                     only, line = line.startswith('= '), line[2:] if line.startswith('= ') else line
                     line, _, after = line.partition(' => ')
@@ -267,7 +278,7 @@ class Scripted(Sequences):
                             covered.add(n)
                             break
                 if own or (not ending and any(s.startswith('CALL') for s in steps)):
-                    result.append((name + ending, ['#if ' + condition] + steps + ['#endif'] if condition else steps))
+                    result.append((name + ending, steps))
         for n in sorted(set(functions) - covered):
             result.append((n, []))
         return result
@@ -275,13 +286,13 @@ class Scripted(Sequences):
 
 class Runtime(Scripted):
     headers, prefix, support, link = ['cuda_runtime_api.h'], r'cuda[A-Z]\w+', 'cudart_values.h', []
-    script, define = 'cudart.flows', ['__CUDA_API_VERSION_INTERNAL']
+    script, version, define = 'cudart.flows', 'CUDART_VERSION', ['__CUDA_API_VERSION_INTERNAL']
     kernels = [('api_kernels', 'kernels.cu', None), ('api_ptx', 'kernels.cu', '--ptx')]
 
 
 class Driver(Scripted):
     headers, prefix, support, link = ['cuda.h'], r'cu[A-Z]\w+', 'cuda_values.h', ['cuda']
-    script, define = 'cuda.flows', ['__CUDA_API_VERSION_INTERNAL']
+    script, version, define = 'cuda.flows', 'CUDA_VERSION', ['__CUDA_API_VERSION_INTERNAL']
     kernels = [('api_ptx', 'kernels.cu', '--ptx')]
     # A number of a process: natively the one of the test, but it means nothing to the server.
     NOT_CALLED = {n: 'about another process' for n in (

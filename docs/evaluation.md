@@ -26,16 +26,16 @@ equal to the last digit; the others, such as times, are ignored.
 | Configuration | Pass | Differs | Fails natively | Fails with GVirtuS |
 | --- | ---: | ---: | ---: | ---: |
 | CUDA 12.0, RTX 4080, loopback | 117 | 5 | 5 | 0 |
-| CUDA 12.8, V100, InfiniBand | 133 | 5 | 7 | 2 |
-| CUDA 12.8, V100, gigabit Ethernet | 131 | 6 | 7 | 3 |
+| CUDA 12.8, V100, InfiniBand | 132 | 6 | 7 | 2 |
+| CUDA 12.8, V100, gigabit Ethernet | 132 | 5 | 7 | 3 |
 | CUDA 12.8, Blackwell, loopback | 111 | 3 | 4 | 2 |
-| CUDA 13.2, RTX 4080, loopback | 137 | 3 | 7 | 1 |
+| CUDA 13.2, RTX 4080, loopback | 136 | 4 | 7 | 1 |
 | CUDA 13.5, Blackwell, loopback | 120 | 5 | 5 | 2 |
 
 *Differs* was examined case by case. The causes are the order of lines printed by
 concurrent threads, measured times and bandwidths, the name of the host, messages of
 the compiler that depend on its cache, and algorithms that are not deterministic
-natively either. Over Ethernet `graphMemoryFootprint` reports less memory: CUDA reuses
+natively either: `cdpSimplePrint`, for one, passes in some runs and not in others. Over Ethernet `graphMemoryFootprint` reports less memory: CUDA reuses
 that of a graph that has finished, and there the first graphs finish before the last
 are launched. `systemWideAtomics` reports, correctly, that the device cannot
 access pageable memory.
@@ -176,8 +176,8 @@ counted as not deterministic.
 
 | CUDA, GPU | Library | Functions | Equal | Status only | Different | Refused by GVirtuS | Not deterministic | Same error | Fails natively | Not exported | Not called |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 12.0, RTX 4080 SUPER | Runtime | 349 | 297 | 1 | 0 | 3 | 0 | 13 | 0 | 0 | 35 |
-| 12.0, RTX 4080 SUPER | Driver | 535 | 425 | 3 | 0 | 3 | 0 | 76 | 0 | 0 | 28 |
+| 12.0, RTX 4080 SUPER | Runtime | 349 | 315 | 1 | 0 | 7 | 0 | 26 | 0 | 0 | 0 |
+| 12.0, RTX 4080 SUPER | Driver | 535 | 434 | 3 | 0 | 3 | 0 | 95 | 0 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | NVML | 282 | 76 | 48 | 0 | 0 | 0 | 145 | 11 | 2 | 0 |
 | 12.0, RTX 4080 SUPER | cuBLAS | 729 | 727 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | cuBLASLt | 44 | 44 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -188,8 +188,8 @@ counted as not deterministic.
 | 12.0, RTX 4080 SUPER | cuSPARSE | 454 | 410 | 0 | 0 | 2 | 0 | 2 | 1 | 39 | 0 |
 | 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 403 | 0 | 0 | 0 | 43 | 5 | 19 | 39 | 0 |
 | 12.0, RTX 4080 SUPER | nvJPEG | 75 | 68 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
-| 12.8, Tesla V100 | Runtime | 392 | 338 | 1 | 0 | 4 | 0 | 13 | 0 | 0 | 36 |
-| 12.8, Tesla V100 | Driver | 601 | 471 | 3 | 0 | 5 | 0 | 88 | 0 | 0 | 34 |
+| 12.8, Tesla V100 | Runtime | 392 | 358 | 1 | 0 | 8 | 0 | 25 | 0 | 0 | 0 |
+| 12.8, Tesla V100 | Driver | 611 | 491 | 3 | 0 | 9 | 0 | 108 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | NVML | 345 | 99 | 56 | 0 | 0 | 2 | 172 | 16 | 0 | 0 |
 | 12.8, Tesla V100 | cuBLAS | 735 | 733 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuBLASLt | 45 | 44 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -201,8 +201,8 @@ counted as not deterministic.
 | 12.8, RTX PRO 6000 | NPP | 12 547 | 12 487 | 0 | 0 | 0 | 41 | 6 | 6 | 7 | 0 |
 | 12.8, Tesla V100 | NPP | 12 547 | 12 482 | 0 | 0 | 0 | 32 | 5 | 21 | 7 | 0 |
 | 12.8, Tesla V100 | nvJPEG | 78 | 71 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
-| 13.2, RTX 4080 SUPER | Runtime | 408 | 353 | 12 | 0 | 3 | 0 | 16 | 0 | 0 | 24 |
-| 13.2, RTX 4080 SUPER | Driver | 661 | 507 | 14 | 0 | 5 | 0 | 93 | 0 | 0 | 42 |
+| 13.2, RTX 4080 SUPER | Runtime | 408 | 365 | 12 | 0 | 3 | 0 | 28 | 0 | 0 | 0 |
+| 13.2, RTX 4080 SUPER | Driver | 661 | 522 | 14 | 0 | 9 | 0 | 116 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | NVML | 380 | 97 | 59 | 0 | 0 | 0 | 202 | 21 | 1 | 0 |
 | 13.2, RTX 4080 SUPER | cuBLAS | 747 | 745 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | cuBLASLt | 52 | 50 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 |
@@ -213,8 +213,8 @@ counted as not deterministic.
 | 13.2, RTX 4080 SUPER | cuSPARSE | 460 | 418 | 0 | 0 | 2 | 0 | 2 | 1 | 37 | 0 |
 | 13.2, RTX 4080 SUPER | NPP | 8 187 | 6 458 | 0 | 0 | 0 | 22 | 12 | 20 | 1 675 | 0 |
 | 13.2, RTX 4080 SUPER | nvJPEG | 81 | 74 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
-| 13.5, RTX PRO 6000 | Runtime | 411 | 354 | 12 | 0 | 3 | 0 | 16 | 0 | 0 | 26 |
-| 13.5, RTX PRO 6000 | Driver | 685 | 512 | 14 | 0 | 6 | 0 | 102 | 0 | 0 | 51 |
+| 13.5, RTX PRO 6000 | Runtime | 411 | 368 | 12 | 0 | 3 | 0 | 28 | 0 | 0 | 0 |
+| 13.5, RTX PRO 6000 | Driver | 685 | 532 | 14 | 0 | 11 | 0 | 128 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | NVML | 406 | 117 | 60 | 0 | 2 | 2 | 206 | 19 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuBLAS | 747 | 745 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuBLASLt | 54 | 45 | 0 | 0 | 0 | 7 | 1 | 0 | 1 | 0 |
@@ -226,11 +226,11 @@ counted as not deterministic.
 | 13.5, RTX PRO 6000 | NPP | 7 753 | 6 485 | 0 | 0 | 0 | 23 | 35 | 6 | 1 204 | 0 |
 | 13.5, RTX PRO 6000 | nvJPEG | 81 | 74 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
 
-The numbers are in [data/functions.csv](data/functions.csv). No difference is left. All
-the rows were measured after the changes to the core, except NPP with CUDA 12.8 on the
-RTX PRO 6000, which preceded them. *Not called* are the functions of the runtime and of
-the driver that need graphics, external memory, a checkpoint or other hardware. The
-first executions found these errors, now corrected:
+The numbers are in [data/functions.csv](data/functions.csv). No difference is left. The
+rows of the runtime and of the driver are the last measured; those of the other libraries
+preceded the final changes, which concern callbacks and graphs only. *Not called* is zero everywhere: how the functions
+that need objects a test cannot have were called is explained [below](#functions-without-their-objects).
+The first executions found these errors, now corrected:
 
 * arrays of plane addresses in planar image functions were sent as if they were in
   device memory, which stopped the server;
@@ -276,12 +276,44 @@ these:
 * functions of CUDA 13.5 that take or return a list of cliques, memory locations, copies
   over a fabric or a handle of an endpoint transferred one element, or an address.
 
+The functions of the runtime and of the driver that need graphics, external objects,
+checkpoints or several devices were added at the end. Most of them already gave the
+native result. These did not, and do now:
+
+* the callback of `cu(da)StreamBeginRecaptureToGraph`, which decides whether a node may
+  change, was refused, and so were the listeners of the memory budget and of core dumps;
+* `cudaLaunchCooperativeKernelMultiDevice`, which CUDA 13 removed, was refused;
+* the nodes of a graph for external semaphores were refused even without any semaphore,
+  which is valid;
+* the variants of the functions on external semaphores for one stream per thread
+  reported a wrong reason.
+
 The functions refused take or return the address of a function or of memory of the
 server: `cublasLoggerConfigure`, `cublasXtSetCpuRoutine`, `cudnnGetCallback`,
 `nvjpegBufferPinnedRetrieve`, `cusparseLoggerOpenFile` and `cusparseLoggerSetFile`.
 Those of cuDNN that are not deterministic report measured times. The runtime and the
 driver refuse external memory and semaphores, unified functions and checkpoints: see
 [coverage](cuda-coverage.md#what-does-not-work).
+
+### Functions without their objects
+
+An object of Vulkan or a file descriptor of another program cannot reach the server, so
+the test does not make one. What is compared is the answer to a null or invalid object:
+
+* unmapping, destroying or waiting for a null handle gives the native error;
+* importing memory or a semaphore from an invalid descriptor fails natively with
+  "unknown error". GVirtuS answers "not supported" without trying, and is counted as
+  refusing;
+* checkpoints are requested for a process that only sleeps, so that no work is ever
+  stopped. The driver refuses it, and GVirtuS refuses any process;
+* the listeners of the memory budget are registered and removed. The driver calls them
+  only for a budget that these machines do not have, so their delivery is untested;
+* those of core dumps are only registered by the test. Their delivery was checked apart,
+  with CUDA 13.5: after a failed assertion in a kernel, both listeners are called with
+  the number of the client process, and the program waits for the end of the dump before
+  it exits, as natively. The file is written on the server;
+* `cuCtxCreate`, in its first version, crashes the driver when the process already has a
+  context. A new process calls it.
 
 Two results need an explanation. *Same error* is frequent for NVML and the driver:
 many functions of NVML concern virtual GPUs, partitions or links that these GPUs do not

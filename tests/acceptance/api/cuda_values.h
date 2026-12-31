@@ -6,6 +6,8 @@
 #endif
 #include <cuda.h>
 #include <cuda_runtime_api.h>
+#include <spawn.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "sequence.h"
@@ -276,6 +278,75 @@ inline CUDA_HOST_NODE_PARAMS *host(Env &e) {
     static CUDA_HOST_NODE_PARAMS p;
     p.fn = called, p.userData = I;
     return &p;
+}
+#if CUDA_VERSION >= 13050
+/** What a listener of a recapture is told: compared when the capture ends. */
+inline std::vector<long long> &told() {
+    static std::vector<long long> all;
+    return all;
+}
+inline CUresult CUDA_CB change(void* data, CUgraphNode node, const CUgraphNodeParams* before,
+                               const CUgraphNodeParams* after, CUgraphRecaptureStatus status) {
+    for (long long v : {(long long)(data != nullptr), (long long)(node != nullptr), (long long)before->type,
+                        (long long)after->type, (long long)status})
+        told().push_back(v);
+    for (const auto *p : {before, after}) {
+        if (p->type == CU_GRAPH_NODE_TYPE_KERNEL) {
+            float factor = 0;
+            memcpy(&factor, p->kernel.kernelParams[3], sizeof(factor));
+            told().push_back(p->kernel.blockDimX), told().push_back((long long)(factor * 100));
+        } else if (p->type == CU_GRAPH_NODE_TYPE_MEMSET) {
+            told().push_back(p->memset.value), told().push_back(p->memset.width);
+        }
+    }
+    return CUDA_SUCCESS;
+}
+inline void changed(Env &e) {
+    for (auto v : told()) e.Value(v);
+    told().clear();
+}
+#endif
+/** Descriptions of external objects with a file descriptor that is not open. */
+inline CUDA_EXTERNAL_MEMORY_HANDLE_DESC *no_memory(Env &) {
+    CUDA_EXTERNAL_MEMORY_HANDLE_DESC *d = zero<CUDA_EXTERNAL_MEMORY_HANDLE_DESC>();
+    d->type = CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD, d->handle.fd = -1, d->size = 4096;
+    return d;
+}
+inline CUDA_EXTERNAL_SEMAPHORE_HANDLE_DESC *no_semaphore(Env &) {
+    CUDA_EXTERNAL_SEMAPHORE_HANDLE_DESC *d = zero<CUDA_EXTERNAL_SEMAPHORE_HANDLE_DESC>();
+    d->type = CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD, d->handle.fd = -1;
+    return d;
+}
+
+/** This program again, only to create a context with the first version of the function and to destroy it. */
+inline int first_context() {
+    char path[4096];
+    const ssize_t length = readlink("/proc/self/exe", path, sizeof(path) - 1);
+    if (length <= 0) return -1;
+    const std::string command = "API_FIRST_CONTEXT=1 '" + std::string(path, length) + "' > /dev/null";
+    const int result = system(command.c_str());
+    return WIFEXITED(result) ? WEXITSTATUS(result) : -1;
+}
+__attribute__((constructor)) inline void create_first_context() {
+    if (getenv("API_FIRST_CONTEXT") == nullptr) return;
+    CUcontext c = nullptr;
+    unsigned version = 0;
+    int error = cuInit(0);
+    if (error == 0) error = cuCtxCreate(&c, 0, 0);
+    if (error == 0) error = cuCtxGetApiVersion(c, &version);
+    if (error == 0) error = cuCtxDestroy_v2(c);
+    _exit(error != 0 ? error & 0x7f : version == 3010 ? 0 : 126);
+}
+inline void CUDA_CB dumped(void *, int, CUdevice) {}
+/** Another process, which does not use CUDA and ends by itself. */
+inline int stranger() {
+    static pid_t pid = [] {
+        pid_t p = 0;
+        static char name[] = "sleep", time[] = "120", *arguments[] = {name, time, nullptr};
+        if (posix_spawnp(&p, name, nullptr, nullptr, arguments, environ) != 0) need(cudaErrorUnknown, "a process");
+        return p;
+    }();
+    return pid;
 }
 inline CUDA_MEM_ALLOC_NODE_PARAMS *allocation() {
     static CUDA_MEM_ALLOC_NODE_PARAMS p;

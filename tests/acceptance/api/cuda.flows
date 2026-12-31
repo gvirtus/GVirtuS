@@ -634,6 +634,11 @@ cuLogicalEndpointGetLimits(U, U + 1, api::endpoint(e))
 cuLogicalEndpointCreate(NEW(CUlogicalEndpointId, "endpoint"), api::endpoint(e))
 cuLogicalEndpointQuery(NEW(CUlogicalEndpointId, "endpoint"), 1, I)
 cuLogicalEndpointExport(OUT(CUlogicalEndpointFabricHandle), NEW(CUlogicalEndpointId, "endpoint"), CU_LOGICAL_ENDPOINT_IPC_HANDLE_TYPE_FABRIC)
+cuLogicalEndpointAddDevice(NEW(CUlogicalEndpointId, "endpoint"), 0)
+cuLogicalEndpointBindAddr(NEW(CUlogicalEndpointId, "endpoint"), 0, 0, F, 4096, 0)
+cuLogicalEndpointBindMem(NEW(CUlogicalEndpointId, "endpoint"), 0, 0, 0, 0, 4096, 0)
+cuLogicalEndpointUnbind(NEW(CUlogicalEndpointId, "endpoint"), 0, 0, 4096)
+cuLogicalEndpointImport(NEW(CUlogicalEndpointId, "endpoint") + 1, OUT(CUlogicalEndpointFabricHandle), CU_LOGICAL_ENDPOINT_IPC_HANDLE_TYPE_FABRIC)
 cuLogicalEndpointDestroy(NEW(CUlogicalEndpointId, "endpoint"))
 cuLogicalEndpointIdRelease(NEW(CUlogicalEndpointId, "endpoint"), 2)
 
@@ -668,6 +673,25 @@ cuStreamEndCapture(STREAM, &GRAPH) => e.capturing = false
 cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
 cuGraphLaunch(EXEC, STREAM)
 
+[captureForGraphics: CUDA_VERSION >= 13000]
+! static CUstreamCigCaptureParams list; memset(&list, 0, sizeof(list));
+cuStreamBeginCaptureToCig(STREAM, &list)
+cuStreamEndCaptureToCig(STREAM)
+
+[recapture: CUDA_VERSION >= 13050]
+! F, D, I; STREAM; GRAPH; FUNCTION; cuMemsetD8_v2(FF, 0, 256);
+cuStreamBeginCaptureToGraph(STREAM, GRAPH, nullptr, nullptr, 0, CU_STREAM_CAPTURE_MODE_THREAD_LOCAL) => e.capturing = status == 0
+! cuMemsetD8Async(FF, 5, 64, STREAM); cuLaunchKernel(FUNCTION, 1, 1, 1, 64, 1, 1, 0, STREAM, api::arguments(e, 9), nullptr); cuLaunchHostFunc(STREAM, api::called, I);
+cuStreamEndCapture(STREAM, &NEW(CUgraph, "captured")) => e.capturing = false
+cuStreamBeginRecaptureToGraph(STREAM, CU_STREAM_CAPTURE_MODE_THREAD_LOCAL, GRAPH, nullptr, nullptr) => e.capturing = status == 0
+! cuMemsetD8Async(FF, 5, 64, STREAM); cuLaunchKernel(FUNCTION, 1, 1, 1, 64, 1, 1, 0, STREAM, api::arguments(e, 9), nullptr); cuLaunchHostFunc(STREAM, api::called, I);
+cuStreamEndCapture(STREAM, &NEW(CUgraph, "captured")) => e.capturing = false
+cuStreamBeginRecaptureToGraph(STREAM, CU_STREAM_CAPTURE_MODE_THREAD_LOCAL, GRAPH, api::change, I) => e.capturing = status == 0
+! cuMemsetD8Async(FF, 7, 64, STREAM); cuLaunchKernel(FUNCTION, 1, 1, 1, 32, 1, 1, 0, STREAM, api::arguments(e, 5), nullptr); cuLaunchHostFunc(STREAM, api::called, I + 1);
+cuStreamEndCapture(STREAM, &NEW(CUgraph, "captured")) => e.capturing = false, api::changed(e)
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphLaunch(EXEC, STREAM)
+
 [captureToGraph]
 ! F; STREAM; GRAPH; cuMemsetD8_v2(FF, 0, 16);
 cuStreamBeginCaptureToGraph(STREAM, GRAPH, nullptr, nullptr, 0, CU_STREAM_CAPTURE_MODE_THREAD_LOCAL) => e.capturing = status == 0
@@ -675,6 +699,22 @@ cuMemsetD8Async(FF, 5, 64, STREAM)
 cuStreamEndCapture(STREAM, &NEW(CUgraph, "captured")) => e.capturing = false, e.Note(NEW(CUgraph, "captured") == GRAPH)
 cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
 cuGraphLaunch(EXEC, STREAM)
+
+# The first versions cannot split resources in groups.
+[firstPartitions: CUDA_VERSION >= 12040 && CUDA_VERSION < 13000]
+cuDeviceGetDevResource(0, OUT(CUdevResource), CU_DEV_RESOURCE_TYPE_SM) => e.Value(api::filled<CUdevResource>().type)
+! static CUdevResource parts[2], rest; static unsigned count; memset(parts, 0, sizeof(parts)); count = 2;
+cuDevSmResourceSplitByCount(parts, &count, &api::filled<CUdevResource>(), &rest, 0, 8) => e.Note(count)
+cuDevResourceGenerateDesc(&NEW(CUdevResourceDesc, "description"), parts, 1)
+cuGreenCtxCreate(&NEW(CUgreenCtx, "green"), NEW(CUdevResourceDesc, "description"), 0, CU_GREEN_CTX_DEFAULT_STREAM)
+cuGreenCtxGetDevResource(NEW(CUgreenCtx, "green"), OUT(CUdevResource), CU_DEV_RESOURCE_TYPE_SM)
+cuGreenCtxStreamCreate(&NEW(CUstream, "stream"), NEW(CUgreenCtx, "green"), 0, 0)
+cuMemsetD8Async(FF, 6, 64, STREAM)
+cuGreenCtxRecordEvent(NEW(CUgreenCtx, "green"), EVENT)
+cuGreenCtxWaitEvent(NEW(CUgreenCtx, "green"), EVENT)
+cuCtxFromGreenCtx(&NEW(CUcontext, "from green"), NEW(CUgreenCtx, "green")) => e.Note(NEW(CUcontext, "from green") != nullptr)
+! cuStreamDestroy_v2(STREAM);
+cuGreenCtxDestroy(NEW(CUgreenCtx, "green"))
 
 [partitions: CUDA_VERSION >= 13000]
 cuDeviceGetDevResource(0, OUT(CUdevResource), CU_DEV_RESOURCE_TYPE_SM) => e.Value(api::filled<CUdevResource>().type)
@@ -709,10 +749,22 @@ cuCoredumpGetAttributeGlobal(CU_COREDUMP_ENABLE_ON_EXCEPTION, I + 1, L)
 cuCoredumpSetAttribute(CU_COREDUMP_ENABLE_ON_EXCEPTION, I, L)
 cuCoredumpSetAttributeGlobal(CU_COREDUMP_ENABLE_ON_EXCEPTION, I + 1, L)
 
+[coreDumpListeners: CUDA_VERSION >= 13000]
+cuCoredumpRegisterStartCallback(nullptr, nullptr, (CUcoredumpCallbackHandle *)&Q)
+cuCoredumpRegisterStartCallback(api::dumped, nullptr, (CUcoredumpCallbackHandle *)&Q) => e.Note(Q != nullptr)
+cuCoredumpDeregisterStartCallback((CUcoredumpCallbackHandle)Q)
+
+[coreDumpEnds: CUDA_VERSION >= 13000]
+cuCoredumpRegisterCompleteCallback(api::dumped, nullptr, (CUcoredumpCallbackHandle *)&Q) => e.Note(Q != nullptr)
+cuCoredumpDeregisterCompleteCallback((CUcoredumpCallbackHandle)Q)
+
 [tensors]
 ! static CUtensorMap map; memset(&map, 0, sizeof(map));
-cuTensorMapEncodeTiled(&map, CU_TENSOR_MAP_DATA_TYPE_FLOAT32, 2, D, e.Given<cuuint64_t>("sizes2", {32, 32}), e.Given<cuuint64_t>("strides", {128}), e.Given<cuuint32_t>("box", {16, 16}), e.Given<cuuint32_t>("steps", {1, 1}), CU_TENSOR_MAP_INTERLEAVE_NONE, CU_TENSOR_MAP_SWIZZLE_NONE, CU_TENSOR_MAP_L2_PROMOTION_NONE, CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE)
-cuTensorMapReplaceAddress(&map, F)
+cuTensorMapEncodeTiled(&map, CU_TENSOR_MAP_DATA_TYPE_FLOAT32, 2, (void *)0x100000, e.Given<cuuint64_t>("sizes2", {32, 32}), e.Given<cuuint64_t>("strides", {128}), e.Given<cuuint32_t>("box", {16, 16}), e.Given<cuuint32_t>("steps", {1, 1}), CU_TENSOR_MAP_INTERLEAVE_NONE, CU_TENSOR_MAP_SWIZZLE_NONE, CU_TENSOR_MAP_L2_PROMOTION_NONE, CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE) => e.Contents<char>(&map, sizeof(map))
+cuTensorMapReplaceAddress(&map, (void *)0x200000) => e.Contents<char>(&map, sizeof(map))
+cuTensorMapEncodeIm2col(&map, CU_TENSOR_MAP_DATA_TYPE_FLOAT32, 3, (void *)0x100000, e.Given<cuuint64_t>("sizes3", {4, 16, 16}), e.Given<cuuint64_t>("strides3", {16, 256}), e.Given<int>("lower", {0}), e.Given<int>("upper", {0}), 4, 8, e.Given<cuuint32_t>("steps3", {1, 1, 1}), CU_TENSOR_MAP_INTERLEAVE_NONE, CU_TENSOR_MAP_SWIZZLE_NONE, CU_TENSOR_MAP_L2_PROMOTION_NONE, CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE) => e.Contents<char>(&map, sizeof(map))
+cuTensorMapEncodeIm2colWide(&map, CU_TENSOR_MAP_DATA_TYPE_FLOAT32, 3, (void *)0x100000, e.Given<cuuint64_t>("sizes3", {4, 16, 16}), e.Given<cuuint64_t>("strides3", {16, 256}), 0, 0, 4, 128, e.Given<cuuint32_t>("steps3", {1, 1, 1}), CU_TENSOR_MAP_INTERLEAVE_NONE, CU_TENSOR_MAP_IM2COL_WIDE_MODE_W128, CU_TENSOR_MAP_SWIZZLE_NONE, CU_TENSOR_MAP_L2_PROMOTION_NONE, CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE) => e.Contents<char>(&map, sizeof(map))
+cuTensorMapSetAllocationClass(&map, (CUtensorMapAllocClass)0, (CUtensorMapAllocClass *)I)
 
 [foreign]
 # Nothing to share with: what matters is that both refuse.
@@ -722,6 +774,59 @@ cuGraphicsMapResources(0, nullptr, STREAM)
 cuGraphicsUnmapResources(0, nullptr, STREAM)
 cuCheckpointProcessGetState(getpid(), (CUprocessState *)I)
 cuCheckpointProcessGetRestoreThreadId(getpid(), I)
+
+[notifications: CUDA_VERSION >= 12040]
+cuDeviceRegisterAsyncNotification(0, [](CUasyncNotificationInfo *, void *, CUasyncCallbackHandle) {}, nullptr, (CUasyncCallbackHandle *)&Q) => e.Note(Q != nullptr)
+cuDeviceUnregisterAsyncNotification(0, (CUasyncCallbackHandle)Q)
+
+[checkpoints: CUDA_VERSION >= 12080]
+# Of a process that does not use CUDA, started for this: nothing is stopped or saved.
+cuCheckpointProcessLock(api::stranger(), nullptr)
+cuCheckpointProcessCheckpoint(api::stranger(), nullptr)
+cuCheckpointProcessRestore(api::stranger(), nullptr)
+cuCheckpointProcessUnlock(api::stranger(), nullptr)
+
+[checkpointOperation: CUDA_VERSION >= 13050]
+cuCheckpointOperationComplete(nullptr)
+
+[foreignObjects]
+# Of another programming interface. None exists on a machine without its library, and none could reach the server:
+# what is compared is how wrong descriptions and handles are refused.
+cuImportExternalMemory(&NEW(CUexternalMemory, "external"), api::no_memory(e))
+cuImportExternalSemaphore(&NEW(CUexternalSemaphore, "semaphore"), api::no_semaphore(e))
+
+[noExternalMemory]
+cuExternalMemoryGetMappedBuffer(&P, nullptr, OUT(CUDA_EXTERNAL_MEMORY_BUFFER_DESC))
+cuExternalMemoryGetMappedMipmappedArray(&NEW(CUmipmappedArray, "levels"), nullptr, OUT(CUDA_EXTERNAL_MEMORY_MIPMAPPED_ARRAY_DESC))
+cuDestroyExternalMemory(nullptr)
+
+[noExternalSemaphore]
+cuDestroyExternalSemaphore(nullptr)
+
+[noSemaphores]
+# Lists without elements.
+cuSignalExternalSemaphoresAsync(&NEW(CUexternalSemaphore, "semaphore"), OUT(CUDA_EXTERNAL_SEMAPHORE_SIGNAL_PARAMS), 0, STREAM)
+cuWaitExternalSemaphoresAsync(&NEW(CUexternalSemaphore, "semaphore"), OUT(CUDA_EXTERNAL_SEMAPHORE_WAIT_PARAMS), 0, STREAM)
+
+[noSemaphoresInGraph]
+cuGraphAddExternalSemaphoresSignalNode(&NODE, GRAPH, nullptr, 0, OUT(CUDA_EXT_SEM_SIGNAL_NODE_PARAMS))
+cuGraphExternalSemaphoresSignalNodeGetParams(NODE, OUT(CUDA_EXT_SEM_SIGNAL_NODE_PARAMS)) => e.Value(api::filled<CUDA_EXT_SEM_SIGNAL_NODE_PARAMS>().numExtSems)
+cuGraphExternalSemaphoresSignalNodeSetParams(NODE, OUT(CUDA_EXT_SEM_SIGNAL_NODE_PARAMS))
+cuGraphAddExternalSemaphoresWaitNode(&NODE2, GRAPH, &NODE, 1, OUT(CUDA_EXT_SEM_WAIT_NODE_PARAMS))
+cuGraphExternalSemaphoresWaitNodeGetParams(NODE2, OUT(CUDA_EXT_SEM_WAIT_NODE_PARAMS)) => e.Value(api::filled<CUDA_EXT_SEM_WAIT_NODE_PARAMS>().numExtSems)
+cuGraphExternalSemaphoresWaitNodeSetParams(NODE2, OUT(CUDA_EXT_SEM_WAIT_NODE_PARAMS))
+cuGraphInstantiateWithFlags(&EXEC, GRAPH, 0)
+cuGraphExecExternalSemaphoresSignalNodeSetParams(EXEC, NODE, OUT(CUDA_EXT_SEM_SIGNAL_NODE_PARAMS))
+cuGraphExecExternalSemaphoresWaitNodeSetParams(EXEC, NODE2, OUT(CUDA_EXT_SEM_WAIT_NODE_PARAMS))
+cuGraphLaunch(EXEC, STREAM)
+
+[noGraphics]
+cuGraphicsUnregisterResource(nullptr)
+cuGraphicsResourceSetMapFlags(nullptr, 0)
+cuGraphicsSubResourceGetMappedArray(&NEW(CUarray, "mapped"), nullptr, 0, 0)
+cuGraphicsResourceGetMappedMipmappedArray(&NEW(CUmipmappedArray, "levels"), nullptr)
+cuGraphicsResourceGetMappedPointer_v2(&P, L, nullptr)
+= cuGraphicsResourceGetMappedPointer((CUdeviceptr_v1 *)N, N + 1, nullptr)
 
 [version1]
 # The structures of the first version: sizes of 32 bits. Addresses of the device do not fit.
@@ -769,7 +874,12 @@ cuMemcpyAtoHAsync(R, ARRAY, 0, 64, STREAM)
 ! static CUDA_MEMCPY3D_v1 d; memset(&d, 0, sizeof(d)); d.dstMemoryType = CU_MEMORYTYPE_HOST, d.dstHost = R, d.srcMemoryType = CU_MEMORYTYPE_ARRAY, d.srcArray = ARRAY, d.WidthInBytes = 64, d.Height = 8, d.Depth = 1;
 = cuMemcpy3D(&d)
 = cuMemcpy3DAsync(&d, STREAM)
-# Not cuCtxCreate: the driver itself crashes in it, once the process has another context.
+cuTexRefCreate(&NEW(CUtexref, "reference"))
+= cuTexRefSetAddress(N, NEW(CUtexref, "reference"), 4096, 64)
+= cuTexRefGetAddress((CUdeviceptr_v1 *)N, NEW(CUtexref, "reference"))
+= cuTexRefSetAddress2D(NEW(CUtexref, "reference"), e.Given<CUDA_ARRAY_DESCRIPTOR_v1>("flat", {{16, 8, CU_AD_FORMAT_FLOAT, 1}}), 4096, 64)
+# The driver crashes in cuCtxCreate once the process has another context: a new process calls it.
+@ cuCtxCreate = api::first_context()
 ! cuCtxCreate_v2(&NEW(CUcontext, "own"), 0, 0);
 = cuCtxPopCurrent(&NEW(CUcontext, "popped"))
 = cuCtxPushCurrent(NEW(CUcontext, "own"))

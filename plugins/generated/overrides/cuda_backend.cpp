@@ -4,6 +4,7 @@
 #include <dlfcn.h>
 #include <gvirtus/backend/Descriptor.h>
 #include <gvirtus/backend/Arguments.h>
+#include <gvirtus/common/ClientFunctions.h>
 
 #include <sys/un.h>
 #include <unistd.h>
@@ -17,7 +18,9 @@
 #include <unordered_map>
 
 #include "gvirtus_images_backend.h"
+#include "gvirtus_recapture.h"
 
+namespace client_functions = gvirtus::common::client_functions;
 using gvirtus::backend::Arguments;
 using gvirtus::backend::TableHandler;
 using gvirtus::communicators::Buffer;
@@ -329,32 +332,72 @@ ROUTINE(gvirtusBatchNodeParams) {
     return a.Finish(error);
 }
 #if CUDA_VERSION >= 13020
+/** The arrays that the parameters of a node point to. */
+struct Arrays {
+    const void *content = nullptr;
+    size_t size = 0;
+    std::vector<char> arguments;
+
+    explicit Arrays(const CUgraphNodeParams *p) {
+        if (p != nullptr) switch (p->type) {
+                case CU_GRAPH_NODE_TYPE_KERNEL:
+                    arguments = packed(p->kernel);
+                    content = arguments.data(), size = arguments.size();
+                    break;
+                case CU_GRAPH_NODE_TYPE_MEM_ALLOC:
+                    content = p->alloc.accessDescs, size = p->alloc.accessDescCount * sizeof(*p->alloc.accessDescs);
+                    break;
+                case CU_GRAPH_NODE_TYPE_BATCH_MEM_OP:
+                    content = p->memOp.paramArray, size = p->memOp.count * sizeof(*p->memOp.paramArray);
+                    break;
+                case CU_GRAPH_NODE_TYPE_CONDITIONAL:
+                    content = p->conditional.phGraph_out;
+                    size = content != nullptr ? p->conditional.size * sizeof(CUgraph) : 0;
+                    break;
+                default: break;
+            }
+    }
+};
 ROUTINE(gvirtusDriverNodeParams) {
     Arguments a(input);
     const auto node = a.Value<CUgraphNode>();
     auto *p = a.Pointer<CUgraphNodeParams *>();
     const CUresult error = cuGraphNodeGetParams(node, p);
-    std::vector<char> arguments;
-    const void *content = nullptr;
-    size_t size = 0;
-    if (error == CUDA_SUCCESS) switch (p->type) {
-            case CU_GRAPH_NODE_TYPE_KERNEL:
-                arguments = packed(p->kernel);
-                content = arguments.data(), size = arguments.size();
-                break;
-            case CU_GRAPH_NODE_TYPE_MEM_ALLOC:
-                content = p->alloc.accessDescs, size = p->alloc.accessDescCount * sizeof(*p->alloc.accessDescs);
-                break;
-            case CU_GRAPH_NODE_TYPE_BATCH_MEM_OP:
-                content = p->memOp.paramArray, size = p->memOp.count * sizeof(*p->memOp.paramArray);
-                break;
-            case CU_GRAPH_NODE_TYPE_CONDITIONAL:
-                content = p->conditional.phGraph_out, size = content ? p->conditional.size * sizeof(CUgraph) : 0;
-                break;
-            default: break;
-        }
-    give(a, content, size);
+    const Arrays arrays(error == CUDA_SUCCESS ? p : nullptr);
+    give(a, arrays.content, arrays.size);
     return a.Finish(error);
+}
+#endif
+#ifdef GVIRTUS_HAS_cuStreamBeginRecaptureToGraph
+#undef cuStreamBeginRecaptureToGraph
+extern "C" {
+CUresult cuStreamBeginRecaptureToGraph(CUstream, CUstreamCaptureMode, CUgraph, CUgraphRecaptureCallback, void *);
+CUresult cuStreamBeginRecaptureToGraph_ptsz(CUstream, CUstreamCaptureMode, CUgraph, CUgraphRecaptureCallback, void *);
+}
+CUresult ask_about_change(void *function, CUgraphNode node, const CUgraphNodeParams *before,
+                          const CUgraphNodeParams *after, CUgraphRecaptureStatus status) {
+    using gvirtus::recapture::Header;
+    std::string message(sizeof(Header), '\0');
+    const Header header{reinterpret_cast<std::uint64_t>(node), {}, status};
+    memcpy(&message[0], &header, sizeof(header));
+    const Arrays old(before), now(after);
+    gvirtus::recapture::append(message, 0, before, old.content, old.size);
+    gvirtus::recapture::append(message, 1, after, now.content, now.size);
+    const std::int64_t answer = client_functions::Run(function, 0, std::move(message));
+    return answer == client_functions::kNoAnswer ? CUDA_ERROR_UNKNOWN : static_cast<CUresult>(answer);
+}
+ROUTINE(gvirtusDriverRecapture) {
+    Arguments a(input);
+    const bool per_thread = a.Value<int>() != 0;
+    const auto stream = a.Value<CUstream>();
+    const auto mode = a.Value<CUstreamCaptureMode>();
+    const auto graph = a.Value<CUgraph>();
+    void *function = a.Pointer<void *>();
+    if (per_thread)
+        return a.Finish(cuStreamBeginRecaptureToGraph_ptsz(stream, mode, graph,
+                                                           function == nullptr ? nullptr : ask_about_change, function));
+    return a.Finish(cuStreamBeginRecaptureToGraph(stream, mode, graph, function == nullptr ? nullptr : ask_about_change,
+                                                  function));
 }
 #endif
 
@@ -526,6 +569,9 @@ void gvirtus_register_overrides(TableHandler::Table &table) {
     table["gvirtusLaunchTogether"] = gvirtusLaunchTogether;
     table["gvirtusDriverKernelNode"] = gvirtusDriverKernelNode;
     table["gvirtusBatchNode"] = gvirtusBatchNode;
+#ifdef GVIRTUS_HAS_cuStreamBeginRecaptureToGraph
+    table["gvirtusDriverRecapture"] = gvirtusDriverRecapture;
+#endif
     table["gvirtusBatchNodeParams"] = gvirtusBatchNodeParams;
     table["gvirtusDriverKernelNodeParams"] = gvirtusDriverKernelNodeParams;
     table["gvirtusDriverAllocationNodeParams"] = gvirtusDriverAllocationNodeParams;

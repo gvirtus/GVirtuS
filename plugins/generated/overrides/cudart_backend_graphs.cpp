@@ -1,17 +1,19 @@
 /** Server side of cudart_frontend_graphs.cpp. */
 #include <cuda_runtime_api.h>
 #include <cudart_declared.h>
+#include <dlfcn.h>
 #include <gvirtus/backend/Arguments.h>
+#include <gvirtus/common/ClientFunctions.h>
 
 #include <chrono>
 #include <condition_variable>
-#include <deque>
-#include <map>
 #include <mutex>
-#include <set>
 #include <string>
 #include <vector>
 
+#include "gvirtus_recapture.h"
+
+namespace client_functions = gvirtus::common::client_functions;
 using gvirtus::backend::Arguments;
 using gvirtus::backend::TableHandler;
 using gvirtus::communicators::Buffer;
@@ -35,73 +37,22 @@ void register_graphs(TableHandler::Table &table);
 
 namespace {
 // ---------------------------------------------------------------------------
-// Host functions: threads of the driver wait here for the client to run them.
+// Host functions: threads of the driver wait for the client to run them.
 // ---------------------------------------------------------------------------
-struct Event {  // the same in HostFunctions.cpp
-    std::uint64_t function;
-    std::uint64_t sequence;
-    std::uint64_t length;
-    std::int64_t level;
-};
-std::map<std::uint64_t, std::string> messages;
-using Clock = std::chrono::steady_clock;
-std::mutex events_mutex;
-std::condition_variable events_ready, events_done;
-std::deque<Event> events;
-std::set<std::uint64_t> pending;
-std::uint64_t next_sequence = 1;
-Clock::time_point last_request = Clock::now();
-bool serving = false;  // the client is executing a function
-
-std::uint64_t submit(void *function) {
-    const std::uint64_t sequence = next_sequence++;
-    pending.insert(sequence);
-    events.push_back({reinterpret_cast<std::uint64_t>(function), sequence, 0, 0});
-    events_ready.notify_all();
-    return sequence;
-}
-void run_in_client(void *function) {
-    std::unique_lock<std::mutex> lock(events_mutex);
-    const std::uint64_t sequence = submit(function);
-    // A client that went away must not leave the device blocked for ever.
-    while (pending.count(sequence) != 0) {
-        events_done.wait_for(lock, std::chrono::seconds(1));
-        if (!serving && Clock::now() - last_request > std::chrono::seconds(10)) return;
-    }
-}
+void run_in_client(void *function) { client_functions::Run(function); }
 /** Destructors can run in any thread of the driver, which must not wait. */
-void notify_client(void *function) {
-    std::lock_guard<std::mutex> lock(events_mutex);
-    submit(function);
-}
+void notify_client(void *function) { client_functions::Tell(function); }
 
 ROUTINE(gvirtusNextCallback) {
     Arguments a(input);
-    auto *event = a.Pointer<Event *>();
-    std::unique_lock<std::mutex> lock(events_mutex);
-    serving = false;
-    if (event->sequence != 0 && pending.erase(event->sequence) != 0) events_done.notify_all();
-    *event = {};
-    last_request = Clock::now();
-    // Returning now and then lets the session notice a closed connection.
-    if (events_ready.wait_for(lock, std::chrono::milliseconds(200), [] { return !events.empty(); })) {
-        *event = events.front();
-        events.pop_front();
-        serving = true;
-    }
-    last_request = Clock::now();
+    client_functions::Next(*a.Pointer<client_functions::Event *>());
     return a.Finish(cudaSuccess);
 }
 
 #ifdef GVIRTUS_HAS_cudaLogsRegisterCallback
 /** Called by the thread that logs, which may be the one that serves the client: it must not wait. */
 void log_to_client(void *function, cudaLogLevel level, char *message, size_t length) {
-    std::lock_guard<std::mutex> lock(events_mutex);
-    if (messages.size() >= 1024) return;  // the client does not read them
-    const std::uint64_t sequence = submit(function);
-    events.back().length = length;
-    events.back().level = level;
-    messages[sequence].assign(message, length);
+    client_functions::Tell(function, level, std::string(message, length));
 }
 ROUTINE(gvirtusLogsListen) {
     Arguments a(input);
@@ -112,17 +63,73 @@ ROUTINE(gvirtusLogsListen) {
 #endif
 ROUTINE(gvirtusLogMessage) {
     Arguments a(input);
-    const auto sequence = a.Value<std::uint64_t>();
     std::string message;
-    {
-        std::lock_guard<std::mutex> lock(events_mutex);
-        const auto it = messages.find(sequence);
-        if (it == messages.end()) return a.Finish(cudaErrorInvalidValue);
-        message.swap(it->second);
-        messages.erase(it);
-    }
+    if (!client_functions::Message(a.Value<std::uint64_t>(), message)) return a.Finish(cudaErrorInvalidValue);
     memcpy(a.Space(message.size()), message.data(), message.size());
     return a.Finish(cudaSuccess);
+}
+
+// Listeners of the driver, found by name: older versions do not have them. Some have no equivalent in the runtime,
+// and a handle of one interface is not valid for the other.
+#ifdef GVIRTUS_HAS_cudaDeviceRegisterAsyncNotification
+void budget_to_client(cudaAsyncNotificationInfo_t *info, void *function, cudaAsyncCallbackHandle_t handle) {
+    std::string message(reinterpret_cast<const char *>(info), sizeof(*info));
+    message.append(reinterpret_cast<const char *>(&handle), sizeof(handle));
+    client_functions::Tell(function, 0, std::move(message));
+}
+ROUTINE(gvirtusNotificationsListen) {
+    using Register = int (*)(int, cudaAsyncCallback, void *, void **);
+    Arguments a(input);
+    const bool driver = a.Value<int>() != 0;
+    const int device = a.Value<int>();
+    void *function = a.Pointer<void *>();
+    void **handle = a.Pointer<void **>();
+    const auto listen = reinterpret_cast<Register>(
+        dlsym(RTLD_DEFAULT, driver ? "cuDeviceRegisterAsyncNotification" : "cudaDeviceRegisterAsyncNotification"));
+    return a.Finish(listen == nullptr ? cudaErrorNotSupported : listen(device, budget_to_client, function, handle));
+}
+#endif
+/** The driver waits for these too. The number of the process is not the one the program knows: it is not sent. */
+void dump_to_client(void *function, int, int device) { client_functions::Run(function, device); }
+
+// A program does not end before its dumps are complete. The client is another process, and has to be told.
+std::mutex dumps_mutex;
+std::condition_variable dumps_done;
+int dump_listeners = 0, dumps_running = 0;
+void dump_started(void *, int, int) {
+    std::lock_guard<std::mutex> lock(dumps_mutex);
+    dumps_running += dump_listeners;
+}
+void end_of_dump_to_client(void *function, int pid, int device) {
+    dump_to_client(function, pid, device);
+    std::lock_guard<std::mutex> lock(dumps_mutex);
+    if (dumps_running > 0) dumps_running--;
+    dumps_done.notify_all();
+}
+ROUTINE(gvirtusCoredumpWait) {
+    Arguments a(input);
+    std::unique_lock<std::mutex> lock(dumps_mutex);
+    // A listener that is no longer registered is not called: do not wait for ever.
+    dumps_done.wait_for(lock, std::chrono::seconds(60), [] { return dumps_running == 0; });
+    return a.Finish(cudaSuccess);
+}
+ROUTINE(gvirtusCoredumpListen) {
+    using Register = int (*)(void (*)(void *, int, int), void *, void **);
+    Arguments a(input);
+    const bool complete = a.Value<int>() != 0;
+    void *function = a.Pointer<void *>();
+    void **handle = a.Pointer<void **>();
+    const auto start = reinterpret_cast<Register>(dlsym(RTLD_DEFAULT, "cuCoredumpRegisterStartCallback"));
+    const auto end = reinterpret_cast<Register>(dlsym(RTLD_DEFAULT, "cuCoredumpRegisterCompleteCallback"));
+    if (start == nullptr || end == nullptr) return a.Finish(cudaErrorNotSupported);
+    if (!complete) return a.Finish(start(dump_to_client, function, handle));
+    const int error = end(end_of_dump_to_client, function, handle);
+    if (error == 0) {
+        std::lock_guard<std::mutex> lock(dumps_mutex);
+        void *counter = nullptr;
+        if (dump_listeners++ == 0) start(dump_started, nullptr, &counter);
+    }
+    return a.Finish(error);
 }
 
 ROUTINE(gvirtusLaunchHostFunction) {
@@ -461,29 +468,67 @@ ROUTINE(gvirtusAllocationNodeParams) {
     return a.Finish(error);
 }
 #if CUDART_VERSION >= 13020
+/** The arrays that the parameters of a node point to. */
+struct Arrays {
+    const void *content = nullptr;
+    size_t size = 0;
+    std::vector<char> packed;
+
+    explicit Arrays(const cudaGraphNodeParams *p) {
+        if (p != nullptr) switch (p->type) {
+                case cudaGraphNodeTypeKernel:
+                    size =
+                        copy_arguments(reinterpret_cast<const void*>(p->kernel.func), p->kernel.kernelParams, packed);
+                    content = packed.data();
+                    break;
+                case cudaGraphNodeTypeMemAlloc:
+                    content = p->alloc.accessDescs, size = p->alloc.accessDescCount * sizeof(*p->alloc.accessDescs);
+                    break;
+                case cudaGraphNodeTypeConditional:
+                    content = p->conditional.phGraph_out;
+                    size = content != nullptr ? p->conditional.size * sizeof(cudaGraph_t) : 0;
+                    break;
+                default: break;
+            }
+    }
+};
 ROUTINE(gvirtusAnyNodeParams) {
     Arguments a(input);
     const auto node = a.Value<cudaGraphNode_t>();
     auto *p = a.Pointer<cudaGraphNodeParams *>();
     const cudaError_t error = cudaGraphNodeGetParams(node, p);
-    std::vector<char> packed;
-    const void *content = nullptr;
-    size_t size = 0;
-    if (error == cudaSuccess) switch (p->type) {
-            case cudaGraphNodeTypeKernel:
-                size = copy_arguments(reinterpret_cast<const void *>(p->kernel.func), p->kernel.kernelParams, packed);
-                content = packed.data();
-                break;
-            case cudaGraphNodeTypeMemAlloc:
-                content = p->alloc.accessDescs, size = p->alloc.accessDescCount * sizeof(*p->alloc.accessDescs);
-                break;
-            case cudaGraphNodeTypeConditional:
-                content = p->conditional.phGraph_out, size = content ? p->conditional.size * sizeof(cudaGraph_t) : 0;
-                break;
-            default: break;
-        }
-    give(a, content, size);
+    const Arrays arrays(error == cudaSuccess ? p : nullptr);
+    give(a, arrays.content, arrays.size);
     return a.Finish(error);
+}
+#endif
+
+#ifdef GVIRTUS_HAS_cudaStreamBeginRecaptureToGraph
+extern "C" decltype(cudaStreamBeginRecaptureToGraph) cudaStreamBeginRecaptureToGraph_ptsz;
+cudaError_t ask_about_change(void *function, cudaGraphNode_t node, const cudaGraphNodeParams *before,
+                             const cudaGraphNodeParams *after, cudaGraphRecaptureStatus status) {
+    using gvirtus::recapture::Header;
+    std::string message(sizeof(Header), '\0');
+    const Header header{reinterpret_cast<std::uint64_t>(node), {}, status};
+    memcpy(&message[0], &header, sizeof(header));
+    const Arrays old(before), now(after);
+    gvirtus::recapture::append(message, 0, before, old.content, old.size);
+    gvirtus::recapture::append(message, 1, after, now.content, now.size);
+    const std::int64_t answer = client_functions::Run(function, 0, std::move(message));
+    return answer == client_functions::kNoAnswer ? cudaErrorUnknown : static_cast<cudaError_t>(answer);
+}
+ROUTINE(gvirtusRecapture) {
+    Arguments a(input);
+    const bool per_thread = a.Value<int>() != 0;
+    const auto stream = a.Value<cudaStream_t>();
+    const auto mode = a.Value<cudaStreamCaptureMode>();
+    const auto graph = a.Value<cudaGraph_t>();
+    void *function = a.Pointer<void *>();
+    // The library reads it until the capture ends, which another thread may do: it is not released.
+    auto *asked = function == nullptr ? nullptr : new cudaGraphRecaptureCallbackData{ask_about_change, function};
+    // Called by name, see gvirtusCopyBatch.
+    if (per_thread) return a.Finish(cudaStreamBeginRecaptureToGraph_ptsz(stream, mode, graph, asked));
+    return a.Finish(cudaStreamBeginRecaptureToGraph(stream, mode, graph, asked));
 }
 #endif
 }  // namespace
@@ -495,6 +540,14 @@ void register_graphs(TableHandler::Table &table) {
     table["gvirtusLogMessage"] = gvirtusLogMessage;
 #ifdef GVIRTUS_HAS_cudaLogsRegisterCallback
     table["gvirtusLogsListen"] = gvirtusLogsListen;
+#endif
+#ifdef GVIRTUS_HAS_cudaDeviceRegisterAsyncNotification
+    table["gvirtusNotificationsListen"] = gvirtusNotificationsListen;
+#endif
+    table["gvirtusCoredumpListen"] = gvirtusCoredumpListen;
+    table["gvirtusCoredumpWait"] = gvirtusCoredumpWait;
+#ifdef GVIRTUS_HAS_cudaStreamBeginRecaptureToGraph
+    table["gvirtusRecapture"] = gvirtusRecapture;
 #endif
     table["gvirtusHostLink"] = gvirtusHostLink;
     table["gvirtusHostPoke"] = gvirtusHostPoke;

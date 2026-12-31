@@ -1,9 +1,11 @@
 /** Server side of the hand-written part of the CUDA runtime. */
 #include <cuda.h>
 #include <cuda_runtime_api.h>
+#include <cudart_declared.h>
 #include <dlfcn.h>
 #include <gvirtus/backend/Arguments.h>
 
+#include <deque>
 #include <mutex>
 #include <shared_mutex>
 #include <unordered_map>
@@ -223,6 +225,27 @@ ROUTINE(gvirtusLaunchKernel) {
     return a.Finish(error);
 }
 
+#ifdef GVIRTUS_HAS_cudaLaunchCooperativeKernelMultiDevice
+ROUTINE(gvirtusRuntimeLaunchTogether) {
+    Arguments a(input);
+    const auto count = a.Value<unsigned>();
+    const auto flags = a.Value<unsigned>();
+    std::vector<cudaLaunchParams> list;
+    std::deque<std::vector<void *>> addresses;  // which stay where they are
+    for (unsigned i = 0; i < count; i++) {
+        list.push_back(a.Value<cudaLaunchParams>());
+        cudaError_t error;
+        void **args = unpack(a, list.back().func, error);
+        if (error != cudaSuccess) return a.Finish(error);
+        size_t n = 0;
+        while (args[n] != nullptr) n++;
+        addresses.emplace_back(args, args + n + 1);  // the next one uses the same space
+        list.back().args = addresses.back().data();
+    }
+    return a.Finish(cudaLaunchCooperativeKernelMultiDevice(list.data(), count, flags));
+}
+#endif
+
 template <cudaError_t (*F)(int *, const void *, const cudaLaunchConfig_t *)>
 ROUTINE(clusters) {
     Arguments a(input);
@@ -399,6 +422,9 @@ void gvirtus_register_overrides(TableHandler::Table &table) {
     table["gvirtusKernelParameters"] = gvirtusKernelParameters;
     table["gvirtusLaunchKernel"] = gvirtusLaunchKernel;
     register_graphs(table);
+#ifdef GVIRTUS_HAS_cudaLaunchCooperativeKernelMultiDevice
+    table["gvirtusRuntimeLaunchTogether"] = gvirtusRuntimeLaunchTogether;
+#endif
 #if CUDART_VERSION >= 12080
     table["gvirtusRuntimeLibraryLoad"] = gvirtusRuntimeLibraryLoad;
 #endif
