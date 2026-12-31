@@ -132,7 +132,8 @@ class Arguments {
   }
 
   char *Output(size_t size) {
-    if (mCapacity < 16 || size > mCapacity - 16) throw std::string("malformed request: results exceed the announced size");
+    if (mCapacity < 16 || size > mCapacity - 16)
+      throw std::string("malformed request: results exceed the announced size");
     mCapacity -= size + 16;
     return mOutput->AppendAligned(size);
   }
