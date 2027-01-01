@@ -1,4 +1,6 @@
 #include <gvirtus/frontend/Call.h>
+
+#include "Lanes.h"
 #include <gvirtus/frontend/HostMemory.h>
 #include <gvirtus/frontend/HostMemory.h>
 
@@ -286,14 +288,49 @@ std::unique_ptr<Call> Call::Bulk(const void *target, const void *source, size_t 
     copy.size = size;
     copy.stream = reinterpret_cast<std::uint64_t>(stream);
     copy.driver = driver, copy.per_thread = per_thread, copy.async = async;
+    lanes::Turn turn;
+    const bool by_lanes = graph_memory::NoCapture() && lanes::Turn::Take(turn, size);
+    if (by_lanes) copy.transfer = turn.transfer(), copy.part = turn.part();
     memcpy(call->Bytes(sizeof(copy)), &copy, sizeof(copy));
-    if (call->mInput->GetBufferSize() != common::BulkCopy::kOffset + sizeof(copy)) throw std::string("unexpected layout");
+    if (call->mInput->GetBufferSize() != common::BulkCopy::kOffset + sizeof(copy))
+        throw std::string("unexpected layout");
+    if (by_lanes) {
+        call->ByLanes(turn, static_cast<char *>(const_cast<void *>(host)), size, upload);
+        return call;
+    }
     if (upload)
         call->In(host, size);
     else
         call->ExpectResult(const_cast<void *>(host), size, size, 1);
     call->Post();
     return call;
+}
+
+void Call::ByLanes(lanes::Turn &turn, char *host, size_t size, bool upload) {
+    const bool one_way = upload && !shares_with_processes && !synchronous();
+    const unsigned long released = ManagedMemory::ReleaseToDevice();
+    memcpy(mInput->Data(), &mResultSize, sizeof(mResultSize));
+    bool good = mFrontend->Send(mRoutine, *mInput, mExternals, one_way);
+    ManagedMemory::Recall(released);
+    if (!good) return;
+    size_t moved = 0;
+    try {
+        const auto start = std::chrono::steady_clock::now();
+        moved = turn.Move(host, size, upload);
+        Frontend::Count(moved, std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(), upload);
+    } catch (const std::string &e) {
+        mFrontend->Fail(mRoutine, e);
+        mFrontend->Stream()->Close();  // the server must not wait for the parts that are missing
+        return;
+    }
+    if (one_way) return;
+    size_t payload = 0;
+    good = mFrontend->ReceiveHeader(mRoutine, payload) && mFrontend->ReceivePayload(mRoutine, payload);
+    if (!good) return;
+    if (moved != size && mFrontend->GetExitCode() == 0)
+        return mFrontend->Fail(mRoutine, "a part of the copy is missing");
+    mDone = true;
+    ManagedMemory::ReceiveFromDevice();
 }
 
 void Call::Scalar(const void *pointer, size_t) {

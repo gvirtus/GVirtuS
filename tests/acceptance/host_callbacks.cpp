@@ -22,6 +22,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <unistd.h>
+
 #include <fstream>
 #include <map>
 #include <regex>
@@ -38,7 +40,8 @@ std::string stable(const std::string &text) {
 }
 std::string temporary(const char *name) {
     const char *directory = getenv("TMPDIR");
-    return std::string(directory != nullptr ? directory : "/tmp") + "/" + name + "-" + std::to_string(rand());
+    return std::string(directory != nullptr ? directory : "/tmp") + "/" + name + "-" +
+           std::to_string(getpid()) + "-" + std::to_string(rand());
 }
 /** The content of a log, without the lines that describe the machine. */
 void show(const std::string &name) {

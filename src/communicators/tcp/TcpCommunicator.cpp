@@ -43,6 +43,7 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
 #ifdef __linux__
@@ -60,6 +61,7 @@ static bool initialized = false;
 #endif
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -77,15 +79,55 @@ void close_socket(int &fd) {
     fd = -1;
 }
 
+constexpr int kLook = 10;  // seconds between two looks at a connection on which nothing moves
+
 void configure_socket(int fd) {
     const int enabled = 1;
     setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &enabled, sizeof(enabled));
     setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof(enabled));
+    // A machine that stops, or a cable, closes nothing. Without these an idle connection would notice after two hours.
+    const int idle = 15, interval = 5, probes = 6;
+#ifdef TCP_KEEPIDLE
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle));
+#elif defined(TCP_KEEPALIVE)
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPALIVE, &idle, sizeof(idle));
+#endif
+#ifdef TCP_KEEPINTVL
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof(interval));
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &probes, sizeof(probes));
+#endif
+#ifdef TCP_RXT_CONNDROPTIME
+    const int unacknowledged = 60;
+    setsockopt(fd, IPPROTO_TCP, TCP_RXT_CONNDROPTIME, &unacknowledged, sizeof(unacknowledged));
+#endif
 #ifdef SO_NOSIGPIPE
     setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled));
 #endif
 }
+void limit_waits(int fd, int seconds) {
+    const timeval limit{seconds, 0};
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof(limit));
+}
+
+/**
+ * True if what was sent has not been acknowledged for long. The kernel itself gives up after a quarter of an hour.
+ * TCP_USER_TIMEOUT would also end connections whose peer is alive but does not read, as a busy server may.
+ */
+bool unreachable(int fd) {
+#ifdef __linux__
+    constexpr unsigned kTries = 8, kSilence = 40000;  // the eighth comes after about 50 seconds
+    tcp_info info{};
+    socklen_t size = sizeof(info);
+    return getsockopt(fd, IPPROTO_TCP, TCP_INFO, &info, &size) == 0 &&
+           std::max(info.tcpi_retransmits, info.tcpi_probes) >= kTries && info.tcpi_last_ack_recv > kSilence;
 #else
+    (void)fd;
+    return false;
+#endif
+}
+#else
+void limit_waits(int, int) {}
 void configure_socket(int fd) {
     const char enabled = 1;
     setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &enabled, sizeof(enabled));
@@ -220,6 +262,7 @@ const gvirtus::communicators::Communicator *TcpCommunicator::Accept() const {
     printf("TcpCommunicator::Accept() returned\n");
 #endif
     auto *client = new TcpCommunicator(client_socket_fd, inet_ntoa(client_socket_addr.sin_addr));
+    limit_waits(client_socket_fd, kLook);
     client->SetBuffered(true);
     return client;
 }
@@ -245,6 +288,7 @@ void TcpCommunicator::Connect() {
         Close();
         throw "TcpCommunicator: Can't connect to " + mHostname + ":" + std::to_string(mPort) + ": " + error + ".";
     }
+    limit_waits(mSocketFd, kLook);
     SetBuffered(true);
 
 #ifdef DEBUG
@@ -299,6 +343,7 @@ void TcpCommunicator::Close() {
 
 std::unique_ptr<gvirtus::communicators::Communicator> TcpCommunicator::Adopt(int fd) const {
     std::unique_ptr<TcpCommunicator> client(new TcpCommunicator(fd, "session-peer"));
+    limit_waits(fd, kLook);
     client->SetBuffered(true);
     return client;
 }
@@ -317,6 +362,10 @@ size_t TcpCommunicator::Receive(char *buffer, size_t size) {
         const ssize_t result = recvfrom(mSocketFd, buffer, size, 0, nullptr, nullptr);
 #endif
         if (result < 0 && errno == EINTR) continue;
+        if (result < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            Look();
+            continue;
+        }
         if (result < 0)
             throw "TcpCommunicator: Receive failed: " + std::string(strerror(errno)) + ".";
 #else
@@ -327,6 +376,26 @@ size_t TcpCommunicator::Receive(char *buffer, size_t size) {
 #endif
         return static_cast<size_t>(result);
     }
+}
+
+void TcpCommunicator::SetPatience(int seconds) {
+    mPatience = seconds;
+    limit_waits(mSocketFd, seconds > 0 ? seconds : kLook);
+}
+
+/** Nothing has moved for a while: decides whether to go on waiting. */
+void TcpCommunicator::Look() const {
+    if (mPatience > 0) throw std::string("TcpCommunicator: the peer does not answer.");
+#ifndef _WIN32
+    if (unreachable(mSocketFd)) throw std::string("TcpCommunicator: the peer cannot be reached any more.");
+#endif
+}
+
+bool TcpCommunicator::PeerClosed() const {
+#ifndef _WIN32
+    if (mSocketFd >= 0 && unreachable(mSocketFd)) return true;
+#endif
+    return Communicator::PeerClosed();
 }
 
 size_t TcpCommunicator::Read(char *buffer, size_t size) {
@@ -385,6 +454,10 @@ void TcpCommunicator::WriteFully(const char *buffer, size_t size) {
         const ssize_t result = sendto(mSocketFd, buffer + sent, size - sent, 0, nullptr, 0);
 #endif
         if (result < 0 && errno == EINTR) continue;
+        if (result < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            Look();
+            continue;
+        }
         if (result < 0)
             throw "TcpCommunicator: Send failed: " + std::string(strerror(errno)) + ".";
 #else

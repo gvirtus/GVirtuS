@@ -5,11 +5,17 @@
 namespace gvirtus::common {
 /**
  * Request that binds a connection to a client process. Payload: session id
- * string. Reply: protocol version, then the port reserved to further connections
- * of the same session (0 = use the main one).
+ * string, then the version of the client. Reply: SessionReply.
  */
 constexpr const char *kSessionRoutine = "gvirtusSession";
-constexpr std::uint32_t kSessionVersion = 7;
+constexpr std::uint32_t kSessionVersion = 8;
+struct SessionReply {
+  std::uint32_t version;
+  std::uint32_t port;   ///< for further connections of the same session, or 0: the main one
+  std::uint32_t lanes;  ///< that the server accepts, or 0
+  std::uint32_t reserved;
+};
+constexpr std::uint32_t kLanesLimit = 16;
 
 /**
  * Exit codes produced by GVirtuS itself, outside the range of any CUDA API: the

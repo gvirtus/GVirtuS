@@ -1,0 +1,1905 @@
+system,path,security,lanes,metric,size,value,unit,minimum,maximum,runs
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,query,0,129.61,us,128.89,132.11,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,launch_sync,0,200.92,us,189.66,216.38,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,launch_burst_1000,0,3.165,us,3.14,3.184,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,4,0,GB/s,0,0,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,4,0,GB/s,0,0,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,4,0,GB/s,0,0,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,4,0,GB/s,0,0,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,16,0.0001,GB/s,0.0001,0.0001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,16,0.0001,GB/s,0.0001,0.0001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,16,0.0001,GB/s,0.0001,0.0001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,16,0.0001,GB/s,0.0001,0.0001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,64,0.0003,GB/s,0.0003,0.0004,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,64,0.0003,GB/s,0.0003,0.0003,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,64,0.0004,GB/s,0.0003,0.0004,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,64,0.0003,GB/s,0.0003,0.0003,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,256,0.0012,GB/s,0.0012,0.0013,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,256,0.001,GB/s,0.001,0.001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,256,0.0014,GB/s,0.0012,0.0015,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,256,0.001,GB/s,0.001,0.001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,1024,0.0054,GB/s,0.0047,0.0054,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,1024,0.0041,GB/s,0.0041,0.0041,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,1024,0.0047,GB/s,0.0046,0.0055,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,1024,0.0041,GB/s,0.0041,0.0041,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,4096,0.018,GB/s,0.0178,0.019,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,4096,0.0162,GB/s,0.0161,0.0163,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,4096,0.0183,GB/s,0.0178,0.0185,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,4096,0.0162,GB/s,0.0162,0.0163,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,16384,0.0454,GB/s,0.0451,0.0457,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,16384,0.042,GB/s,0.0415,0.0424,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,16384,0.0447,GB/s,0.0442,0.0465,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,16384,0.0421,GB/s,0.0413,0.0425,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,65536,0.0842,GB/s,0.0833,0.0847,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,65536,0.085,GB/s,0.0839,0.0858,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,65536,0.0841,GB/s,0.0835,0.0845,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,65536,0.0856,GB/s,0.084,0.0856,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,262144,0.1031,GB/s,0.1026,0.1033,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,262144,0.1011,GB/s,0.1008,0.1028,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,262144,0.1035,GB/s,0.103,0.1037,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,262144,0.1012,GB/s,0.1009,0.102,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,1048576,0.1135,GB/s,0.1132,0.1137,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,1048576,0.1127,GB/s,0.1126,0.1132,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,1048576,0.1138,GB/s,0.1138,0.1138,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,1048576,0.1129,GB/s,0.1129,0.1133,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,4194304,0.1161,GB/s,0.116,0.1163,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,4194304,0.1159,GB/s,0.1159,0.116,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,4194304,0.1161,GB/s,0.116,0.1165,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,4194304,0.1161,GB/s,0.1158,0.1162,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,16777216,0.1173,GB/s,0.1173,0.1173,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,16777216,0.1173,GB/s,0.1172,0.1173,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,16777216,0.1173,GB/s,0.1172,0.1173,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,16777216,0.1172,GB/s,0.1172,0.1173,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,67108864,0.1176,GB/s,0.1176,0.1176,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,67108864,0.1176,GB/s,0.1175,0.1176,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,67108864,0.1176,GB/s,0.1176,0.1176,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,67108864,0.1175,GB/s,0.1175,0.1176,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pageable,268435456,0.1176,GB/s,0.1176,0.1177,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pageable,268435456,0.1176,GB/s,0.1176,0.1176,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,h2d_pinned,268435456,0.1177,GB/s,0.1177,0.1177,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,d2h_pinned,268435456,0.1176,GB/s,0.1176,0.1176,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,authenticate,yes,nbody_10_steps,65536,352.82,ms,352.72,354.57,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,query,0,156.7,us,154.59,157.68,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,launch_sync,0,220.59,us,218.19,222.4,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,launch_burst_1000,0,3.943,us,3.888,4.039,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,4,0,GB/s,0,0,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,4,0,GB/s,0,0,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,4,0,GB/s,0,0,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,4,0,GB/s,0,0,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,16,0.0001,GB/s,0.0001,0.0001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,16,0.0001,GB/s,0.0001,0.0001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,16,0.0001,GB/s,0.0001,0.0001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,16,0.0001,GB/s,0.0001,0.0001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,64,0.0003,GB/s,0.0003,0.0003,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,64,0.0003,GB/s,0.0003,0.0003,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,64,0.0003,GB/s,0.0003,0.0003,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,64,0.0003,GB/s,0.0003,0.0003,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,256,0.0012,GB/s,0.0011,0.0012,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,256,0.001,GB/s,0.001,0.001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,256,0.0012,GB/s,0.0012,0.0012,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,256,0.001,GB/s,0.001,0.001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,1024,0.0048,GB/s,0.0045,0.005,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,1024,0.0041,GB/s,0.0041,0.0041,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,1024,0.0046,GB/s,0.0046,0.0047,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,1024,0.0041,GB/s,0.0041,0.0041,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,4096,0.0176,GB/s,0.0175,0.0176,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,4096,0.0162,GB/s,0.0162,0.0162,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,4096,0.0172,GB/s,0.0167,0.0179,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,4096,0.0162,GB/s,0.0162,0.0162,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,16384,0.0435,GB/s,0.0433,0.0436,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,16384,0.0411,GB/s,0.0404,0.0425,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,16384,0.0435,GB/s,0.0426,0.0454,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,16384,0.0404,GB/s,0.0399,0.0418,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,65536,0.0793,GB/s,0.0789,0.0798,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,65536,0.0722,GB/s,0.0721,0.0724,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,65536,0.0792,GB/s,0.0789,0.0795,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,65536,0.0723,GB/s,0.0721,0.0723,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,262144,0.1004,GB/s,0.1001,0.1012,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,262144,0.0992,GB/s,0.0989,0.0992,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,262144,0.0998,GB/s,0.0995,0.1001,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,262144,0.099,GB/s,0.0986,0.0991,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,1048576,0.1127,GB/s,0.1124,0.1128,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,1048576,0.1123,GB/s,0.1121,0.1126,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,1048576,0.1123,GB/s,0.1122,0.1132,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,1048576,0.1123,GB/s,0.1121,0.1126,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,4194304,0.1156,GB/s,0.1156,0.1156,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,4194304,0.1154,GB/s,0.1152,0.1157,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,4194304,0.1157,GB/s,0.1156,0.1158,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,4194304,0.1156,GB/s,0.1155,0.1156,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,16777216,0.117,GB/s,0.117,0.1171,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,16777216,0.117,GB/s,0.117,0.117,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,16777216,0.117,GB/s,0.117,0.117,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,16777216,0.117,GB/s,0.117,0.117,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,67108864,0.1174,GB/s,0.1174,0.1174,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,67108864,0.1174,GB/s,0.1173,0.1174,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,67108864,0.1174,GB/s,0.1174,0.1174,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,67108864,0.1174,GB/s,0.1174,0.1174,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pageable,268435456,0.1175,GB/s,0.1175,0.1175,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pageable,268435456,0.1175,GB/s,0.1175,0.1175,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,h2d_pinned,268435456,0.1175,GB/s,0.1175,0.1175,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,d2h_pinned,268435456,0.1175,GB/s,0.1175,0.1175,3
+"Tesla V100, CUDA 12.8",TCP over gigabit Ethernet,encrypt,yes,nbody_10_steps,65536,354.12,ms,354.06,357.46,3
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,query,0,11.887,us,11.839,11.94,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,launch_sync,0,11.981,us,11.966,12.022,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,launch_burst_1000,0,2.853,us,2.83,2.906,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,16,0.0014,GB/s,0.0014,0.0014,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,16,0.0012,GB/s,0.0012,0.0012,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,16,0.0014,GB/s,0.0014,0.0014,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,16,0.0013,GB/s,0.0013,0.0013,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,64,0.0057,GB/s,0.0057,0.0057,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,64,0.0052,GB/s,0.0051,0.0052,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,64,0.0057,GB/s,0.0057,0.0057,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,64,0.0052,GB/s,0.0051,0.0052,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,256,0.0223,GB/s,0.0222,0.0225,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,256,0.0204,GB/s,0.0201,0.0205,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,256,0.0224,GB/s,0.0223,0.0224,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,256,0.0204,GB/s,0.0201,0.0205,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,1024,0.0848,GB/s,0.0845,0.085,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,1024,0.0784,GB/s,0.078,0.0785,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,1024,0.0845,GB/s,0.083,0.0846,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,1024,0.0779,GB/s,0.0758,0.0784,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,4096,0.286,GB/s,0.2786,0.2869,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,4096,0.2582,GB/s,0.2523,0.2628,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,4096,0.2864,GB/s,0.2784,0.2871,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,4096,0.2618,GB/s,0.2526,0.2624,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,16384,0.7035,GB/s,0.7007,0.704,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,16384,0.6874,GB/s,0.6802,0.6888,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,16384,0.7033,GB/s,0.6827,0.704,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,16384,0.6889,GB/s,0.6488,0.6908,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,65536,1.2339,GB/s,1.2091,1.2346,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,65536,1.2653,GB/s,1.2067,1.2792,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,65536,1.2323,GB/s,1.2081,1.2369,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,65536,1.2716,GB/s,1.2143,1.2834,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,262144,2.1619,GB/s,2.1048,2.1761,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,262144,2.3445,GB/s,2.2772,2.4445,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,262144,2.1609,GB/s,2.1,2.1696,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,262144,2.243,GB/s,2.1927,2.4585,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,1048576,4.2494,GB/s,4.1962,4.2708,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,1048576,4.2387,GB/s,4.1925,4.345,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,1048576,4.2547,GB/s,4.1983,4.2695,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,1048576,4.2498,GB/s,4.1989,4.3766,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,4194304,5.5601,GB/s,5.5335,5.5702,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,4194304,5.5415,GB/s,5.4942,5.6037,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,4194304,5.5596,GB/s,5.5328,5.5715,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,4194304,5.5659,GB/s,5.5404,5.6088,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,16777216,5.816,GB/s,5.8068,5.8517,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,16777216,5.7271,GB/s,5.6589,5.933,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,16777216,5.8142,GB/s,5.785,5.8494,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,16777216,5.8122,GB/s,5.6378,5.9407,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,67108864,6.1761,GB/s,6.1618,6.22,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,67108864,6.1611,GB/s,6.1369,6.2304,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,67108864,6.2057,GB/s,6.1745,6.227,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,67108864,6.1857,GB/s,6.1418,6.2306,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pageable,268435456,6.4471,GB/s,6.4378,6.4486,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pageable,268435456,6.4467,GB/s,6.4267,6.4534,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,h2d_pinned,268435456,6.4498,GB/s,6.4487,6.4507,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,d2h_pinned,268435456,6.4501,GB/s,6.4339,6.4542,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,yes,nbody_10_steps,65536,178.52,ms,178.2,180.26,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,query,0,12.256,us,12.137,12.275,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,launch_sync,0,11.884,us,11.846,11.928,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,launch_burst_1000,0,2.918,us,2.88,2.989,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,16,0.0014,GB/s,0.0014,0.0014,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,16,0.0012,GB/s,0.0012,0.0012,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,16,0.0014,GB/s,0.0014,0.0014,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,16,0.0013,GB/s,0.0013,0.0013,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,64,0.0057,GB/s,0.0057,0.0057,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,64,0.0052,GB/s,0.0051,0.0052,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,64,0.0057,GB/s,0.0057,0.0057,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,64,0.0052,GB/s,0.0051,0.0052,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,256,0.0225,GB/s,0.0224,0.0226,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,256,0.0204,GB/s,0.0203,0.0204,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,256,0.0225,GB/s,0.0223,0.0226,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,256,0.0203,GB/s,0.02,0.0204,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,1024,0.0858,GB/s,0.0853,0.0862,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,1024,0.0774,GB/s,0.077,0.0778,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,1024,0.0856,GB/s,0.0842,0.086,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,1024,0.0773,GB/s,0.0757,0.0776,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,4096,0.289,GB/s,0.2844,0.2906,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,4096,0.2553,GB/s,0.2523,0.2566,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,4096,0.289,GB/s,0.2847,0.2903,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,4096,0.2541,GB/s,0.2524,0.257,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,16384,0.7307,GB/s,0.7197,0.734,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,16384,0.6661,GB/s,0.6628,0.6697,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,16384,0.7308,GB/s,0.7199,0.7347,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,16384,0.6667,GB/s,0.6645,0.6698,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,65536,1.3001,GB/s,1.2764,1.3034,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,65536,1.2283,GB/s,1.223,1.2405,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,65536,1.3014,GB/s,1.2749,1.3024,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,65536,1.2335,GB/s,1.2319,1.2419,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,262144,2.3117,GB/s,2.3104,2.3136,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,262144,2.1605,GB/s,2.1279,2.1817,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,262144,2.3029,GB/s,2.2996,2.3143,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,262144,1.9594,GB/s,1.9484,2.1646,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,1048576,4.3281,GB/s,4.3213,4.344,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,1048576,4.0546,GB/s,4.046,4.1514,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,1048576,4.348,GB/s,4.3323,4.3597,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,1048576,4.066,GB/s,4.0533,4.1657,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,4194304,5.6171,GB/s,5.6114,5.6201,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,4194304,5.4689,GB/s,5.4468,5.5054,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,4194304,5.6151,GB/s,5.6098,5.6201,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,4194304,5.48,GB/s,5.4682,5.5168,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,16777216,5.8319,GB/s,5.8192,5.8613,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,16777216,5.8376,GB/s,5.5989,5.9115,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,16777216,5.8258,GB/s,5.8112,5.8628,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,16777216,5.9186,GB/s,5.7807,5.9325,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,67108864,6.3267,GB/s,6.3198,6.3405,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,67108864,3.1232,GB/s,3.0925,4.4534,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,67108864,6.324,GB/s,6.3181,6.3394,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,67108864,3.1605,GB/s,3.1551,4.4017,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pageable,268435456,6.4748,GB/s,6.467,6.4772,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pageable,268435456,3.4716,GB/s,3.3446,4.3681,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,h2d_pinned,268435456,6.475,GB/s,6.4637,6.4762,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,d2h_pinned,268435456,3.3178,GB/s,3.2002,4.4563,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,authenticate,no,nbody_10_steps,65536,178.36,ms,178.16,178.83,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,query,0,15.084,us,15.013,15.143,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,launch_sync,0,14.659,us,14.603,14.741,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,launch_burst_1000,0,3.788,us,3.756,3.799,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,16,0.0011,GB/s,0.0011,0.0011,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,16,0.001,GB/s,0.001,0.001,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,16,0.0011,GB/s,0.0011,0.0011,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,16,0.001,GB/s,0.001,0.001,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,64,0.0045,GB/s,0.0044,0.0046,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,64,0.0041,GB/s,0.0041,0.0041,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,64,0.0045,GB/s,0.0044,0.0046,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,64,0.0041,GB/s,0.004,0.0041,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,256,0.0179,GB/s,0.0174,0.018,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,256,0.0162,GB/s,0.0159,0.0164,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,256,0.0179,GB/s,0.0175,0.0181,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,256,0.0162,GB/s,0.0159,0.0164,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,1024,0.0673,GB/s,0.0658,0.0678,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,1024,0.0616,GB/s,0.0604,0.062,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,1024,0.0673,GB/s,0.0656,0.068,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,1024,0.0614,GB/s,0.0602,0.0621,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,4096,0.2192,GB/s,0.2151,0.2214,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,4096,0.204,GB/s,0.2002,0.2052,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,4096,0.2198,GB/s,0.2153,0.2215,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,4096,0.2042,GB/s,0.1998,0.2053,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,16384,0.4908,GB/s,0.4886,0.4946,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,16384,0.4851,GB/s,0.4607,0.4888,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,16384,0.4885,GB/s,0.4676,0.495,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,16384,0.4755,GB/s,0.4572,0.4892,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,65536,0.782,GB/s,0.7669,0.7874,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,65536,0.779,GB/s,0.7716,0.7986,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,65536,0.7818,GB/s,0.7656,0.7863,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,65536,0.7796,GB/s,0.7737,0.8073,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,262144,1.0281,GB/s,1.0169,1.0624,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,262144,1.1271,GB/s,1.0924,1.1582,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,262144,1.0235,GB/s,1.0155,1.0584,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,262144,1.0748,GB/s,1.0545,1.1499,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,1048576,2.0125,GB/s,1.9521,2.0287,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,1048576,2.0564,GB/s,2.0167,2.1357,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,1048576,2.0048,GB/s,1.9461,2.0198,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,1048576,2.0571,GB/s,2.0186,2.1795,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,4194304,2.7885,GB/s,2.6955,3.0304,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,4194304,3.7313,GB/s,3.4535,3.8799,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,4194304,2.8364,GB/s,2.8106,3.0551,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,4194304,3.719,GB/s,3.4618,3.8902,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,16777216,4.501,GB/s,4.3193,4.5698,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,16777216,5.1745,GB/s,5.1019,5.2746,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,16777216,4.54,GB/s,4.3174,4.5648,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,16777216,5.1271,GB/s,5.0598,5.337,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,67108864,5.8826,GB/s,5.7712,5.9072,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,67108864,5.9265,GB/s,5.8382,6.0631,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,67108864,5.9001,GB/s,5.8697,6.018,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,67108864,6.002,GB/s,5.8688,6.0907,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pageable,268435456,6.3522,GB/s,6.349,6.3625,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pageable,268435456,6.3917,GB/s,6.3832,6.4075,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,h2d_pinned,268435456,6.3567,GB/s,6.3473,6.3681,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,d2h_pinned,268435456,6.3919,GB/s,6.3899,6.4081,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,yes,nbody_10_steps,65536,185.45,ms,185.33,187.4,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,query,0,15.479,us,14.834,15.84,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,launch_sync,0,14.707,us,14.059,14.935,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,launch_burst_1000,0,3.908,us,3.903,3.937,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,16,0.0011,GB/s,0.0011,0.0012,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,16,0.001,GB/s,0.001,0.001,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,16,0.0011,GB/s,0.0011,0.0012,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,16,0.001,GB/s,0.001,0.001,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,64,0.0046,GB/s,0.0045,0.0047,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,64,0.0041,GB/s,0.004,0.0041,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,64,0.0045,GB/s,0.0045,0.0046,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,64,0.0041,GB/s,0.004,0.0041,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,256,0.0179,GB/s,0.0177,0.0183,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,256,0.0162,GB/s,0.0159,0.0165,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,256,0.0179,GB/s,0.0177,0.0183,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,256,0.0162,GB/s,0.0159,0.0164,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,1024,0.0677,GB/s,0.0664,0.0686,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,1024,0.0612,GB/s,0.0605,0.0622,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,1024,0.0679,GB/s,0.0663,0.0686,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,1024,0.0614,GB/s,0.0603,0.0622,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,4096,0.2217,GB/s,0.2188,0.2239,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,4096,0.1999,GB/s,0.1973,0.2035,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,4096,0.222,GB/s,0.2184,0.2246,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,4096,0.2002,GB/s,0.1981,0.2041,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,16384,0.5029,GB/s,0.4988,0.5049,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,16384,0.4779,GB/s,0.4725,0.4809,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,16384,0.5042,GB/s,0.4986,0.5048,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,16384,0.4777,GB/s,0.4725,0.4805,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,65536,0.8098,GB/s,0.7998,0.8128,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,65536,0.7858,GB/s,0.7811,0.793,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,65536,0.8094,GB/s,0.799,0.8125,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,65536,0.7889,GB/s,0.7854,0.7926,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,262144,1.0858,GB/s,1.0781,1.0885,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,262144,1.1017,GB/s,1.0833,1.126,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,262144,1.0857,GB/s,1.078,1.0919,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,262144,1.0974,GB/s,1.0334,1.1201,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,1048576,2.1286,GB/s,2.1051,2.1544,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,1048576,2.0704,GB/s,2.0447,2.1015,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,1048576,2.1298,GB/s,2.1074,2.1551,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,1048576,2.0685,GB/s,2.0426,2.1002,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,4194304,2.7966,GB/s,2.7572,2.907,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,4194304,2.6507,GB/s,2.5224,2.7122,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,4194304,2.808,GB/s,2.7613,2.9014,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,4194304,2.648,GB/s,2.546,2.7155,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,16777216,2.8044,GB/s,2.7356,2.9828,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,16777216,2.5539,GB/s,2.4478,2.828,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,16777216,2.8277,GB/s,2.7181,3.0063,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,16777216,2.6048,GB/s,2.5039,2.8269,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,67108864,2.971,GB/s,2.677,3.0773,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,67108864,2.1681,GB/s,1.7788,2.4617,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,67108864,2.9986,GB/s,2.6557,3.0533,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,67108864,2.188,GB/s,1.7938,2.4522,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pageable,268435456,3.0422,GB/s,2.7137,3.114,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pageable,268435456,2.1645,GB/s,1.8005,2.4,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,h2d_pinned,268435456,3.0282,GB/s,2.6948,3.1004,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,d2h_pinned,268435456,2.1912,GB/s,1.8204,2.4087,5
+"Tesla V100, CUDA 12.8",RDMA over InfiniBand,encrypt,no,nbody_10_steps,65536,186.08,ms,184.44,195.03,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,query,0,30.305,us,29.977,35.908,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,launch_sync,0,45.441,us,38.866,67.521,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,launch_burst_1000,0,3.152,us,3.119,3.614,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,4,0.0001,GB/s,0,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,16,0.0003,GB/s,0.0002,0.0006,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,16,0.0004,GB/s,0.0002,0.0006,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,64,0.0016,GB/s,0.0008,0.0021,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,64,0.0021,GB/s,0.0014,0.0021,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,64,0.0016,GB/s,0.0009,0.0016,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,64,0.0021,GB/s,0.0021,0.0022,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,256,0.0063,GB/s,0.0035,0.0065,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,256,0.0085,GB/s,0.0084,0.0086,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,256,0.0064,GB/s,0.0052,0.0065,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,256,0.0085,GB/s,0.0084,0.0086,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,1024,0.0254,GB/s,0.0152,0.026,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,1024,0.0334,GB/s,0.0328,0.0336,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,1024,0.0166,GB/s,0.0134,0.0207,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,1024,0.0336,GB/s,0.0329,0.0338,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,4096,0.1096,GB/s,0.1034,0.1143,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,4096,0.1237,GB/s,0.1218,0.1279,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,4096,0.1104,GB/s,0.1091,0.1111,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,4096,0.1261,GB/s,0.1242,0.1268,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,16384,0.3307,GB/s,0.3047,0.3618,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,16384,0.2584,GB/s,0.246,0.2955,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,16384,0.3027,GB/s,0.2453,0.3826,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,16384,0.2491,GB/s,0.2403,0.2928,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,65536,0.7452,GB/s,0.5978,0.8673,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,65536,0.6677,GB/s,0.6111,0.6858,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,65536,0.7718,GB/s,0.6756,0.8573,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,65536,0.6651,GB/s,0.6146,0.6843,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,262144,1.7201,GB/s,1.6255,1.7969,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,262144,1.5765,GB/s,1.2249,1.8329,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,262144,1.6842,GB/s,1.2246,1.86,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,262144,1.7682,GB/s,1.469,1.8345,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,1048576,2.8196,GB/s,2.5349,2.9919,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,1048576,2.603,GB/s,2.028,2.6877,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,1048576,2.7706,GB/s,2.3938,3.1517,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,1048576,2.6247,GB/s,2.362,2.7151,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,4194304,3.6476,GB/s,3.5102,3.7329,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,4194304,4.1838,GB/s,4.1094,4.359,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,4194304,3.4897,GB/s,3.4667,3.7035,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,4194304,4.3125,GB/s,4.0942,4.5263,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,16777216,5.1119,GB/s,5.069,5.2286,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,16777216,5.3693,GB/s,5.0157,5.5208,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,16777216,5.1838,GB/s,5.0019,5.2691,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,16777216,5.3731,GB/s,5.1469,5.4947,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,67108864,5.9466,GB/s,5.9284,5.982,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,67108864,5.9044,GB/s,5.8751,5.9551,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,67108864,5.9649,GB/s,5.9302,5.9783,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,67108864,5.8964,GB/s,5.8396,5.9411,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pageable,268435456,6.1688,GB/s,6.1496,6.1766,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pageable,268435456,6.1458,GB/s,6.1169,6.1614,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,h2d_pinned,268435456,6.1615,GB/s,6.1455,6.171,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,d2h_pinned,268435456,6.1354,GB/s,6.1159,6.1577,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,yes,nbody_10_steps,65536,180.15,ms,179.87,180.71,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,query,0,29.933,us,29.534,35.353,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,launch_sync,0,40.177,us,39.607,76.76,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,launch_burst_1000,0,3.25,us,3.122,3.448,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,16,0.0004,GB/s,0.0004,0.0004,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,16,0.0004,GB/s,0.0003,0.0006,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,64,0.0016,GB/s,0.001,0.0017,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,64,0.0022,GB/s,0.0021,0.0022,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,64,0.0016,GB/s,0.0012,0.0016,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,64,0.0021,GB/s,0.0021,0.0022,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,256,0.0064,GB/s,0.0057,0.0065,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,256,0.0086,GB/s,0.0084,0.0086,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,256,0.0058,GB/s,0.0049,0.007,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,256,0.0086,GB/s,0.0084,0.0086,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,1024,0.0205,GB/s,0.018,0.0258,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,1024,0.0338,GB/s,0.0331,0.0341,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,1024,0.0259,GB/s,0.0161,0.0296,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,1024,0.0331,GB/s,0.0327,0.0337,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,4096,0.1118,GB/s,0.1095,0.1132,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,4096,0.125,GB/s,0.1203,0.1272,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,4096,0.1106,GB/s,0.1092,0.1119,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,4096,0.1243,GB/s,0.0921,0.1268,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,16384,0.2754,GB/s,0.2405,0.3054,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,16384,0.2647,GB/s,0.2321,0.2886,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,16384,0.3038,GB/s,0.2346,0.3204,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,16384,0.2592,GB/s,0.2471,0.2956,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,65536,0.7639,GB/s,0.5939,0.8636,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,65536,0.6517,GB/s,0.6128,0.6683,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,65536,0.7777,GB/s,0.6239,0.862,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,65536,0.6114,GB/s,0.5236,0.6547,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,262144,1.7681,GB/s,1.5803,1.8525,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,262144,1.3099,GB/s,1.2248,1.8235,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,262144,1.5912,GB/s,1.4185,1.7211,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,262144,1.6099,GB/s,1.5824,1.894,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,1048576,2.608,GB/s,2.319,2.8714,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,1048576,2.3923,GB/s,2.2264,2.4775,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,1048576,2.8918,GB/s,2.5338,3.0604,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,1048576,2.4538,GB/s,2.2974,2.6968,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,4194304,3.3486,GB/s,3.2246,3.5436,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,4194304,3.2261,GB/s,3.1175,3.8734,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,4194304,3.315,GB/s,2.6506,3.4573,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,4194304,3.6345,GB/s,3.0404,3.7341,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,16777216,3.8302,GB/s,2.7973,3.9816,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,16777216,3.4671,GB/s,3.1023,3.8088,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,16777216,3.6824,GB/s,3.1016,4.233,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,16777216,3.625,GB/s,2.7963,3.976,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,67108864,4.2388,GB/s,3.7901,4.4221,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,67108864,3.5993,GB/s,3.1213,3.7484,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,67108864,4.2094,GB/s,3.8497,4.3703,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,67108864,3.6538,GB/s,3.412,3.742,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pageable,268435456,3.7951,GB/s,3.0343,4.4582,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pageable,268435456,3.7832,GB/s,3.654,3.8685,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,h2d_pinned,268435456,4.2907,GB/s,4.2009,4.4525,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,d2h_pinned,268435456,3.8613,GB/s,3.7506,4.1146,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,authenticate,no,nbody_10_steps,65536,180.41,ms,179.79,185.4,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,query,0,34.105,us,34.06,36.363,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,launch_sync,0,44.029,us,32.745,54.382,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,launch_burst_1000,0,4.297,us,4.205,4.565,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,16,0.0004,GB/s,0.0003,0.0005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,16,0.0004,GB/s,0.0003,0.0004,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,64,0.0014,GB/s,0.0011,0.002,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,64,0.0019,GB/s,0.0019,0.0019,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,64,0.0014,GB/s,0.0012,0.0015,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,64,0.0019,GB/s,0.0019,0.0019,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,256,0.0053,GB/s,0.005,0.0059,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,256,0.0075,GB/s,0.0074,0.0076,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,256,0.006,GB/s,0.0055,0.0067,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,256,0.0075,GB/s,0.0072,0.0076,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,1024,0.0183,GB/s,0.0171,0.0233,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,1024,0.0293,GB/s,0.0287,0.0296,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,1024,0.0164,GB/s,0.0138,0.0223,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,1024,0.0293,GB/s,0.0288,0.0299,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,4096,0.0985,GB/s,0.0927,0.103,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,4096,0.1051,GB/s,0.0784,0.106,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,4096,0.0983,GB/s,0.093,0.0998,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,4096,0.1059,GB/s,0.1053,0.1068,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,16384,0.2588,GB/s,0.2552,0.2985,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,16384,0.2405,GB/s,0.2302,0.2563,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,16384,0.256,GB/s,0.2462,0.2657,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,16384,0.2484,GB/s,0.2301,0.258,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,65536,0.4738,GB/s,0.2778,0.5911,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,65536,0.4952,GB/s,0.3844,0.5027,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,65536,0.4557,GB/s,0.4091,0.6315,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,65536,0.4127,GB/s,0.3957,0.454,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,262144,1.0628,GB/s,0.997,1.1005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,262144,1.0567,GB/s,0.8669,1.1076,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,262144,1.0723,GB/s,0.9878,1.0885,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,262144,0.986,GB/s,0.981,1.0819,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,1048576,1.6629,GB/s,1.6596,1.6882,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,1048576,1.5678,GB/s,1.4787,1.6439,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,1048576,1.6671,GB/s,1.6263,1.7024,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,1048576,1.5531,GB/s,1.5012,1.6877,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,4194304,3.1086,GB/s,3.09,3.2099,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,4194304,3.3929,GB/s,3.3149,3.4718,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,4194304,3.1952,GB/s,3.1381,3.4298,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,4194304,3.2516,GB/s,3.1824,3.4083,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,16777216,4.7553,GB/s,4.5696,4.8423,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,16777216,4.8527,GB/s,4.8159,4.9591,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,16777216,4.7814,GB/s,4.6629,4.8563,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,16777216,5.0179,GB/s,4.9005,5.0924,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,67108864,5.7649,GB/s,5.6799,5.7761,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,67108864,5.6452,GB/s,5.5429,5.7099,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,67108864,5.7235,GB/s,5.6829,5.7489,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,67108864,5.6511,GB/s,5.5303,5.7287,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pageable,268435456,6.0705,GB/s,6.0496,6.0918,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pageable,268435456,6.0194,GB/s,6.0126,6.058,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,h2d_pinned,268435456,6.0984,GB/s,6.058,6.1081,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,d2h_pinned,268435456,6.0286,GB/s,5.9944,6.0674,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,yes,nbody_10_steps,65536,186.11,ms,185.5,188.44,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,query,0,34.712,us,34.146,51.368,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,launch_sync,0,44.722,us,44.126,116.34,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,launch_burst_1000,0,4.381,us,4.221,4.537,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,16,0.0004,GB/s,0.0004,0.0004,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,16,0.0004,GB/s,0.0003,0.0004,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,64,0.0014,GB/s,0.0013,0.0015,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,64,0.0019,GB/s,0.0019,0.0019,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,64,0.0014,GB/s,0.0014,0.0015,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,64,0.0019,GB/s,0.0018,0.0019,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,256,0.0053,GB/s,0.004,0.006,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,256,0.0075,GB/s,0.0074,0.0076,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,256,0.0056,GB/s,0.0032,0.0075,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,256,0.0075,GB/s,0.0074,0.0076,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,1024,0.0237,GB/s,0.0215,0.0289,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,1024,0.029,GB/s,0.0285,0.0293,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,1024,0.0204,GB/s,0.0119,0.0316,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,1024,0.0289,GB/s,0.0287,0.0297,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,4096,0.098,GB/s,0.0972,0.1056,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,4096,0.1049,GB/s,0.1031,0.1061,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,4096,0.096,GB/s,0.0917,0.0982,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,4096,0.1055,GB/s,0.1048,0.1065,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,16384,0.2553,GB/s,0.2371,0.3064,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,16384,0.2478,GB/s,0.1826,0.2521,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,16384,0.2626,GB/s,0.2546,0.2978,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,16384,0.2488,GB/s,0.2472,0.2638,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,65536,0.5908,GB/s,0.5141,0.6236,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,65536,0.4527,GB/s,0.4131,0.4761,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,65536,0.6202,GB/s,0.4833,0.6255,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,65536,0.4734,GB/s,0.4491,0.4927,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,262144,1.0651,GB/s,1.0378,1.0788,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,262144,1.0726,GB/s,0.9875,1.0858,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,262144,1.0565,GB/s,1.0032,1.0711,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,262144,0.9836,GB/s,0.8987,1.0608,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,1048576,1.6553,GB/s,1.6281,1.7149,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,1048576,1.6316,GB/s,1.5133,1.6733,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,1048576,1.6746,GB/s,1.6341,1.6913,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,1048576,1.5927,GB/s,1.4769,1.6219,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,4194304,1.8883,GB/s,1.8232,1.9423,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,4194304,1.9309,GB/s,1.883,2.0525,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,4194304,1.8352,GB/s,1.8223,1.9584,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,4194304,1.926,GB/s,1.8994,2.0485,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,16777216,1.7812,GB/s,1.7713,1.8089,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,16777216,1.7566,GB/s,1.7313,1.8241,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,16777216,1.7833,GB/s,1.7499,1.8784,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,16777216,1.7396,GB/s,1.4118,1.7932,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,67108864,1.8415,GB/s,1.798,1.8475,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,67108864,1.6579,GB/s,1.6196,1.7002,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,67108864,1.803,GB/s,1.4071,1.8523,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,67108864,1.6407,GB/s,1.6314,1.686,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pageable,268435456,1.8226,GB/s,1.7803,1.853,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pageable,268435456,1.6262,GB/s,1.6125,1.6418,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,h2d_pinned,268435456,1.8204,GB/s,1.802,1.8592,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,d2h_pinned,268435456,1.6142,GB/s,1.6084,1.6603,5
+"Tesla V100, CUDA 12.8",TCP over InfiniBand,encrypt,no,nbody_10_steps,65536,195.99,ms,185.68,198.11,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,query,0,25.049,us,23.827,25.649,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,launch_sync,0,24.758,us,24.017,24.989,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,launch_burst_1000,0,3.278,us,3.126,3.353,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,16,0.0007,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,16,0.0006,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,16,0.0006,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,16,0.0006,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,64,0.0026,GB/s,0.0025,0.0028,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,64,0.0025,GB/s,0.0025,0.0027,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,64,0.0026,GB/s,0.0025,0.0028,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,64,0.0025,GB/s,0.0025,0.0027,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,256,0.0103,GB/s,0.0099,0.011,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,256,0.0099,GB/s,0.0098,0.0106,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,256,0.0103,GB/s,0.0099,0.011,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,256,0.01,GB/s,0.0099,0.0104,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,1024,0.0406,GB/s,0.0394,0.0436,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,1024,0.0391,GB/s,0.0388,0.0415,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,1024,0.0408,GB/s,0.0394,0.0437,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,1024,0.0394,GB/s,0.0386,0.0418,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,4096,0.1564,GB/s,0.1502,0.1659,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,4096,0.1464,GB/s,0.1442,0.1557,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,4096,0.1558,GB/s,0.151,0.1657,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,4096,0.1461,GB/s,0.1439,0.156,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,16384,0.5207,GB/s,0.4743,0.54,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,16384,0.4773,GB/s,0.4697,0.5088,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,16384,0.5207,GB/s,0.4735,0.5537,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,16384,0.4758,GB/s,0.4684,0.5001,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,65536,1.1078,GB/s,1.0745,1.321,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,65536,1.0542,GB/s,1.0411,1.091,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,65536,1.1114,GB/s,1.0728,1.3211,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,65536,1.0343,GB/s,1.0335,1.1072,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,262144,2.8336,GB/s,2.769,2.9252,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,262144,2.5811,GB/s,2.554,3.0517,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,262144,2.8412,GB/s,2.8085,2.9275,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,262144,2.5682,GB/s,2.53,2.9905,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,1048576,4.9962,GB/s,4.9514,5.0942,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,1048576,3.8171,GB/s,3.7571,4.6937,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,1048576,4.9812,GB/s,4.9567,5.0578,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,1048576,3.8191,GB/s,3.7607,4.6905,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,4194304,7.0591,GB/s,6.9734,7.3289,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,4194304,7.4692,GB/s,6.8374,7.6184,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,4194304,7.0844,GB/s,7.008,7.2433,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,4194304,7.6247,GB/s,7.0403,7.6464,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,16777216,10.001,GB/s,9.9478,10.182,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,16777216,10.217,GB/s,9.7092,10.428,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,16777216,10.079,GB/s,9.875,10.218,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,16777216,10.209,GB/s,9.6917,10.283,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,67108864,10.983,GB/s,10.886,11.014,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,67108864,11.849,GB/s,11.577,11.893,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,67108864,10.973,GB/s,10.943,11.016,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,67108864,11.7,GB/s,10.675,11.919,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pageable,268435456,11.653,GB/s,11.629,11.673,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pageable,268435456,12.525,GB/s,11.527,12.56,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,h2d_pinned,268435456,11.645,GB/s,11.628,11.665,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,d2h_pinned,268435456,12.388,GB/s,11.276,12.558,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,yes,nbody_10_steps,65536,175.26,ms,174.83,175.38,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,query,0,25.477,us,25.183,25.66,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,launch_sync,0,25.269,us,24.889,25.447,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,launch_burst_1000,0,3.267,us,3.219,3.417,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,16,0.0007,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,16,0.0006,GB/s,0.0006,0.0006,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,16,0.0007,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,16,0.0006,GB/s,0.0006,0.0006,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,64,0.0026,GB/s,0.0025,0.0027,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,64,0.0025,GB/s,0.0025,0.0025,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,64,0.0026,GB/s,0.0025,0.0027,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,64,0.0025,GB/s,0.0025,0.0026,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,256,0.0105,GB/s,0.0102,0.0107,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,256,0.01,GB/s,0.0099,0.0102,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,256,0.0105,GB/s,0.0103,0.0107,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,256,0.01,GB/s,0.0099,0.0102,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,1024,0.0417,GB/s,0.0408,0.0422,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,1024,0.0397,GB/s,0.0387,0.0402,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,1024,0.0415,GB/s,0.0407,0.0424,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,1024,0.0397,GB/s,0.0386,0.0398,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,4096,0.1599,GB/s,0.1547,0.1623,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,4096,0.1472,GB/s,0.144,0.15,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,4096,0.158,GB/s,0.1548,0.1616,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,4096,0.1481,GB/s,0.1447,0.1498,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,16384,0.5161,GB/s,0.4847,0.5279,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,16384,0.4787,GB/s,0.4738,0.4812,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,16384,0.518,GB/s,0.4807,0.5329,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,16384,0.4792,GB/s,0.473,0.485,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,65536,1.1001,GB/s,1.0707,1.1064,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,65536,1.0532,GB/s,1.0364,1.0797,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,65536,1.1052,GB/s,1.0833,1.1059,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,65536,1.057,GB/s,1.0478,1.0641,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,262144,2.8317,GB/s,2.8089,2.8512,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,262144,2.5618,GB/s,2.5442,2.9882,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,262144,2.8399,GB/s,2.8211,2.8447,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,262144,2.5786,GB/s,2.5652,2.9781,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,1048576,4.9827,GB/s,4.9706,5.059,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,1048576,3.7946,GB/s,3.7457,4.5528,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,1048576,4.9808,GB/s,4.272,5.0486,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,1048576,3.8024,GB/s,3.7431,4.526,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,4194304,5.8432,GB/s,5.566,5.9188,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,4194304,4.4059,GB/s,4.366,5.2936,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,4194304,5.8713,GB/s,4.9516,5.9081,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,4194304,4.4054,GB/s,4.3713,5.3331,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,16777216,5.5317,GB/s,4.7763,5.5871,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,16777216,4.7577,GB/s,4.7332,5.2027,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,16777216,5.5436,GB/s,4.8407,5.6289,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,16777216,4.7784,GB/s,4.6948,5.2571,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,67108864,5.1715,GB/s,5.1521,5.2546,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,67108864,5.2427,GB/s,5.1201,5.3008,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,67108864,5.139,GB/s,5.027,5.198,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,67108864,5.2335,GB/s,5.134,5.2587,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pageable,268435456,5.1471,GB/s,5.1158,5.2114,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pageable,268435456,5.375,GB/s,5.2373,5.4748,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,h2d_pinned,268435456,5.2415,GB/s,5.1647,5.3593,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,d2h_pinned,268435456,5.4094,GB/s,5.3212,5.4581,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,authenticate,no,nbody_10_steps,65536,175.35,ms,174.77,175.43,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,query,0,30.41,us,28.409,30.935,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,launch_sync,0,29.508,us,28.223,30.562,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,launch_burst_1000,0,4.079,us,4.053,4.198,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,64,0.0021,GB/s,0.002,0.0022,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,64,0.0021,GB/s,0.0021,0.0022,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,64,0.0021,GB/s,0.002,0.0021,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,64,0.0022,GB/s,0.0021,0.0022,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,256,0.0084,GB/s,0.0082,0.0084,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,256,0.0086,GB/s,0.0083,0.0088,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,256,0.0084,GB/s,0.0082,0.0086,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,256,0.0086,GB/s,0.0084,0.0088,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,1024,0.0328,GB/s,0.0323,0.0331,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,1024,0.0334,GB/s,0.0331,0.0342,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,1024,0.033,GB/s,0.0322,0.0333,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,1024,0.0336,GB/s,0.0328,0.0343,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,4096,0.1229,GB/s,0.1209,0.1233,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,4096,0.1213,GB/s,0.1191,0.1234,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,4096,0.1235,GB/s,0.1201,0.1256,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,4096,0.1206,GB/s,0.1195,0.1258,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,16384,0.3729,GB/s,0.3694,0.3857,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,16384,0.3609,GB/s,0.3558,0.3633,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,16384,0.3798,GB/s,0.3704,0.3882,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,16384,0.3591,GB/s,0.3525,0.3673,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,65536,0.6939,GB/s,0.6879,0.7598,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,65536,0.6789,GB/s,0.6769,0.6855,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,65536,0.6935,GB/s,0.686,0.7589,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,65536,0.6762,GB/s,0.6719,0.6891,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,262144,1.4438,GB/s,1.431,1.4604,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,262144,1.3744,GB/s,1.3686,1.3801,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,262144,1.4452,GB/s,1.4384,1.4589,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,262144,1.3753,GB/s,1.3619,1.3791,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,1048576,1.9534,GB/s,1.948,1.9774,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,1048576,1.7895,GB/s,1.7784,1.7958,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,1048576,1.9562,GB/s,1.943,1.9761,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,1048576,1.7888,GB/s,1.7739,1.8009,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,4194304,4.1032,GB/s,4.0904,4.2642,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,4194304,4.1339,GB/s,3.9639,4.2884,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,4194304,4.1348,GB/s,4.1214,4.2971,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,4194304,4.1298,GB/s,3.969,4.2966,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,16777216,7.9064,GB/s,6.1497,8.2767,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,16777216,8.0899,GB/s,7.7946,8.3403,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,16777216,7.9495,GB/s,7.9166,8.309,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,16777216,8.0265,GB/s,7.8366,8.0972,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,67108864,10.535,GB/s,10.506,10.582,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,67108864,10.637,GB/s,10.338,11.107,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,67108864,10.592,GB/s,10.512,10.597,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,67108864,10.851,GB/s,10.744,10.921,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pageable,268435456,11.49,GB/s,11.464,11.515,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pageable,268435456,11.272,GB/s,10.95,11.722,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,h2d_pinned,268435456,11.486,GB/s,11.453,11.521,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,d2h_pinned,268435456,11.992,GB/s,11.047,12.221,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,yes,nbody_10_steps,65536,181.73,ms,181.5,181.92,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,query,0,30.708,us,29.843,30.983,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,launch_sync,0,30.007,us,29.445,30.272,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,launch_burst_1000,0,4.198,us,4.008,4.208,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,16,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,64,0.0021,GB/s,0.0021,0.0021,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,64,0.0021,GB/s,0.0021,0.0022,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,64,0.0021,GB/s,0.002,0.0022,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,64,0.0021,GB/s,0.0021,0.0022,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,256,0.0084,GB/s,0.0081,0.0087,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,256,0.0084,GB/s,0.0083,0.0086,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,256,0.0082,GB/s,0.0082,0.0085,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,256,0.0086,GB/s,0.0083,0.0086,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,1024,0.0323,GB/s,0.0317,0.0334,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,1024,0.0336,GB/s,0.0324,0.0337,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,1024,0.0325,GB/s,0.032,0.0336,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,1024,0.0335,GB/s,0.0326,0.0337,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,4096,0.1207,GB/s,0.1202,0.1242,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,4096,0.1216,GB/s,0.1183,0.1254,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,4096,0.1209,GB/s,0.1185,0.1241,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,4096,0.1205,GB/s,0.1181,0.1234,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,16384,0.371,GB/s,0.3665,0.3726,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,16384,0.3595,GB/s,0.3583,0.3697,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,16384,0.3718,GB/s,0.3666,0.38,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,16384,0.3601,GB/s,0.3592,0.3652,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,65536,0.6829,GB/s,0.6765,0.6925,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,65536,0.6807,GB/s,0.6744,0.6996,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,65536,0.6845,GB/s,0.6773,0.6959,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,65536,0.6872,GB/s,0.6863,0.6989,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,262144,1.4389,GB/s,1.4296,1.4559,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,262144,1.3796,GB/s,1.3687,1.4561,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,262144,1.4525,GB/s,1.4255,1.4759,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,262144,1.3776,GB/s,1.3688,1.4662,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,1048576,1.9689,GB/s,1.9498,1.983,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,1048576,1.7965,GB/s,1.7741,1.9311,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,1048576,1.9711,GB/s,1.9497,1.9781,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,1048576,1.8013,GB/s,1.7835,1.9313,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,4194304,2.11,GB/s,2.1042,2.1373,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,4194304,1.9403,GB/s,1.9296,2.0833,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,4194304,2.1236,GB/s,2.1061,2.1263,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,4194304,1.9415,GB/s,1.9244,2.0692,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,16777216,2.0745,GB/s,2.0419,2.0827,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,16777216,1.9717,GB/s,1.9555,2.0263,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,16777216,2.0826,GB/s,2.0785,2.103,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,16777216,1.9762,GB/s,1.9542,2.087,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,67108864,2.0542,GB/s,2.0265,2.1027,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,67108864,2.0482,GB/s,1.9982,2.0938,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,67108864,2.0516,GB/s,2.0348,2.1058,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,67108864,2.0294,GB/s,1.9863,2.066,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pageable,268435456,2.0529,GB/s,2.0459,2.0953,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pageable,268435456,2.0674,GB/s,1.9958,2.1088,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,h2d_pinned,268435456,2.0509,GB/s,2.0447,2.0905,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,d2h_pinned,268435456,2.0487,GB/s,1.9929,2.1132,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,encrypt,no,nbody_10_steps,65536,181.6,ms,181.14,185.8,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,query,0,25.418,us,24.714,25.459,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,launch_sync,0,25.552,us,25.295,25.686,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,launch_burst_1000,0,3.31,us,3.291,3.336,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,16,0.0006,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,16,0.0006,GB/s,0.0006,0.0006,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,16,0.0006,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,16,0.0006,GB/s,0.0006,0.0006,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,64,0.0026,GB/s,0.0026,0.0026,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,64,0.0025,GB/s,0.0025,0.0026,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,64,0.0026,GB/s,0.0026,0.0027,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,64,0.0025,GB/s,0.0025,0.0026,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,256,0.0104,GB/s,0.0102,0.0105,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,256,0.01,GB/s,0.0098,0.0101,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,256,0.0104,GB/s,0.0102,0.0105,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,256,0.01,GB/s,0.0099,0.0101,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,1024,0.0409,GB/s,0.0403,0.0417,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,1024,0.0391,GB/s,0.0387,0.0398,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,1024,0.0406,GB/s,0.0406,0.0412,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,1024,0.039,GB/s,0.0389,0.0394,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,4096,0.156,GB/s,0.1551,0.1581,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,4096,0.1466,GB/s,0.1456,0.1482,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,4096,0.1556,GB/s,0.155,0.1592,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,4096,0.1467,GB/s,0.1454,0.1488,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,16384,0.5221,GB/s,0.4985,0.5244,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,16384,0.4804,GB/s,0.4791,0.4825,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,16384,0.5238,GB/s,0.5033,0.5279,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,16384,0.4821,GB/s,0.4755,0.4823,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,65536,1.099,GB/s,1.079,1.1118,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,65536,1.0453,GB/s,1.0258,1.0488,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,65536,1.0991,GB/s,1.0805,1.1126,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,65536,1.0403,GB/s,1.0293,1.0588,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,262144,2.8337,GB/s,2.8061,2.8675,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,262144,2.5848,GB/s,2.5646,2.5867,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,262144,2.8423,GB/s,2.8153,2.8604,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,262144,2.5816,GB/s,2.5636,2.6032,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,1048576,5.0129,GB/s,4.9298,5.0492,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,1048576,3.796,GB/s,3.765,3.8303,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,1048576,4.9772,GB/s,4.9133,5.053,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,1048576,3.7997,GB/s,3.7634,3.8461,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,4194304,7.0196,GB/s,6.987,7.2634,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,4194304,6.4809,GB/s,6.4796,7.5537,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,4194304,7,GB/s,6.9707,7.0211,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,4194304,6.4785,GB/s,6.465,6.4877,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,16777216,9.9413,GB/s,9.9236,9.9528,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,16777216,9.7796,GB/s,9.7552,9.9708,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,16777216,9.9403,GB/s,9.9173,10.111,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,16777216,10.089,GB/s,9.7591,10.237,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,67108864,10.945,GB/s,10.917,10.984,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,67108864,11.877,GB/s,11.829,11.955,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,67108864,10.96,GB/s,10.935,11.095,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,67108864,11.865,GB/s,11.693,11.938,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,268435456,11.644,GB/s,11.634,11.676,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,268435456,12.538,GB/s,12.513,12.564,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,268435456,11.652,GB/s,11.604,11.658,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,268435456,12.542,GB/s,12.522,12.569,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,yes,nbody_10_steps,65536,175.35,ms,175.28,175.43,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,query,0,24.974,us,24.654,25.578,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,launch_sync,0,25.269,us,25.164,25.865,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,launch_burst_1000,0,3.338,us,3.187,3.362,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,16,0.0006,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,16,0.0006,GB/s,0.0006,0.0006,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,16,0.0006,GB/s,0.0006,0.0007,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,16,0.0006,GB/s,0.0006,0.0006,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,64,0.0026,GB/s,0.0025,0.0027,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,64,0.0025,GB/s,0.0024,0.0026,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,64,0.0026,GB/s,0.0025,0.0027,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,64,0.0025,GB/s,0.0024,0.0026,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,256,0.0103,GB/s,0.0101,0.0105,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,256,0.0099,GB/s,0.0097,0.0101,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,256,0.0102,GB/s,0.0101,0.0105,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,256,0.0099,GB/s,0.0098,0.0101,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,1024,0.0406,GB/s,0.0405,0.0415,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,1024,0.0392,GB/s,0.0381,0.04,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,1024,0.0404,GB/s,0.0402,0.0414,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,1024,0.0391,GB/s,0.0381,0.0398,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,4096,0.1555,GB/s,0.1547,0.1576,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,4096,0.1456,GB/s,0.1435,0.1482,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,4096,0.1561,GB/s,0.1552,0.158,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,4096,0.1466,GB/s,0.1446,0.1487,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,16384,0.5154,GB/s,0.4915,0.5566,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,16384,0.4758,GB/s,0.4735,0.486,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,16384,0.5133,GB/s,0.4959,0.5588,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,16384,0.4787,GB/s,0.4674,0.4862,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,65536,1.107,GB/s,1.063,1.2868,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,65536,1.0395,GB/s,1.0346,1.0525,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,65536,1.0912,GB/s,1.0641,1.2961,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,65536,1.0325,GB/s,1.0171,1.0402,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,262144,2.8066,GB/s,2.7509,2.8506,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,262144,2.5733,GB/s,2.5576,2.8601,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,262144,2.8196,GB/s,2.742,2.8494,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,262144,2.5743,GB/s,2.5676,2.8441,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,1048576,4.9331,GB/s,4.718,5.0439,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,1048576,3.8389,GB/s,3.7642,4.2567,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,1048576,4.9413,GB/s,4.5625,5.0379,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,1048576,3.8417,GB/s,3.7582,3.979,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,4194304,5.8175,GB/s,4.9749,5.9866,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,4194304,4.3914,GB/s,3.9244,4.4645,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,4194304,5.8273,GB/s,5.3302,5.9829,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,4194304,4.4668,GB/s,4.3607,4.9902,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,16777216,5.5219,GB/s,5.1174,5.6852,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,16777216,4.7671,GB/s,4.6441,5.2235,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,16777216,5.5194,GB/s,5.3638,5.6172,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,16777216,4.7496,GB/s,4.6325,5.0796,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,67108864,5.1416,GB/s,4.958,5.2447,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,67108864,5.1059,GB/s,4.9934,5.2232,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,67108864,5.1142,GB/s,4.7751,5.2666,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,67108864,5.1001,GB/s,4.8772,5.1995,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pageable,268435456,5.131,GB/s,4.8968,5.2564,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pageable,268435456,5.2964,GB/s,5.2446,5.4095,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,h2d_pinned,268435456,5.1651,GB/s,5.0206,5.2594,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,d2h_pinned,268435456,5.285,GB/s,3.6279,5.3879,5
+"Tesla V100, CUDA 12.8",TCP on the same machine,none,no,nbody_10_steps,65536,175.3,ms,175.2,175.41,5
+"Tesla V100, CUDA 12.8",native,none,-,query,0,6.646,us,5.96,6.75,5
+"Tesla V100, CUDA 12.8",native,none,-,launch_sync,0,6.765,us,6.493,6.814,5
+"Tesla V100, CUDA 12.8",native,none,-,launch_burst_1000,0,1.975,us,1.7,2.011,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,4,0.0006,GB/s,0.0006,0.0006,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,4,0.0005,GB/s,0.0005,0.0006,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,4,0.0005,GB/s,0.0005,0.0005,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,4,0.0006,GB/s,0.0006,0.0006,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,16,0.0024,GB/s,0.0024,0.0025,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,16,0.002,GB/s,0.002,0.0021,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,16,0.002,GB/s,0.002,0.0021,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,16,0.0023,GB/s,0.0023,0.0024,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,64,0.0095,GB/s,0.0094,0.0098,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,64,0.0082,GB/s,0.0082,0.0085,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,64,0.0079,GB/s,0.0078,0.0083,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,64,0.0092,GB/s,0.0092,0.0096,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,256,0.0375,GB/s,0.0374,0.0393,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,256,0.0327,GB/s,0.0326,0.0331,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,256,0.0315,GB/s,0.0312,0.0331,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,256,0.0367,GB/s,0.0366,0.0386,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,1024,0.1454,GB/s,0.1444,0.1533,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,1024,0.1279,GB/s,0.1273,0.1326,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,1024,0.1223,GB/s,0.1189,0.1291,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,1024,0.1464,GB/s,0.1397,0.1543,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,4096,0.5181,GB/s,0.4946,0.5387,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,4096,0.4591,GB/s,0.4484,0.4935,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,4096,0.4434,GB/s,0.4247,0.4606,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,4096,0.5727,GB/s,0.5517,0.5976,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,16384,1.3958,GB/s,1.3405,1.4252,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,16384,1.2815,GB/s,1.2555,1.4051,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,16384,1.2573,GB/s,1.2093,1.2841,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,16384,2.0286,GB/s,1.9784,2.1195,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,65536,2.4228,GB/s,2.3102,2.4423,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,65536,2.501,GB/s,2.4865,2.6237,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,65536,4.3567,GB/s,4.2699,4.4935,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,65536,5.5531,GB/s,5.5426,5.7547,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,262144,3.4143,GB/s,3.3986,3.4283,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,262144,3.2254,GB/s,3.2133,3.3595,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,262144,8.4639,GB/s,8.4446,8.6057,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,262144,9.7966,GB/s,9.7789,9.9644,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,1048576,3.741,GB/s,3.7169,3.7415,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,1048576,3.4098,GB/s,3.3985,3.5589,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,1048576,11.07,GB/s,11.07,11.13,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,1048576,12.07,GB/s,12.069,12.135,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,4194304,4.8693,GB/s,4.8339,4.8884,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,4194304,4.309,GB/s,4.2962,4.5404,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,4194304,12.045,GB/s,12.044,12.058,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,4194304,12.883,GB/s,12.88,12.9,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,16777216,5.2967,GB/s,5.2614,5.3216,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,16777216,4.6061,GB/s,4.5851,4.8846,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,16777216,12.313,GB/s,12.313,12.317,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,16777216,13.098,GB/s,13.096,13.102,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,67108864,5.0023,GB/s,4.9113,5.034,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,67108864,4.6763,GB/s,4.6613,4.973,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,67108864,12.389,GB/s,12.389,12.39,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,67108864,13.163,GB/s,13.162,13.163,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pageable,268435456,4.9496,GB/s,4.9107,4.9947,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pageable,268435456,4.7047,GB/s,4.6854,5.0011,5
+"Tesla V100, CUDA 12.8",native,none,-,h2d_pinned,268435456,12.408,GB/s,12.407,12.409,5
+"Tesla V100, CUDA 12.8",native,none,-,d2h_pinned,268435456,13.178,GB/s,13.178,13.179,5
+"Tesla V100, CUDA 12.8",native,none,-,nbody_10_steps,65536,176.46,ms,176.36,176.6,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,query,0,11.865,us,11.75,11.969,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,launch_sync,0,11.344,us,11.299,11.422,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,launch_burst_1000,0,3.219,us,3.214,3.293,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,4,0.0004,GB/s,0.0004,0.0004,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,4,0.0004,GB/s,0.0004,0.0004,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,16,0.0014,GB/s,0.0014,0.0014,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,16,0.0013,GB/s,0.0013,0.0013,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,16,0.0014,GB/s,0.0014,0.0014,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,16,0.0013,GB/s,0.0013,0.0013,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,64,0.0057,GB/s,0.0056,0.0057,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,64,0.0051,GB/s,0.0051,0.0052,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,64,0.0057,GB/s,0.0056,0.0057,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,64,0.0052,GB/s,0.0051,0.0052,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,256,0.0218,GB/s,0.0217,0.0219,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,256,0.0196,GB/s,0.0195,0.0196,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,256,0.0219,GB/s,0.0218,0.0219,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,256,0.0196,GB/s,0.0195,0.0197,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,1024,0.0824,GB/s,0.082,0.0829,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,1024,0.0744,GB/s,0.0731,0.0745,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,1024,0.0839,GB/s,0.0825,0.0842,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,1024,0.0754,GB/s,0.0731,0.0755,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,4096,0.2825,GB/s,0.2776,0.2832,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,4096,0.258,GB/s,0.2529,0.2596,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,4096,0.283,GB/s,0.2781,0.2837,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,4096,0.2585,GB/s,0.2535,0.2591,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,16384,0.7277,GB/s,0.715,0.73,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,16384,0.6966,GB/s,0.6926,0.7013,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,16384,0.7242,GB/s,0.7139,0.7271,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,16384,0.698,GB/s,0.6935,0.7,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,65536,1.3183,GB/s,1.2918,1.3218,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,65536,1.2723,GB/s,1.2685,1.2977,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,65536,1.3161,GB/s,1.2896,1.3202,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,65536,1.2729,GB/s,1.2688,1.298,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,262144,2.4748,GB/s,2.4701,2.4799,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,262144,2.6557,GB/s,2.6501,2.6664,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,262144,2.4744,GB/s,2.4719,2.4799,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,262144,2.6597,GB/s,2.6484,2.668,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,1048576,2.8406,GB/s,2.8334,2.8508,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,1048576,3.5404,GB/s,3.4903,3.5472,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,1048576,2.8504,GB/s,2.8182,2.8647,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,1048576,3.5212,GB/s,3.5047,3.539,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,4194304,4.0574,GB/s,4.0401,4.0747,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,4194304,3.8251,GB/s,3.8103,3.8355,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,4194304,4.0637,GB/s,4.0396,4.0722,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,4194304,3.817,GB/s,3.8146,3.8409,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,16777216,5.0422,GB/s,4.9111,5.225,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,16777216,5.1406,GB/s,5.1182,5.3284,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,16777216,5.0407,GB/s,4.9373,5.1766,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,16777216,5.3138,GB/s,5.1264,5.3811,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,67108864,6.0157,GB/s,5.9947,6.0936,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,67108864,6.0442,GB/s,6.0106,6.0852,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,67108864,6.0472,GB/s,6.0139,6.0728,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,67108864,5.9988,GB/s,5.9646,6.0738,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pageable,268435456,6.343,GB/s,6.3326,6.3573,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pageable,268435456,6.3364,GB/s,6.3055,6.355,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,h2d_pinned,268435456,6.3422,GB/s,6.3301,6.3462,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,d2h_pinned,268435456,6.3277,GB/s,6.2889,6.3479,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,yes,nbody_10_steps,65536,180.15,ms,179.89,181.2,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,query,0,12.2,us,12.033,12.539,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,launch_sync,0,11.072,us,10.841,11.172,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,launch_burst_1000,0,3.256,us,3.174,3.299,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,4,0.0004,GB/s,0.0004,0.0004,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,4,0.0004,GB/s,0.0004,0.0004,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,16,0.0015,GB/s,0.0014,0.0015,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,16,0.0013,GB/s,0.0013,0.0013,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,16,0.0015,GB/s,0.0014,0.0015,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,16,0.0013,GB/s,0.0013,0.0013,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,64,0.0059,GB/s,0.0058,0.006,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,64,0.0051,GB/s,0.0051,0.0054,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,64,0.0058,GB/s,0.0057,0.0059,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,64,0.0051,GB/s,0.0051,0.0054,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,256,0.022,GB/s,0.0216,0.0226,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,256,0.0197,GB/s,0.0194,0.0204,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,256,0.0219,GB/s,0.0217,0.0226,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,256,0.0197,GB/s,0.0194,0.0205,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,1024,0.0832,GB/s,0.0822,0.0855,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,1024,0.074,GB/s,0.0734,0.0769,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,1024,0.0831,GB/s,0.0819,0.0849,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,1024,0.0745,GB/s,0.0737,0.0754,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,4096,0.2788,GB/s,0.2756,0.2863,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,4096,0.2451,GB/s,0.244,0.2543,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,4096,0.2786,GB/s,0.2766,0.2861,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,4096,0.245,GB/s,0.2436,0.2548,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,16384,0.7282,GB/s,0.7249,0.7466,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,16384,0.656,GB/s,0.6478,0.684,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,16384,0.7269,GB/s,0.7215,0.7444,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,16384,0.6561,GB/s,0.6499,0.6829,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,65536,1.3183,GB/s,1.3016,1.3354,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,65536,1.2184,GB/s,1.2056,1.2401,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,65536,1.3161,GB/s,1.2998,1.3317,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,65536,1.2118,GB/s,1.2017,1.24,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,262144,2.4695,GB/s,2.4497,2.4915,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,262144,2.3913,GB/s,2.3653,2.3998,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,262144,2.4719,GB/s,2.4508,2.4912,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,262144,2.3785,GB/s,2.3411,2.3848,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,1048576,2.7988,GB/s,2.7926,2.8513,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,1048576,3.066,GB/s,3.0294,3.0812,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,1048576,2.8195,GB/s,2.7768,2.8515,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,1048576,3.059,GB/s,3.0236,3.078,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,4194304,4.3198,GB/s,4.2525,4.3579,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,4194304,3.3924,GB/s,3.347,3.4122,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,4194304,4.3065,GB/s,4.2406,4.3383,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,4194304,3.3853,GB/s,3.342,3.4067,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,16777216,4.5708,GB/s,4.4599,4.6106,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,16777216,3.8907,GB/s,3.8304,4.0042,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,16777216,4.5299,GB/s,4.4439,4.6079,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,16777216,3.7918,GB/s,3.6859,3.8727,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,67108864,4.8271,GB/s,4.6553,4.8678,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,67108864,3.4446,GB/s,3.4147,3.5306,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,67108864,4.8191,GB/s,4.6964,4.8729,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,67108864,3.4447,GB/s,3.4049,3.457,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pageable,268435456,4.9171,GB/s,4.8073,5.0153,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pageable,268435456,3.4583,GB/s,3.4246,3.4943,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,h2d_pinned,268435456,4.9203,GB/s,4.8501,4.9737,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,d2h_pinned,268435456,3.4187,GB/s,3.3853,3.4647,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,authenticate,no,nbody_10_steps,65536,180.73,ms,179.91,183.99,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,query,0,14.775,us,14.7,15.218,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,launch_sync,0,13.914,us,13.862,13.959,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,launch_burst_1000,0,4.123,us,4.015,4.212,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,16,0.0012,GB/s,0.0012,0.0012,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,16,0.0011,GB/s,0.001,0.0011,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,16,0.0012,GB/s,0.0012,0.0012,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,16,0.0011,GB/s,0.001,0.0011,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,64,0.0044,GB/s,0.0044,0.0045,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,64,0.0042,GB/s,0.0042,0.0042,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,64,0.0044,GB/s,0.0044,0.0045,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,64,0.0042,GB/s,0.0042,0.0042,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,256,0.0175,GB/s,0.0174,0.0177,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,256,0.016,GB/s,0.0159,0.0161,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,256,0.0175,GB/s,0.0174,0.0176,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,256,0.016,GB/s,0.0159,0.0161,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,1024,0.0658,GB/s,0.0656,0.0661,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,1024,0.0603,GB/s,0.0602,0.0605,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,1024,0.0656,GB/s,0.0652,0.0661,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,1024,0.0608,GB/s,0.0601,0.061,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,4096,0.2161,GB/s,0.2153,0.218,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,4096,0.2003,GB/s,0.1966,0.201,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,4096,0.2159,GB/s,0.2152,0.2175,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,4096,0.1998,GB/s,0.1969,0.2014,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,16384,0.4987,GB/s,0.4957,0.5002,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,16384,0.497,GB/s,0.4891,0.499,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,16384,0.497,GB/s,0.4929,0.4989,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,16384,0.4973,GB/s,0.4896,0.4979,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,65536,0.81,GB/s,0.8011,0.8116,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,65536,0.8182,GB/s,0.8041,0.8204,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,65536,0.8085,GB/s,0.8005,0.8109,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,65536,0.8181,GB/s,0.8036,0.8201,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,262144,1.148,GB/s,1.1437,1.1504,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,262144,1.2325,GB/s,1.1612,1.2367,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,262144,1.1472,GB/s,1.1453,1.151,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,262144,1.228,GB/s,1.1619,1.235,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,1048576,0.9634,GB/s,0.8823,1.1973,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,1048576,1.7914,GB/s,1.6679,1.7946,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,1048576,1.1184,GB/s,0.8802,1.1793,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,1048576,1.7894,GB/s,1.6682,1.7904,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,4194304,2.2872,GB/s,2.2442,2.329,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,4194304,2.2886,GB/s,2.2207,2.5316,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,4194304,2.1575,GB/s,2.1177,2.1883,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,4194304,2.2808,GB/s,2.2484,2.538,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,16777216,3.6389,GB/s,3.6185,3.775,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,16777216,4.4003,GB/s,4.3262,4.4886,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,16777216,3.6889,GB/s,3.63,3.7862,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,16777216,4.4357,GB/s,4.3425,4.48,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,67108864,5.0866,GB/s,4.9955,5.1535,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,67108864,5.7001,GB/s,5.2595,5.7391,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,67108864,5.2808,GB/s,5.1709,5.413,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,67108864,5.7062,GB/s,5.464,5.7275,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pageable,268435456,6.066,GB/s,5.9415,6.1357,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pageable,268435456,6.1958,GB/s,6.1424,6.2233,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,h2d_pinned,268435456,6.0401,GB/s,5.9703,6.0817,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,d2h_pinned,268435456,6.168,GB/s,5.9326,6.2078,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,yes,nbody_10_steps,65536,189.5,ms,188.82,190.7,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,query,0,15.359,us,14.741,17.039,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,launch_sync,0,13.921,us,13.847,16.291,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,launch_burst_1000,0,4.222,us,4.114,6.206,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,4,0.0003,GB/s,0.0002,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,4,0.0003,GB/s,0.0002,0.0003,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,16,0.0012,GB/s,0.001,0.0012,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,16,0.001,GB/s,0.0009,0.001,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,16,0.0012,GB/s,0.001,0.0012,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,16,0.001,GB/s,0.0009,0.0011,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,64,0.0044,GB/s,0.0039,0.0044,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,64,0.0041,GB/s,0.0037,0.0042,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,64,0.0044,GB/s,0.0039,0.0044,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,64,0.0041,GB/s,0.0037,0.0042,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,256,0.0174,GB/s,0.0153,0.0176,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,256,0.0158,GB/s,0.0142,0.016,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,256,0.0174,GB/s,0.0153,0.0176,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,256,0.0158,GB/s,0.0142,0.016,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,1024,0.0655,GB/s,0.0582,0.0659,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,1024,0.0597,GB/s,0.0536,0.0604,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,1024,0.0652,GB/s,0.0584,0.066,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,1024,0.0598,GB/s,0.0535,0.0605,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,4096,0.214,GB/s,0.1945,0.2153,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,4096,0.1922,GB/s,0.1761,0.1967,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,4096,0.2136,GB/s,0.1948,0.215,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,4096,0.1925,GB/s,0.176,0.1965,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,16384,0.4928,GB/s,0.4646,0.4975,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,16384,0.4746,GB/s,0.4526,0.4863,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,16384,0.492,GB/s,0.4641,0.4969,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,16384,0.4748,GB/s,0.4531,0.4865,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,65536,0.8067,GB/s,0.791,0.8115,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,65536,0.7924,GB/s,0.7828,0.8107,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,65536,0.8058,GB/s,0.7908,0.8092,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,65536,0.7861,GB/s,0.7756,0.8031,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,262144,1.1431,GB/s,1.1205,1.1479,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,262144,1.1675,GB/s,1.151,1.237,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,262144,1.1436,GB/s,1.1208,1.1485,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,262144,1.1647,GB/s,1.1584,1.2356,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,1048576,0.9236,GB/s,0.8744,0.9811,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,1048576,1.6658,GB/s,1.6582,1.7931,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,1048576,1.1168,GB/s,0.8829,1.1748,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,1048576,1.6655,GB/s,1.6573,1.7903,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,4194304,1.7136,GB/s,1.6479,1.7501,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,4194304,1.7951,GB/s,1.7791,1.9234,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,4194304,1.6868,GB/s,1.6375,1.6985,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,4194304,1.7936,GB/s,1.7764,1.913,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,16777216,1.9136,GB/s,1.9066,1.953,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,16777216,1.9334,GB/s,1.9173,1.9402,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,16777216,1.93,GB/s,1.9017,1.9521,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,16777216,1.9181,GB/s,1.9111,1.9509,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,67108864,2.2112,GB/s,2.1987,2.2388,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,67108864,1.8782,GB/s,1.875,1.8862,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,67108864,2.2271,GB/s,2.1941,2.247,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,67108864,1.8978,GB/s,1.8917,1.9041,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pageable,268435456,2.3114,GB/s,2.2941,2.3535,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pageable,268435456,1.8939,GB/s,1.8833,1.9018,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,h2d_pinned,268435456,2.3112,GB/s,2.3003,2.3406,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,d2h_pinned,268435456,1.9121,GB/s,1.901,1.9149,5
+"Tesla V100, CUDA 12.8",UCX over InfiniBand,encrypt,no,nbody_10_steps,65536,188.96,ms,187.83,193.96,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,query,0,9.645,us,9.265,9.701,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,launch_sync,0,14.283,us,12.614,14.346,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,launch_burst_1000,0,6.265,us,3.306,6.763,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,4,0.0004,GB/s,0.0004,0.0004,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,4,0.0004,GB/s,0.0004,0.0004,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,16,0.0012,GB/s,0.0011,0.0012,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,16,0.0015,GB/s,0.0015,0.0015,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,16,0.0011,GB/s,0.0011,0.0012,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,16,0.0015,GB/s,0.0015,0.0015,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,64,0.0045,GB/s,0.0044,0.0048,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,64,0.0058,GB/s,0.0058,0.006,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,64,0.0045,GB/s,0.0044,0.0049,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,64,0.0058,GB/s,0.0058,0.006,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,256,0.0179,GB/s,0.0178,0.0197,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,256,0.0231,GB/s,0.023,0.0237,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,256,0.0179,GB/s,0.0178,0.0184,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,256,0.0232,GB/s,0.0231,0.0237,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,1024,0.0712,GB/s,0.0708,0.0734,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,1024,0.0925,GB/s,0.0917,0.0943,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,1024,0.0714,GB/s,0.0711,0.0795,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,1024,0.0923,GB/s,0.0917,0.0943,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,4096,0.2774,GB/s,0.2763,0.2851,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,4096,0.3186,GB/s,0.316,0.3261,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,4096,0.2793,GB/s,0.2776,0.2916,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,4096,0.3195,GB/s,0.3151,0.325,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,16384,0.9226,GB/s,0.9182,0.9384,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,16384,1.1154,GB/s,1.097,1.1519,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,16384,0.9209,GB/s,0.913,0.935,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,16384,1.1064,GB/s,1.1042,1.1367,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,65536,1.9326,GB/s,1.889,2.2752,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,65536,2.2738,GB/s,2.2667,2.6093,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,65536,1.9901,GB/s,1.9324,2.2456,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,65536,2.3042,GB/s,2.2673,2.3528,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,262144,5.3289,GB/s,4.1599,5.5196,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,262144,5.0977,GB/s,5.0903,5.2311,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,262144,4.1663,GB/s,4.1533,5.4435,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,262144,5.1304,GB/s,5.0959,5.2432,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,1048576,6.6692,GB/s,6.6015,6.9869,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,1048576,7.3731,GB/s,7.1272,7.4539,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,1048576,6.9457,GB/s,6.4572,8.6342,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,1048576,7.3278,GB/s,7.2517,7.6407,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,4194304,12.105,GB/s,6.7791,14.359,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,4194304,9.3287,GB/s,8.6728,9.7965,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,4194304,9.1155,GB/s,7.4573,9.9719,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,4194304,9.8631,GB/s,6.8203,10.092,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,16777216,11.714,GB/s,7.636,12.227,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,16777216,8.9605,GB/s,7.4873,10.879,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,16777216,11.206,GB/s,9.0734,13.92,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,16777216,9.4706,GB/s,8.4662,10.767,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,67108864,11.22,GB/s,8.9249,12.772,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,67108864,9.452,GB/s,8.3566,13.965,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,67108864,12.14,GB/s,6.718,12.691,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,67108864,9.4274,GB/s,6.822,9.6392,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pageable,268435456,14.655,GB/s,12.927,17.915,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pageable,268435456,10.827,GB/s,10.375,11.603,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,h2d_pinned,268435456,13.075,GB/s,11.957,17.01,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,d2h_pinned,268435456,10.013,GB/s,9.5798,11.556,5
+"RTX 4080 SUPER, CUDA 13.2",Docker container,authenticate,yes,nbody_10_steps,65536,94.617,ms,94.511,94.826,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,query,0,72.396,us,46.632,92.944,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,launch_sync,0,145.3,us,132.11,169.58,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,launch_burst_1000,0,2.727,us,1.838,4.587,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,4,0,GB/s,0,0,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,4,0.0001,GB/s,0,0.0001,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,4,0,GB/s,0,0,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,4,0,GB/s,0,0.0001,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,16,0.0001,GB/s,0.0001,0.0002,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,16,0.0002,GB/s,0.0001,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,16,0.0001,GB/s,0.0001,0.0002,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,16,0.0002,GB/s,0.0001,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,64,0.0006,GB/s,0.0003,0.0007,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,64,0.0008,GB/s,0.0005,0.0011,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,64,0.0007,GB/s,0.0003,0.0008,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,64,0.0006,GB/s,0.0005,0.0011,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,256,0.0019,GB/s,0.0008,0.0032,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,256,0.0022,GB/s,0.0022,0.0043,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,256,0.0027,GB/s,0.0011,0.0031,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,256,0.0037,GB/s,0.0022,0.0043,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,1024,0.0075,GB/s,0.007,0.0117,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,1024,0.0109,GB/s,0.0091,0.0158,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,1024,0.008,GB/s,0.0059,0.0115,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,1024,0.0106,GB/s,0.0078,0.0171,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,4096,0.0259,GB/s,0.0144,0.0347,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,4096,0.0329,GB/s,0.0139,0.0472,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,4096,0.0263,GB/s,0.0146,0.0415,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,4096,0.0327,GB/s,0.0126,0.0712,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,16384,0.0589,GB/s,0.0474,0.0996,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,16384,0.1111,GB/s,0.0759,0.19,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,16384,0.0652,GB/s,0.0581,0.0998,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,16384,0.1342,GB/s,0.1094,0.1955,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,65536,0.1502,GB/s,0.1156,0.1898,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,65536,0.2674,GB/s,0.1875,0.2762,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,65536,0.1485,GB/s,0.1296,0.1493,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,65536,0.2757,GB/s,0.2649,0.3106,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,262144,0.1989,GB/s,0.1768,0.3124,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,262144,0.484,GB/s,0.4214,0.6021,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,262144,0.1922,GB/s,0.1521,0.319,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,262144,0.5003,GB/s,0.3907,0.7134,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,1048576,0.2531,GB/s,0.1378,0.3101,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,1048576,0.6908,GB/s,0.6149,0.8675,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,1048576,0.2157,GB/s,0.1925,0.2381,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,1048576,0.6301,GB/s,0.3631,0.6996,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,4194304,0.1837,GB/s,0.1562,0.2447,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,4194304,0.7163,GB/s,0.641,0.7618,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,4194304,0.2428,GB/s,0.1701,0.2881,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,4194304,0.7276,GB/s,0.4918,0.7654,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,16777216,0.2306,GB/s,0.179,0.2544,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,16777216,0.6873,GB/s,0.5883,0.7662,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,16777216,0.1828,GB/s,0.1654,0.2348,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,16777216,0.7122,GB/s,0.511,0.848,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,67108864,0.1988,GB/s,0.179,0.234,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,67108864,0.6497,GB/s,0.2775,0.6745,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,67108864,0.2086,GB/s,0.169,0.2492,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,67108864,0.6092,GB/s,0.5942,0.6953,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pageable,268435456,0.1769,GB/s,0.1752,0.1795,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pageable,268435456,0.556,GB/s,0.4314,0.7405,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,h2d_pinned,268435456,0.197,GB/s,0.1735,0.2125,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,d2h_pinned,268435456,0.6546,GB/s,0.5538,0.6978,5
+"RTX 4080 SUPER, CUDA 13.2",KVM guest,authenticate,yes,nbody_10_steps,65536,175.88,ms,173.74,223.27,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,query,0,9.41,us,9.369,9.432,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,launch_sync,0,12.685,us,12.644,12.696,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,launch_burst_1000,0,3.37,us,3.367,3.384,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,4,0.0004,GB/s,0.0004,0.0004,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,4,0.0004,GB/s,0.0004,0.0004,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,16,0.0013,GB/s,0.0013,0.0013,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,16,0.0015,GB/s,0.0015,0.0015,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,16,0.0013,GB/s,0.0013,0.0013,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,16,0.0015,GB/s,0.0015,0.0015,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,64,0.005,GB/s,0.005,0.0051,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,64,0.006,GB/s,0.0059,0.0061,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,64,0.005,GB/s,0.005,0.0051,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,64,0.006,GB/s,0.0059,0.0061,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,256,0.0201,GB/s,0.0199,0.0206,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,256,0.0238,GB/s,0.0236,0.0242,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,256,0.0201,GB/s,0.0199,0.0205,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,256,0.0236,GB/s,0.0236,0.0243,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,1024,0.0796,GB/s,0.0792,0.0814,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,1024,0.0945,GB/s,0.0944,0.0968,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,1024,0.0796,GB/s,0.0792,0.0813,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,1024,0.0945,GB/s,0.0945,0.0965,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,4096,0.3076,GB/s,0.3064,0.3126,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,4096,0.3522,GB/s,0.3518,0.3593,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,4096,0.307,GB/s,0.3069,0.3127,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,4096,0.3522,GB/s,0.3521,0.3569,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,16384,0.8675,GB/s,0.8647,0.9338,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,16384,1.221,GB/s,1.2079,1.2285,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,16384,0.8658,GB/s,0.8523,0.8695,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,16384,1.2244,GB/s,1.2096,1.2371,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,65536,2.323,GB/s,2.2865,2.3242,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,65536,2.3516,GB/s,2.3481,2.4023,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,65536,2.3218,GB/s,2.28,2.3295,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,65536,2.3528,GB/s,2.3419,2.4033,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,262144,5.5031,GB/s,5.4787,5.6071,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,262144,4.5426,GB/s,4.5073,4.5744,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,262144,5.5174,GB/s,5.4993,5.6017,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,262144,4.5379,GB/s,4.5291,4.5744,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,1048576,8.4961,GB/s,8.4047,8.5531,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,1048576,6.808,GB/s,6.5837,6.8916,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,1048576,8.4843,GB/s,8.4156,8.5164,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,1048576,6.602,GB/s,6.5426,6.6362,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,4194304,9.4969,GB/s,7.7423,11.652,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,4194304,9.3235,GB/s,8.5028,10.957,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,4194304,9.2097,GB/s,8.4246,11.607,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,4194304,7.7727,GB/s,6.966,10.646,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,16777216,8.6531,GB/s,6.3939,9.0545,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,16777216,7.3455,GB/s,6.7897,10.027,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,16777216,7.1566,GB/s,6.8507,8.7453,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,16777216,9.9498,GB/s,7.2041,11.928,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,67108864,10.804,GB/s,10.258,11.434,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,67108864,9.645,GB/s,9.4374,11.248,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,67108864,11.71,GB/s,10.555,14.266,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,67108864,9.6863,GB/s,9.5075,10.39,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pageable,268435456,12.591,GB/s,9.9005,13.431,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pageable,268435456,9.7501,GB/s,8.3189,10.758,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,h2d_pinned,268435456,13.234,GB/s,11.402,14.377,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,d2h_pinned,268435456,11.126,GB/s,8.7156,12.106,5
+"RTX 4080 SUPER, CUDA 12.0",TCP on the same machine,authenticate,yes,nbody_10_steps,65536,94.376,ms,94.25,94.581,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,query,0,9.276,us,8.985,9.399,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,launch_sync,0,12.591,us,12.361,12.677,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,launch_burst_1000,0,3.327,us,3.245,3.37,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,4,0.0004,GB/s,0.0004,0.0004,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,4,0.0004,GB/s,0.0004,0.0004,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,16,0.0013,GB/s,0.0013,0.0013,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,16,0.0016,GB/s,0.0015,0.0016,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,16,0.0013,GB/s,0.0013,0.0013,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,16,0.0015,GB/s,0.0015,0.0016,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,64,0.005,GB/s,0.005,0.0052,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,64,0.006,GB/s,0.006,0.0062,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,64,0.005,GB/s,0.005,0.0052,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,64,0.006,GB/s,0.0059,0.0062,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,256,0.0201,GB/s,0.02,0.0207,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,256,0.0239,GB/s,0.0238,0.0246,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,256,0.0201,GB/s,0.0199,0.0206,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,256,0.0239,GB/s,0.0238,0.0245,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,1024,0.0794,GB/s,0.0794,0.0816,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,1024,0.095,GB/s,0.0947,0.0971,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,1024,0.0795,GB/s,0.0792,0.082,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,1024,0.0947,GB/s,0.0945,0.0971,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,4096,0.3083,GB/s,0.3059,0.3148,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,4096,0.3538,GB/s,0.3521,0.3577,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,4096,0.3064,GB/s,0.3056,0.3145,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,4096,0.3534,GB/s,0.3521,0.3574,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,16384,0.8694,GB/s,0.8652,0.8855,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,16384,1.2288,GB/s,1.2224,1.2552,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,16384,0.8671,GB/s,0.8658,0.8798,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,16384,1.2278,GB/s,1.2241,1.2541,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,65536,2.3111,GB/s,2.2635,2.3212,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,65536,2.3719,GB/s,2.3497,2.4346,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,65536,2.3215,GB/s,2.2456,2.3831,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,65536,2.3588,GB/s,2.3431,2.4461,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,262144,5.4941,GB/s,5.4766,5.6503,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,262144,4.4944,GB/s,4.4787,4.6417,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,262144,5.5234,GB/s,5.2742,5.6933,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,262144,4.5399,GB/s,4.4889,4.6497,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,1048576,8.4555,GB/s,8.4201,8.6004,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,1048576,6.777,GB/s,6.6107,6.8725,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,1048576,8.4833,GB/s,8.2334,8.6533,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,1048576,6.5925,GB/s,6.5529,6.8299,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,4194304,9.7909,GB/s,8.1567,11.688,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,4194304,9.5762,GB/s,7.3989,11.546,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,4194304,9.3105,GB/s,8.5589,13.938,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,4194304,7.8409,GB/s,7.0658,9.9235,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,16777216,8.6452,GB/s,6.8633,10.043,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,16777216,7.1905,GB/s,7.0354,10.216,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,16777216,8.6191,GB/s,6.1785,12.639,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,16777216,8.1295,GB/s,7.1546,11.433,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,67108864,10.368,GB/s,7.7226,12.555,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,67108864,9.7268,GB/s,9.0143,10.358,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,67108864,11.299,GB/s,9.2662,12.047,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,67108864,9.8499,GB/s,9.1988,10.468,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pageable,268435456,13.086,GB/s,11.693,13.471,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pageable,268435456,9.9223,GB/s,9.495,10.079,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,h2d_pinned,268435456,13.175,GB/s,12.489,14.609,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,d2h_pinned,268435456,10.614,GB/s,9.0277,11.415,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,authenticate,yes,nbody_10_steps,65536,94.338,ms,94.272,94.471,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,query,0,11.127,us,11.038,11.407,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,launch_sync,0,15.028,us,14.883,15.438,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,launch_burst_1000,0,4.127,us,4.077,4.296,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,16,0.0011,GB/s,0.001,0.0011,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,16,0.0013,GB/s,0.0013,0.0013,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,16,0.0011,GB/s,0.001,0.0011,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,16,0.0013,GB/s,0.0013,0.0013,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,64,0.0041,GB/s,0.0041,0.0042,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,64,0.0051,GB/s,0.0051,0.0052,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,64,0.0041,GB/s,0.0041,0.0043,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,64,0.0051,GB/s,0.005,0.0052,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,256,0.0165,GB/s,0.0165,0.0171,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,256,0.0198,GB/s,0.0198,0.0205,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,256,0.0165,GB/s,0.0165,0.017,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,256,0.0198,GB/s,0.0198,0.0206,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,1024,0.0655,GB/s,0.0652,0.0662,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,1024,0.0789,GB/s,0.0784,0.0813,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,1024,0.0655,GB/s,0.065,0.0661,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,1024,0.0791,GB/s,0.0785,0.0813,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,4096,0.2496,GB/s,0.2478,0.2563,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,4096,0.2941,GB/s,0.2884,0.3015,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,4096,0.2497,GB/s,0.2479,0.2564,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,4096,0.2941,GB/s,0.2884,0.3015,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,16384,0.6758,GB/s,0.6674,0.6922,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,16384,0.9381,GB/s,0.9314,0.9724,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,16384,0.6779,GB/s,0.668,0.705,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,16384,0.9366,GB/s,0.934,0.9726,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,65536,1.6265,GB/s,1.6064,1.6447,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,65536,1.7697,GB/s,1.7661,1.8064,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,65536,1.6423,GB/s,1.6054,1.6817,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,65536,1.7838,GB/s,1.7689,1.861,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,262144,2.8646,GB/s,2.8549,2.9322,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,262144,2.4627,GB/s,2.4584,2.5517,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,262144,2.8794,GB/s,2.8397,2.9686,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,262144,2.4765,GB/s,2.4503,2.5635,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,1048576,3.582,GB/s,3.5454,3.704,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,1048576,2.986,GB/s,2.8955,3.2943,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,1048576,3.6071,GB/s,3.5513,3.6467,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,1048576,2.9329,GB/s,2.9096,3.297,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,4194304,5.0654,GB/s,3.7788,6.9108,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,4194304,3.733,GB/s,3.337,5.4472,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,4194304,3.9427,GB/s,3.8186,6.0077,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,4194304,3.3348,GB/s,3.3207,6.8351,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,16777216,5.089,GB/s,3.4943,7.7205,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,16777216,5.2917,GB/s,5.0725,6.8158,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,16777216,4.6656,GB/s,3.7124,5.3114,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,16777216,4.4484,GB/s,3.6506,5.7092,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,67108864,6.9872,GB/s,5.995,8.4658,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,67108864,5.4265,GB/s,3.8029,6.5248,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,67108864,6.7752,GB/s,5.2346,7.0107,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,67108864,6.071,GB/s,5.5211,6.8343,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pageable,268435456,7.9953,GB/s,7.2582,8.6291,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pageable,268435456,6.3197,GB/s,5.9113,7.3603,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,h2d_pinned,268435456,8.7809,GB/s,5.7863,10.181,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,d2h_pinned,268435456,6.0021,GB/s,5.3429,7.1125,5
+"RTX 4080 SUPER, CUDA 13.2",TCP on the same machine,encrypt,yes,nbody_10_steps,65536,102.24,ms,98.057,106.57,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,query,0,2.85,us,2.753,2.876,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,launch_sync,0,3.83,us,3.826,3.833,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,launch_burst_1000,0,1.353,us,1.305,1.372,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,4,0.0011,GB/s,0.0011,0.0012,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,4,0.001,GB/s,0.001,0.001,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,4,0.001,GB/s,0.001,0.001,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,4,0.0011,GB/s,0.001,0.0011,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,16,0.0046,GB/s,0.0045,0.0046,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,16,0.0041,GB/s,0.004,0.0041,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,16,0.0042,GB/s,0.0042,0.0042,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,16,0.0044,GB/s,0.0042,0.0046,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,64,0.0167,GB/s,0.0167,0.0169,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,64,0.0163,GB/s,0.0162,0.0165,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,64,0.0167,GB/s,0.0167,0.0167,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,64,0.0168,GB/s,0.0167,0.0183,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,256,0.0668,GB/s,0.0668,0.0672,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,256,0.0647,GB/s,0.0645,0.0657,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,256,0.0668,GB/s,0.0663,0.0668,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,256,0.0669,GB/s,0.0668,0.073,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,1024,0.2674,GB/s,0.2674,0.2677,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,1024,0.2576,GB/s,0.2562,0.2615,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,1024,0.2628,GB/s,0.262,0.2669,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,1024,0.2674,GB/s,0.2674,0.2912,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,4096,1.0696,GB/s,1.0644,1.0748,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,4096,0.9611,GB/s,0.9528,0.9782,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,4096,0.9996,GB/s,0.9765,1.0134,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,4096,1.0696,GB/s,1.0685,1.0696,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,16384,2.0834,GB/s,2.0677,2.1053,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,16384,2.9537,GB/s,2.903,2.9898,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,16384,2.1496,GB/s,2.1319,2.2045,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,16384,4.046,GB/s,4.0275,4.076,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,65536,4.505,GB/s,4.5016,4.5073,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,65536,7.1108,GB/s,7.0566,7.1659,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,65536,9.8666,GB/s,9.8171,9.9167,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,65536,11.177,GB/s,11.05,11.198,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,262144,11.746,GB/s,11.718,11.795,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,262144,10.885,GB/s,10.839,11.007,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,262144,18.8,GB/s,18.785,18.916,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,262144,19.689,GB/s,19.662,19.744,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,1048576,12.389,GB/s,12.375,12.479,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,1048576,11.667,GB/s,11.572,11.68,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,1048576,19.566,GB/s,19.563,19.57,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,1048576,19.563,GB/s,19.532,19.566,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,4194304,20.461,GB/s,20.443,20.471,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,4194304,17.759,GB/s,17.581,17.769,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,4194304,24.568,GB/s,24.566,24.573,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,4194304,24.244,GB/s,24.242,24.254,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,16777216,24.405,GB/s,24.393,24.423,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,16777216,20.344,GB/s,20.243,20.414,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,16777216,26.228,GB/s,26.224,26.236,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,16777216,25.8,GB/s,25.797,25.802,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,67108864,22.314,GB/s,22.056,22.716,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,67108864,21.061,GB/s,20.975,21.193,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,67108864,26.684,GB/s,26.683,26.685,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,67108864,26.217,GB/s,26.212,26.218,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pageable,268435456,22.107,GB/s,21.49,22.124,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pageable,268435456,21.25,GB/s,20.751,21.392,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,h2d_pinned,268435456,26.798,GB/s,26.798,26.799,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,d2h_pinned,268435456,26.322,GB/s,26.322,26.323,5
+"RTX 4080 SUPER, CUDA 12.0",native,none,-,nbody_10_steps,65536,93.286,ms,93.209,93.514,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,query,0,2.757,us,2.701,2.824,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,launch_sync,0,3.83,us,3.83,3.833,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,launch_burst_1000,0,1.316,us,1.305,1.356,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,4,0.0012,GB/s,0.0012,0.0012,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,4,0.001,GB/s,0.001,0.001,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,4,0.001,GB/s,0.001,0.001,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,4,0.0011,GB/s,0.0011,0.0012,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,16,0.0046,GB/s,0.0046,0.0047,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,16,0.0041,GB/s,0.0041,0.0042,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,16,0.0042,GB/s,0.0042,0.0042,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,16,0.0046,GB/s,0.0045,0.0046,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,64,0.0167,GB/s,0.0167,0.018,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,64,0.0165,GB/s,0.0164,0.0166,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,64,0.0167,GB/s,0.0167,0.0167,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,64,0.0183,GB/s,0.018,0.0184,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,256,0.0669,GB/s,0.0669,0.0708,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,256,0.0655,GB/s,0.0652,0.0663,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,256,0.0668,GB/s,0.0668,0.0669,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,256,0.0722,GB/s,0.0671,0.0734,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,1024,0.2674,GB/s,0.2671,0.2677,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,1024,0.2605,GB/s,0.2601,0.2633,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,1024,0.2674,GB/s,0.2661,0.2677,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,1024,0.269,GB/s,0.2674,0.2887,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,4096,1.0696,GB/s,1.0685,1.078,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,4096,0.9739,GB/s,0.9679,0.9826,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,4096,1.0115,GB/s,1.0069,1.0219,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,4096,1.0696,GB/s,1.0685,1.0811,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,16384,2.0913,GB/s,2.0629,2.1023,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,16384,2.9458,GB/s,2.9223,3.0186,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,16384,2.1391,GB/s,2.1319,2.1433,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,16384,4.0723,GB/s,4.0647,4.118,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,65536,4.505,GB/s,4.4947,4.5085,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,65536,7.1484,GB/s,7.1022,7.2188,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,65536,9.9729,GB/s,9.8225,10.064,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,65536,11.241,GB/s,11.17,11.335,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,262144,11.797,GB/s,11.722,11.821,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,262144,10.952,GB/s,10.915,11.037,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,262144,18.957,GB/s,18.911,18.977,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,262144,19.744,GB/s,19.733,19.794,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,1048576,12.417,GB/s,12.377,12.491,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,1048576,11.659,GB/s,11.426,11.76,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,1048576,19.566,GB/s,19.555,19.566,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,1048576,19.566,GB/s,19.561,19.57,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,4194304,20.455,GB/s,20.432,20.474,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,4194304,17.734,GB/s,17.36,17.815,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,4194304,24.569,GB/s,24.556,24.57,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,4194304,24.248,GB/s,24.247,24.25,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,16777216,24.403,GB/s,24.384,24.423,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,16777216,20.356,GB/s,19.839,20.477,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,16777216,26.23,GB/s,26.212,26.232,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,16777216,25.802,GB/s,25.796,25.804,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,67108864,22.36,GB/s,22.166,22.609,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,67108864,21.157,GB/s,20.589,21.268,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,67108864,26.685,GB/s,26.683,26.686,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,67108864,26.217,GB/s,26.216,26.218,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pageable,268435456,22.113,GB/s,22.057,22.143,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pageable,268435456,21.347,GB/s,20.654,21.479,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,h2d_pinned,268435456,26.798,GB/s,26.797,26.798,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,d2h_pinned,268435456,26.323,GB/s,26.322,26.323,5
+"RTX 4080 SUPER, CUDA 13.2",native,none,-,nbody_10_steps,65536,93.363,ms,93.224,93.411,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,query,0,19.937,us,19.386,20.528,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,launch_sync,0,9.848,us,9.598,9.889,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,launch_burst_1000,0,1.593,us,1.586,1.604,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,4,0.0005,GB/s,0.0004,0.0005,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,4,0.0004,GB/s,0.0004,0.0005,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,4,0.0005,GB/s,0.0005,0.0005,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,4,0.0004,GB/s,0.0004,0.0004,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,16,0.0019,GB/s,0.0016,0.0019,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,16,0.0017,GB/s,0.0016,0.0018,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,16,0.0018,GB/s,0.0018,0.0019,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,16,0.0016,GB/s,0.0016,0.0018,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,64,0.0072,GB/s,0.0071,0.0075,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,64,0.0068,GB/s,0.0061,0.0072,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,64,0.0072,GB/s,0.007,0.0075,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,64,0.0068,GB/s,0.0062,0.0072,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,256,0.0287,GB/s,0.0286,0.0292,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,256,0.0269,GB/s,0.0268,0.0269,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,256,0.0287,GB/s,0.0286,0.0298,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,256,0.0267,GB/s,0.0242,0.0283,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,1024,0.1068,GB/s,0.1019,0.1105,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,1024,0.0985,GB/s,0.0911,0.1049,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,1024,0.1101,GB/s,0.0953,0.1103,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,1024,0.1036,GB/s,0.0909,0.1053,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,4096,0.4193,GB/s,0.4126,0.4259,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,4096,0.3846,GB/s,0.3558,0.3879,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,4096,0.4263,GB/s,0.3908,0.429,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,4096,0.3707,GB/s,0.3674,0.395,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,16384,1.3617,GB/s,1.2927,1.3871,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,16384,1.2619,GB/s,1.2087,1.301,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,16384,1.3628,GB/s,1.2928,1.3789,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,16384,1.2407,GB/s,1.2077,1.2687,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,65536,3.2626,GB/s,3.2033,3.334,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,65536,2.9111,GB/s,2.822,2.998,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,65536,3.2822,GB/s,3.1924,3.3137,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,65536,3.0117,GB/s,2.9493,3.0397,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,262144,7.7322,GB/s,7.4272,7.8224,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,262144,6.9312,GB/s,6.7265,7.1608,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,262144,7.7117,GB/s,7.6441,7.7413,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,262144,6.998,GB/s,6.7455,7.1044,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,1048576,14.691,GB/s,14.296,15.051,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,1048576,9.344,GB/s,7.7694,9.5686,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,1048576,14.958,GB/s,9.9622,15.281,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,1048576,9.3457,GB/s,7.6168,9.5976,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,4194304,15.808,GB/s,14.053,17.669,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,4194304,18.56,GB/s,15.638,19.144,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,4194304,18.483,GB/s,17.741,18.991,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,4194304,18.475,GB/s,16.634,19.412,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,16777216,17.468,GB/s,16.437,20.224,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,16777216,17.516,GB/s,15.529,19.657,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,16777216,18.029,GB/s,15.722,19.886,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,16777216,19.7,GB/s,16.299,20.089,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pageable,67108864,20.055,GB/s,15.623,24.259,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pageable,67108864,12.652,GB/s,12.367,12.922,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,h2d_pinned,67108864,20.133,GB/s,13.582,21.053,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,d2h_pinned,67108864,13.067,GB/s,12.578,14.005,5
+"RTX PRO 6000, CUDA 12.8",TCP on the same machine,none,yes,nbody_10_steps,65536,111.57,ms,111.56,111.69,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,query,0,19.416,us,19.366,20.157,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,launch_sync,0,9.538,us,9.508,10.99,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,launch_burst_1000,0,1.557,us,1.554,1.566,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,4,0.0005,GB/s,0.0004,0.0005,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,4,0.0004,GB/s,0.0004,0.0005,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,4,0.0005,GB/s,0.0005,0.0005,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,4,0.0004,GB/s,0.0004,0.0005,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,16,0.0019,GB/s,0.0018,0.0019,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,16,0.0018,GB/s,0.0016,0.0018,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,16,0.0018,GB/s,0.0018,0.0019,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,16,0.0017,GB/s,0.0016,0.0018,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,64,0.0073,GB/s,0.0064,0.0075,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,64,0.0068,GB/s,0.0063,0.0073,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,64,0.0072,GB/s,0.007,0.0075,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,64,0.0068,GB/s,0.0063,0.0068,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,256,0.0287,GB/s,0.0283,0.0299,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,256,0.0267,GB/s,0.0264,0.0287,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,256,0.0287,GB/s,0.0257,0.0296,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,256,0.0265,GB/s,0.0248,0.0285,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,1024,0.11,GB/s,0.1064,0.1109,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,1024,0.1045,GB/s,0.0918,0.1057,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,1024,0.1105,GB/s,0.1005,0.1109,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,1024,0.1042,GB/s,0.0918,0.106,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,4096,0.4259,GB/s,0.372,0.4267,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,4096,0.3733,GB/s,0.3574,0.3916,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,4096,0.4237,GB/s,0.4126,0.4299,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,4096,0.3727,GB/s,0.3439,0.3935,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,16384,1.3571,GB/s,1.3146,1.3799,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,16384,1.2483,GB/s,1.2042,1.2766,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,16384,1.3617,GB/s,1.2978,1.3812,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,16384,1.2474,GB/s,1.2095,1.2502,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,65536,3.2239,GB/s,3.1449,3.2804,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,65536,2.8428,GB/s,2.8062,2.849,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,65536,3.3189,GB/s,3.1555,3.3562,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,65536,2.8074,GB/s,2.7336,3.0007,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,262144,7.4523,GB/s,7.3727,7.7921,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,262144,6.8568,GB/s,6.7368,7.1217,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,262144,7.7251,GB/s,7.463,7.7434,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,262144,6.9111,GB/s,6.8103,7.0832,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,1048576,15.153,GB/s,14.259,15.184,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,1048576,9.4316,GB/s,8.448,9.5442,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,1048576,15.186,GB/s,14.593,15.279,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,1048576,9.3532,GB/s,8.9181,9.648,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,4194304,16.929,GB/s,12.118,18.887,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,4194304,18.68,GB/s,17.919,19.538,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,4194304,18.773,GB/s,17.247,18.93,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,4194304,18.721,GB/s,18.201,20.338,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,16777216,17.407,GB/s,16.566,20.69,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,16777216,17.404,GB/s,16.864,19.818,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,16777216,15.793,GB/s,15.758,19.629,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,16777216,17.139,GB/s,16.235,19.259,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pageable,67108864,18,GB/s,15.12,21.969,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pageable,67108864,12.814,GB/s,12.346,13.622,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,h2d_pinned,67108864,16.481,GB/s,14.063,22.016,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,d2h_pinned,67108864,12.852,GB/s,11.86,13.142,5
+"RTX PRO 6000, CUDA 13.5",TCP on the same machine,none,yes,nbody_10_steps,65536,111.56,ms,111.51,111.7,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,query,0,14.648,us,14.547,14.797,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,launch_sync,0,4.659,us,4.639,4.698,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,launch_burst_1000,0,1.303,us,1.302,1.303,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,4,0.0011,GB/s,0.0011,0.0011,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,4,0.001,GB/s,0.001,0.001,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,4,0.0011,GB/s,0.0011,0.0011,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,4,0.0011,GB/s,0.0011,0.0011,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,16,0.0045,GB/s,0.0044,0.0045,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,16,0.0041,GB/s,0.004,0.0041,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,16,0.0042,GB/s,0.0042,0.0042,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,16,0.0045,GB/s,0.0045,0.0045,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,64,0.0167,GB/s,0.0167,0.0167,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,64,0.0163,GB/s,0.0161,0.0163,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,64,0.0166,GB/s,0.0166,0.0166,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,64,0.0179,GB/s,0.0179,0.0179,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,256,0.0691,GB/s,0.0676,0.0692,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,256,0.0647,GB/s,0.0551,0.0647,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,256,0.0657,GB/s,0.0657,0.0657,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,256,0.0718,GB/s,0.0702,0.0718,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,1024,0.2648,GB/s,0.2575,0.2683,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,1024,0.2405,GB/s,0.2271,0.2475,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,1024,0.2561,GB/s,0.2555,0.2575,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,1024,0.2662,GB/s,0.2417,0.2676,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,4096,0.9145,GB/s,0.9125,0.9145,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,4096,0.7461,GB/s,0.7459,0.7473,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,4096,0.8698,GB/s,0.868,0.87,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,4096,0.9642,GB/s,0.962,0.9642,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,16384,2.767,GB/s,2.7578,2.7907,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,16384,2.5198,GB/s,2.5121,2.5433,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,16384,2.7166,GB/s,2.7077,2.7302,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,16384,3.7943,GB/s,3.7943,3.8122,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,65536,3.8843,GB/s,3.882,3.9077,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,65536,6.8281,GB/s,6.821,6.8711,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,65536,10.467,GB/s,10.317,10.499,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,65536,12.344,GB/s,12.25,12.412,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,262144,13.182,GB/s,13.155,13.215,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,262144,12.465,GB/s,12.418,12.49,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,262144,26.643,GB/s,26.378,26.7,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,262144,29.27,GB/s,29.202,29.769,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,1048576,14.616,GB/s,14.605,14.648,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,1048576,14.092,GB/s,14.075,14.124,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,1048576,40.348,GB/s,40.209,40.52,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,1048576,44.997,GB/s,44.124,45.328,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,4194304,22.285,GB/s,22.228,22.293,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,4194304,16.727,GB/s,16.715,16.777,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,4194304,49.632,GB/s,49.521,49.821,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,4194304,49.97,GB/s,48.765,53.25,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,16777216,25.058,GB/s,24.913,25.113,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,16777216,17.485,GB/s,17.458,17.569,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,16777216,52.559,GB/s,52.507,52.571,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,16777216,50.199,GB/s,49.832,50.827,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pageable,67108864,20.204,GB/s,20.057,20.378,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pageable,67108864,17.724,GB/s,17.685,17.807,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,h2d_pinned,67108864,53.378,GB/s,53.341,53.55,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,d2h_pinned,67108864,51.959,GB/s,51.727,52.166,5
+"RTX PRO 6000, CUDA 12.8",native,none,-,nbody_10_steps,65536,110.43,ms,110.42,110.46,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,query,0,14.578,us,14.548,14.738,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,launch_sync,0,4.639,us,4.638,4.648,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,launch_burst_1000,0,1.287,us,1.258,1.297,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,4,0.0011,GB/s,0.0011,0.0011,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,4,0.001,GB/s,0.001,0.001,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,4,0.0011,GB/s,0.0011,0.0011,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,4,0.0011,GB/s,0.0011,0.0011,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,16,0.0045,GB/s,0.0045,0.0045,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,16,0.0041,GB/s,0.0041,0.0041,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,16,0.0043,GB/s,0.0042,0.0043,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,16,0.0045,GB/s,0.0045,0.0046,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,64,0.0167,GB/s,0.0167,0.0167,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,64,0.0164,GB/s,0.0164,0.0165,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,64,0.0167,GB/s,0.0167,0.0167,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,64,0.0183,GB/s,0.018,0.0186,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,256,0.0692,GB/s,0.068,0.0696,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,256,0.0653,GB/s,0.065,0.0654,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,256,0.0664,GB/s,0.0662,0.0664,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,256,0.072,GB/s,0.072,0.0745,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,1024,0.2355,GB/s,0.235,0.2641,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,1024,0.2217,GB/s,0.2217,0.2222,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,1024,0.2499,GB/s,0.2499,0.2561,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,1024,0.2718,GB/s,0.2668,0.2863,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,4096,0.9188,GB/s,0.9188,0.9206,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,4096,0.7461,GB/s,0.7461,0.7502,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,4096,0.8792,GB/s,0.8773,0.881,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,4096,0.9899,GB/s,0.9642,0.9922,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,16384,2.8539,GB/s,2.8489,2.8589,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,16384,2.5473,GB/s,2.516,2.5632,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,16384,2.7348,GB/s,2.7348,2.7394,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,16384,3.931,GB/s,3.9122,3.95,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,65536,3.8797,GB/s,3.873,3.9217,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,65536,6.8281,GB/s,6.8139,6.8783,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,65536,10.533,GB/s,10.468,10.567,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,65536,12.63,GB/s,12.366,12.654,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,262144,13.202,GB/s,13.162,13.242,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,262144,12.49,GB/s,12.348,12.508,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,262144,26.643,GB/s,26.511,27.03,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,262144,29.735,GB/s,29.698,29.765,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,1048576,14.636,GB/s,14.597,14.638,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,1048576,14.109,GB/s,14.064,14.119,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,1048576,40.63,GB/s,40.238,40.804,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,1048576,45.034,GB/s,44.938,45.426,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,4194304,22.276,GB/s,22.263,22.327,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,4194304,16.757,GB/s,16.639,16.845,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,4194304,49.667,GB/s,49.597,49.821,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,4194304,53.256,GB/s,52.994,53.331,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,16777216,25.019,GB/s,24.893,25.115,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,16777216,17.526,GB/s,17.471,17.856,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,16777216,52.551,GB/s,52.508,52.584,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,16777216,50.519,GB/s,50.052,50.859,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pageable,67108864,20.148,GB/s,20.064,20.185,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pageable,67108864,17.744,GB/s,17.68,18.108,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,h2d_pinned,67108864,53.378,GB/s,53.346,53.383,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,d2h_pinned,67108864,52.182,GB/s,52.094,52.556,5
+"RTX PRO 6000, CUDA 13.5",native,none,-,nbody_10_steps,65536,110.45,ms,110.42,110.46,5

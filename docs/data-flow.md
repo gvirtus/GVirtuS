@@ -50,8 +50,44 @@ A copy of 256 KiB or more is split in blocks that travel through a ring of pinne
 buffers on the server. While a block is on the network the previous one is on the
 PCIe bus, so that the slower of the two sets the pace, not their sum.
 [Measured](evaluation.md#overlapped-copies), the overlap is worth a factor between
-1.5 and 2.6. The content goes directly from the memory of the program to the
-connection, without intermediate copies in the client.
+1.5 and 2.6. With TCP the content goes directly from the memory of the program to the
+connection; RDMA and UCX copy it in buffers that the adapter can read.
+
+### Parallel copies
+
+![A copy cut in parts, which travel on several lanes to a ring of pinned blocks and then to the GPU](figures/lanes.svg)
+
+One connection is served by one processor core at each end, and a core is slower than a fast
+network when it runs the TCP stack, encrypts, or copies what does not fit in its cache. Large
+copies therefore use several connections, called *lanes*, each with a thread of its own at both
+ends:
+
+* The request of the copy travels on the connection of the thread that asked, in its order.
+  Streams, contexts and errors are treated as for any other call.
+* The content is cut in parts of 1 MiB. A lane takes the next part when it is free, so a slow one
+  does not hold the others. Parts arrive in any order, and say where they belong.
+* The server puts them in a ring of 64 MiB of pinned memory. A block is used again only when
+  the GPU has finished with it, and the last one released is the first to be used: its memory is still in
+  the cache of the processor. On a desktop processor this made large copies to
+  the device 1.5 to 2 times as fast. If none is free the lanes stop reading, and the transport stops the client.
+* Lanes are opened at the first copy that deserves them, with the same security as the other
+  connections. Small programs do not pay for them.
+* One copy at a time uses the lanes. If another thread copies in the meantime it uses its own
+  connection, and so nobody waits.
+* If a lane fails the copy fails on both sides, and the program receives an error. A
+  copy is never completed in part and reported as good.
+
+| Connection | Lanes | From |
+| --- | ---: | ---: |
+| TCP | 4 | 4 MiB |
+| RDMA | 4 | 32 MiB |
+| UCX | 4 | 8 MiB |
+| any, encrypted | 8 | 4 MiB |
+
+They are at most half of the processors of the client. One RDMA connection already fills the
+network, and lanes help only when the content no longer fits in the cache of the processor that
+copies it. UCX needs more work for each message, and gains earlier. The thresholds were
+[measured](performance.md#parallel-copies). `GVIRTUS_LANES` changes the number, and 0 disables them.
 
 ### Memory shared by host and GPU
 
@@ -92,12 +128,13 @@ Integers are little-endian; both sides are 64-bit.
 
 | Request | Bytes | Meaning |
 | --- | ---: | --- |
-| magic | 4 | `GVS2` |
+| magic | 4 | `GVS3` |
 | name length | 2 | length of the function name |
 | flags | 2 | 1: one-way; 2: from the thread of the client that runs functions for the server |
 | payload | 8 | bytes of arguments |
 | order | 8 | number of this one-way request, or 0 |
 | after | 8 | one-way requests that must have completed |
+| check | 4 + 4 | checksum of the fields above; reserved |
 | name, arguments | | |
 
 | Reply | Bytes | Meaning |
@@ -107,7 +144,20 @@ Integers are little-endian; both sides are 64-bit.
 | seconds | 8 | execution time on the server |
 | payload | 8 | bytes of results |
 | output, errors | 4 + 4 | text printed by kernels, shown by the client |
+| check | 4 + 4 | checksum of the fields above; reserved |
 | text, results | | |
+
+| Message of a lane | Bytes | Meaning |
+| --- | ---: | --- |
+| magic | 4 | `GVSL` |
+| kind | 4 | 1: a part, with its content; 2: the client asks for the parts of a copy; 3: there are no more |
+| transfer | 8 | number of the copy, which grows during the session |
+| offset, size | 8 + 8 | position of the part |
+| check | 4 + 4 | checksum of the fields above; reserved |
+
+The checksum finds a stream that is out of step, or a peer that speaks something else, before a
+wrong length is used. It does not stop an attacker: [encryption](security.md) does. A length
+is never trusted: memory is allocated as the content arrives.
 
 A pointer argument is a tag followed by what the tag requires:
 
@@ -199,11 +249,26 @@ Three things differ from a simple array:
 ## Sessions
 
 The first request of a connection is `gvirtusSession`, with a random 128-bit
-identifier chosen by the client process. A connection that carries the identifier
+identifier chosen by the client process and the version of the protocol. The reply has the
+version of the server, and how many lanes it accepts. Two different versions refuse each other, with a
+message that says so. A connection that carries the identifier
 of a running session is handed to the process of that session; otherwise it starts
 a new one. With TCP this uses the port of the server only. With RDMA, whose
-connections cannot be handed over, each session opens a second port for the
+connections cannot be handed over, and UCX, each session opens a second port for the
 further threads of its client, and says so in the reply.
 
-If the client dies, its connections close and the session ends within five
-seconds, even in the middle of a kernel; the driver then frees the memory.
+## When something fails
+
+The program must receive an error, soon, and the server must free what the client had.
+
+| What happens | What is done |
+| --- | --- |
+| the client ends or is killed | its connections close, and the session ends within five seconds, even in the middle of a kernel; the driver then frees the memory |
+| the session or the server is killed | the call in progress, and all the following ones, return an error |
+| the other machine, or the network, disappears | TCP: after about 45 seconds without an answer, both sides give up. RDMA: a side that waits sends an empty write every 10 seconds, which the other adapter confirms without its processor; if it does not, the connection ends. UCX: its own probes, every 4 seconds |
+| the network is absent for a few seconds | the transport sends again what was lost, and the copy goes on |
+| a process is stopped for a while, by a debugger for example | the other side waits: the system of a stopped process still answers |
+| a stranger connects and says nothing, or nonsense | dropped after 15 seconds, or at once. Each connection is a process of its own, and the others do not notice |
+
+Nothing is tried again silently: a call may have had its effect before the connection was lost,
+and the state of the GPU ended with the session. [Tested](performance.md#reliability) on each transport.

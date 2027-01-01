@@ -1,0 +1,93 @@
+system,framework,program,path,seconds,minimum,maximum,runs
+"Tesla V100, CUDA 12.8",PyTorch,tensors,native,0.27,0.25,0.28,5
+"Tesla V100, CUDA 12.8",PyTorch,tensors,RDMA over InfiniBand,0.34,0.34,0.35,5
+"Tesla V100, CUDA 12.8",PyTorch,tensors,TCP over gigabit Ethernet,1.29,1.28,1.3,5
+"Tesla V100, CUDA 12.8",PyTorch,transfers,native,0.11,0.1,0.11,5
+"Tesla V100, CUDA 12.8",PyTorch,transfers,RDMA over InfiniBand,0.11,0.11,0.12,5
+"Tesla V100, CUDA 12.8",PyTorch,transfers,TCP over gigabit Ethernet,0.45,0.45,0.46,5
+"Tesla V100, CUDA 12.8",PyTorch,linear_algebra,native,0.1,0.1,0.11,5
+"Tesla V100, CUDA 12.8",PyTorch,linear_algebra,RDMA over InfiniBand,0.15,0.15,0.15,5
+"Tesla V100, CUDA 12.8",PyTorch,linear_algebra,TCP over gigabit Ethernet,0.46,0.46,0.46,5
+"Tesla V100, CUDA 12.8",PyTorch,fourier,native,0.05,0.05,0.05,5
+"Tesla V100, CUDA 12.8",PyTorch,fourier,RDMA over InfiniBand,0.07,0.06,0.07,5
+"Tesla V100, CUDA 12.8",PyTorch,fourier,TCP over gigabit Ethernet,0.29,0.29,0.3,5
+"Tesla V100, CUDA 12.8",PyTorch,sparse,native,0.04,0.03,0.05,5
+"Tesla V100, CUDA 12.8",PyTorch,sparse,RDMA over InfiniBand,0.06,0.06,0.06,5
+"Tesla V100, CUDA 12.8",PyTorch,sparse,TCP over gigabit Ethernet,0.25,0.25,0.25,5
+"Tesla V100, CUDA 12.8",PyTorch,train_convnet,native,1.74,1.72,1.87,5
+"Tesla V100, CUDA 12.8",PyTorch,train_convnet,RDMA over InfiniBand,1.89,1.85,1.93,5
+"Tesla V100, CUDA 12.8",PyTorch,train_convnet,TCP over gigabit Ethernet,4.35,4.27,4.42,5
+"Tesla V100, CUDA 12.8",PyTorch,transformer_mixed_precision,native,0.22,0.22,0.24,5
+"Tesla V100, CUDA 12.8",PyTorch,transformer_mixed_precision,RDMA over InfiniBand,0.32,0.31,0.33,5
+"Tesla V100, CUDA 12.8",PyTorch,transformer_mixed_precision,TCP over gigabit Ethernet,3.07,3.04,3.08,5
+"Tesla V100, CUDA 12.8",PyTorch,recurrent,native,0.05,0.05,0.06,5
+"Tesla V100, CUDA 12.8",PyTorch,recurrent,RDMA over InfiniBand,0.1,0.1,0.1,5
+"Tesla V100, CUDA 12.8",PyTorch,recurrent,TCP over gigabit Ethernet,1.13,1.12,1.13,5
+"Tesla V100, CUDA 12.8",PyTorch,resnet_inference,native,0.43,0.43,0.47,5
+"Tesla V100, CUDA 12.8",PyTorch,resnet_inference,RDMA over InfiniBand,0.49,0.47,0.49,5
+"Tesla V100, CUDA 12.8",PyTorch,resnet_inference,TCP over gigabit Ethernet,1.69,1.68,1.72,5
+"Tesla V100, CUDA 12.8",PyTorch,threads,native,0.01,0.01,0.01,5
+"Tesla V100, CUDA 12.8",PyTorch,threads,RDMA over InfiniBand,0.05,0.05,0.06,5
+"Tesla V100, CUDA 12.8",PyTorch,threads,TCP over gigabit Ethernet,0.08,0.08,0.08,5
+"Tesla V100, CUDA 12.8",PyTorch,memory_and_errors,native,0,0.0,0.01,5
+"Tesla V100, CUDA 12.8",PyTorch,memory_and_errors,RDMA over InfiniBand,0.31,0.31,0.31,5
+"Tesla V100, CUDA 12.8",PyTorch,memory_and_errors,TCP over gigabit Ethernet,0.33,0.31,0.33,5
+"Tesla V100, CUDA 12.8",TensorFlow,tensors,native,0.33,0.25,1.17,5
+"Tesla V100, CUDA 12.8",TensorFlow,tensors,RDMA over InfiniBand,0.38,0.38,0.4,5
+"Tesla V100, CUDA 12.8",TensorFlow,tensors,TCP over gigabit Ethernet,0.58,0.58,0.6,5
+"Tesla V100, CUDA 12.8",TensorFlow,linear_algebra,native,0.05,0.05,0.05,5
+"Tesla V100, CUDA 12.8",TensorFlow,linear_algebra,RDMA over InfiniBand,0.09,0.08,0.1,5
+"Tesla V100, CUDA 12.8",TensorFlow,linear_algebra,TCP over gigabit Ethernet,0.08,0.08,0.08,5
+"Tesla V100, CUDA 12.8",TensorFlow,fourier,native,0.04,0.04,0.05,5
+"Tesla V100, CUDA 12.8",TensorFlow,fourier,RDMA over InfiniBand,0.05,0.05,0.05,5
+"Tesla V100, CUDA 12.8",TensorFlow,fourier,TCP over gigabit Ethernet,0.15,0.15,0.16,5
+"Tesla V100, CUDA 12.8",TensorFlow,convolution_gradients,native,0.59,0.57,0.6,5
+"Tesla V100, CUDA 12.8",TensorFlow,convolution_gradients,RDMA over InfiniBand,0.74,0.71,0.79,5
+"Tesla V100, CUDA 12.8",TensorFlow,convolution_gradients,TCP over gigabit Ethernet,3.3,3.29,3.37,5
+"Tesla V100, CUDA 12.8",TensorFlow,compiled_xla,native,0.18,0.18,0.21,5
+"Tesla V100, CUDA 12.8",TensorFlow,compiled_xla,RDMA over InfiniBand,0.21,0.21,0.22,5
+"Tesla V100, CUDA 12.8",TensorFlow,compiled_xla,TCP over gigabit Ethernet,0.43,0.43,0.44,5
+"Tesla V100, CUDA 12.8",TensorFlow,train_keras,native,2.3,2.17,2.38,5
+"Tesla V100, CUDA 12.8",TensorFlow,train_keras,RDMA over InfiniBand,2.44,2.39,2.48,5
+"Tesla V100, CUDA 12.8",TensorFlow,train_keras,TCP over gigabit Ethernet,5.69,5.67,5.85,5
+"Tesla V100, CUDA 12.8",TensorFlow,recurrent,native,0.2,0.19,0.22,5
+"Tesla V100, CUDA 12.8",TensorFlow,recurrent,RDMA over InfiniBand,0.2,0.19,0.22,5
+"Tesla V100, CUDA 12.8",TensorFlow,recurrent,TCP over gigabit Ethernet,0.25,0.24,0.25,5
+RTX 4080 SUPER,PyTorch,tensors,native,0.16,0.15,0.16,5
+RTX 4080 SUPER,PyTorch,tensors,TCP on the same machine,0.15,0.14,0.16,5
+RTX 4080 SUPER,PyTorch,transfers,native,0.05,0.05,0.06,5
+RTX 4080 SUPER,PyTorch,transfers,TCP on the same machine,0.08,0.07,0.08,5
+RTX 4080 SUPER,PyTorch,linear_algebra,native,0.14,0.13,0.14,5
+RTX 4080 SUPER,PyTorch,linear_algebra,TCP on the same machine,0.15,0.15,0.15,5
+RTX 4080 SUPER,PyTorch,fourier,native,0.02,0.02,0.02,5
+RTX 4080 SUPER,PyTorch,fourier,TCP on the same machine,0.04,0.04,0.04,5
+RTX 4080 SUPER,PyTorch,sparse,native,0.02,0.02,0.02,5
+RTX 4080 SUPER,PyTorch,sparse,TCP on the same machine,0.03,0.03,0.03,5
+RTX 4080 SUPER,PyTorch,train_convnet,native,1.09,1.05,1.22,5
+RTX 4080 SUPER,PyTorch,train_convnet,TCP on the same machine,1.16,1.14,1.2,5
+RTX 4080 SUPER,PyTorch,transformer_mixed_precision,native,0.12,0.11,0.12,5
+RTX 4080 SUPER,PyTorch,transformer_mixed_precision,TCP on the same machine,0.26,0.26,0.27,5
+RTX 4080 SUPER,PyTorch,recurrent,native,0.03,0.03,0.03,5
+RTX 4080 SUPER,PyTorch,recurrent,TCP on the same machine,0.08,0.08,0.08,5
+RTX 4080 SUPER,PyTorch,resnet_inference,native,0.12,0.12,0.18,5
+RTX 4080 SUPER,PyTorch,resnet_inference,TCP on the same machine,0.22,0.22,0.23,5
+RTX 4080 SUPER,PyTorch,compiled,native,1.13,0.93,1.44,5
+RTX 4080 SUPER,PyTorch,compiled,TCP on the same machine,1.01,0.97,1.1,5
+RTX 4080 SUPER,PyTorch,threads,native,0.01,0.01,0.03,5
+RTX 4080 SUPER,PyTorch,threads,TCP on the same machine,0.03,0.02,0.04,5
+RTX 4080 SUPER,PyTorch,memory_and_errors,native,0.14,0.14,0.16,5
+RTX 4080 SUPER,PyTorch,memory_and_errors,TCP on the same machine,0.15,0.12,0.17,5
+RTX 4080 SUPER,TensorFlow,tensors,native,0.16,0.15,0.17,5
+RTX 4080 SUPER,TensorFlow,tensors,TCP on the same machine,0.21,0.2,0.22,5
+RTX 4080 SUPER,TensorFlow,linear_algebra,native,0.04,0.03,0.04,5
+RTX 4080 SUPER,TensorFlow,linear_algebra,TCP on the same machine,0.04,0.04,0.05,5
+RTX 4080 SUPER,TensorFlow,fourier,native,0.01,0.01,0.01,5
+RTX 4080 SUPER,TensorFlow,fourier,TCP on the same machine,0.01,0.01,0.01,5
+RTX 4080 SUPER,TensorFlow,convolution_gradients,native,0.45,0.45,0.51,5
+RTX 4080 SUPER,TensorFlow,convolution_gradients,TCP on the same machine,0.67,0.64,0.7,5
+RTX 4080 SUPER,TensorFlow,compiled_xla,native,0.89,0.77,0.98,5
+RTX 4080 SUPER,TensorFlow,compiled_xla,TCP on the same machine,0.96,0.84,1.13,5
+RTX 4080 SUPER,TensorFlow,train_keras,native,3.29,3.04,3.66,5
+RTX 4080 SUPER,TensorFlow,train_keras,TCP on the same machine,3.32,3.27,3.5,5
+RTX 4080 SUPER,TensorFlow,recurrent,native,0.15,0.14,0.15,5
+RTX 4080 SUPER,TensorFlow,recurrent,TCP on the same machine,0.16,0.15,0.17,5

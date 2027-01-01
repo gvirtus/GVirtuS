@@ -46,6 +46,8 @@ class RdmaCommunicator : public Communicator {
   std::uint16_t ListeningPort() const;
   void StopListening() override;
   bool PeerClosed() const override;
+  bool Inheritable() const override { return false; }
+  void SetPatience(int seconds) override { mPatience = seconds; }
   std::unique_ptr<Communicator> SessionListener(std::uint16_t &port) const override;
 
  private:
@@ -63,6 +65,7 @@ class RdmaCommunicator : public Communicator {
   void PostReceive(int slot);
   void PostSend(size_t length, std::uint32_t credits, int slot);
   void ReturnCredits();
+  void Probe();
   int AcquireSendSlot();
   /** Handles one completion; returns false if none arrived without blocking. */
   bool Progress(bool wait);
@@ -92,5 +95,7 @@ class RdmaCommunicator : public Communicator {
   std::uint32_t mCreditsToReturn = 0;
   bool mConnected = false;
   bool mPeerClosed = false;
+  bool mProbing = false;
+  int mPatience = 0;
 };
 }  // namespace gvirtus::communicators

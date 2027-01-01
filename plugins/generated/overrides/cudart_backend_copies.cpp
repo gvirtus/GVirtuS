@@ -5,11 +5,14 @@
 #include <cuda.h>
 #include <cuda_runtime_api.h>
 #include <gvirtus/backend/Streaming.h>
+#include <gvirtus/backend/Transfer.h>
 #include <gvirtus/common/Wire.h>
 
 #include <algorithm>
 #include <cstring>
+#include <deque>
 #include <map>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -22,6 +25,7 @@ cudaError_t cudaMemcpyAsync_ptsz(void *, const void *, size_t, cudaMemcpyKind, c
 }
 
 using gvirtus::backend::Streaming;
+using gvirtus::backend::Transfer;
 using gvirtus::common::BulkCopy;
 
 namespace {
@@ -37,13 +41,8 @@ struct Ring {
 /** The special handles of the default streams are small integers. */
 bool is_real(CUstream stream) { return reinterpret_cast<std::uintptr_t>(stream) > 2; }
 
-/** One ring for each thread and context, kept for the next copies. */
-Ring *ring_of(const BulkCopy &copy, std::uint64_t generation) {
-    static thread_local std::map<CUcontext, Ring> rings;
-    static thread_local std::uint64_t current_generation = 0;
-    if (generation != current_generation) rings.clear();  // freed with their contexts
-    current_generation = generation;
-
+/** The context in which the copy works, or null. */
+CUcontext context_of(const BulkCopy &copy) {
     CUcontext context = nullptr;
     const auto stream = reinterpret_cast<CUstream>(copy.stream);
     if (is_real(stream)) {
@@ -55,6 +54,18 @@ Ring *ring_of(const BulkCopy &copy, std::uint64_t generation) {
         cudaFreeHost(probe);
         if (cuCtxGetCurrent(&context) != CUDA_SUCCESS || context == nullptr) return nullptr;
     }
+    return context;
+}
+
+/** One ring for each thread and context, kept for the next copies. */
+Ring *ring_of(const BulkCopy &copy, std::uint64_t generation) {
+    static thread_local std::map<CUcontext, Ring> rings;
+    static thread_local std::uint64_t current_generation = 0;
+    if (generation != current_generation) rings.clear();  // freed with their contexts
+    current_generation = generation;
+
+    const CUcontext context = context_of(copy);
+    if (context == nullptr) return nullptr;
     Ring &ring = rings[context];
     if (ring.data == nullptr) {
         if (cuCtxPushCurrent(context) != CUDA_SUCCESS) return nullptr;
@@ -87,9 +98,13 @@ int start(const BulkCopy &c, bool upload, size_t offset, char *block, size_t siz
                         : cudaMemcpyAsync(target, source, size, kind, stream);
 }
 
-int mark(const BulkCopy &c, Ring &ring, int i) {
+int record(const BulkCopy &c, CUevent event) {
     const auto stream = reinterpret_cast<CUstream>(c.stream);
-    const CUresult error = c.per_thread ? cuEventRecord_ptsz(ring.events[i], stream) : cuEventRecord(ring.events[i], stream);
+    return c.per_thread ? cuEventRecord_ptsz(event, stream) : cuEventRecord(event, stream);
+}
+
+int mark(const BulkCopy &c, Ring &ring, int i) {
+    const int error = record(c, ring.events[i]);
     ring.busy[i] = error == CUDA_SUCCESS;
     return error;
 }
@@ -108,17 +123,174 @@ BulkCopy arguments(Streaming &s, bool upload) {
     s.payload -= sizeof(head);
     BulkCopy copy;
     memcpy(&copy, head + BulkCopy::kOffset, sizeof(copy));
-    if (upload ? copy.size > s.payload || s.payload - copy.size > 256 : s.payload > 256) throw std::string("malformed copy");
+    const bool content = upload && copy.transfer == 0;
+    if (content ? copy.size > s.payload || s.payload - copy.size > 256 : s.payload > 256) throw std::string("malformed copy");
     char rest[256];
-    const size_t skipped = upload ? s.payload - copy.size : s.payload;
+    const size_t skipped = content ? s.payload - copy.size : s.payload;
     if (skipped > 0) s.connection.ReadExact(rest, skipped);
     return copy;
+}
+
+/** The ring of the copies that travel on the lanes. One for each context: a client makes one such copy at a time. */
+struct WideRing {
+    static constexpr size_t kBytes = size_t{64} << 20;
+    static constexpr size_t kMost = 64;  // blocks
+    // The device fills blocks faster than the lanes empty them: more than these only push each other out of the cache.
+    static constexpr size_t kAhead = 16;
+    char *data = nullptr;
+    std::vector<CUevent> events;
+    std::deque<Transfer::Block> left;  // that the device may still be reading, after an asynchronous copy
+    std::uint32_t part = 0;            // size of those
+};
+std::mutex wide_mutex;  // held during a copy
+
+WideRing *wide_ring_of(const BulkCopy &copy, std::uint64_t generation) {
+    static auto *rings = new std::map<CUcontext, WideRing>();
+    static std::uint64_t current_generation = 0;
+    if (generation != current_generation) rings->clear();
+    current_generation = generation;
+    const CUcontext context = context_of(copy);
+    if (context == nullptr) return nullptr;
+    WideRing &ring = (*rings)[context];
+    if (ring.data == nullptr) {
+        if (cuCtxPushCurrent(context) != CUDA_SUCCESS) return nullptr;
+        void *data = nullptr;
+        bool good = cuMemHostAlloc(&data, WideRing::kBytes, 0) == CUDA_SUCCESS;
+        while (good && ring.events.size() < WideRing::kMost) {
+            CUevent event = nullptr;
+            good = cuEventCreate(&event, CU_EVENT_DISABLE_TIMING) == CUDA_SUCCESS;
+            if (good) ring.events.push_back(event);
+        }
+        CUcontext ignored;
+        cuCtxPopCurrent(&ignored);
+        if (!good) return nullptr;
+        ring.data = static_cast<char *>(data);
+    }
+    return &ring;
+}
+
+/** The blocks that the device is using, in the order in which it will release them. */
+struct InFlight {
+    WideRing &ring;
+    std::deque<Transfer::Block> blocks;
+
+    /** True if the oldest is free now; waits for it if asked to. */
+    bool Done(bool wait, int &error) {
+        const CUevent event = ring.events[blocks.front().index];
+        const CUresult result = wait ? cuEventSynchronize(event) : cuEventQuery(event);
+        if (result == CUDA_ERROR_NOT_READY) return false;
+        if (error == 0) error = result;
+        return true;
+    }
+};
+
+void to_device(const BulkCopy &copy, Transfer &transfer, InFlight &flight, int &error) {
+    Transfer::Block block;
+    auto reap = [&](bool wait) {
+        if (!flight.Done(wait, error)) return false;
+        transfer.Release(flight.blocks.front().index);
+        flight.blocks.pop_front();
+        return true;
+    };
+    while (transfer.Arrived(block)) {
+        if (block.index < 0) continue;
+        if (error == 0) error = start(copy, true, block.offset, flight.ring.data + block.index * transfer.block_size(), block.size);
+        if (error == 0) error = record(copy, flight.ring.events[block.index]);
+        if (error == 0)
+            flight.blocks.push_back(block);
+        else {
+            transfer.Fail();  // the lanes throw away the rest
+            transfer.Release(block.index);
+        }
+        while (!flight.blocks.empty() && reap(false)) {
+        }
+        // Without free blocks nothing can arrive: the device is the slowest.
+        while (!flight.blocks.empty() && !transfer.HasFree() && !transfer.HasArrived()) reap(true);
+    }
+    if (!copy.async)  // work submitted next to any stream must find the data
+        while (!flight.blocks.empty()) reap(true);
+}
+
+void from_device(const BulkCopy &copy, Transfer &transfer, InFlight &flight, int &error) {
+    for (std::uint64_t offset = 0; error == 0 && (offset < copy.size || !flight.blocks.empty());) {
+        while (offset < copy.size && error == 0) {
+            const int index = transfer.Free(flight.blocks.empty());
+            if (index < 0) break;
+            const Transfer::Block block{index, offset, std::min<std::uint64_t>(transfer.block_size(), copy.size - offset)};
+            error = start(copy, false, offset, flight.ring.data + index * transfer.block_size(), block.size);
+            if (error == 0) error = record(copy, flight.ring.events[index]);
+            if (error != 0) break;
+            flight.blocks.push_back(block);
+            offset += block.size;
+        }
+        if (error != 0) break;
+        if (flight.blocks.empty()) throw std::string("a lane failed during a copy");
+        flight.Done(true, error);
+        if (error == 0) transfer.Ready(flight.blocks.front());
+        flight.blocks.pop_front();
+    }
+    if (error != 0) transfer.Fail();
+}
+
+/** The content is not in the request: the lanes carry it. */
+int by_lanes(Streaming &s, const BulkCopy &copy, bool upload) {
+    std::lock_guard<std::mutex> lock(wide_mutex);
+    WideRing *ring = wide_ring_of(copy, s.generation);
+    int error = ring == nullptr ? CUDA_ERROR_INVALID_CONTEXT : 0;
+    std::vector<char *> blocks;
+    std::vector<int> free;
+    if (copy.part < 4096 || copy.part > WideRing::kBytes / 4) throw std::string("malformed copy");
+    if (ring != nullptr) {
+        const size_t count = std::min(WideRing::kMost, WideRing::kBytes / copy.part);
+        // The lanes write into the free blocks at once: those of the previous copies must not be among them. Wait only
+        // for what is needed, since the stream of an asynchronous copy may be stopped for long.
+        const size_t most = copy.part == ring->part ? count - std::min<size_t>(4, count) : 0;
+        InFlight previous{*ring, {}};
+        previous.blocks.swap(ring->left);
+        int ignored = 0;
+        while (!previous.blocks.empty() && previous.Done(previous.blocks.size() > most, ignored)) previous.blocks.pop_front();
+        ring->left.swap(previous.blocks);
+        ring->part = copy.part;
+        std::vector<bool> used(count);
+        for (const Transfer::Block &block : ring->left) used[block.index] = true;
+        for (size_t i = 0; i < count; i++) {
+            blocks.push_back(ring->data + i * copy.part);
+            if (!used[i]) free.push_back(static_cast<int>(i));
+        }
+        if (!upload && free.size() > WideRing::kAhead) free.resize(WideRing::kAhead);
+    }
+    const auto transfer = Transfer::Begin(copy.transfer, copy.size, upload, blocks, free, copy.part,
+                                          [&s] { return !s.connection.PeerClosed(); });
+    if (error != 0) transfer->Fail();
+    try {
+        if (ring == nullptr) {
+            Transfer::Block ignored;
+            while (upload && transfer->Arrived(ignored)) {
+            }
+        } else {
+            InFlight flight{*ring, {}};
+            upload ? to_device(copy, *transfer, flight, error) : from_device(copy, *transfer, flight, error);
+            ring->left.insert(ring->left.end(), flight.blocks.begin(), flight.blocks.end());
+        }
+    } catch (...) {
+        transfer->Fail();
+        transfer->Finish();
+        throw;
+    }
+    transfer->Finish();
+    return error;
+}
+
+int lane(Streaming &s) {
+    Transfer::Serve(s.connection);
+    return 0;
 }
 
 size_t block_size(size_t size) { return std::min(kLargest, std::max(kSmallest, (size / 8 + 65535) & ~size_t{65535})); }
 
 int upload(Streaming &s) {
     const BulkCopy copy = arguments(s, true);
+    if (copy.transfer != 0) return by_lanes(s, copy, true);
     Ring *ring = ring_of(copy, s.generation);
     int error = ring == nullptr ? CUDA_ERROR_INVALID_CONTEXT : 0;
     static thread_local std::vector<char> discarded;
@@ -147,6 +319,7 @@ int upload(Streaming &s) {
 
 int download(Streaming &s) {
     const BulkCopy copy = arguments(s, false);
+    if (copy.transfer != 0) return by_lanes(s, copy, false);
     Ring *ring = ring_of(copy, s.generation);
     if (ring == nullptr) return CUDA_ERROR_INVALID_CONTEXT;
     const size_t step = block_size(copy.size);
@@ -178,4 +351,5 @@ int download(Streaming &s) {
 void register_copies() {
     Streaming::Routines()["gvirtusMemcpyUpload"] = upload;
     Streaming::Routines()["gvirtusMemcpyDownload"] = download;
+    Streaming::Routines()[gvirtus::common::kLaneRoutine] = lane;
 }

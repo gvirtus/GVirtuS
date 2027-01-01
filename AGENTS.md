@@ -15,7 +15,8 @@ the one of the native execution.** Speed comes second, coverage third.
 | --- | --- |
 | `src/frontend`, `include/gvirtus/frontend` | client: `Call` encodes, `AddressSpace` tells device from host memory and keeps shared memory coherent, `Frontend` owns connections |
 | `src/backend`, `include/gvirtus/backend` | server: `Backend` listens, `Session` serves one client process, `Arguments` decodes |
-| `src/communicators` | TCP, RDMA, security (TLS 1.3) |
+| `src/communicators` | TCP, RDMA, UCX, security (TLS 1.3) |
+| `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
@@ -23,7 +24,6 @@ the one of the native execution.** Speed comes second, coverage third.
 | `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
 | `plugins/generated/overrides` | what cannot be generated. `<library>_client.h`: what the generated client calls, such as the size of a tensor; `cudnn_frontend_graphs.cpp`: graphs of cuDNN. `cufftw.cpp`, `nvblas.cpp`: libraries that exist on the client only |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
-| `include/gvirtus/protocol`, `transport` | experimental Protocol v2, not used at run time |
 
 ## Build and test
 
@@ -58,6 +58,8 @@ overrides is not finished until these pass:
 * `unified_memory.cu`, if you touched `AddressSpace`, `HostMemory`, `Call` or `SystemCalls`, several
   times: it looks for races between threads. `ancillary_libraries.cpp`, if you touched cuFFTW, NVBLAS
   or what the libraries of the toolkit call;
+* `protocol_faults.py`, on each transport you can, if you touched `Frontend`, `Lanes`, `Transfer`, `Session` or a
+  communicator; its test `vanished` runs alone and takes three minutes;
 * `tests/benchmarks/overhead.cu`, if performance may change.
 
 Report what you ran and what you did not. "It compiles" is not a test result.
@@ -84,6 +86,9 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   `Arguments`; changing the format means increasing `kSessionVersion`.
 * **`Post` is for calls whose result nobody needs now.** A call that returns a value,
   or whose failure the program handles at once, must use `Invoke`.
+* **A block of the ring is free only when the GPU has finished with it**, also after an asynchronous copy, and the
+  lanes write into the free ones as soon as `Transfer::Begin` is called.
+* **A wait must end.** A new one needs an answer to: what if the other side is dead?
 * **Order is global in a process.** Do not send requests around `Frontend`: the order
   numbers would have holes, and the server would wait for ever.
 * **The thread that runs functions for the server is one.** While it runs a function,
@@ -93,6 +98,10 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   system call on a protected page fails with `EFAULT`; it does not fault. The usual
   ones are replaced in `SystemCalls.cpp`; the client itself must not use those names
   while it holds an order number (deadlock), hence `syscall` in the communicator and in the log.
+* **A transport touches the memory of the program only by copying it.** Protected pages cannot be
+  registered with an adapter. Libraries such as UCX have threads of their own, which call `read` and
+  the like: these go through `SystemCalls.cpp`, and must not wait for a lock held during a
+  transfer (`Extents` in `AddressSpace.cpp`).
 * **A page becomes accessible only when its content is complete.** Otherwise another thread reads
   half of it, and its changes are lost. Write behind the protection (`Behind` in `AddressSpace.cpp`).
 * **A capture of a stream is fragile.** While one is in progress (`graph_memory::NoCapture()`

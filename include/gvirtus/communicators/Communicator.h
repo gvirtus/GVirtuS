@@ -70,6 +70,12 @@ class Communicator {
    */
   virtual int NativeHandle() const { return -1; }
 
+  /** False if a connection, or a listener, does not survive a fork(): its state is in this process only. */
+  virtual bool Inheritable() const { return true; }
+
+  /** Until it is called with 0, a peer that is silent for so many seconds is an error. */
+  virtual void SetPatience(int /*seconds*/) {}
+
   /**
    * True once the peer has closed the connection or has died, even if data that
    * it sent is still to be read. It may be called while another thread uses the

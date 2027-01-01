@@ -20,6 +20,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <new>
@@ -78,6 +79,95 @@ std::map<std::uintptr_t, Region> &regions() {
 std::set<std::uintptr_t> &accessible() {
     static auto *set = new std::set<std::uintptr_t>();
     return *set;
+}
+/**
+ * Memory for single objects in pages that hold nothing else. A block that the program registers may begin in a page of
+ * the heap, which is then protected with all it contains.
+ */
+template <class T>
+struct OwnPages {
+    using value_type = T;
+    union Cell {
+        Cell *next;
+        alignas(T) char object[sizeof(T)];
+    };
+    inline static Cell *unused = nullptr;
+
+    OwnPages() = default;
+    template <class U>
+    OwnPages(const OwnPages<U> &) {}
+    T *allocate(size_t) {
+        if (unused == nullptr) {
+            constexpr size_t kSize = size_t{1} << 16;
+            void *pages = mmap(nullptr, kSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            if (pages == MAP_FAILED) throw std::bad_alloc();
+            for (size_t i = 0; i < kSize / sizeof(Cell); i++)
+                deallocate(reinterpret_cast<T *>(static_cast<Cell *>(pages) + i), 1);
+        }
+        Cell *cell = unused;
+        unused = cell->next;
+        return reinterpret_cast<T *>(cell);
+    }
+    void deallocate(T *object, size_t) {
+        Cell *cell = reinterpret_cast<Cell *>(object);
+        cell->next = unused;
+        unused = cell;
+    }
+    template <class U>
+    bool operator==(const OwnPages<U> &) const {
+        return true;
+    }
+    template <class U>
+    bool operator!=(const OwnPages<U> &) const {
+        return false;
+    }
+};
+/**
+ * The addresses that the regions cover, with a lock of their own that is never held while waiting. Any thread of the
+ * process may ask whether its buffer is shared, those of the network libraries included, which must not wait for a
+ * transfer that waits for them.
+ */
+struct Extents {
+    std::mutex mutex;
+    std::map<std::uintptr_t, std::uintptr_t, std::less<>, OwnPages<std::pair<const std::uintptr_t, std::uintptr_t>>>
+        map;  // first and last, which do not overlap
+    std::atomic<size_t> count{0};
+
+    void Add(std::uintptr_t first, std::uintptr_t last) {
+        std::lock_guard<std::mutex> lock(mutex);
+        for (auto it = map.lower_bound(last); it != map.begin();) {
+            --it;
+            if (it->second <= first) break;
+            first = std::min(first, it->first);
+            last = std::max(last, it->second);
+            it = map.erase(it);
+        }
+        map[first] = last;
+        count = map.size();
+    }
+    void Remove(std::uintptr_t first, std::uintptr_t last) {
+        std::lock_guard<std::mutex> lock(mutex);
+        for (auto it = map.lower_bound(last); it != map.begin();) {
+            --it;
+            const auto [start, end] = *it;
+            if (end <= first) break;
+            map.erase(it);
+            if (start < first) map[start] = first;
+            if (end > last) map[last] = end;
+            it = map.lower_bound(start);
+        }
+        count = map.size();
+    }
+    bool Overlap(std::uintptr_t first, std::uintptr_t last) {
+        if (count == 0) return false;
+        std::lock_guard<std::mutex> lock(mutex);
+        const auto it = map.lower_bound(last);
+        return it != map.begin() && std::prev(it)->second > first;
+    }
+};
+Extents &extents() {
+    static auto *instance = new Extents();
+    return *instance;
 }
 void enter(std::uintptr_t address, Region &region, State state) {
     region.state = state;
@@ -165,7 +255,8 @@ class Behind {
                           &most, VM_INHERIT_NONE) != KERN_SUCCESS)
             return;
         mAlias = reinterpret_cast<void *>(alias);
-        if (mach_vm_protect(mach_task_self(), alias, mSize, FALSE, VM_PROT_READ | VM_PROT_WRITE) != KERN_SUCCESS) return;
+        if (mach_vm_protect(mach_task_self(), alias, mSize, FALSE, VM_PROT_READ | VM_PROT_WRITE) != KERN_SUCCESS)
+            return;
 #else
         return;
 #endif
@@ -410,12 +501,15 @@ void on_fault(int number, siginfo_t *info, void *context) {
 void before_fork() {
     regions_mutex().lock();
     ranges_mutex().lock();
+    extents().mutex.lock();
 }
 void after_fork_in_parent() {
+    extents().mutex.unlock();
     ranges_mutex().unlock();
     regions_mutex().unlock();
 }
 void after_fork_in_child() {
+    new (&extents().mutex) std::mutex();
     new (&ranges_mutex()) std::shared_mutex();
     new (&regions_mutex()) std::recursive_mutex();
 }
@@ -507,7 +601,9 @@ std::uintptr_t page_size() {
     static const auto size = static_cast<std::uintptr_t>(sysconf(_SC_PAGESIZE));
     return size;
 }
-std::uintptr_t page_of(const void *address) { return reinterpret_cast<std::uintptr_t>(address) / page_size() * page_size(); }
+std::uintptr_t page_of(const void *address) {
+    return reinterpret_cast<std::uintptr_t>(address) / page_size() * page_size();
+}
 std::uintptr_t page_after(const void *address, size_t size) {
     return (reinterpret_cast<std::uintptr_t>(address) + size + page_size() - 1) / page_size() * page_size();
 }
@@ -548,8 +644,10 @@ bool ManagedMemory::Map(void *address, size_t size, bool initialized) {
         if (end >= to) to = std::min(to, n);
     }
     if (from < to && !map_pages(from, to)) return false;
+    extents().Add(first, last);
 
-    Region region{0, initialized || !neighbours.empty() ? State::Device : State::Clean, true, {{address, address, size}}};
+    const State state = initialized || !neighbours.empty() ? State::Device : State::Clean;
+    Region region{0, state, true, {{address, address, size}}};
     region.fresh = region.state == State::Clean;
     for (std::uintptr_t n : neighbours) {
         Region &other = regions()[n];
@@ -580,6 +678,7 @@ void ManagedMemory::Attach(void *host, void *remote, size_t size, bool whole_pag
         compared_count++;
         return;
     }
+    extents().Add(first, last);  // before any page is protected
     // Registered blocks may share a page as well, the first or the last: they become one region.
     Region region{0, State::Dirty, false, {{host, remote, size}}};
     region.twins.emplace_back();  // the device never saw this block
@@ -655,6 +754,7 @@ void ManagedMemory::Unmap(void *address) {
         munmap(base, region.mapped);
     else
         mprotect(base, region.mapped, PROT_READ | PROT_WRITE);
+    extents().Remove(it->first, it->first + region.mapped);
     accessible().erase(it->first);
     regions().erase(it);
     region_count--;
@@ -702,11 +802,7 @@ void ManagedMemory::ReceiveFromDevice() {
 }
 
 bool ManagedMemory::Overlaps(const void *pointer, size_t size) {
-    if (region_count == 0 || inside_transport > 0) return false;
+    if (inside_transport > 0) return false;
     const auto address = reinterpret_cast<std::uintptr_t>(pointer);
-    std::lock_guard<std::recursive_mutex> lock(regions_mutex());
-    auto it = regions().upper_bound(address + size);
-    if (it == regions().begin()) return false;
-    --it;
-    return it->first + it->second.mapped > address;
+    return extents().Overlap(address, address + size);
 }

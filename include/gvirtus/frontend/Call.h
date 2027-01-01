@@ -16,6 +16,9 @@
 #include <vector>
 
 namespace gvirtus::frontend {
+namespace lanes {
+class Turn;
+}
 
 /** Codes a library uses for failures that originate in GVirtuS. */
 struct ErrorCodes {
@@ -106,8 +109,8 @@ class Call {
    */
   void Result(void *pointer, size_t size);
   void FetchResults();
-    /** The server refused this very call; the status can also be the one of an earlier, asynchronous call. */
-    bool Failed() const { return mFrontend->GetExitCode() != 0; }
+  /** The server refused this very call; the status can also be the one of an earlier, asynchronous call. */
+  bool Failed() const { return mFrontend->GetExitCode() != 0; }
   bool HasResults() const { return !mResults.empty(); }
 
   /**
@@ -436,6 +439,8 @@ class Call {
   const char *ReturnString();
 
  private:
+  /** Sends the request of a large copy, and its content on the lanes. */
+  void ByLanes(lanes::Turn &turn, char *host, size_t size, bool upload);
   /** Where the program reads it, and the device does not with the same address. */
   static bool OnHost(const void *pointer);
   /** True if the device can use the list, and the arrays, as they are. */
@@ -555,12 +560,12 @@ void AdoptManagedMemory(void *address, size_t size);
  */
 class ReleasedMemory {
  public:
-    explicit ReleasedMemory(const void *address);
-    /** The server refused to release it. */
-    void Restore();
+  explicit ReleasedMemory(const void *address);
+  /** The server refused to release it. */
+  void Restore();
 
  private:
-    AddressSpace::Range mRange{};
+  AddressSpace::Range mRange{};
     bool mKnown = false;
 };
 

@@ -34,6 +34,8 @@ using gvirtus::communicators::Result;
 namespace {
 
 constexpr size_t kMaxRoutineName = 512;
+constexpr int kPatience = 15;  // seconds, for the first request of a connection
+constexpr std::uint64_t kLargestRequest = std::uint64_t{1} << 40;  // what a machine could hold
 int crash_log = STDERR_FILENO;  // standard error of the server
 
 /** Reads a request header and name; false at an orderly end of stream. */
@@ -42,7 +44,7 @@ bool read_request(Communicator &client, RequestHeader &header, std::string &name
     const size_t count = client.Read(bytes, sizeof(header));
     if (count == 0) return false;
     if (count != sizeof(header)) throw std::string("connection closed in the middle of a request");
-    if (header.magic != RequestHeader::kMagic) throw std::string("not a GVirtuS client, or a different version");
+    if (!header.Valid()) throw std::string("not a GVirtuS client, or a different version");
     if (header.nameLength == 0 || header.nameLength > kMaxRoutineName)
         throw std::string("malformed request: routine name");
     name.resize(header.nameLength);
@@ -120,7 +122,8 @@ void send_reply(Communicator &client, Result &result, int deferred, double secon
     const auto buffer = result.GetOutputBuffer();
     const std::string output = console.Take(0), errors = console.Take(1);
     ReplyHeader header{result.GetExitCode(), deferred, seconds, buffer == nullptr ? 0 : buffer->GetBufferSize(),
-                       static_cast<std::uint32_t>(output.size()), static_cast<std::uint32_t>(errors.size())};
+                       static_cast<std::uint32_t>(output.size()), static_cast<std::uint32_t>(errors.size()), 0, 0};
+    header.Seal();
     client.Write(reinterpret_cast<const char *>(&header), sizeof(header));
     if (!output.empty()) client.Write(output.data(), output.size());
     if (!errors.empty()) client.Write(errors.data(), errors.size());
@@ -140,13 +143,14 @@ socklen_t session_address(sockaddr_un &address, int server_pid, const std::strin
 }
 
 void reply_session(Communicator &client, std::uint16_t port) {
-    auto out = std::make_shared<Buffer>();
-    out->Add<std::uint32_t>(gvirtus::common::kSessionVersion);
-    out->Add<std::uint32_t>(port);
+    const bool lanes = Streaming::Routines().count(gvirtus::common::kLaneRoutine) != 0;
+    const gvirtus::common::SessionReply reply{gvirtus::common::kSessionVersion, port,
+                                              lanes ? gvirtus::common::kLanesLimit : 0, 0};
     // Sent in clear: what the kernels printed must wait for the next reply.
-    const ReplyHeader header{0, 0, 0, out->GetBufferSize(), 0, 0};
+    ReplyHeader header{0, 0, 0, sizeof(reply), 0, 0, 0, 0};
+    header.Seal();
     client.Write(reinterpret_cast<const char *>(&header), sizeof(header));
-    client.Write(out->GetBuffer(), header.payload);
+    client.Write(reinterpret_cast<const char *>(&reply), sizeof(reply));
     client.Sync();
 }
 }  // namespace
@@ -263,7 +267,10 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
     }
     const std::shared_ptr<Communicator> connection = client;  // the watched one, also below a secure one
     try {
-        if (stage == Stage::Accepted) client = mSecurity.Protect(client, true, mId);
+        if (stage == Stage::Accepted)
+            client = mSecurity.Protect(client, true, mId);
+        else
+            client->SetPatience(kPatience);  // who connects and says nothing must not keep a process
         while (read_request(*client, header, routine)) {
             if (stage != Stage::Accepted && mSecurity.enabled() &&
                 (routine != common::kSessionRoutine || header.payload > 1024))
@@ -271,7 +278,10 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
             input->Reset();
             const auto &streaming = Streaming::Routines();
             const auto stream = streaming.find(routine);
+            if (stream == streaming.end() && header.payload > kLargestRequest)
+                throw "malformed request: " + std::to_string(header.payload) + " bytes for " + routine;
             if (stream == streaming.end() && header.payload > 0) input->Read<char>(client.get(), header.payload);
+            if (stage != Stage::Accepted) client->SetPatience(0);
             const bool one_way = (header.flags & RequestHeader::kOneWay) != 0;
             // A session request may still be in a process that will hand it over.
             if (routine != common::kSessionRoutine) {
@@ -305,7 +315,8 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
             if (stream != streaming.end()) {
                 bool replied = false;
                 Streaming call{*client, header.payload, mGeneration.load(), [&](std::uint64_t size) {
-                    const ReplyHeader answer{0, deferred, 0, size, 0, 0};
+                    ReplyHeader answer{0, deferred, 0, size, 0, 0, 0, 0};
+                    answer.Seal();
                     client->Write(reinterpret_cast<const char *>(&answer), sizeof(answer));
                     deferred = 0;
                     replied = true;
@@ -314,6 +325,7 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
                 if (one_way) {
                     if (code != 0) LOG4CPLUS_WARN(mLogger, "[Process " << getpid() << "] " << routine << " failed with code " << code);
                     if (deferred == 0) deferred = code;
+                    if (routine == common::kLaneRoutine) break;  // the client has closed it
                     Completed(header.order);
                 } else if (!replied) {
                     Result result(code, std::make_shared<Buffer>());

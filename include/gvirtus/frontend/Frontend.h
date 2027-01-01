@@ -162,6 +162,8 @@ class Frontend {
 
   /** Logs a warning through the frontend logger (stderr). */
   static void Warn(const std::string &message);
+  /** Content that did not travel in a request, for the statistics. */
+  static void Count(size_t bytes, double seconds, bool sent);
 
   inline bool initialized() { return mpInitialized; }  // should be commented
 

@@ -27,6 +27,8 @@ constexpr int kResolveTimeoutMs = 5000;
 constexpr int kControlSlots = 4;
 // Distinguishes receive from send work requests in a completion.
 constexpr std::uint64_t kReceiveFlag = 1ull << 32;
+constexpr std::uint64_t kCredits = kReceiveFlag - 1, kProbe = kReceiveFlag - 2;  // sends without a slot
+constexpr int kLook = 10;  // seconds without news after which the peer is probed
 
 [[noreturn]] void fail(const std::string &what) {
     throw "RdmaCommunicator: " + what + ": " + std::string(strerror(errno)) + ".";
@@ -79,13 +81,16 @@ RdmaCommunicator::RdmaCommunicator(rdma_cm_id *id) : mId(id) {}
 RdmaCommunicator::~RdmaCommunicator() { Close(); }
 
 void RdmaCommunicator::SetupQueuePair() {
+    // Without it, after a fork() of the program the adapter could go on using pages that only the child still has.
+    static const int fork_safe = ibv_fork_init();
+    (void)fork_safe;
     constexpr int kReceiveSlots = kRingDepth + kControlSlots;
     constexpr int kSendSlots = kRingDepth;
 
     if ((mPd = ibv_alloc_pd(mId->verbs)) == nullptr) fail("ibv_alloc_pd");
     if ((mCompletionChannel = ibv_create_comp_channel(mId->verbs)) == nullptr)
         fail("ibv_create_comp_channel");
-    const int depth = kReceiveSlots + kSendSlots + kControlSlots;
+    const int depth = kReceiveSlots + kSendSlots + kControlSlots + 1;
     if ((mCq = ibv_create_cq(mId->verbs, depth, nullptr, mCompletionChannel, 0)) == nullptr)
         fail("ibv_create_cq");
 
@@ -94,7 +99,7 @@ void RdmaCommunicator::SetupQueuePair() {
     attributes.recv_cq = mCq;
     attributes.qp_type = IBV_QPT_RC;
     attributes.sq_sig_all = 1;
-    attributes.cap.max_send_wr = kSendSlots + kControlSlots;
+    attributes.cap.max_send_wr = kSendSlots + kControlSlots + 1;  // and a probe
     attributes.cap.max_recv_wr = kReceiveSlots;
     attributes.cap.max_send_sge = 1;
     attributes.cap.max_recv_sge = 1;
@@ -130,7 +135,7 @@ void RdmaCommunicator::PostReceive(int slot) {
 void RdmaCommunicator::PostSend(size_t length, std::uint32_t credits, int slot) {
     ibv_sge sge{};
     ibv_send_wr request{}, *bad = nullptr;
-    request.wr_id = slot < 0 ? kReceiveFlag - 1 : static_cast<std::uint64_t>(slot);
+    request.wr_id = slot < 0 ? kCredits : static_cast<std::uint64_t>(slot);
     request.opcode = IBV_WR_SEND_WITH_IMM;
     request.imm_data = htonl(credits);
     if (slot >= 0) {
@@ -141,6 +146,19 @@ void RdmaCommunicator::PostSend(size_t length, std::uint32_t credits, int slot) 
         request.num_sge = 1;
     }
     if ((errno = ibv_post_send(mId->qp, &request, &bad)) != 0) fail("ibv_post_send");
+}
+
+/**
+ * A queue pair that only receives never learns that the other machine is dead. An empty write touches no memory there,
+ * and its adapter answers without the processor: if it does not, the request fails.
+ */
+void RdmaCommunicator::Probe() {
+    if (mProbing) return;
+    ibv_send_wr request{}, *bad = nullptr;
+    request.wr_id = kProbe;
+    request.opcode = IBV_WR_RDMA_WRITE;
+    if ((errno = ibv_post_send(mId->qp, &request, &bad)) != 0) fail("ibv_post_send");
+    mProbing = true;
 }
 
 void RdmaCommunicator::ReturnCredits() {
@@ -173,9 +191,15 @@ bool RdmaCommunicator::Progress(bool wait) {
             // Also watch the connection manager: a peer that dies while no
             // send is outstanding generates only a disconnect event there.
             pollfd fds[2] = {{mCompletionChannel->fd, POLLIN, 0}, {mChannel->fd, POLLIN, 0}};
-            if (::poll(fds, 2, -1) < 0) {
+            const int ready = ::poll(fds, 2, (mPatience > 0 ? mPatience : kLook) * 1000);
+            if (ready < 0) {
                 if (errno == EINTR) continue;
                 fail("poll");
+            }
+            if (ready == 0) {
+                if (mPatience > 0) throw std::string("RdmaCommunicator: the peer does not answer.");
+                Probe();
+                continue;
             }
             if (fds[0].revents & POLLIN) {
                 ibv_cq *cq = nullptr;
@@ -218,7 +242,9 @@ bool RdmaCommunicator::Progress(bool wait) {
             PostReceive(slot);
         else
             mReceived.push_back({slot, completion.byte_len, 0});
-    } else if (completion.wr_id != kReceiveFlag - 1) {
+    } else if (completion.wr_id == kProbe) {
+        mProbing = false;
+    } else if (completion.wr_id != kCredits) {
         mFreeSend.push_back(static_cast<int>(completion.wr_id));
     }
     return true;
@@ -405,6 +431,7 @@ void RdmaCommunicator::Destroy() {
     mCurrentFill = 0;
     mCreditsToReturn = 0;
     mPeerClosed = false;
+    mProbing = false;
     StopListening();
 }
 

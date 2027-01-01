@@ -37,7 +37,7 @@ class EndpointFactory {
         from_json(j, end);
         return std::make_shared<Endpoint_Tcp>(end);
       }
-      if (suite == "infiniband-rdma") {
+      if (suite == "infiniband-rdma" || suite == "ucx") {  // the same address, another library
         Endpoint_Rdma end;
         from_json(j, end);
         return std::make_shared<Endpoint_Rdma>(end);

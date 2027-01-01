@@ -58,6 +58,8 @@ class TcpCommunicator : public Communicator {
   size_t Read(char *buffer, size_t size) override;
   size_t Write(const char *buffer, size_t size) override;
   void Sync() override;
+  void SetPatience(int seconds) override;
+  bool PeerClosed() const override;
   void Close() override;
   void StopListening() override { CloseDescriptor(); }
 
@@ -74,6 +76,8 @@ class TcpCommunicator : public Communicator {
   void SetBuffered(bool buffered);
 
  private:
+  void Look() const;
+  int mPatience = 0;
   /** Releases the descriptor without shutting down a socket shared after fork(). */
   void CloseDescriptor();
   void WriteFully(const char *buffer, size_t size);

@@ -54,7 +54,9 @@ and a client configured for a weaker mode than the server is refused.
   on the Raspberry Pi up to model 4.
 * The session identifier, first sent in clear to reach the right process, is
   repeated under the protection of TLS and compared.
-* A peer that stays silent during the handshake is dropped after 15 seconds.
+* A peer that stays silent during the handshake, or before its first request, is dropped after 15 seconds.
+* The further connections of a session, those for large copies included, go through the same
+  handshake, and carry nothing before it.
 * OpenSSL is in a library of its own, loaded on demand, isolated from the copy that
   the application may contain.
 
@@ -64,8 +66,9 @@ is found), `ON` or `OFF`.
 ## What it costs
 
 Authentication has no measurable cost after the connection. Encryption adds 2 to
-5 µs to a round trip on fast networks and 20 to 50 µs on the Ethernet measured, and
-limits large copies to what one processor core can encrypt: 1.6 to 3.2 GB/s on the machines of the [evaluation](evaluation.md#security).
+5 µs to a round trip on fast networks and about 30 µs on the Ethernet measured. One connection
+can carry only what one processor core encrypts, 1.7 to 3 GB/s; large copies use eight, and
+lose 1 to 5% on the nodes of the cluster, about 40% on the workstation: see the [measures](performance.md#security).
 
 ## What it does not do
 

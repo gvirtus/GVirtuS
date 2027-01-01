@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the charts of the evaluation from the measures in docs/data."""
+"""Draws the charts of the performance and evaluation chapters from the measures in docs/data."""
 import csv
 import math
 import os
@@ -9,8 +9,11 @@ from diagrams import INK, SOFT, SURFACE, Drawing
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
 GRID = '#e6e6e6'
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA = '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'
-PATHS = [('native', 'Native', BLUE), ('TCP on the same machine', 'Same machine', ORANGE), ('InfiniBand RDMA', 'InfiniBand RDMA', AQUA),
-         ('TCP over InfiniBand', 'TCP over InfiniBand', YELLOW), ('TCP over gigabit Ethernet', 'Gigabit Ethernet', MAGENTA)]
+V100, LARGE = 'Tesla V100, CUDA 12.8', 268435456
+PATHS = [('native', 'Native', BLUE), ('TCP on the same machine', 'Same machine, TCP', ORANGE),
+         ('RDMA over InfiniBand', 'InfiniBand, RDMA', AQUA), ('TCP over InfiniBand', 'InfiniBand, TCP', YELLOW),
+         ('TCP over gigabit Ethernet', 'Gigabit Ethernet', MAGENTA)]
+UCX = ('UCX over InfiniBand', 'InfiniBand, UCX')
 
 
 def read(name):
@@ -18,12 +21,20 @@ def read(name):
         return list(csv.DictReader(f))
 
 
-def measure(rows, path, metric, size=None, security='authenticate', copies='overlapped'):
+def measure(rows, path, metric, size=None, security='authenticate', lanes='yes', system=V100):
+    """The median, or None if it was not measured."""
     for r in rows:
-        if r['path'] == path and r['metric'] == metric and (size is None or int(r['size']) == size) and (
-                path == 'native' or (r['security'] == security and r['copies'] == copies)):
+        if r['system'] == system and r['path'] == path and r['metric'] == metric and (
+                size is None or int(r['size']) == size) and (
+                path == 'native' or (r['security'] == security and r['lanes'] == lanes)):
             return float(r['value'])
-    raise KeyError((path, metric, size, security, copies))
+    return None
+
+
+def staged(rows, path, metric, copies):
+    """From the older experiment on overlapped copies, with one connection."""
+    return next(float(r['value']) for r in rows if (r['path'], r['metric'], r['copies'], r['security'], int(r['size'])) == (
+        path, metric, copies, 'authenticate', LARGE))
 
 
 class Chart(Drawing):
@@ -101,28 +112,56 @@ def bandwidth(rows):
 
 
 def main():
-    rows = read('overhead-v100.csv')
+    rows = read('performance.csv')
     bandwidth(rows)
-    names = [n for _, n, _ in PATHS]
-    grouped('latency.svg', 'Time of a call that waits', names, [('Query', BLUE), ('Launch and wait', ORANGE)],
-            [[measure(rows, p, m) for m in ('query', 'launch_sync')] for p, _, _ in PATHS], 'microseconds', [0, 50, 100, 150, 200, 250], '%.0f')
-    remote, large = PATHS[1:], 268435456
-    grouped('security-cost.svg', 'Bandwidth with authentication and with encryption, host to device, 256 MiB',
-            [n for _, n, _ in remote], [('Authenticate', BLUE), ('Encrypt', ORANGE)],
-            [[measure(rows, p, 'h2d_pinned', large, s) for s in ('authenticate', 'encrypt')] for p, _, _ in remote],
-            'GB/s', range(0, 8), '%.2f')
-    grouped('overlap.svg', 'Effect of overlapping the network and the bus, authenticated, 256 MiB',
-            [n + ', ' + t for _, n, _ in PATHS[1:4] for t in ('to device', 'to host')],
+    both = [('To the device', BLUE), ('To the host', ORANGE)]
+    copies = ('h2d_pinned', 'd2h_pinned')
+    connections = PATHS[1:3] + [UCX] + PATHS[3:]
+    names = ['Native'] + [c[1] for c in connections]
+    paths = ['native'] + [c[0] for c in connections]
+    grouped('latency.svg', 'Time of a call that waits, Tesla V100', names, [('Query', BLUE), ('Launch and wait', ORANGE)],
+            [[measure(rows, p, m) for m in ('query', 'launch_sync')] for p in paths], 'microseconds',
+            [0, 50, 100, 150, 200, 250], '%.0f')
+    grouped('connections.svg', 'Copies of 256 MiB, Tesla V100, by connection', names, both,
+            [[measure(rows, p, m, LARGE) for m in copies] for p in paths], 'GB/s', range(0, 15, 2), '%.2f')
+    local = [(s, p, n + ', ' + k) for s, k in (('RTX 4080 SUPER, CUDA 13.2', 'RTX 4080'), ('RTX PRO 6000, CUDA 13.5', 'RTX PRO 6000'))
+             for p, n in (('native', 'Native'), ('TCP on the same machine', 'Same machine'), ('Docker container', 'Container'),
+                          ('KVM guest', 'Virtual machine'))]
+    values = [[measure(rows, p, m, 67108864, 'none' if 'PRO' in s else 'authenticate', system=s) for m in copies] for s, p, _ in local]
+    kept = [(n, v) for (_, _, n), v in zip(local, values) if v[0] is not None]
+    grouped('local.svg', 'Copies of 64 MiB where client and server are on one machine', [n for n, _ in kept], both,
+            [v for _, v in kept], 'GB/s', range(0, 61, 10), '%.1f', left=230)
+    remote = connections[:4]
+    grouped('lanes-effect.svg', 'One connection and parallel lanes, authenticated, 256 MiB, Tesla V100',
+            [n + t for _, n, *_ in remote for t in (', to device', ', to host')],
+            [('One connection', BLUE), ('Lanes', ORANGE)],
+            [[measure(rows, p, m, LARGE, lanes=w) for w in ('no', 'yes')] for p, *_ in remote for m in copies],
+            'GB/s', range(0, 15, 2), '%.2f', left=230)
+    grouped('security-cost.svg', 'Authentication and encryption, host to device, 256 MiB, Tesla V100',
+            [c[1] for c in connections], [('Authenticate', BLUE), ('Encrypt', ORANGE), ('Encrypt, one connection', AQUA)],
+            [[measure(rows, c[0], 'h2d_pinned', LARGE, s, w) for s, w in (
+                ('authenticate', 'yes'), ('encrypt', 'yes'), ('encrypt', 'no'))] for c in connections],
+            'GB/s', range(0, 15, 2), '%.2f')
+    old = read('overhead-v100.csv')
+    chosen = ['TCP on the same machine', 'InfiniBand RDMA', 'TCP over InfiniBand']
+    grouped('overlap.svg', 'Effect of overlapping the network and the bus, one connection, 256 MiB',
+            [n + t for n in chosen for t in (', to device', ', to host')],
             [('One after the other', BLUE), ('Overlapped', ORANGE)],
-            [[measure(rows, p, m, large, copies=c) for c in ('staged', 'overlapped')]
-             for p, _, _ in PATHS[1:4] for m in ('h2d_pinned', 'd2h_pinned')], 'GB/s', range(0, 8), '%.2f', left=240)
-    programs = read('frameworks-v100.csv')
-    for framework, ticks in (('PyTorch', range(0, 6)), ('TensorFlow', range(0, 8))):
-        chosen = [r for r in programs if r['framework'] == framework and float(r['native']) >= 0.03]
-        number = lambda v: float(v) if v else None
-        grouped(framework.lower() + '.svg', framework + ' programs', [r['program'] for r in chosen],
-                [('Native', BLUE), ('InfiniBand RDMA', ORANGE), ('Gigabit Ethernet', AQUA)],
-                [[number(r[k]) for k in ('native', 'infiniband', 'ethernet')] for r in chosen], 'seconds', ticks, '%.2f')
+            [[staged(old, p, m, c) for c in ('staged', 'overlapped')] for p in chosen for m in copies],
+            'GB/s', range(0, 8), '%.2f', left=240)
+    programs = {}
+    for r in read('frameworks.csv'):
+        programs.setdefault((r['system'], r['framework'], r['program']), {})[r['path']] = float(r['seconds'])
+    for system, where, paths in (
+            (V100, 'Tesla V100', [('native', 'Native', BLUE), ('RDMA over InfiniBand', 'InfiniBand, RDMA', AQUA),
+                                  ('TCP over gigabit Ethernet', 'Gigabit Ethernet', MAGENTA)]),
+            ('RTX 4080 SUPER', 'RTX 4080 SUPER', [('native', 'Native', BLUE), ('TCP on the same machine', 'Same machine, TCP', ORANGE)])):
+        for framework in ('PyTorch', 'TensorFlow'):
+            chosen = [(p, v) for (s, f, p), v in programs.items() if (s, f) == (system, framework) and v['native'] >= 0.1]
+            most = math.ceil(max(max(v.values()) for _, v in chosen))
+            grouped('%s-%s.svg' % (framework.lower(), 'v100' if system == V100 else 'rtx4080'), '%s programs, %s' % (framework, where),
+                    [p for p, _ in chosen], [(n, c) for _, n, c in paths], [[v[p] for p, _, _ in paths] for _, v in chosen],
+                    'seconds', range(0, most + 1), '%.2f')
 
 
 if __name__ == '__main__':

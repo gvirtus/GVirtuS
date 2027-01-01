@@ -40,7 +40,8 @@ namespace gvirtus::communicators {
                                                         "http",
                                                         "oldtcp",
                                                         "ws",
-                                                        "ib"
+                                                        "ib",
+                                                        "ucx"
             };
 
             // Supported secure communicators
@@ -77,6 +78,18 @@ namespace gvirtus::communicators {
 #ifdef DEBUG
             std::cout << "CommunicatorFactory::get_communicator(): dl_string: " << dl_string << std::endl;
 #endif
+            if (end->protocol() == "ucx") {
+                // Read when the library is loaded. In a client the CUDA libraries are those of GVirtuS: UCX must not
+                // call them to look for devices, and has nothing to do with the memory of the GPU in the server either.
+                setenv("UCX_MODULES", "^cuda,gda,gdrcopy,rocm,ze", 0);
+                setenv("UCX_ERROR_SIGNALS", "", 0);  // page faults belong to GVirtuS and to the program
+                setenv("UCX_KEEPALIVE_INTERVAL", "4s", 0);  // instead of 20: a dead peer must not be waited for
+                setenv("UCX_RC_TIMEOUT", "250ms", 0);       // instead of 1 s, seven times or more
+                setenv("UCX_TLS", "^ud,dc", 0);             // made for many peers: slow to open, and to see a dead one
+                setenv("UCX_CM_REUSEADDR", "y", 0);         // the next client uses the same port
+                setenv("UCX_LOG_LEVEL", "error", 0);
+                setenv("UCX_WARN_UNUSED_ENV_VARS", "n", 0);
+            }
             // dl is a ptr to an LD_Lib<Communicator, *Endpoint>
             dl =
                     std::make_shared<

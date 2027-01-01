@@ -41,6 +41,8 @@
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
 
+#include "Lanes.h"
+
 #include <pthread.h>
 #include <strings.h>
 #ifdef __linux__
@@ -54,6 +56,7 @@
 #include <cstring>
 #include <iostream>
 #include <mutex>
+#include <new>
 #include <random>
 #include <sstream>
 #include <thread>
@@ -64,6 +67,8 @@ using gvirtus::communicators::Communicator;
 using gvirtus::communicators::CommunicatorFactory;
 using gvirtus::communicators::EndpointFactory;
 using gvirtus::frontend::Frontend;
+namespace common = gvirtus::common;
+namespace communicators = gvirtus::communicators;
 
 using std::chrono::steady_clock;
 
@@ -111,6 +116,7 @@ void add(std::atomic<double> &total, double value) {
 }
 
 void dump_statistics();
+std::shared_ptr<Communicator> open_lane();
 
 Shared &shared() {
     static Shared *instance = [] {
@@ -122,7 +128,15 @@ Shared &shared() {
         snprintf(id, sizeof(id), "%08x%08x%08x%08x", random(), random(), random(), random());
         s->session = id;
         s->statistics = enabled("GVIRTUS_DUMP_STATS");
+        gvirtus::frontend::lanes::Configure([] {
+            std::lock_guard<std::mutex> lock(shared().mutex);
+            return open_lane();
+        });
         if (s->statistics) atexit(dump_statistics);
+#ifndef _WIN32
+        pthread_atfork([] { shared().mutex.lock(); }, [] { shared().mutex.unlock(); },
+                       [] { new (&shared().mutex) std::mutex(); });
+#endif
         return s;
     }();
     return *instance;
@@ -178,6 +192,106 @@ thread_local ThreadSlot slot;
 
 std::string getEnvVar(std::string const &key) { return env(key.c_str()); }
 
+namespace {
+using Library = std::shared_ptr<gvirtus::common::LD_Lib<Communicator, std::shared_ptr<communicators::Endpoint>>>;
+
+/** Presents a connection to the server, in clear, and returns what it answers. */
+common::SessionReply join(Communicator &stream, const std::string &session) {
+    Buffer request;
+    request.AddString(session.c_str());
+    request.Add<std::uint32_t>(common::kSessionVersion);
+    common::RequestHeader header{};
+    header.magic = common::RequestHeader::kMagic;
+    header.nameLength = static_cast<std::uint16_t>(strlen(common::kSessionRoutine));
+    header.payload = request.GetBufferSize();
+    header.Seal();
+    common::ReplyHeader answer;
+    common::SessionReply reply;
+    try {
+        stream.Write(reinterpret_cast<const char *>(&header), sizeof(header));
+        stream.Write(common::kSessionRoutine, header.nameLength);
+        stream.Write(request.GetBuffer(), request.GetBufferSize());
+        stream.Sync();
+        stream.ReadExact(reinterpret_cast<char *>(&answer), sizeof(answer));
+    } catch (const std::string &e) {
+        throw "the server refused the session, or is of another version (this is " +
+            std::to_string(common::kSessionVersion) + "): " + e;
+    }
+    if (!answer.Valid() || answer.payload != sizeof(reply))
+        throw std::string("the answer is not of a GVirtuS server of this version");
+    if (answer.code != 0) throw std::string("The backend refused the session.");
+    stream.ReadExact(reinterpret_cast<char *>(&reply), sizeof(reply));
+    if (reply.version != common::kSessionVersion)
+        throw "the server speaks version " + std::to_string(reply.version) + " of the protocol, this client version " +
+            std::to_string(common::kSessionVersion);
+    return reply;
+}
+
+/** Opens one more connection of this process, and protects it as the configuration says. */
+std::shared_ptr<Communicator> connect(Library *keep) {
+    Shared &s = shared();
+    const std::string path = configuration_path();
+    log(kInfo, std::ostringstream() << "Configuration: " << path);
+    auto endpoint = EndpointFactory::get_endpoint(path);
+    const std::string address = env("GVIRTUS_BACKEND");  // host:port, instead of the configured one
+    if (const auto colon = address.rfind(':'); colon != std::string::npos) {
+        const std::string host = address.substr(0, colon), port = address.substr(colon + 1);
+        if (auto tcp = std::dynamic_pointer_cast<communicators::Endpoint_Tcp>(endpoint)) tcp->address(host).port(port);
+        if (auto rdma = std::dynamic_pointer_cast<communicators::Endpoint_Rdma>(endpoint)) rdma->address(host).port(port);
+    }
+    const auto security = communicators::Security::Load(path);
+    if (s.sessionPort != 0)
+        if (auto rdma = std::dynamic_pointer_cast<communicators::Endpoint_Rdma>(endpoint))
+            rdma->port(std::to_string(s.sessionPort));
+    Library library = CommunicatorFactory::get_communicator(endpoint);
+    std::shared_ptr<Communicator> stream(library, library->obj_ptr().get());  // keeps the library too
+
+    // A listener for a transport of this kind is replaced after every client (see Process.cpp), so a
+    // refused connection is part of normal operation there.
+    const int attempts = endpoint->protocol() == "tcp" ? 1 : 100;
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+    for (int attempt = 1;; attempt++) {
+        try {
+            stream->Connect();
+            break;
+        } catch (const std::string &) {
+            if (attempt >= attempts || std::chrono::steady_clock::now() > limit) throw;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10 + (getpid() + attempt * 7) % 40));
+        }
+    }
+    const common::SessionReply reply = join(*stream, s.session);
+    if (s.sessionPort == 0) s.sessionPort = static_cast<std::uint16_t>(reply.port);
+    // One RDMA connection fills the network until the processor has to decrypt, or to copy what no longer fits in its
+    // cache. The others need more processors from a smaller size. Measured: docs/performance.md.
+    const bool encrypted = security.mode == communicators::Security::Mode::Encrypt;
+    const std::string &protocol = endpoint->protocol();
+    const size_t least = encrypted ? 4 : protocol == "ib" ? 32 : protocol == "ucx" ? 8 : 4;
+    gvirtus::frontend::lanes::SetLimit(reply.lanes, encrypted ? 8 : 4, least << 20);
+    if (keep != nullptr) *keep = library;
+    return security.Protect(stream, false, s.session);
+}
+
+std::shared_ptr<Communicator> open_lane() {
+    const auto stream = connect(nullptr);
+    common::RequestHeader header{};
+    header.magic = common::RequestHeader::kMagic;
+    header.nameLength = static_cast<std::uint16_t>(strlen(common::kLaneRoutine));
+    header.flags = common::RequestHeader::kOneWay;
+    header.Seal();
+    stream->Write(reinterpret_cast<const char *>(&header), sizeof(header));
+    stream->Write(common::kLaneRoutine, header.nameLength);
+    stream->Sync();
+    return stream;
+}
+}  // namespace
+
+void Frontend::Count(size_t bytes, double seconds, bool sent) {
+    Shared &s = shared();
+    if (!s.statistics) return;
+    (sent ? s.sent : s.received) += bytes;
+    add(sent ? s.sending : s.receiving, seconds);
+}
+
 void Frontend::Init(Communicator *) {
     mpInputBuffer = std::make_shared<Buffer>();
     mpOutputBuffer = std::make_shared<Buffer>();
@@ -196,47 +310,9 @@ void Frontend::Init(Communicator *) {
         s.issued = 0;
     }
 
-    const std::string path = configuration_path();
-    log(kInfo, std::ostringstream() << "Configuration: " << path);
     try {
-        auto endpoint = EndpointFactory::get_endpoint(path);
-        const std::string address = env("GVIRTUS_BACKEND");  // host:port, instead of the configured one
-        if (const auto colon = address.rfind(':'); colon != std::string::npos) {
-            const std::string host = address.substr(0, colon), port = address.substr(colon + 1);
-            if (auto tcp = std::dynamic_pointer_cast<communicators::Endpoint_Tcp>(endpoint)) tcp->address(host).port(port);
-            if (auto rdma = std::dynamic_pointer_cast<communicators::Endpoint_Rdma>(endpoint)) rdma->address(host).port(port);
-        }
-        const auto security = communicators::Security::Load(path);
-        if (s.sessionPort != 0)
-            if (auto rdma = std::dynamic_pointer_cast<communicators::Endpoint_Rdma>(endpoint))
-                rdma->port(std::to_string(s.sessionPort));
-        _communicator = CommunicatorFactory::get_communicator(endpoint);
-
-        // An RDMA listener is replaced after every client (see Process.cpp), so a
-        // refused connection is part of normal operation there.
-        const int attempts = endpoint->protocol() == "ib" ? 100 : 1;
-        for (int attempt = 1;; attempt++) {
-            try {
-                _communicator->obj_ptr()->Connect();
-                break;
-            } catch (const std::string &) {
-                if (attempt >= attempts) throw;
-                std::this_thread::sleep_for(std::chrono::milliseconds(10 + (getpid() + attempt * 7) % 40));
-            }
-        }
-        mStream = _communicator->obj_ptr();
+        mStream = connect(&_communicator);
         mpInitialized = true;
-
-        Buffer request;
-        request.AddString(s.session.c_str());
-        Execute(common::kSessionRoutine, &request);
-        if (mExitCode != 0) throw std::string("The backend refused the session.");
-        {
-            mpOutputBuffer->Get<std::uint32_t>();  // version
-            if (s.sessionPort == 0)
-                s.sessionPort = static_cast<std::uint16_t>(mpOutputBuffer->Get<std::uint32_t>());
-            mStream = security.Protect(mStream, false, s.session);
-        }
     } catch (const std::string &e) {
         // The application sees a CUDA initialisation error and decides what to
         // do: many programs fall back to the CPU. Never exit() on its behalf.
@@ -335,6 +411,7 @@ bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<
             header.after = Unordered() ? 0 : s.issued.load();
         }
         if (Unordered()) header.flags |= common::RequestHeader::kAnswering;
+        header.Seal();
         communicator->Write(reinterpret_cast<const char *>(&header), sizeof(header));
         communicator->Write(routine, header.nameLength);
         const char *content = input.GetBuffer();
@@ -364,6 +441,7 @@ bool Frontend::ReceiveHeader(const char *routine, size_t &payload) {
     try {
         common::ReplyHeader header;
         Stream()->ReadExact(reinterpret_cast<char *>(&header), sizeof(header));
+        if (!header.Valid()) throw std::string("the reply is out of step");
         mExitCode = header.code;
         if (header.deferred != 0 && mDeferred == 0) {
             mDeferred = header.deferred;

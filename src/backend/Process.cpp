@@ -149,7 +149,7 @@ void Process::Start() {
     }
     signal(SIGCHLD, SIG_IGN);  // sessions are reaped by the kernel
     try {
-        if (_communicator->obj_ptr()->to_string() == "rdmacommunicator")
+        if (!_communicator->obj_ptr()->Inheritable())
             ServeByReplacement();
         else
             ServeDescriptors();

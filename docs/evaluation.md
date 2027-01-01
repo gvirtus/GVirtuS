@@ -25,12 +25,13 @@ equal to the last digit; the others, such as times, are ignored.
 
 | Configuration | Pass | Differs | Fails natively | Fails with GVirtuS |
 | --- | ---: | ---: | ---: | ---: |
-| CUDA 12.0, RTX 4080, loopback | 116 | 6 | 5 | 0 |
-| CUDA 12.8, V100, InfiniBand | 133 | 5 | 7 | 2 |
-| CUDA 12.8, V100, gigabit Ethernet | 131 | 6 | 7 | 3 |
+| CUDA 12.0, RTX 4080, loopback | 117 | 5 | 5 | 0 |
+| CUDA 12.8, V100, InfiniBand, RDMA | 132 | 6 | 7 | 2 |
+| CUDA 12.8, V100, InfiniBand, UCX | 132 | 6 | 7 | 2 |
+| CUDA 12.8, V100, gigabit Ethernet | 132 | 5 | 7 | 3 |
 | CUDA 12.8, Blackwell, loopback | 111 | 3 | 4 | 2 |
 | CUDA 13.2, RTX 4080, loopback | 136 | 4 | 7 | 1 |
-| CUDA 13.5, Blackwell, loopback | 118 | 7 | 5 | 2 |
+| CUDA 13.5, Blackwell, loopback | 121 | 4 | 5 | 2 |
 
 *Differs* was examined case by case. The causes are the order of lines printed by
 concurrent threads, measured times and bandwidths, the name of the host, messages of
@@ -85,29 +86,8 @@ needs the header files of Python, which are not installed there.
 
 ## Cost
 
-Each configuration was measured five times, in turn with others; the values are medians,
-and the data also contain the least and the greatest. Native execution, the same machine
-and InfiniBand used one pair of nodes, Ethernet another with the same hardware, where
-native times were checked to agree. Half of the measures of
-calls and copies vary by less than 5% between runs. TCP over InfiniBand varies most,
-often by 20 to 40%.
-
-### Latency
-
-![Bars: a query takes 7 µs natively, 22 on the same machine, 12 on InfiniBand, 29 with TCP over InfiniBand, 126 on Ethernet](figures/latency.svg)
-
-Calls that wait cost a round trip. RDMA between two nodes is faster than TCP inside
-one, because it does not involve the kernel. Launches that do not wait cost 2.8 to
-3.1 µs each, against 2.0 natively, **on any network**, since nobody waits for them.
-
-### Bandwidth
-
-![Lines: bandwidth of copies from 4 KiB to 256 MiB for each connection](figures/bandwidth.svg)
-
-Large copies reach 6.5 GB/s to the device and 5.1 GB/s to the host on InfiniBand,
-close to the 7 GB/s of the link and about half of the local PCIe bus. From *pageable*
-memory the native copy itself does 4.7 to 5.0 GB/s, and the remote one is not slower. On
-gigabit Ethernet the link is saturated at 0.118 GB/s.
+What GVirtuS costs in time, compared with native execution, is measured in
+[Performance and features](performance.md). Two details are kept here.
 
 ### Overlapped copies
 
@@ -116,43 +96,12 @@ gigabit Ethernet the link is saturated at 0.118 GB/s.
 Before the ring of pinned buffers described in [data flow](data-flow.md#large-copies)
 the server received a copy entirely, and then moved it to the GPU. To measure the
 difference, the routine of the server was replaced by one that works in that way, all
-the rest being equal. For 256 MiB the overlap is worth a factor of 2.0 to 2.6 with RDMA,
+the rest being equal. With one connection and 256 MiB the overlap is worth a factor of 2.0 to 2.6 with RDMA,
 1.5 to 1.8 with TCP over InfiniBand, and 2.0 to 2.1 on the same machine.
 
-### Security
+### A refused allocation
 
-![Bars: bandwidth with authentication and with encryption for each connection](figures/security-cost.svg)
-
-Authentication costs nothing after the connection: on the same machine, 5.32 GB/s
-against 5.27 without it, within the variation between runs. Encryption is limited by
-one processor core at each end. On Ethernet it costs no bandwidth, because the link
-is slower than the cipher, but a round trip takes 20 to 50 µs more, according to the
-connection.
-
-### Programs
-
-![Bars: seconds of each PyTorch program, native, InfiniBand, Ethernet](figures/pytorch.svg)
-
-![Bars: seconds of each TensorFlow program, native, InfiniBand, Ethernet](figures/tensorflow.svg)
-
-| Training | Native | InfiniBand | Ethernet |
-| --- | ---: | ---: | ---: |
-| PyTorch, convolutional network | 1.83 s | 1.94 s (+6%) | 4.45 s |
-| TensorFlow, Keras | 2.15 s | 2.38 s (+10%) | 5.78 s |
-
-On InfiniBand, training costs 6 to 10%. Very short programs are penalized more,
-since each first call pays for the opening of a connection and the loading of code. A
-direct N-body simulation of 65 536 bodies takes 178 ms on InfiniBand and 176 ms
-natively. On gigabit Ethernet most programs are two to seven times slower, according
-to how much data they move and how often they wait; of those in the figures, the
-recurrent network of PyTorch suffers most, 23 times.
-
-The programs are small, and the times of one of them vary by about 10% between runs,
-sometimes more: consider smaller differences as noise. The figures omit two that take
-10 ms or less natively: `threads`, 58 ms on InfiniBand, and `memory_and_errors`, which
-takes about 0.3 s on either network. Both are in the data.
-
-The second asks for 64 TiB on purpose, and PyTorch tries twice. The driver first looks
+The program `memory_and_errors` of PyTorch asks for 64 TiB on purpose, and PyTorch tries twice. The driver first looks
 for as many free addresses in the process, half of all those it has. In a Python process
 they are not there, and the refusal is immediate; in the server they are, and the driver
 works for 145 ms before it finds that the memory is missing, as it does in a small native
@@ -558,6 +507,17 @@ or stopped the program, and NVBLAS did not compute: the libraries of the toolkit
 client, and are now [replaced](cuda-coverage.md#the-libraries-around-cuda). A training of PyTorch on
 two processes with `gloo` gives the native loss, to the last digit printed; with NCCL it does not start.
 The profiler of PyTorch used to stop the program, and now measures the CPU.
+
+## The protocol
+
+The tests of parallel copies and of [failures](performance.md#reliability) found four defects, since corrected:
+
+* lanes wrote into a block of the ring that the GPU was still reading for an earlier asynchronous copy, and
+  1 MiB of the result was wrong, seldom and only under load;
+* connections that said nothing kept a process of the server for ever;
+* with UCX, memory that the GPU owned could not be sent, because the adapter cannot register a protected page;
+* with UCX, two threads waited for each other: one for a transfer, and one, of UCX, for a lock that the
+  first held while it waited.
 
 ## Published evaluations
 

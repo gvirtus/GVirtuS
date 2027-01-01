@@ -2,8 +2,6 @@
 #include <gvirtus/communicators/Security.h>
 
 #include <dlfcn.h>
-#include <sys/socket.h>
-#include <sys/time.h>
 
 #include <cstdlib>
 #include <fstream>
@@ -37,12 +35,6 @@ Security Security::Load(const std::string &configuration) {
 }
 
 namespace {
-void set_timeout(int fd, int seconds) {
-    if (fd < 0) return;
-    const timeval limit{seconds, 0};
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
-}
-
 gvirtus::communicators::protect_t *implementation() {
     static auto *function = []() -> gvirtus::communicators::protect_t * {
         const char *value = getenv("GVIRTUS_HOME");
@@ -71,10 +63,9 @@ gvirtus::communicators::protect_t *implementation() {
 std::shared_ptr<Communicator> Security::Protect(std::shared_ptr<Communicator> connection, bool server,
                                                 const std::string &session) const {
     if (!enabled()) return connection;
-    const int fd = connection->NativeHandle();
-    set_timeout(fd, 15);  // a silent stranger must not hold resources
+    connection->SetPatience(15);  // a silent stranger must not hold resources
     std::shared_ptr<Communicator> result(
         implementation()(connection, mode == Mode::Encrypt, server, keyFile, session));
-    set_timeout(fd, 0);
+    connection->SetPatience(0);
     return result;
 }

@@ -5,7 +5,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-option(GVIRTUS_ENABLE_RDMA "Build the legacy RDMA communicator" OFF)
+option(GVIRTUS_ENABLE_RDMA "Build the InfiniBand communicator" OFF)
 option(GVIRTUS_BUILD_TESTS "Build GVirtuS unit tests" OFF)
 option(GVIRTUS_BUILD_CUDA_PLUGINS "Build CUDA API frontend/backend plugins" ON)
 set(GVIRTUS_PLUGIN_SET "generated" CACHE STRING "generated: wrappers derived from the installed CUDA headers; legacy: hand-written ones")
@@ -14,7 +14,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 else()
     option(GVIRTUS_FRONTEND_ONLY "Build only the client side of the CUDA plugins" ON)
 endif()
-option(GVIRTUS_BUILD_EXAMPLES "Build GVirtuS examples" OFF)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_EXTENSIONS ON)
@@ -50,39 +49,6 @@ add_dependencies(gvirtus-common log4cplus)
 target_link_libraries(gvirtus-common ${GVIRTUS_FILESYSTEM_LIBRARY} Threads::Threads ${CMAKE_DL_LIBS} ${LIBLOG4CPLUS})
 
 gvirtus_install_target(gvirtus-common)
-
-add_library(gvirtus-protocol-v2 STATIC
-        src/protocol/v2/AsyncEngine.cpp
-        src/protocol/v2/CudaAbi.cpp
-        src/protocol/v2/CudartMemory.cpp
-        src/protocol/v2/Connection.cpp
-        src/protocol/v2/Frame.cpp
-        src/protocol/v2/KernelMetadata.cpp
-        src/protocol/v2/ManagedMemory.cpp
-        src/protocol/v2/Message.cpp
-        src/protocol/v2/MessageStream.cpp
-        src/protocol/v2/Negotiation.cpp
-        src/protocol/v2/VirtualMemory.cpp
-        src/protocol/v2/VirtualObjects.cpp)
-target_include_directories(gvirtus-protocol-v2 PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
-target_compile_features(gvirtus-protocol-v2 PUBLIC cxx_std_17)
-gvirtus_install_target(gvirtus-protocol-v2)
-
-add_library(gvirtus-transport-v2 STATIC
-        src/transport/v2/Selection.cpp
-        src/transport/v2/Transport.cpp)
-if(NOT WIN32)
-    target_sources(gvirtus-transport-v2 PRIVATE
-            src/transport/v2/TcpTransport.cpp
-            src/transport/v2/UnixSocketTransport.cpp)
-endif()
-target_include_directories(gvirtus-transport-v2 PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
-target_compile_features(gvirtus-transport-v2 PUBLIC cxx_std_17)
-gvirtus_install_target(gvirtus-transport-v2)
 if(GVIRTUS_BUNDLED_JSON)
     install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include/nlohmann DESTINATION ${GVIRTUS_HOME}/include)
 endif()
@@ -102,8 +68,9 @@ add_library(gvirtus-communicators SHARED
         src/communicators/Result.cpp
         src/communicators/Security.cpp
         src/communicators/Streaming.cpp
+        src/communicators/Transfer.cpp
         )
-target_link_libraries(gvirtus-communicators gvirtus-common ${CMAKE_DL_LIBS})
+target_link_libraries(gvirtus-communicators gvirtus-common Threads::Threads ${CMAKE_DL_LIBS})
 gvirtus_install_target(gvirtus-communicators)
 
 ## TCP COMMUNICATOR
@@ -144,6 +111,20 @@ if(GVIRTUS_ENABLE_RDMA)
     gvirtus_install_target(gvirtus-communicators-ib)
 endif()
 
+option(GVIRTUS_ENABLE_UCX "Build the UCX communicator" OFF)
+if(GVIRTUS_ENABLE_UCX)
+    # Set CMAKE_PREFIX_PATH, or UCX_ROOT, if it is not in a system folder.
+    find_path(GVIRTUS_UCX_INCLUDE_DIR ucp/api/ucp.h HINTS ${UCX_ROOT}/include REQUIRED)
+    find_library(GVIRTUS_UCP_LIBRARY ucp HINTS ${UCX_ROOT}/lib REQUIRED)
+    find_library(GVIRTUS_UCS_LIBRARY ucs HINTS ${UCX_ROOT}/lib REQUIRED)
+    add_library(gvirtus-communicators-ucx SHARED src/communicators/ucx/UcxCommunicator.cpp)
+    target_include_directories(gvirtus-communicators-ucx SYSTEM PRIVATE ${GVIRTUS_UCX_INCLUDE_DIR})
+    target_link_libraries(gvirtus-communicators-ucx PRIVATE gvirtus-communicators ${GVIRTUS_UCP_LIBRARY} ${GVIRTUS_UCS_LIBRARY})
+    get_filename_component(GVIRTUS_UCX_LIBRARY_DIR ${GVIRTUS_UCP_LIBRARY} DIRECTORY)
+    set_property(TARGET gvirtus-communicators-ucx APPEND PROPERTY INSTALL_RPATH ${GVIRTUS_UCX_LIBRARY_DIR})
+    gvirtus_install_target(gvirtus-communicators-ucx)
+endif()
+
 add_library(gvirtus-frontend SHARED
         src/frontend/AddressSpace.cpp
         src/frontend/Call.cpp
@@ -151,6 +132,7 @@ add_library(gvirtus-frontend SHARED
         src/frontend/GraphMemory.cpp
         src/frontend/HostFunctions.cpp
         src/frontend/HostMemory.cpp
+        src/frontend/Lanes.cpp
         src/frontend/SparseObjects.cpp)
 target_link_libraries(gvirtus-frontend gvirtus-communicators Threads::Threads)
 gvirtus_install_target(gvirtus-frontend)
@@ -185,8 +167,4 @@ endif()
 if(GVIRTUS_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
-endif()
-
-if(GVIRTUS_BUILD_EXAMPLES)
-    add_subdirectory(examples)
 endif()

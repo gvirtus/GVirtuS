@@ -68,7 +68,7 @@ def architecture():
     d.box(50, 348, 340, 104, 'Frontend core', BLUE,
           'encodes the calls, tells device addresses from host\nones, keeps shared memory coherent, orders\nthe work of all threads')
     d.arrow((220, 452), (220, 486))
-    d.box(50, 488, 340, 76, 'Communicator', AQUA, 'TCP or InfiniBand RDMA\noptional authentication or TLS 1.3')
+    d.box(50, 488, 340, 76, 'Communicator', AQUA, 'TCP, InfiniBand RDMA or UCX\noptional authentication or TLS 1.3')
     d.box(580, 20, 400, 570, 'Server', GREY, 'owns the GPUs', top=True)
     d.box(610, 488, 340, 76, 'Listener', AQUA, 'accepts connections, hands each one\nto the session of its client')
     d.arrow((390, 526), (610, 526), both=True, label='requests and replies')
@@ -156,6 +156,28 @@ def coherence():
     d.save('coherence.svg')
 
 
+def lanes():
+    d = Drawing(1000, 400, 'A large copy on several lanes')
+    d.box(20, 60, 190, 300, 'Client process', GREY, top=True)
+    d.box(40, 100, 150, 46, 'Thread that copies', BLUE)
+    for k in range(4):
+        d.box(50, 176 + 44 * k, 130, 32, 'part %d' % k if k < 3 else 'part 3, 4, …', BLUE, bold=False, size=13)
+    d.box(520, 60, 460, 300, 'Session on the server', GREY, top=True)
+    d.box(540, 100, 180, 46, 'Thread of the connection', ORANGE)
+    d.box(590, 176, 130, 164, 'Ring', ORANGE, 'pinned memory,\n64 blocks of 1 MiB,\nfree again when\nthe GPU has\nread them')
+    d.box(830, 196, 120, 124, 'GPU', AQUA)
+    d.arrow((190, 123), (540, 123), label='request of the copy, in its order; then the outcome', both=True)
+    for k in range(4):
+        y = 192 + 44 * k
+        d.arrow((180, y), (590, y), label='lane %d: a connection and a thread at each end' % k if k == 0 else 'lane %d' % k)
+    d.arrow((720, 258), (830, 258), label='as soon as\neach arrives', dy=-26)
+    d.arrow((720, 123), (890, 123), (890, 196))
+    d.text(800, 114, 'submits', 12, SOFT, 'middle')
+    d.text(500, 388, 'Copies to the host travel in the opposite direction. A lane takes the next part when it is free.', 13, SOFT, 'middle')
+    d.text(20, 30, 'A large copy on several lanes', 15, INK, bold=True)
+    d.save('lanes.svg')
+
+
 def generator():
     d = Drawing(1000, 330, 'Generation of the wrappers')
     for i, (a, b) in enumerate([('CUDA headers', 'declarations of the installed version'),
@@ -195,5 +217,5 @@ def security():
 
 
 if __name__ == '__main__':
-    for figure in (architecture, scenarios, call_flow, coherence, generator, security):
+    for figure in (architecture, scenarios, call_flow, coherence, lanes, generator, security):
         figure()

@@ -16,7 +16,7 @@ gvirtus::communicators::Endpoint_Rdma::Endpoint_Rdma(const std::string &endp_sui
 }
 
 gvirtus::communicators::Endpoint &gvirtus::communicators::Endpoint_Rdma::suite(const std::string &suite) {
-    std::regex pattern{R"([[:alpha:]]*-[[:alpha:]]*)"};
+    std::regex pattern{R"([[:alpha:]]+(-[[:alpha:]]+)?)"};
 
     std::smatch matches;
 

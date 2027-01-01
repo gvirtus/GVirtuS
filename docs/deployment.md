@@ -26,6 +26,7 @@ architecture.
 | `GVIRTUS_CUDNN_ROOT` | | cuDNN, when it is outside the toolkit |
 | `GVIRTUS_DRIVER_INCLUDE` | | directory of a `cuda.h` newer than the toolkit; see [below](#pytorch-and-tensorflow) |
 | `GVIRTUS_ENABLE_RDMA` | `OFF` | InfiniBand; needs `rdma-core` development files |
+| `GVIRTUS_ENABLE_UCX`, `UCX_ROOT` | `OFF` | UCX, tested with 1.23, for InfiniBand, RoCE and shared memory; where it is installed |
 | `GVIRTUS_SECURITY` | `AUTO` | authentication and encryption; needs OpenSSL 1.1.1 |
 | `GVIRTUS_FRONTEND_ONLY` | `OFF`, `ON` on macOS | client side only |
 | `GVIRTUS_CUDA_INCLUDE`, `GVIRTUS_CUDA_EXPORTS` | | headers and symbol lists, for a client without toolkit |
@@ -50,7 +51,7 @@ architecture.
 
 | Key | Meaning |
 | --- | --- |
-| `suite`, `protocol` | `tcp/ip`, `tcp`; or `infiniband-rdma`, `ib` |
+| `suite`, `protocol` | `tcp/ip`, `tcp`; `infiniband-rdma`, `ib`; or `ucx`, `ucx` |
 | `server_address`, `port` | where the server listens and the client connects. For InfiniBand, the IP address of the InfiniBand interface |
 | `plugins` | libraries loaded by the server; keep the installed list unless you want fewer |
 | `cuda_libraries` | server: directories of CUDA libraries to use in place of the toolkit's |
@@ -62,6 +63,9 @@ architecture.
 | `GVIRTUS_CONFIG` | configuration file of the client |
 | `GVIRTUS_BACKEND` | `host:port`, in place of the address in the file |
 | `GVIRTUS_LOGLEVEL` | 0 (everything) to 60000 (nothing); 10000 is debug |
+| `GVIRTUS_LANES` | connections for a [large copy](data-flow.md#parallel-copies), at most 16; 0: none of them |
+| `GVIRTUS_DUMP_STATS` | `1`: at the end, requests, bytes and seconds on the standard error |
+| `UCX_TLS`, `UCX_NET_DEVICES`, … | the settings of UCX, if it is used: which paths and adapters it may choose |
 | `GVIRTUS_SYNCHRONOUS` | `1`: every call waits, so that an error is reported by the call that caused it |
 
 ## Run
@@ -90,8 +94,14 @@ nvcc -cudart shared program.cu -o program
 
 On a cluster, prefer InfiniBand RDMA to TCP over the same adapter: the round trip is
 less than half. `authenticate` is adequate if the network is trusted. With RDMA the
-server also opens one ephemeral port for each client with several threads; with TCP
-only the configured port is used.
+server also opens one ephemeral port for each client with several threads or with large copies,
+and so does UCX; with TCP only the configured port is used.
+
+| Network | Transport |
+| --- | --- |
+| InfiniBand | `ib`: the shortest round trip |
+| RoCE, several adapters, or an installation where UCX is already tuned | `ucx` |
+| anything else | `tcp` |
 
 One server can expose several GPUs, and `CUDA_VISIBLE_DEVICES` in its environment
 selects which. Clients see them as local devices 0, 1, ….
@@ -197,6 +207,7 @@ example, natively as well as remotely.
 | --- | --- |
 | `no answer from the backend` | server not running, address, firewall |
 | `the peer is not authenticated`, handshake errors | different `mode` or key: the log of the server tells |
+| `of another version`, `not a GVirtuS client` | client and server are of different versions: install the same |
 | `not supported by the backend` | different versions of GVirtuS, or a library missing from `plugins` |
 | a warning that names a function and a parameter | see [what does not work](cuda-coverage.md#what-does-not-work) |
 | the program uses the local GPU, or finds none | CUDA linked statically: check with `ldd` |

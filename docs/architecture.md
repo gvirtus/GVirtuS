@@ -41,7 +41,7 @@ memory the GPU can access, in which order the threads issued their work. It
 encodes arguments and decodes results.
 
 **Communicator** (`src/communicators`). It moves bytes and knows nothing of CUDA.
-TCP and InfiniBand RDMA are available; [authentication and encryption](security.md)
+TCP, InfiniBand RDMA and UCX are available; [authentication and encryption](security.md)
 are a layer on top of either.
 
 **Listener and sessions** (`src/backend`). The server forks a process for every
@@ -113,4 +113,3 @@ memory, callbacks, arrays, large copies.
 | `tools/wrapper-generator` | generator and rules |
 | `tools/gvirtus-run` | launcher for programs, PyTorch and TensorFlow included |
 | `tests/acceptance`, `tests/benchmarks` | checks against native execution, measures |
-| `include/gvirtus/protocol`, `docs/protocol` | the experimental Protocol v2 library, **not** used at run time |

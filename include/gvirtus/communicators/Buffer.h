@@ -152,14 +152,15 @@ class Buffer {
   template <class T>
   void Read(Communicator *c, size_t n = 1) {
     if (n > kLimit / sizeof(T)) throw std::string("Buffer::Read(*c, n): malformed size.");
-    auto required_size = mLength + sizeof(T) * n;
-    if (required_size >= mSize) {
-      mSize = (required_size / mBlockSize + 1) * mBlockSize;
-      if ((mpBuffer = (char *)realloc(mpBuffer, mSize)) == NULL)
-        throw std::string("Buffer::Read(*c, n): Can't reallocate memory.");
+    // The memory grows with what arrives, not with what the peer announces.
+    constexpr size_t kPiece = size_t{16} << 20;
+    for (size_t left = sizeof(T) * n; left > 0;) {
+      const size_t piece = left < kPiece || left < mLength ? left : mLength > kPiece ? mLength : kPiece;
+      Reserve(piece);
+      c->ReadExact(mpBuffer + mLength, piece);
+      mLength += piece;
+      left -= piece;
     }
-    c->ReadExact(mpBuffer + mLength, sizeof(T) * n);
-    mLength += sizeof(T) * n;
     mBackOffset = mLength;
   }
 
