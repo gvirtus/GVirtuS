@@ -71,6 +71,10 @@ kernel that is still running, does not see the change until the kernel ends. For
 the same reason the client reports that the device does not support concurrent
 access to managed memory: programs that ask have an alternative path.
 
+An earlier design, described by [Montella et al. (2022)](https://doi.org/10.1109/ccgrid54584.2022.00099),
+found managed memory among the arguments of a kernel, and copied it at each launch
+and when the kernel ended.
+
 ## The message format
 
 Integers are little-endian; both sides are 64-bit.

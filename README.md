@@ -50,6 +50,10 @@ This uses the loopback interface. **Before listening on any other address, enabl
 
 ## How to cite GVirtuS in your scientific papers ##
 
+* Yu, W., Aslanidis, T., Gowda, D. K. T., Luo, X., Chatzopoulos, D., Montella, R., & Kosta, S. (2026, May). [Virtualized GPU Offloading for AI Inference: Enabling Deep Learning Frameworks on GPU-less Devices](https://doi.org/10.1109/icc59461.2026.11587741). In ICC 2026 - IEEE International Conference on Communications (pp. 1-6). IEEE.
+
+* Montella, R., Di Luccio, D., De Vita, C. G., Mellone, G., Lapegna, M., Laccetti, G., Kosta, S., & Giunta, G. (2022, May). [Enabling the CUDA Unified Memory model in Edge, Cloud and HPC offloaded GPU kernels](https://doi.org/10.1109/ccgrid54584.2022.00099). In 2022 22nd IEEE International Symposium on Cluster, Cloud and Internet Computing (CCGrid) (pp. 834-841). IEEE.
+
 * Montella, R., Ferraro, C., Kosta, S., Pelliccia, V., & Giunta, G. (2016, December). [Enabling android-based devices to high-end gpgpus](https://link.springer.com/chapter/10.1007%2F978-3-319-49583-5_9). In International Conference on Algorithms and Architectures for Parallel Processing (pp. 118-125). Springer, Cham.
 
 * Mentone, A., Di Luccio, D., Landolfi, L., Kosta, S., & Montella, R. (2019, October). [CUDA virtualization and remoting for GPGPU based acceleration offloading at the edge](https://link.springer.com/chapter/10.1007/978-3-030-34914-1_39). In International Conference on Internet and Distributed Computing Systems (pp. 414-423). Springer, Cham.

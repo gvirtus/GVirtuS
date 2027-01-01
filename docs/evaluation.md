@@ -358,6 +358,17 @@ gives the native results with 12.0 and 13.5. In CUDA 12.0 and 12.8,
 the end of `pDst`. The server supplies that element, equal to the fourth, so that the
 result is the documented one.
 
+## Published evaluations
+
+Two papers measured earlier versions of GVirtuS, on other programs. Their numbers are not
+comparable with those of this chapter, and were not measured again:
+
+* [Montella et al. (2022)](https://doi.org/10.1109/ccgrid54584.2022.00099): managed memory and
+  explicit copies, with CUDA 11.4 on a Tesla V100, over Ethernet and InfiniBand;
+* [Yu et al. (2026)](https://doi.org/10.1109/icc59461.2026.11587741): inference with Caffe,
+  OpenCV DNN and PyTorch, with CUDA 12.6 on an RTX A5000, against the processor of the
+  client and the native GPU.
+
 ## What was not evaluated
 
 * A physical Raspberry Pi, or other single-board computer.
