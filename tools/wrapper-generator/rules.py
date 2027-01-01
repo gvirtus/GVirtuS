@@ -83,6 +83,7 @@ PLACEHOLDERS = {
 ARRAY = 'In({p}, static_cast<size_t>(%s) * sizeof(*{p}))'
 RESULTS = 'InOut({p}, static_cast<size_t>(%s) * sizeof(*{p}))'
 COUNTED = 'OutCounted({p}, static_cast<size_t>(%s), %s, sizeof(*{p}))'  # room, and address of the number of results
+KERNEL_RESULTS = 'Result({p}, static_cast<size_t>(%s) * sizeof(*{p}))'
 ONE = 'InOut({p}, sizeof(*{p}))'
 GRAPH_EDGES = [
     (r'cud?a?Graph(Add|Remove)Dependencies(_v2)?', r'from|to|edgeData', ARRAY % 'numDependencies'),
@@ -118,8 +119,8 @@ RUNTIME = COPIES + [
     (r'cu(da)?Mem(Prefetch|Discard\w*)BatchAsync(_pt[sd]\w)?', r'dptrs|sizes', ARRAY % 'count'),
     (r'cu(da)?Mem(Prefetch|Discard\w*)BatchAsync(_pt[sd]\w)?', r'prefetchLocs|prefetchLocIdxs', ARRAY % 'numPrefetchLocs'),
     (r'.*GetExportTable', r'ppExportTable', 'Refuse("driver private tables")'),
+    (r'cu(da)?LibraryGetUnifiedFunction', r'fptr', ONE),
     # Files and addresses of a process have no meaning in another one.
-    (r'cu(da)?LibraryGetUnifiedFunction', r'fptr', 'Refuse("host functions of a library")'),
     (r'cu(da)?ImportExternal(Memory|Semaphore)', r'memHandleDesc|semHandleDesc|memHandleDesc|semHandleDesc', 'Refuse("memory of another programming interface")'),
     (r'cuMemGetHandleForAddressRange', r'handle', 'Refuse("DMA-BUF descriptors")'),
     # Descriptions of parts of a device: only the driver of the backend looks inside.
@@ -186,7 +187,6 @@ _SQUARE = 'side == CUBLAS_SIDE_LEFT ? m : n'
 XT = [
     (r'cublasXt(DeviceSelect|GetNumBoards)', r'deviceId', ARRAY % 'nbDevices'),
     (r'cublasXt\w+', r'blockDim|nbGpuBoards|nbBoards', ONE),
-    (r'cublasXtSetCpuRoutine', r'.*', 'Refuse("host function")'),
     (r'cublasXt.gemm', r'A', matrix('In', 'transa == CUBLAS_OP_N ? m : k', 'transa == CUBLAS_OP_N ? k : m', 'lda')),
     (r'cublasXt.gemm', r'B', matrix('In', 'transb == CUBLAS_OP_N ? k : n', 'transb == CUBLAS_OP_N ? n : k', 'ldb')),
     (r'cublasXt.(gemm|symm|hemm|spmm|trmm)', r'C', matrix('InOut', 'm', 'n', 'ldc')),
@@ -229,8 +229,6 @@ RULES = {
         (r'.*rotmg(_v2)?', r'[sd]?y1', 'Scalar({p})'),
         (r'.*', r'[sdcz]?[abcs]|[sd]?(d1|d2|x1)|\w*Bit\w*|smCountTarget', 'ScalarInOut({p})'),
         (r'.*', r'alpha|beta|c|s', 'Scalar({p})'),
-        (r'cublasGetLoggerCallback', r'userCallback', ONE),  # none, since none can be set
-        (r'cublasLogger\w*|cublasSetLogger\w*', r'.*', 'Refuse("callback")'),
     ],
     'cublasLt': [
         (r'.*SetAttribute', r'value|buf', 'In({p}, sizeInBytes)'),
@@ -301,7 +299,6 @@ RULES = {
         (r'cusparse(Const)?(Sp|Dn|Blocked)\w*Get\w*', r'.*', ONE),
         (r'.*', r'tol|threshold|boost_val|fractionToColor|ncolors|batchCount|batchStride|ld|num_prods|percentage|'
                 r'nnz\w*Host\w*|C_num_\w+', 'ScalarInOut({p})'),
-        (r'cusparseLogger\w*', r'.*', 'Refuse("callback")'),
     ],
     'cudnn': [
         # cuDNN writes the whole array, whatever number it returns.
@@ -325,9 +322,6 @@ RULES = {
         (r'cudnn\w*', r'\w*[dD]imA|\w*[sS]trideA|pad\w*A|dilationA|foldA', 'In({p}, {dims} * sizeof(*{p}))'),
     ],
     'nvjpeg': [
-        # Functions of the client: the library uses its own ones instead.
-        (r'nvjpeg\w*Create\w*', r'\w*_allocator', 'Opaque(static_cast<const void *>(nullptr))'),
-        (r'nvjpegBufferPinnedRetrieve', r'ptr', 'Refuse("memory of the server")'),
         (r'nvjpegEncodeRetrieveBitstream', r'data', 'Out({p}, length ? *length : 0)'),
         (r'nvjpegEncodeRetrieveBitstreamDevice', r'data', 'Opaque({p})'),
         (r'nvjpeg\w*', r'nComponents|subsampling|length|max_stream_length|is_supported|padding|width|height|components_num|'
@@ -346,9 +340,12 @@ RULES = {
         (r'nppi?Get\w*', r'p\w+', ONE),
         (r'nppiCompressedMarkerLabelsUF(Info|GetContours)\w*', r'pContoursPixelCountsListHost',
          RESULTS % '{labels}'),
-        # Results in device memory, although declared as arrays: a kernel writes them
-        # after the call returned, which is too late for a copy to the client.
-        (r'nppi(?!FloodFill|Get)\w*', r'a(Min|Max|Sum|Mean|Norm\w*|Dp|Counts|Index[XY])', 'Unbounded({p}, "result in host memory")'),
+        # Results, although declared as arrays: a kernel writes them after the call returned.
+        (r'nppi(?!FloodFill|Get)\w*', r'a(Min|Max|Sum|Mean|Norm\w*|Dp|Counts|Index[XY])', KERNEL_RESULTS % '{channels}'),
+        (r'nppi\w*Batch\w*', r'p(MSE|PSNR|SSIM|W?MSSSIM)', KERNEL_RESULTS % 'nBatchSize * {channels}'),
+        (r'nppi\w*', r'p(MSE|PSNR|SSIM|W?MSSSIM)', KERNEL_RESULTS % '{channels}'),
+        (r'npp\w*', r'p(Sum|Mean|StdDev|Norm\w*|Error|Dp|Counts|(Min|Max)(Value|Index|Indx|Abs)?|Ind(ex[XY]|x))',
+         KERNEL_RESULTS % '1'),
         (r'npp\w*DeviceC\w*', r'pConstants?', 'Opaque({p})'),
         (r'.*', r'pConstants?|aConstants?|aValues?|nConstants?|aThreshold\w*|aTwist\w*', ARRAY % '{channels}'),
         (r'.*', r'p?StepBytes|pStep|pNewNumber|\w*BufferSize|pBufferSize|hp\w+', ONE),
@@ -394,6 +391,8 @@ RELEASERS = {'npp': [(r'npp[is]Free', '{0}')]}
 
 # Client-side bookkeeping after a successful call; {0} is the first parameter.
 DEVICE = 'AddressSpace::Add(reinterpret_cast<void *>(%s), %s, AddressSpace::Kind::Device)'
+UNIFIED = (r'cu(da)?LibraryGetUnifiedFunction',
+           'Frontend::Warn("a function of a library can be given to kernels, but not called by this process")')
 AFTER = {
     'cudnn': [(r'cudnnSetAttnDescriptor', 'Call::FactorsOf({0}).count = {16}')],
     'cufft': [
@@ -420,6 +419,7 @@ AFTER = {
     ],
     'cusolverMg': [(r'cusolverMgDeviceSelect', 'Call::FactorsOf({0}).count = {1}')],
     'cudart': [
+        UNIFIED,
         (r'cudaMalloc(Async|FromPoolAsync)?', DEVICE % ('*{0}', '{1}')),
         (r'cudaMallocPitch', DEVICE % ('*{0}', '*{1} * {3}')),
         (r'cudaMalloc3D', DEVICE % ('{0}->ptr', '{0}->pitch * {1}.height * {1}.depth')),
@@ -434,6 +434,7 @@ AFTER = {
         (r'cudaDeviceReset', 'Frontend::ForgetCurrent()'),
     ],
     'cuda': [
+        UNIFIED,
         (r'cuMemAlloc(_v2|Async|FromPoolAsync)', DEVICE % ('*{0}', '{1}')),
         (r'cuMemAllocPitch_v2', DEVICE % ('*{0}', '*{1} * {3}')),
         (r'cuDeviceGetAttribute', 'HideSharedMemory({0}, static_cast<int>({1}))'),

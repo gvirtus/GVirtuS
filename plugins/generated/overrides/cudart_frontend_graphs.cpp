@@ -2,22 +2,20 @@
  * CUDA graphs and stream capture. A graph is a recorded computation, so it refers
  * to host memory and host functions that are used every time it runs:
  *
- *  - host memory is replaced by a copy in the backend (a Link), updated before each
- *    launch and copied back after it. A launch that involves links is synchronous;
+ *  - host memory is replaced by a copy in the backend (a Link, see GraphMemory.h), updated before
+ *    each launch and copied back after it. A launch that involves links is synchronous;
  *  - host functions are run by a thread of the client, which asks the backend for
  *    the next one to execute.
  */
 #include <cudart_declared.h>
 
+#include <gvirtus/frontend/GraphMemory.h>
 #include <gvirtus/frontend/HostFunctions.h>
 #include <gvirtus/frontend/HostMemory.h>
 
-#include <atomic>
 #include <map>
 #include <cstring>
 #include <mutex>
-#include <set>
-#include <thread>
 
 #include "cudart_client.h"
 #include "gvirtus_recapture.h"
@@ -31,47 +29,8 @@ namespace {
 // ---------------------------------------------------------------------------
 // Host memory
 // ---------------------------------------------------------------------------
-struct Link {
-    void *host = nullptr;
-    void *remote = nullptr;
-    size_t size = 0;
-    bool written = false;  // by the graph
-
-    ~Link() {
-        Call call("cudaFreeHost");
-        call.Opaque(remote);
-        call.Invoke();
-    }
-    void Push() const {
-        Call call("gvirtusHostPoke");
-        call.Value(reinterpret_cast<std::uint64_t>(remote));
-        call.Value<std::uint64_t>(size);
-        call.In(host, size);
-        call.Invoke();
-    }
-    void Pull() const {
-        if (!written) return;
-        Call call("gvirtusHostPeek");
-        call.Value(reinterpret_cast<std::uint64_t>(remote));
-        call.Value<std::uint64_t>(size);
-        call.Out(host, size);
-        call.Invoke();
-    }
-};
-using Links = std::vector<std::shared_ptr<Link>>;
-
-struct Records {
-    std::mutex mutex;
-    std::map<const void *, std::map<const void *, Links>> graphs;  // also the executable ones
-    std::map<const void *, const void *> owners;                   // node -> graph
-    std::map<unsigned long long, Links> captures;
-    std::multimap<const void *, Links> running;
-    std::set<const void *> recaptured;
-};
-Records &records() {
-    static auto *instance = new Records();
-    return *instance;
-}
+using gvirtus::frontend::graph_memory::Links;
+namespace graph_memory = gvirtus::frontend::graph_memory;
 
 bool is_host(const void *pointer) {
     AddressSpace::Range range;
@@ -79,89 +38,24 @@ bool is_host(const void *pointer) {
            (!AddressSpace::Find(pointer, &range) || range.kind == AddressSpace::Kind::PinnedHost);
 }
 
-/**
- * The address a graph can use for `pointer`. The blocks that a node already has, `known`, are used again: the driver
- * refuses to change the memory of a node of an executable graph to the one of another allocation.
- */
-void *link(const void *pointer, size_t size, bool written, Links &links, cudaError_t &error, const Links &known = {}) {
-    if (error != cudaSuccess || size == 0 || !is_host(pointer)) return const_cast<void *>(pointer);
-    for (const auto &l : known)
-        if (l->host == pointer && l->size == size && l->written == written) {
-            links.push_back(l);
-            return l->remote;
-        }
-    auto entry = std::make_shared<Link>();
-    Call call("gvirtusHostLink");
-    call.InOut(&entry->remote, sizeof(entry->remote));
-    call.Value<std::uint64_t>(size);
-    call.Invoke();
-    error = status(call);
-    if (error != cudaSuccess) return nullptr;
-    entry->host = const_cast<void *>(pointer);
-    entry->size = size;
-    entry->written = written;
-    links.push_back(entry);
-    return entry->remote;
+/** The address a graph can use for `pointer`. */
+void *link(const void *pointer, size_t size, bool written, Links &links, cudaError_t &error) {
+    if (error != cudaSuccess || !is_host(pointer)) return const_cast<void *>(pointer);
+    int code = 0;
+    void *result = graph_memory::Make(pointer, size, written, links, code);
+    if (code != 0) error = report(code);
+    return result;
 }
 
-cudaMemcpy3DParms link(const cudaMemcpy3DParms &original, Links &links, cudaError_t &error, const Links &known = {}) {
+cudaMemcpy3DParms link(const cudaMemcpy3DParms &original, Links &links, cudaError_t &error) {
     cudaMemcpy3DParms p = original;
     const auto extent = [&](const cudaPitchedPtr &q, const cudaPos &position) {
         return q.pitch * std::max<size_t>(q.ysize, position.y + p.extent.height) * (position.z + p.extent.depth);
     };
     if (p.srcArray == nullptr)
-        p.srcPtr.ptr = link(p.srcPtr.ptr, extent(p.srcPtr, p.srcPos), false, links, error, known);
-    if (p.dstArray == nullptr) p.dstPtr.ptr = link(p.dstPtr.ptr, extent(p.dstPtr, p.dstPos), true, links, error, known);
+        p.srcPtr.ptr = link(p.srcPtr.ptr, extent(p.srcPtr, p.srcPos), false, links, error);
+    if (p.dstArray == nullptr) p.dstPtr.ptr = link(p.dstPtr.ptr, extent(p.dstPtr, p.dstPos), true, links, error);
     return p;
-}
-
-void attach(const void *graph, const void *node, Links links) {
-    std::lock_guard<std::mutex> lock(records().mutex);
-    records().owners[node] = graph;
-    if (links.empty())
-        records().graphs[graph].erase(node);
-    else
-        records().graphs[graph][node] = std::move(links);
-}
-/** Links of `from`, seen through the node `through` or one by one. */
-void inherit(const void *to, const void *from, const void *through = nullptr) {
-    std::lock_guard<std::mutex> lock(records().mutex);
-    auto it = records().graphs.find(from);
-    if (it == records().graphs.end()) {
-        if (through == nullptr) records().graphs.erase(to);
-        return;
-    }
-    const auto source = it->second;
-    auto &target = records().graphs[to];
-    if (through == nullptr) {
-        target = source;
-        return;
-    }
-    Links all;
-    for (const auto &entry : source) all.insert(all.end(), entry.second.begin(), entry.second.end());
-    target[through] = all;
-}
-const void *owner_of(const void *node) {
-    std::lock_guard<std::mutex> lock(records().mutex);
-    auto it = records().owners.find(node);
-    return it == records().owners.end() ? nullptr : it->second;
-}
-/** Links of a node that is about to change. */
-Links links_of(const void *graph, const void *node) {
-    if (graph == nullptr) graph = owner_of(node);
-    std::lock_guard<std::mutex> lock(records().mutex);
-    const auto it = records().graphs.find(graph);
-    if (it == records().graphs.end()) return {};
-    const auto entry = it->second.find(node);
-    return entry == it->second.end() ? Links{} : entry->second;
-}
-void forget(const void *graph) {
-    std::map<const void *, Links> released;  // destroyed without the lock
-    std::lock_guard<std::mutex> lock(records().mutex);
-    auto it = records().graphs.find(graph);
-    if (it == records().graphs.end()) return;
-    released.swap(it->second);
-    records().graphs.erase(it);
 }
 
 // ---------------------------------------------------------------------------
@@ -170,47 +64,17 @@ void forget(const void *graph) {
 using gvirtus::frontend::host_functions::HostFunction;
 namespace host_functions = gvirtus::frontend::host_functions;
 
-/** The memory of the graphs that run is shared with the functions they call. */
-void surround(const std::function<void()> &run) {
-    Links links;
-    {
-        std::lock_guard<std::mutex> lock(records().mutex);
-        for (const auto &entry : records().running) links.insert(links.end(), entry.second.begin(), entry.second.end());
-    }
-    for (const auto &l : links) l->Pull();
-    run();
-    for (const auto &l : links) l->Push();
-}
-
 /** What the backend passes back to name a host function; kept forever. */
-void *publish(cudaHostFn_t function, void *data) {
-    static std::once_flag once;
-    std::call_once(once, [] { gvirtus::frontend::host_functions::SetSurroundings(surround); });
-    return gvirtus::frontend::host_functions::Publish(function, data);
-}
+void *publish(cudaHostFn_t function, void *data) { return graph_memory::Publish(function, data); }
+}  // namespace
 
 // ---------------------------------------------------------------------------
 // Capture
 // ---------------------------------------------------------------------------
-std::atomic<int> captures{0};
-
-bool capturing(bool per_thread, cudaStream_t stream, unsigned long long &id) {
-    if (captures == 0) return false;
-    int state = 0;
-    Call call("gvirtusCaptureState");
-    call.Value<int>(per_thread);
-    call.Value(stream);
-    call.InOut(&state, sizeof(state));
-    call.InOut(&id, sizeof(id));
-    call.Invoke();
-    return status(call) == cudaSuccess && state == cudaStreamCaptureStatusActive;
-}
-}  // namespace
-
 bool gvirtus::cudart::capture_host_function(bool per_thread, cudaStream_t stream, cudaHostFn_t function, void *data,
                                             cudaError_t &error) {
     unsigned long long id;
-    if (!capturing(per_thread, stream, id)) return false;
+    if (!graph_memory::Capturing(per_thread, stream, id)) return false;
     Call call("gvirtusLaunchHostFunction");
     call.Value<int>(per_thread);
     call.Value(stream);
@@ -227,27 +91,18 @@ cudaError_t begin_capture(const char *routine, cudaStream_t stream, cudaStreamCa
     call.Value(mode);
     call.Invoke();
     const cudaError_t error = status(call);
-    if (error == cudaSuccess) captures++;
+    if (error == cudaSuccess) graph_memory::CaptureBegins();
     return error;
 }
 cudaError_t end_capture(const char *routine, bool per_thread, cudaStream_t stream, cudaGraph_t *graph) {
     unsigned long long id = 0;
-    const bool active = capturing(per_thread, stream, id);
+    const bool active = graph_memory::Capturing(per_thread, stream, id);
     Call call(routine);
     call.Value(stream);
     call.InOut(graph, sizeof(*graph));
     call.Invoke();
     const cudaError_t error = status(call);
-    if (active) captures--;
-    std::lock_guard<std::mutex> lock(records().mutex);
-    // The nodes of a graph that is captured again are all replaced, and with them the memory they use.
-    if (active && graph != nullptr && records().recaptured.erase(*graph) != 0) records().graphs.erase(*graph);
-    auto it = records().captures.find(id);
-    if (active && it != records().captures.end()) {
-        for (const auto &l : it->second)
-            if (error == cudaSuccess) records().graphs[*graph][l.get()] = {l};
-        records().captures.erase(it);
-    }
+    graph_memory::CaptureEnds(active, id, error == cudaSuccess && graph != nullptr ? *graph : nullptr);
     return error;
 }
 
@@ -259,13 +114,10 @@ struct Recorded {
     cudaError_t error = cudaSuccess;
 
     Recorded(bool per_thread, cudaStream_t stream, const void *a, const void *b) {
-        if (captures > 0 && (is_host(a) || is_host(b))) active = capturing(per_thread, stream, id);
+        if (!graph_memory::NoCapture() && (is_host(a) || is_host(b)))
+            active = graph_memory::Capturing(per_thread, stream, id);
     }
-    void Keep() {
-        std::lock_guard<std::mutex> lock(records().mutex);
-        auto &all = records().captures[id];
-        all.insert(all.end(), links.begin(), links.end());
-    }
+    void Keep() { graph_memory::Keep(id, links); }
 };
 
 cudaError_t copy(const char *routine, bool per_thread, void *target, const void *source, size_t count,
@@ -342,7 +194,7 @@ cudaError_t begin_capture_to(const char *routine, cudaStream_t stream, cudaGraph
     call.Value(mode);
     call.Invoke();
     const cudaError_t error = status(call);
-    if (error == cudaSuccess) captures++;
+    if (error == cudaSuccess) graph_memory::CaptureBegins();
     return error;
 }
 }  // namespace
@@ -504,14 +356,10 @@ void begin(Call &call, int operation, cudaGraphNode_t *node, const void *graph, 
 }
 /** Records the links of a node after the backend accepted it. */
 void finish(int operation, const void *graph, const void *node, Links links) {
-    if (operation == kSet) graph = owner_of(node);
-    if (graph == nullptr) return;
-    if (operation == kSetExecutable) {
-        std::lock_guard<std::mutex> lock(records().mutex);
-        records().graphs[graph][node] = std::move(links);
-        return;
-    }
-    attach(graph, node, std::move(links));
+    if (operation == kSetExecutable)
+        graph_memory::AttachExecutable(graph, node, std::move(links));
+    else
+        graph_memory::Attach(graph, node, std::move(links));
 }
 
 cudaError_t kernel_node(int operation, cudaGraphNode_t *node, void *graph, const cudaGraphNode_t *dependencies,
@@ -533,7 +381,7 @@ cudaError_t copy_node(int operation, cudaGraphNode_t *node, void *graph, const c
     Links links;
     cudaError_t error = cudaSuccess;
     const cudaMemcpy3DParms p =
-        link(*params, links, error, operation == kAdd ? Links{} : links_of(graph, *node));
+        link(*params, links, error);
     if (error != cudaSuccess) return error;
     Call call("gvirtusCopyNode");
     begin(call, operation, node, graph, dependencies, count);
@@ -551,9 +399,8 @@ cudaError_t linear_node(int operation, int kind_of_copy, cudaGraphNode_t *node, 
     cudaError_t error = cudaSuccess;
     if (kind_of_copy == 1) Call::NeedSymbol(target);
     if (kind_of_copy == 2) Call::NeedSymbol(source);
-    const Links known = operation == kAdd ? Links{} : links_of(graph, *node);
-    if (kind_of_copy != 2) source = link(source, size, false, links, error, known);
-    if (kind_of_copy != 1) target = link(target, size, true, links, error, known);
+    if (kind_of_copy != 2) source = link(source, size, false, links, error);
+    if (kind_of_copy != 1) target = link(target, size, true, links, error);
     if (error != cudaSuccess) return error;
     Call call("gvirtusLinearCopyNode");
     begin(call, operation, node, graph, dependencies, count);
@@ -684,7 +531,19 @@ OVERRIDE(cudaError_t, cudaGraphAddChildGraphNode, ADDED, cudaGraph_t child) {
     call.Value(child);
     call.Invoke();
     const cudaError_t error = status(call);
-    if (error == cudaSuccess) inherit(graph, child, *node);
+    if (error == cudaSuccess) graph_memory::Inherit(graph, child, *node);
+    return error;
+}
+
+OVERRIDE(cudaError_t, cudaGraphExecChildGraphNodeSetParams, cudaGraphExec_t exec, cudaGraphNode_t node,
+         cudaGraph_t child) {
+    Call call("cudaGraphExecChildGraphNodeSetParams");
+    call.Value(exec);
+    call.Value(node);
+    call.Value(child);
+    call.Invoke();
+    const cudaError_t error = status(call);
+    if (error == cudaSuccess) graph_memory::Inherit(exec, child, node);
     return error;
 }
 
@@ -704,6 +563,7 @@ cudaError_t any_node(int operation, bool edges, cudaGraphNode_t *node, void *gra
     call.Value<int>(edges);
     call.In(edge_data, count * 8);
     std::vector<cudaGraph_t> bodies;
+    [[maybe_unused]] std::vector<void *> targets, sources;
     switch (p.type) {
         case cudaGraphNodeTypeKernel:
             layout = layout_of(reinterpret_cast<const void *>(p.kernel.func));
@@ -711,9 +571,21 @@ cudaError_t any_node(int operation, bool edges, cudaGraphNode_t *node, void *gra
             break;
         case cudaGraphNodeTypeMemcpy:
             p.memcpy.copyParams =
-                link(p.memcpy.copyParams, links, error, operation == kAdd ? Links{} : links_of(graph, *node));
+                link(p.memcpy.copyParams, links, error);
             break;
         case cudaGraphNodeTypeHost: p.host.userData = publish(p.host.fn, p.host.userData); break;
+#if CUDART_VERSION >= 13050
+        case cudaGraphNodeTypeMemcpyBatch: {
+            const auto &batch = p.memcpyBatch;
+            if (batch.count > 0 && (batch.dsts == nullptr || batch.srcs == nullptr || batch.sizes == nullptr))
+                return report(cudaErrorInvalidValue);
+            for (size_t i = 0; i < batch.count; i++) {
+                targets.push_back(link(batch.dsts[i], batch.sizes[i], true, links, error));
+                sources.push_back(link(batch.srcs[i], batch.sizes[i], false, links, error));
+            }
+            break;
+        }
+#endif
         default:
             // Newer types, not in every header, hold arrays with addresses of the client.
             if (static_cast<int>(p.type) > 13) call.Refuse("this type of node in a graph");
@@ -740,6 +612,15 @@ cudaError_t any_node(int operation, bool edges, cudaGraphNode_t *node, void *gra
             call.Out(bodies.data(), bodies.size() * sizeof(bodies[0]));
             break;
 #endif
+#if CUDART_VERSION >= 13050
+        case cudaGraphNodeTypeMemcpyBatch:
+            call.In(targets.data(), targets.size() * sizeof(targets[0]));
+            call.In(sources.data(), sources.size() * sizeof(sources[0]));
+            call.In(p.memcpyBatch.sizes, p.memcpyBatch.count * sizeof(*p.memcpyBatch.sizes));
+            call.In(p.memcpyBatch.attrs, p.memcpyBatch.numAttrs * sizeof(*p.memcpyBatch.attrs));
+            call.In(p.memcpyBatch.attrsIdxs, p.memcpyBatch.numAttrs * sizeof(*p.memcpyBatch.attrsIdxs));
+            break;
+#endif
         default: break;
     }
     call.Invoke();
@@ -754,10 +635,19 @@ cudaError_t any_node(int operation, bool edges, cudaGraphNode_t *node, void *gra
         case cudaGraphNodeTypeConditional: {
             auto *kept = new std::vector<cudaGraph_t>(bodies);  // valid as long as the node
             params->conditional.phGraph_out = kept->data();
+            for (const auto body : bodies) graph_memory::Contain(graph, body);
             break;
         }
 #endif
-        case cudaGraphNodeTypeGraph: inherit(graph, p.graph.graph, *node); return error;
+        case cudaGraphNodeTypeGraph:
+#if CUDART_VERSION >= 12090
+            if (p.graph.ownership == cudaGraphChildGraphOwnershipMove) {
+                graph_memory::Contain(graph, params->graph.graph);
+                return error;
+            }
+#endif
+            graph_memory::Inherit(graph, params->graph.graph, *node);
+            return error;
         default: break;
     }
     finish(operation, graph, *node, links);
@@ -984,30 +874,9 @@ void **unpacked(const void *function, Answer &answer) {
         answer.arguments.push_back(reinterpret_cast<char *>(answer.content.data()) + offset);
     return answer.arguments.data();
 }
-/** The address of the program instead of the one of its copy in the backend. */
-void unlink(const void *node, void *&address) {
-    std::lock_guard<std::mutex> lock(records().mutex);
-    const auto found = [&](const Links &links) {
-        for (const auto &l : links) {
-            const auto offset = reinterpret_cast<std::uintptr_t>(address) - reinterpret_cast<std::uintptr_t>(l->remote);
-            if (offset >= l->size) continue;
-            address = static_cast<char *>(l->host) + offset;
-            return true;
-        }
-        return false;
-    };
-    const auto owner = records().owners.find(node);
-    if (owner != records().owners.end() && found(records().graphs[owner->second][node])) return;
-    // The nodes made by a capture have no owner here.
-    for (const auto &capture : records().captures)
-        if (found(capture.second)) return;
-    for (const auto &graph : records().graphs)
-        for (const auto &entry : graph.second)
-            if (found(entry.second)) return;
-}
 void unlink(const void *node, cudaMemcpy3DParms &p) {
-    unlink(node, p.srcPtr.ptr);
-    unlink(node, p.dstPtr.ptr);
+    graph_memory::Unlink(node, p.srcPtr.ptr);
+    graph_memory::Unlink(node, p.dstPtr.ptr);
 }
 }  // namespace
 OVERRIDE(cudaError_t, cudaGraphKernelNodeGetParams, cudaGraphNode_t node, cudaKernelNodeParams *p) {
@@ -1057,6 +926,20 @@ bool localize([[maybe_unused]] cudaGraphNode_t node, cudaGraphNodeParams &p, Ans
         case cudaGraphNodeTypeConditional:
             if (p.conditional.phGraph_out != nullptr) p.conditional.phGraph_out = static_cast<cudaGraph_t *>(content);
             break;
+#if CUDART_VERSION >= 13050
+        case cudaGraphNodeTypeMemcpyBatch: {  // in the order of the server, see Arrays
+            auto &batch = p.memcpyBatch;
+            auto **addresses = static_cast<void **>(content);
+            batch.dsts = addresses, batch.srcs = addresses + batch.count;
+            batch.sizes = reinterpret_cast<size_t *>(addresses + 2 * batch.count);
+            batch.attrsIdxs = batch.numAttrs > 0 ? batch.sizes + batch.count : nullptr;
+            batch.attrs = batch.numAttrs > 0
+                              ? reinterpret_cast<cudaMemcpyAttributes *>(batch.sizes + batch.count + batch.numAttrs)
+                              : nullptr;
+            for (size_t i = 0; i < 2 * batch.count; i++) graph_memory::Unlink(node, addresses[i]);
+            break;
+        }
+#endif
         default:
             // Newer types hold arrays that are not sent.
             if (static_cast<int>(p.type) > 13) {
@@ -1089,6 +972,14 @@ struct Listener {
 bool same(const cudaGraphNodeParams &before, const cudaGraphNodeParams &after) {
     if (before.type == cudaGraphNodeTypeHost && after.type == cudaGraphNodeTypeHost)
         return before.host.fn == after.host.fn && before.host.userData == after.host.userData;
+#if CUDART_VERSION >= 13050
+    if (before.type == cudaGraphNodeTypeMemcpyBatch && after.type == cudaGraphNodeTypeMemcpyBatch) {
+        const auto &a = before.memcpyBatch, &b = after.memcpyBatch;  // each in one block, see localize
+        return a.count == b.count && a.numAttrs == b.numAttrs && memcmp(a.dsts, b.dsts, 3 * a.count * 8) == 0 &&
+               (a.numAttrs == 0 || (memcmp(a.attrsIdxs, b.attrsIdxs, a.numAttrs * 8) == 0 &&
+                                    memcmp(a.attrs, b.attrs, a.numAttrs * sizeof(*a.attrs)) == 0));
+    }
+#endif
     return before.type == after.type && after.type == cudaGraphNodeTypeMemcpy &&
                memcmp(&before.memcpy.copyParams, &after.memcpy.copyParams, sizeof(after.memcpy.copyParams)) == 0;
 }
@@ -1124,11 +1015,7 @@ cudaError_t recapture(bool per_thread, cudaStream_t stream, cudaStreamCaptureMod
     call.Opaque(listener.function == nullptr ? nullptr : host_functions::Publish(changed, new Listener(listener)));
     call.Invoke();
     const cudaError_t error = status(call);
-    if (error == cudaSuccess) {
-        captures++;
-        std::lock_guard<std::mutex> lock(records().mutex);
-        records().recaptured.insert(graph);
-    }
+    if (error == cudaSuccess) graph_memory::RecaptureBegins(graph);
     return error;
 }
 }  // namespace
@@ -1187,7 +1074,7 @@ cudaError_t instantiate(const char *routine, cudaGraphExec_t *exec, cudaGraph_t 
     call.Value(flags);
     call.Invoke();
     const cudaError_t error = status(call);
-    if (error == cudaSuccess) inherit(*exec, graph);
+    if (error == cudaSuccess) graph_memory::Inherit(*exec, graph);
     return error;
 }
 cudaError_t destroy(const char *routine, const void *graph) {
@@ -1195,42 +1082,20 @@ cudaError_t destroy(const char *routine, const void *graph) {
     call.Value(graph);
     call.Invoke();
     const cudaError_t error = status(call);
-    if (error == cudaSuccess) forget(graph);
+    if (error == cudaSuccess) graph_memory::Forget(graph);
     return error;
 }
 cudaError_t launch(const char *routine, bool per_thread, cudaGraphExec_t exec, cudaStream_t stream) {
-    Links links;
-    {
-        std::lock_guard<std::mutex> lock(records().mutex);
-        auto it = records().graphs.find(exec);
-        if (it != records().graphs.end())
-            for (const auto &entry : it->second) links.insert(links.end(), entry.second.begin(), entry.second.end());
-    }
-    const auto submit = [&] {
-        Call call(routine);
-        call.Value(exec);
-        call.Value(stream);
-        call.Post();
-        return status(call);
-    };
-    if (links.empty()) return submit();
-
-    // Written blocks too: a copy with gaps must not alter what lies between rows.
-    for (const auto &l : links) l->Push();
-    std::multimap<const void *, Links>::iterator position;
-    {
-        std::lock_guard<std::mutex> lock(records().mutex);
-        position = records().running.emplace(exec, links);
-    }
-    cudaError_t error = submit();
-    if (error == cudaSuccess) error = wait_stream(per_thread, stream);
-    {
-        std::lock_guard<std::mutex> lock(records().mutex);
-        records().running.erase(position);
-    }
-    if (error == cudaSuccess)
-        for (const auto &l : links) l->Pull();
-    return error;
+    return static_cast<cudaError_t>(graph_memory::Launch(
+        exec,
+        [&] {
+            Call call(routine);
+            call.Value(exec);
+            call.Value(stream);
+            graph_memory::NoCapture() ? call.Post() : static_cast<void>(call.Invoke());  // refused during a capture
+            return static_cast<int>(status(call));
+        },
+        [&] { return static_cast<int>(wait_stream(per_thread, stream)); }));
 }
 }  // namespace
 OVERRIDE(cudaError_t, cudaGraphInstantiate, cudaGraphExec_t *exec, cudaGraph_t graph
@@ -1250,7 +1115,7 @@ OVERRIDE(cudaError_t, cudaGraphInstantiateWithParams, cudaGraphExec_t *exec, cud
     call.InOut(p, sizeof(*p));
     call.Invoke();
     const cudaError_t error = status(call);
-    if (error == cudaSuccess) inherit(*exec, graph);
+    if (error == cudaSuccess) graph_memory::Inherit(*exec, graph);
     return error;
 }
 OVERRIDE(cudaError_t, cudaGraphClone, cudaGraph_t *clone, cudaGraph_t graph) {
@@ -1259,7 +1124,7 @@ OVERRIDE(cudaError_t, cudaGraphClone, cudaGraph_t *clone, cudaGraph_t graph) {
     call.Value(graph);
     call.Invoke();
     const cudaError_t error = status(call);
-    if (error == cudaSuccess) inherit(*clone, graph);
+    if (error == cudaSuccess) graph_memory::Inherit(*clone, graph);
     return error;
 }
 OVERRIDE(cudaError_t, cudaGraphDestroy, cudaGraph_t graph) { return destroy("cudaGraphDestroy", graph); }
@@ -1282,7 +1147,7 @@ OVERRIDE(cudaError_t, cudaGraphExecUpdate, cudaGraphExec_t exec, cudaGraph_t gra
     call.InOut(result, sizeof(*result));
     call.Invoke();
     const cudaError_t error = status(call);
-    if (error == cudaSuccess) inherit(exec, graph);
+    if (error == cudaSuccess) graph_memory::Inherit(exec, graph);
     return error;
 }
 

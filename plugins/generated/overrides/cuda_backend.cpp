@@ -251,13 +251,14 @@ ROUTINE(gvirtusDriverKernelNode) {
     return a.Finish(cuGraphExecKernelNodeSetParams_v2(static_cast<CUgraphExec>(graph), *node, &p));
 }
 
-/** The operations of a batch. */
-CUstreamBatchMemOpParams *operations(Arguments &a, unsigned count) {
-    if (count == 0) return a.Pointer<CUstreamBatchMemOpParams *>();
+/** An array of `count` elements. */
+template <class T>
+T *items(Arguments &a, size_t count) {
+    if (count == 0) return a.Pointer<T *>();
     size_t size = 0;
     const char *content = a.Content(size);
-    if (size / sizeof(CUstreamBatchMemOpParams) != count) throw std::string("malformed request");
-    return reinterpret_cast<CUstreamBatchMemOpParams *>(const_cast<char *>(content));
+    if (size / sizeof(T) != count) throw std::string("malformed request");
+    return reinterpret_cast<T *>(const_cast<char *>(content));
 }
 ROUTINE(gvirtusBatchNode) {
     Arguments a(input);
@@ -267,11 +268,26 @@ ROUTINE(gvirtusBatchNode) {
     const auto *dependencies = a.Pointer<const CUgraphNode *>();
     const auto count = static_cast<size_t>(a.Value<std::uint64_t>());
     auto p = a.Value<CUDA_BATCH_MEM_OP_NODE_PARAMS>();
-    p.paramArray = operations(a, p.count);
+    p.paramArray = items<CUstreamBatchMemOpParams>(a, p.count);
     if (operation == 0)
         return a.Finish(cuGraphAddBatchMemOpNode(node, static_cast<CUgraph>(graph), dependencies, count, &p));
     if (operation == 1) return a.Finish(cuGraphBatchMemOpNodeSetParams(*node, &p));
     return a.Finish(cuGraphExecBatchMemOpNodeSetParams(static_cast<CUgraphExec>(graph), *node, &p));
+}
+
+ROUTINE(gvirtusDriverCopyNode) {
+    Arguments a(input);
+    const int operation = a.Value<int>();
+    auto *node = a.Pointer<CUgraphNode *>();
+    void *graph = a.Value<void *>();
+    const auto *dependencies = a.Pointer<const CUgraphNode *>();
+    const auto count = static_cast<size_t>(a.Value<std::uint64_t>());
+    const auto p = a.Value<CUDA_MEMCPY3D>();
+    const auto context = a.Value<CUcontext>();
+    if (operation == 0)
+        return a.Finish(cuGraphAddMemcpyNode(node, static_cast<CUgraph>(graph), dependencies, count, &p, context));
+    if (operation == 1) return a.Finish(cuGraphMemcpyNodeSetParams(*node, &p));
+    return a.Finish(cuGraphExecMemcpyNodeSetParams(static_cast<CUgraphExec>(graph), *node, &p, context));
 }
 
 // Parameters of a node, see cudart_backend_graphs.cpp.
@@ -354,6 +370,26 @@ struct Arrays {
                     content = p->conditional.phGraph_out;
                     size = content != nullptr ? p->conditional.size * sizeof(CUgraph) : 0;
                     break;
+#if CUDA_VERSION >= 13050
+                case CU_GRAPH_NODE_TYPE_MEMCPY_BATCH: {
+                    const auto &list = p->memcpyBatch;
+                    const auto add = [&](const void *array, size_t bytes) {
+                        const auto *first = static_cast<const char *>(array);
+                        if (bytes > 0) arguments.insert(arguments.end(), first, first + bytes);
+                    };
+                    add(list.dsts, list.count * sizeof(CUdeviceptr));
+                    add(list.srcs, list.count * sizeof(CUdeviceptr));
+                    add(list.sizes, list.count * sizeof(size_t));
+                    add(list.attrsIdxs, list.numAttrs * sizeof(size_t));
+                    add(list.attrs, list.numAttrs * sizeof(*list.attrs));
+                    content = arguments.data(), size = arguments.size();
+                    break;
+                }
+                case CU_GRAPH_NODE_TYPE_FABRIC_CPY_BATCH:
+                    content = p->fabricCpyBatch.opList;
+                    size = p->fabricCpyBatch.numOps * sizeof(*p->fabricCpyBatch.opList);
+                    break;
+#endif
                 default: break;
             }
     }
@@ -425,13 +461,25 @@ ROUTINE(gvirtusDriverNode) {
     } else if (p->type == CU_GRAPH_NODE_TYPE_MEM_ALLOC) {
         p->alloc.accessDescs = a.Pointer<const CUmemAccessDesc *>();
     } else if (p->type == CU_GRAPH_NODE_TYPE_BATCH_MEM_OP) {
-        p->memOp.paramArray = operations(a, p->memOp.count);
+        p->memOp.paramArray = items<CUstreamBatchMemOpParams>(a, p->memOp.count);
     }
 #if CUDA_VERSION >= 12030
     else if (p->type == CU_GRAPH_NODE_TYPE_CONDITIONAL) {
         body_count = p->conditional.size;
         bodies = a.Pointer<CUgraph *>();
         p->conditional.phGraph_out = nullptr;
+    }
+#endif
+#if CUDA_VERSION >= 13050
+    else if (p->type == CU_GRAPH_NODE_TYPE_MEMCPY_BATCH) {
+        auto &list = p->memcpyBatch;
+        list.dsts = items<CUdeviceptr>(a, list.count);
+        list.srcs = items<CUdeviceptr>(a, list.count);
+        list.sizes = items<size_t>(a, list.count);
+        list.attrs = items<CUmemcpyAttributes>(a, list.numAttrs);
+        list.attrsIdxs = items<size_t>(a, list.numAttrs);
+    } else if (p->type == CU_GRAPH_NODE_TYPE_FABRIC_CPY_BATCH) {
+        p->fabricCpyBatch.opList = items<CUDA_FABRIC_COPY_BATCH_OP>(a, p->fabricCpyBatch.numOps);
     }
 #endif
     CUresult error;
@@ -569,6 +617,7 @@ void gvirtus_register_overrides(TableHandler::Table &table) {
     table["gvirtusLaunchTogether"] = gvirtusLaunchTogether;
     table["gvirtusDriverKernelNode"] = gvirtusDriverKernelNode;
     table["gvirtusBatchNode"] = gvirtusBatchNode;
+    table["gvirtusDriverCopyNode"] = gvirtusDriverCopyNode;
 #ifdef GVIRTUS_HAS_cuStreamBeginRecaptureToGraph
     table["gvirtusDriverRecapture"] = gvirtusDriverRecapture;
 #endif

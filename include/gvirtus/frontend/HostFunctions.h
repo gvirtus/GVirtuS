@@ -21,6 +21,9 @@ struct HostFunction {
     Question question;  // instead of both
 };
 
+/** Within a question: content for the server, in addition to the number that is returned. */
+void Reply(const void *content, size_t size);
+
 /** What names a function for the server. It is kept for ever: the server may call it at any time. */
 void *Publish(Function function, void *data);
 void *Publish(Listener listener, void *data);

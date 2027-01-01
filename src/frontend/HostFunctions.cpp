@@ -20,6 +20,8 @@ constexpr ErrorCodes kErrors{801, 999, 999};
 std::mutex mutex;
 std::function<void(const std::function<void()> &)> surroundings;
 
+thread_local std::uint64_t current = 0;  // the question that is being answered
+
 void serve() {
     Frontend::Unordered() = true;
     Event event{};
@@ -39,6 +41,7 @@ void serve() {
             text.Status(kErrors);
         }
         if (f->question != nullptr) {
+            current = event.sequence;
             event.level = f->question(f->data, static_cast<int>(event.level), message.data(), message.size());
             continue;
         }
@@ -71,6 +74,13 @@ void *publish(const HostFunction &function) {
 void *Publish(Function function, void *data) { return publish({function, data, nullptr, nullptr}); }
 void *Publish(Listener listener, void *data) { return publish({nullptr, data, listener, nullptr}); }
 void *Publish(Question question, void *data) { return publish({nullptr, data, nullptr, question}); }
+
+void Reply(const void *content, size_t size) {
+    Call call("gvirtusHostAnswer");
+    call.Value<std::uint64_t>(current);
+    call.In(content, size);
+    call.Invoke();
+}
 
 void SetSurroundings(std::function<void(const std::function<void()> &run)> around) {
     std::lock_guard<std::mutex> lock(mutex);

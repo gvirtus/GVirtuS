@@ -470,6 +470,7 @@ cuMemcpyAtoH_v2(R, sparse, 0, 256)
 
 [decompression: CUDA_VERSION >= 12080]
 cuMemBatchDecompressAsync(api::compressed(e), 1, 0, L, STREAM)
+cuMemBatchDecompressAsync(api::compressed(e, true), 1, 0, L, STREAM)
 
 [graph]
 ! D, F, H, R, I, N, L, U, W; I[0] = 0;

@@ -3,6 +3,7 @@
 #include <cuda.h>
 #include <cuda_declared.h>
 #include <gvirtus/frontend/Call.h>
+#include <gvirtus/frontend/GraphMemory.h>
 
 #include <memory>
 #include <vector>
@@ -34,7 +35,25 @@ CUresult host_node(int operation, CUgraphNode *node, void *graph, const CUgraphN
                    CUhostFn function, void *data);
 /** Appends a host function to a stream that is being captured; false if it is not. */
 bool capture_host_function(bool per_thread, CUstream stream, CUhostFn function, void *data, CUresult &error);
-/** Whether this program captures a stream with the driver: then it warns, since graphs keep pageable
- * memory of this process only through the runtime. */
-bool capturing();
+/** The address a graph can use: the one in the backend of pinned memory, or of a copy of pageable memory. */
+void *graph_address(const void *pointer, size_t size, bool written, frontend::graph_memory::Links &links,
+                    CUresult &error);
+/** The same for both sides of a copy. */
+CUDA_MEMCPY3D graph_copy(const CUDA_MEMCPY3D &copy, frontend::graph_memory::Links &links, CUresult &error);
+/** Copies recorded by a capture use links; otherwise nothing special. */
+struct Recorded {
+    frontend::graph_memory::Links links;
+    unsigned long long id = 0;
+    bool active = false;
+    CUresult error = CUDA_SUCCESS;
+
+    Recorded(bool host, bool per_thread, CUstream stream) {
+        if (host && !frontend::graph_memory::NoCapture())
+            active = frontend::graph_memory::Capturing(per_thread, stream, id);
+    }
+    void *Address(const void *pointer, size_t size, bool written) {
+        return graph_address(pointer, size, written, links, error);
+    }
+    void Keep() { frontend::graph_memory::Keep(id, links); }
+};
 }  // namespace gvirtus::cuda

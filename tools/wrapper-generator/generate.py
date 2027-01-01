@@ -311,7 +311,7 @@ class Generator:
         # device addresses: the planes of an NPP image, for instance.
         sized = p.dims and all(p.dims)
         rule = None if plain else lookup(self.library, f.name, n)
-        if sized and self.library == 'npp' and rule and not rule.startswith(('Arrays', 'Unbounded')):
+        if sized and self.library == 'npp' and rule and not rule.startswith(('Arrays', 'Result', 'Unbounded')):
             rule = None
         if rule:
             text = self.expand(f, rule.replace('{p}', n))
@@ -438,6 +438,8 @@ class Generator:
                 re.search(R.REPORTS_EARLIER_FAILURES, name) else 'Status'
             after = next((c for p, c in R.AFTER.get(self.library, []) if re.fullmatch(p, f.name)), None)
             lines.append('  const int gvirtusStatus = call.%s(kErrors);' % status)
+            if any(x.startswith('call.Result(') for x in plans):
+                lines.append('  if (gvirtusStatus == 0 && call.HasResults()) call.FetchResults();')
             if after:
                 lines.append('  if (gvirtusStatus == 0) %s;' % after.format(*[q.name for q in f.params]))
             lines.append('  return static_cast<%s>(gvirtusStatus);' % ret)

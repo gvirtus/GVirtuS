@@ -11,20 +11,20 @@ build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 
 
 | Library | Exported | Generated | By hand | Undeclared | Restricted |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Runtime (`libcudart`) | 435 | 288 | 115 | 32 | 3 |
-| Driver (`libcuda`) | 656 | 469 | 142 | 45 | 4 |
-| cuBLAS | 742 | 735 | 0 | 7 | 297 |
-| cuBLASLt | 177 | 29 | 15 | 133 | 1 |
-| cuDNN 9 | 222 | 211 | 7 | 4 | 7 |
+| Runtime (`libcudart`) | 435 | 287 | 116 | 32 | 2 |
+| Driver (`libcuda`) | 656 | 453 | 158 | 45 | 3 |
+| cuBLAS | 742 | 731 | 4 | 7 | 295 |
+| cuBLASLt | 177 | 26 | 18 | 133 | 0 |
+| cuDNN 9 | 222 | 209 | 9 | 4 | 6 |
 | cuFFT | 59 | 46 | 11 | 2 | 0 |
 | cuRAND | 27 | 23 | 4 | 0 | 0 |
 | cuSOLVER | 910 | 579 | 2 | 329 | 284 |
 | cuSOLVER for several GPUs (`libcusolverMg`) | 230 | 19 | 0 | 211 | 0 |
-| cuSPARSE | 423 | 423 | 0 | 0 | 232 |
-| nvJPEG | 78 | 75 | 3 | 0 | 1 |
+| cuSPARSE | 423 | 420 | 3 | 0 | 230 |
+| nvJPEG | 78 | 66 | 12 | 0 | 0 |
 | NVML | 376 | 353 | 20 | 3 | 0 |
-| NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 1 162 |
-| **Total** | 18 002 | 15 789 | 320 | 1 893 | 1 991 |
+| NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 618 |
+| **Total** | 18 002 | 15 751 | 358 | 1 893 | 1 438 |
 
 *Generated* and *by hand* functions are forwarded. *Undeclared* functions are
 exported by the NVIDIA library but absent from the headers GVirtuS reads: private
@@ -59,7 +59,7 @@ clients without a toolkit, `-DGVIRTUS_REMOTE_COMPILERS=ON` forwards the first tw
 | OpenGL, EGL, Vulkan, VDPAU interoperability | not supported: the graphics objects are on another machine |
 | External memory and semaphores, DMA-BUF | not supported: file descriptors of the local kernel. The nodes of a graph for semaphores are accepted if they are empty |
 | Processes of the client in NVML | the GPU is used by a process of the server: where NVML names it, the client reads its own number, so that a program finds itself. The other processes are those of the server, also when they work for other clients |
-| Checkpoints of a process (`cuCheckpointProcess*`), memory limits of a control group (NVML) | refused: the process and the group are not on the server |
+| Checkpoints of a process (`cuCheckpointProcess*`), memory limits of a control group (NVML) | refused: the process and the group are not on the server. The latter are the only structures left that are refused because they point to other data: the name of the group |
 | GPUDirect Storage (`cufile`) | not provided |
 | Concurrent access to managed memory, access to pageable memory | reported as unavailable, so that programs choose another path |
 | Polling shared memory without CUDA calls while a kernel runs | the change is seen when the kernel ends |
@@ -74,23 +74,27 @@ MPI, may fail with `EFAULT` while the GPU owns it: use an ordinary buffer.
 | Feature | Behaviour |
 | --- | --- |
 | CUDA libraries linked statically | the client cannot replace them. Link with `-cudart shared`, and use the shared version of cuFFT, cuBLAS, cuSPARSE. Most cases are detected, with a warning |
-| `cuGetExportTable`, undocumented functions | not supported |
+| `cuGetExportTable`, undocumented functions | not supported. So are `cudaGetDeviceProperties` and the functions of external semaphores in the version of CUDA 11, when client and server use CUDA 12: the headers no longer describe their structures |
 | `nvidia-smi` on the client | uses private NVML functions. Programs that use the public NVML interface work |
 | Debuggers and profilers (cuda-gdb, Nsight, CUPTI) | run them on the server |
 
-### Not done yet
+### Supported, with limits
 
-| Feature | Behaviour |
+These functions let a library use something of the program: a function, a file, a block
+of host memory. The server asks the client, or keeps a copy. What follows differs from
+the native execution.
+
+| Feature | Limit |
 | --- | --- |
-| Pageable host memory in graphs of the *driver* interface, captured or not | refused; use pinned or device memory |
-| Graph nodes for batches of copies (after CUDA 13.2), added one by one or met by the callback of `cu(da)StreamBeginRecaptureToGraph` | refused |
-| `cu(da)LibraryGetUnifiedFunction` | refused |
-| Decompression by the device (`cuMemBatchDecompressAsync`) from or to host memory | refused; it works with device memory |
-| Callbacks for the CPU part of cuBLASXt; allocators of nvJPEG written by the user | refused |
-| Log callbacks and log files of cuBLAS and cuSPARSE; `cudnnGetCallback` | refused |
-| `nvjpegBufferPinnedRetrieve` | refused: the address is in the memory of the server. Images decoded to device memory are not affected |
-| Results of NPP in host memory, where NPP documents device memory | refused; it works natively only on systems where the GPU can read host memory |
-| Other structures that contain pointers to further host arrays | refused |
+| Host memory in graphs, of the runtime and of the driver | it is exchanged at each launch, and the program waits for the end of a graph that uses it. Parts that overlap without one containing the other, one of them written by the graph, can be refused at launch |
+| Callbacks of the loggers of cuBLAS, cuBLASLt, cuSPARSE and cuDNN | they are called before the function that causes the message returns, as natively, but by another thread of the program. With a listener every call waits for its answer, so programs are slower |
+| Log files of the same libraries | written by the client. The message of cuBLASLt and cuSPARSE on the opening of a file names `LoggerSetFile`, also when the program called `LoggerOpenFile` |
+| CPU routine of cuBLASXt (`cublasXtSetCpuRoutine`) | only for `gemm`, the only operation the library itself accepts. It receives its part of the matrices without gaps, so the leading dimensions are smaller. Each process can register 16 of them |
+| Allocators of nvJPEG written by the user | the library uses the device memory they return. Instead of the pinned memory it uses a block of the server |
+| `nvjpegBufferPinnedRetrieve` | gives the content at the time of the call, in the memory of the allocator of the program, or in a copy. To see what a later decoding writes, call it again |
+| Results of NPP in host memory | NPP writes them after the function returns, when the stream arrives there. Here the function waits, and they are ready when it returns |
+| Decompression by the device (`cuMemBatchDecompressAsync`) from or to host memory | the call waits for the end. The size of the result, optional for the driver, is required. **Never executed**: no GPU we have decompresses, and all that could be compared is the refusal of the driver |
+| `cu(da)LibraryGetUnifiedFunction` | forwarded. The address is valid on the server: kernels can use it, the client cannot call it, and a warning says so. All our systems refuse the call, natively too |
 
 A refused call returns the "not supported" code of its library and prints one
 warning. If you meet one that your program needs, usually a line in

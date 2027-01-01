@@ -30,6 +30,7 @@ enum class PointerTag : std::uint32_t {
 struct RequestHeader {
   static constexpr std::uint32_t kMagic = 0x32535647;  // "GVS2"
   static constexpr std::uint16_t kOneWay = 1;
+  static constexpr std::uint16_t kAnswering = 2;  ///< from the thread that runs functions for the server
   std::uint32_t magic;
   std::uint16_t nameLength;
   std::uint16_t flags;

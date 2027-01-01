@@ -19,6 +19,8 @@ using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Call;
 using gvirtus::frontend::Frontend;
 namespace host_memory = gvirtus::frontend::host_memory;
+namespace graph_memory = gvirtus::frontend::graph_memory;
+using graph_memory::Links;
 using gvirtus::images::describe;
 using gvirtus::images::Image;
 using gvirtus::images::read_file;
@@ -28,6 +30,7 @@ using namespace gvirtus::cuda;
 
 namespace {
 constexpr gvirtus::frontend::ErrorCodes kErrors{801, 999, 999};
+void *pointer_of(CUdeviceptr p) { return reinterpret_cast<void *>(p); }
 }
 namespace gvirtus::cuda {
 CUresult status(Call &call) { return static_cast<CUresult>(call.Status(kErrors)); }
@@ -353,7 +356,7 @@ CUresult host_node(int operation, CUgraphNode *node, void *graph, const CUgraphN
     call.Opaque(graph);
     call.In(dependencies, count * sizeof(*dependencies));
     call.Value<std::uint64_t>(count);
-    call.Opaque(gvirtus::frontend::host_functions::Publish(function, data));
+    call.Opaque(graph_memory::Publish(function, data));
     call.Invoke();
     return status(call);
 }
@@ -368,7 +371,12 @@ CUresult any_node(int operation, int edges, CUgraphNode *node, void *graph, cons
     std::shared_ptr<const Layout> layout;
     std::vector<CUgraph> bodies;
     std::vector<CUstreamBatchMemOpParams> batch;
+    Links links;
     CUresult error = CUDA_SUCCESS;
+#if CUDA_VERSION >= 13050
+    std::vector<void *> targets, sources;
+    std::vector<CUDA_FABRIC_COPY_BATCH_OP> fabric;
+#endif
 
     Call call("gvirtusDriverNode");
     call.Value<int>(operation);
@@ -378,16 +386,6 @@ CUresult any_node(int operation, int edges, CUgraphNode *node, void *graph, cons
     call.In(dependencies, count * sizeof(*dependencies));
     call.In(edge_data, count * 8);
     call.Value<std::uint64_t>(count);
-    auto on_device = [&](CUmemorytype &type, const void *host, CUdeviceptr &device) {
-        if (type == CU_MEMORYTYPE_UNIFIED) {
-            device = Call::DeviceAddress(device);
-        } else if (type == CU_MEMORYTYPE_HOST) {
-            const auto address = reinterpret_cast<std::uint64_t>(host);
-            if (Call::DeviceAddress(address) == address) return call.Refuse("pageable host memory in a graph");
-            type = CU_MEMORYTYPE_UNIFIED;
-            device = Call::DeviceAddress(address);
-        }
-    };
     switch (p.type) {
         case CU_GRAPH_NODE_TYPE_KERNEL:
             if (p.kernel.kernelParams != nullptr) {
@@ -396,12 +394,31 @@ CUresult any_node(int operation, int edges, CUgraphNode *node, void *graph, cons
             }
             break;
         case CU_GRAPH_NODE_TYPE_MEMSET: p.memset.dst = Call::DeviceAddress(p.memset.dst); break;
-        case CU_GRAPH_NODE_TYPE_MEMCPY: {
-            auto &copy = p.memcpy.copyParams;
-            on_device(copy.srcMemoryType, copy.srcHost, copy.srcDevice);
-            on_device(copy.dstMemoryType, copy.dstHost, copy.dstDevice);
+        case CU_GRAPH_NODE_TYPE_MEMCPY: p.memcpy.copyParams = graph_copy(p.memcpy.copyParams, links, error); break;
+#if CUDA_VERSION >= 13050
+        case CU_GRAPH_NODE_TYPE_MEMCPY_BATCH: {
+            const auto &list = p.memcpyBatch;
+            if (list.count > 0 && (list.dsts == nullptr || list.srcs == nullptr || list.sizes == nullptr))
+                return CUDA_ERROR_INVALID_VALUE;
+            for (size_t i = 0; i < list.count; i++) {
+                targets.push_back(graph_address(pointer_of(list.dsts[i]), list.sizes[i], true, links, error));
+                sources.push_back(graph_address(pointer_of(list.srcs[i]), list.sizes[i], false, links, error));
+            }
             break;
         }
+        case CU_GRAPH_NODE_TYPE_FABRIC_CPY_BATCH:
+            if (p.fabricCpyBatch.opList != nullptr)
+                fabric.assign(p.fabricCpyBatch.opList, p.fabricCpyBatch.opList + p.fabricCpyBatch.numOps);
+            for (auto &one : fabric)
+                for (auto *operand : {&one.src, &one.dst})
+                    if (operand->type == CU_FABRIC_COPY_OPERAND_TYPE_POINTER) {
+                        auto &address = operand->op.ptr.ptr;
+                        if (is_host(address) && Call::DeviceAddress(address) == address)
+                            call.Refuse("a copy over a fabric of memory of the client");
+                        address = Call::DeviceAddress(address);
+                    }
+            break;
+#endif
         case CU_GRAPH_NODE_TYPE_HOST:
             return host_node(operation == 3 ? 1 : operation, node, graph, dependencies, count, p.host.fn,
                              p.host.userData);
@@ -417,6 +434,7 @@ CUresult any_node(int operation, int edges, CUgraphNode *node, void *graph, cons
             if (static_cast<int>(p.type) > 13) call.Refuse("this type of node in a graph");
             break;
     }
+    if (error != CUDA_SUCCESS) return error;
     call.InOut(&p, sizeof(p));
     if (p.type == CU_GRAPH_NODE_TYPE_KERNEL) {
         error = pack(call, layout.get(), p.kernel.kernelParams, p.kernel.extra);
@@ -432,6 +450,18 @@ CUresult any_node(int operation, int edges, CUgraphNode *node, void *graph, cons
         call.Out(bodies.data(), bodies.size() * sizeof(bodies[0]));
     }
 #endif
+#if CUDA_VERSION >= 13050
+    else if (p.type == CU_GRAPH_NODE_TYPE_MEMCPY_BATCH) {
+        const auto &list = p.memcpyBatch;
+        call.In(targets.data(), targets.size() * sizeof(targets[0]));
+        call.In(sources.data(), sources.size() * sizeof(sources[0]));
+        call.In(list.sizes, list.count * sizeof(*list.sizes));
+        call.In(list.attrs, list.numAttrs * sizeof(*list.attrs));
+        call.In(list.attrsIdxs, list.numAttrs * sizeof(*list.attrsIdxs));
+    } else if (p.type == CU_GRAPH_NODE_TYPE_FABRIC_CPY_BATCH) {
+        call.In(fabric.data(), fabric.size() * sizeof(fabric[0]));
+    }
+#endif
     call.Invoke();
     error = status(call);
     if (error != CUDA_SUCCESS) return error;
@@ -442,8 +472,22 @@ CUresult any_node(int operation, int edges, CUgraphNode *node, void *graph, cons
 #if CUDA_VERSION >= 12030
     else if (p.type == CU_GRAPH_NODE_TYPE_CONDITIONAL) {
         params->conditional.phGraph_out = (new std::vector<CUgraph>(bodies))->data();  // valid as long as the node
+        for (const auto body : bodies) graph_memory::Contain(graph, body);
     }
 #endif
+    if (p.type == CU_GRAPH_NODE_TYPE_GRAPH) {
+#if CUDA_VERSION >= 12090
+        if (params->graph.ownership == CU_GRAPH_CHILD_GRAPH_OWNERSHIP_MOVE) {
+            graph_memory::Contain(graph, params->graph.graph);
+            return error;
+        }
+#endif
+        graph_memory::Inherit(graph, params->graph.graph, *node);
+    } else if (operation == 2) {
+        graph_memory::AttachExecutable(graph, *node, std::move(links));
+    } else {
+        graph_memory::Attach(graph, *node, std::move(links));
+    }
     return error;
 }
 }  // namespace
@@ -482,25 +526,6 @@ OVERRIDE(CUresult, cuGraphAddMemAllocNode, CUgraphNode *node, CUgraph graph, con
     const CUresult error = any_node(0, 0, node, graph, dependencies, nullptr, count, &any);
     if (error == CUDA_SUCCESS) p->dptr = any.alloc.dptr;
     return error;
-}
-namespace {
-CUresult copy_node(int operation, CUgraphNode *node, void *graph, const CUgraphNode *dependencies, size_t count,
-                   const CUDA_MEMCPY3D *copy, CUcontext context) {
-    if (copy == nullptr) return CUDA_ERROR_INVALID_VALUE;
-    CUgraphNodeParams any{};
-    any.type = CU_GRAPH_NODE_TYPE_MEMCPY;
-    any.memcpy.copyCtx = context;
-    any.memcpy.copyParams = *copy;
-    return any_node(operation, false, node, graph, dependencies, nullptr, count, &any);
-}
-}  // namespace
-OVERRIDE(CUresult, cuGraphAddMemcpyNode, CUgraphNode *node, CUgraph graph, const CUgraphNode *dependencies,
-         size_t count, const CUDA_MEMCPY3D *copy, CUcontext context) {
-    return copy_node(0, node, graph, dependencies, count, copy, context);
-}
-OVERRIDE(CUresult, cuGraphExecMemcpyNodeSetParams, CUgraphExec exec, CUgraphNode node, const CUDA_MEMCPY3D *copy,
-         CUcontext context) {
-    return copy_node(2, &node, exec, nullptr, 0, copy, context);
 }
 #endif
 OVERRIDE(CUresult, cuOccupancyMaxActiveClusters, int *value, CUfunction function, const CUlaunchConfig *config) {
@@ -689,7 +714,6 @@ OVERRIDE(CUresult, cuModuleGetGlobal_v2, CUdeviceptr *address, size_t *size, CUm
 
 namespace {
 CUresult result(int code) { return static_cast<CUresult>(code); }
-void *pointer_of(CUdeviceptr p) { return reinterpret_cast<void *>(p); }
 }  // namespace
 namespace gvirtus::cuda {
 bool is_host(CUdeviceptr p) {
@@ -719,13 +743,25 @@ namespace gvirtus::cuda {
 CUresult copy(const char *unified, const char *down, const char *up, CUdeviceptr target, CUdeviceptr source,
               size_t size, bool async, CUstream stream) {
     const bool host_target = is_host(target), host_source = is_host(source);
+    const bool per_thread = strstr(unified, "_pt") != nullptr;
+    Recorded recorded(async && (host_target || host_source), per_thread, stream);
+    if (recorded.active) {
+        Call call(unified);
+        void *to = recorded.Address(pointer_of(target), size, true);
+        void *from = recorded.Address(pointer_of(source), size, false);
+        if (recorded.error != CUDA_SUCCESS) return recorded.error;
+        recorded.Keep();
+        call.Value(to);
+        call.Value(from);
+        call.Value(size);
+        call.Value(stream);
+        call.Post();
+        return settled(call);
+    }
     if (host_target && host_source) {
         memcpy(pointer_of(target), pointer_of(source), size);
         return CUDA_SUCCESS;
     }
-    if ((host_target || host_source) && capturing()) return CUDA_ERROR_NOT_SUPPORTED;
-    const std::string name = unified;
-    const bool per_thread = name.find("_pt") != std::string::npos;
     if (const auto bulk = Call::Bulk(pointer_of(target), pointer_of(source), size, true, per_thread, async, stream))
         return settled(*bulk);
     Call call(host_target ? down : host_source ? up : unified);
@@ -759,7 +795,21 @@ namespace {
 /** The direction is explicit: the device address may be unknown here, and must still be used as such. */
 CUresult one_way_copy(const char *routine, bool upload, bool per_thread, void *host, CUdeviceptr device, size_t size,
                       bool async, CUstream stream) {
-    if (is_host(reinterpret_cast<CUdeviceptr>(host)) && capturing()) return CUDA_ERROR_NOT_SUPPORTED;
+    Recorded recorded(async && is_host(reinterpret_cast<CUdeviceptr>(host)), per_thread, stream);
+    if (recorded.active) {
+        void *const copy = recorded.Address(host, size, !upload);
+        if (recorded.error != CUDA_SUCCESS) return recorded.error;
+        recorded.Keep();
+        Call call(routine);
+        if (upload)
+            call.Value(Call::DeviceAddress(device)), call.Opaque(copy);
+        else
+            call.Opaque(copy), call.Value(Call::DeviceAddress(device));
+        call.Value(size);
+        call.Value(stream);
+        call.Post();
+        return settled(call);
+    }
     const void *target = upload ? pointer_of(device) : host, *source = upload ? host : pointer_of(device);
     if (const auto bulk = Call::Bulk(target, source, size, true, per_thread, async, stream)) return settled(*bulk);
     Call call(routine);
@@ -823,7 +873,20 @@ CUresult copy_3d(int mode, CUDA_MEMCPY3D p, CUstream stream) {
         p.dstHost = pointer_of(p.dstDevice);
     }
     const bool host_source = p.srcMemoryType == CU_MEMORYTYPE_HOST, host_target = p.dstMemoryType == CU_MEMORYTYPE_HOST;
-    if ((host_source || host_target) && capturing()) return CUDA_ERROR_NOT_SUPPORTED;
+    Recorded recorded((mode & 2) != 0 && (host_source || host_target), (mode & 1) != 0, stream);
+    if (recorded.active) {
+        const CUDA_MEMCPY3D q = graph_copy(p, recorded.links, recorded.error);
+        if (recorded.error != CUDA_SUCCESS) return recorded.error;
+        recorded.Keep();
+        Call call("gvirtusDriverCopy");
+        call.Value<int>(mode);
+        call.Value(stream);
+        call.Value(q);
+        if (q.srcMemoryType == CU_MEMORYTYPE_HOST) call.Opaque(q.srcHost);
+        if (q.dstMemoryType == CU_MEMORYTYPE_HOST) call.Opaque(q.dstHost);
+        call.Post();
+        return settled(call);
+    }
     if (p.srcPitch == 0) p.srcPitch = p.srcXInBytes + p.WidthInBytes;
     if (p.dstPitch == 0) p.dstPitch = p.dstXInBytes + p.WidthInBytes;
     if (p.srcHeight == 0) p.srcHeight = p.srcY + p.Height;

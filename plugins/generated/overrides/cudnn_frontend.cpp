@@ -1,6 +1,10 @@
 /** Functions whose arguments depend on the content of others. */
 #include <cudnn.h>
 #include <gvirtus/frontend/Call.h>
+#include <gvirtus/frontend/HostFunctions.h>
+#include <unistd.h>
+
+#include <mutex>
 
 using gvirtus::frontend::Call;
 
@@ -139,5 +143,55 @@ OVERRIDE(cudnnStatus_t, cudnnGetRNNDataDescriptor, cudnnRNNDataDescriptor_t desc
     if (status != CUDNN_STATUS_SUCCESS) return status;
     if (type != nullptr) *type = actual;
     if (paddingFill != nullptr) memcpy(paddingFill, fill, actual == CUDNN_DATA_DOUBLE ? 8 : actual == CUDNN_DATA_HALF ? 2 : 4);
+    return status;
+}
+
+// Messages for the program, which hears of a call before it returns, as with the real library.
+namespace {
+struct Report {
+    void *data;
+    cudnnCallback_t function;
+};
+std::mutex report_mutex;
+Report report;
+
+void deliver(void *data, int severity, char *message, size_t) {
+    const auto *to = static_cast<const Report *>(data);
+    cudnnDebug_t details;
+    memcpy(&details, message, sizeof(details));
+    details.pid = static_cast<unsigned long long>(getpid());  // not the one of the backend
+    to->function(static_cast<cudnnSeverity_t>(severity), to->data, &details, message + sizeof(details));
+}
+}  // namespace
+
+OVERRIDE(cudnnStatus_t, cudnnSetCallback, unsigned mask, void *data, cudnnCallback_t function) {
+    void *name = nullptr;
+    if (function != nullptr) {
+        name = gvirtus::frontend::host_functions::Publish(deliver, new Report{data, function});
+        Call::Listen();
+    }
+    Call call("gvirtusListenDnn");
+    call.Value(mask);
+    call.Opaque(name);
+    call.Invoke();
+    const auto status = static_cast<cudnnStatus_t>(call.Status(kErrors));
+    if (status == CUDNN_STATUS_SUCCESS) {
+        std::lock_guard<std::mutex> lock(report_mutex);
+        report = {data, function};
+    }
+    return status;
+}
+
+OVERRIDE(cudnnStatus_t, cudnnGetCallback, unsigned *mask, void **data, cudnnCallback_t *function) {
+    Call call("gvirtusDnnMask");
+    call.InOut(mask, sizeof(*mask));
+    call.Value<int>(data != nullptr);  // the library reports what is missing
+    call.Value<int>(function != nullptr);
+    call.Invoke();
+    const auto status = static_cast<cudnnStatus_t>(call.Status(kErrors));
+    if (status != CUDNN_STATUS_SUCCESS) return status;
+    std::lock_guard<std::mutex> lock(report_mutex);
+    *data = report.data;
+    *function = report.function;
     return status;
 }

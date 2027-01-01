@@ -147,6 +147,7 @@ add_library(gvirtus-frontend SHARED
         src/frontend/AddressSpace.cpp
         src/frontend/Call.cpp
         src/frontend/Frontend.cpp
+        src/frontend/GraphMemory.cpp
         src/frontend/HostFunctions.cpp
         src/frontend/HostMemory.cpp)
 target_link_libraries(gvirtus-frontend gvirtus-communicators Threads::Threads)

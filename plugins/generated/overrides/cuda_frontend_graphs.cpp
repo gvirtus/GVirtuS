@@ -5,13 +5,14 @@
 #include <gvirtus/frontend/HostMemory.h>
 #include <unistd.h>
 
-#include <atomic>
 #include <cstdio>
 #include <cstring>
 #include <map>
 #include <mutex>
 #include <set>
 #include <string>
+#include <type_traits>
+#include <vector>
 
 #include "gvirtus_recapture.h"
 
@@ -21,6 +22,8 @@ using gvirtus::frontend::Frontend;
 using gvirtus::frontend::host_functions::HostFunction;
 namespace host_functions = gvirtus::frontend::host_functions;
 namespace host_memory = gvirtus::frontend::host_memory;
+namespace graph_memory = gvirtus::frontend::graph_memory;
+using graph_memory::Links;
 using namespace gvirtus::cuda;
 
 namespace {
@@ -35,26 +38,272 @@ void *pointer_of(CUdeviceptr p) { return reinterpret_cast<void *>(p); }
 }  // namespace
 
 // ---------------------------------------------------------------------------
+// Host memory of graphs, see GraphMemory.h
+// ---------------------------------------------------------------------------
+namespace gvirtus::cuda {
+void *graph_address(const void *pointer, size_t size, bool written, Links &links, CUresult &error) {
+    const auto address = reinterpret_cast<CUdeviceptr>(pointer);
+    const CUdeviceptr device = Call::DeviceAddress(address);
+    if (error != CUDA_SUCCESS || device != address || !is_host(address)) return pointer_of(device);
+    int code = 0;
+    void *result = graph_memory::Make(pointer, size, written, links, code);
+    error = static_cast<CUresult>(code);
+    return result;
+}
+CUDA_MEMCPY3D graph_copy(const CUDA_MEMCPY3D &original, Links &links, CUresult &error) {
+    CUDA_MEMCPY3D p = original;
+    const auto extent = [&](size_t pitch, size_t height, size_t x, size_t y, size_t z) {
+        if (pitch == 0) pitch = x + p.WidthInBytes;
+        return pitch * std::max(height, y + p.Height) * (z + p.Depth - 1) + pitch * (y + p.Height - 1) + x + p.WidthInBytes;
+    };
+    if (p.WidthInBytes == 0 || p.Height == 0 || p.Depth == 0) return p;
+    const size_t source = extent(p.srcPitch, p.srcHeight, p.srcXInBytes, p.srcY, p.srcZ);
+    const size_t target = extent(p.dstPitch, p.dstHeight, p.dstXInBytes, p.dstY, p.dstZ);
+    if (p.srcMemoryType == CU_MEMORYTYPE_HOST)
+        p.srcHost = graph_address(p.srcHost, source, false, links, error);
+    else if (p.srcMemoryType == CU_MEMORYTYPE_UNIFIED)
+        p.srcDevice = reinterpret_cast<CUdeviceptr>(graph_address(pointer_of(p.srcDevice), source, false, links, error));
+    if (p.dstMemoryType == CU_MEMORYTYPE_HOST)
+        p.dstHost = graph_address(p.dstHost, target, true, links, error);
+    else if (p.dstMemoryType == CU_MEMORYTYPE_UNIFIED)
+        p.dstDevice = reinterpret_cast<CUdeviceptr>(graph_address(pointer_of(p.dstDevice), target, true, links, error));
+    return p;
+}
+}  // namespace gvirtus::cuda
+namespace {
+void unlink(const void *node, CUdeviceptr &address) {
+    void *pointer = pointer_of(address);
+    graph_memory::Unlink(node, pointer);
+    address = reinterpret_cast<CUdeviceptr>(pointer);
+}
+/** Only the field that the type selects is an address. */
+void unlink(const void *node, CUDA_MEMCPY3D &p) {
+    if (p.srcMemoryType == CU_MEMORYTYPE_HOST) {
+        void *pointer = const_cast<void *>(p.srcHost);
+        graph_memory::Unlink(node, pointer);
+        p.srcHost = pointer;
+    } else if (p.srcMemoryType == CU_MEMORYTYPE_UNIFIED) {
+        unlink(node, p.srcDevice);
+    }
+    if (p.dstMemoryType == CU_MEMORYTYPE_HOST)
+        graph_memory::Unlink(node, p.dstHost);
+    else if (p.dstMemoryType == CU_MEMORYTYPE_UNIFIED)
+        unlink(node, p.dstDevice);
+}
+CUresult copy_node(int operation, CUgraphNode *node, void *graph, const CUgraphNode *dependencies, size_t count,
+                   const CUDA_MEMCPY3D *copy, CUcontext context) {
+    if (copy == nullptr || node == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Links links;
+    CUresult error = CUDA_SUCCESS;
+    const CUDA_MEMCPY3D p = graph_copy(*copy, links, error);
+    if (error != CUDA_SUCCESS) return error;
+    Call call("gvirtusDriverCopyNode");
+    call.Value<int>(operation);
+    call.InOut(node, sizeof(*node));
+    call.Value(graph);
+    call.In(dependencies, count * sizeof(*dependencies));
+    call.Value<std::uint64_t>(count);
+    call.Value(p);
+    call.Value(context);
+    call.Invoke();
+    error = status(call);
+    if (error != CUDA_SUCCESS) return error;
+    if (operation == 2)
+        graph_memory::AttachExecutable(graph, *node, std::move(links));
+    else
+        graph_memory::Attach(graph, *node, std::move(links));
+    return error;
+}
+}  // namespace
+OVERRIDE(CUresult, cuGraphAddMemcpyNode, CUgraphNode *node, CUgraph graph, const CUgraphNode *dependencies,
+         size_t count, const CUDA_MEMCPY3D *copy, CUcontext context) {
+    return copy_node(0, node, graph, dependencies, count, copy, context);
+}
+OVERRIDE(CUresult, cuGraphMemcpyNodeSetParams, CUgraphNode node, const CUDA_MEMCPY3D *copy) {
+    return copy_node(1, &node, nullptr, nullptr, 0, copy, nullptr);
+}
+OVERRIDE(CUresult, cuGraphExecMemcpyNodeSetParams, CUgraphExec exec, CUgraphNode node, const CUDA_MEMCPY3D *copy,
+         CUcontext context) {
+    return copy_node(2, &node, exec, nullptr, 0, copy, context);
+}
+OVERRIDE(CUresult, cuGraphMemcpyNodeGetParams, CUgraphNode node, CUDA_MEMCPY3D *copy) {
+    if (copy == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call("cuGraphMemcpyNodeGetParams");
+    call.Value(node);
+    call.InOut(copy, sizeof(*copy));
+    call.Invoke();
+    const CUresult error = status(call);
+    if (error == CUDA_SUCCESS) unlink(node, *copy);
+    return error;
+}
+
+// ---------------------------------------------------------------------------
+// Whole graphs
+// ---------------------------------------------------------------------------
+#undef cuGraphInstantiate
+#undef cuGraphInstantiateWithParams
+#undef cuGraphExecUpdate
+#undef cuGraphLaunch
+namespace {
+CUresult inherited(Call &call, const void *to, const void *from) {
+    const CUresult error = status(call);
+    if (error == CUDA_SUCCESS) graph_memory::Inherit(to, from);
+    return error;
+}
+CUresult first_instantiate(const char *routine, CUgraphExec *exec, CUgraph graph, CUgraphNode *failed, char *log,
+                           size_t size) {
+    if (exec == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call(routine);
+    call.InOut(exec, sizeof(*exec));
+    call.Value(graph);
+    call.InOut(failed, sizeof(*failed));
+    call.Out(log, size);
+    call.Value(size);
+    call.Invoke();
+    return inherited(call, *exec, graph);
+}
+CUresult instantiate(const char *routine, CUgraphExec *exec, CUgraph graph, CUDA_GRAPH_INSTANTIATE_PARAMS *p) {
+    if (exec == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call(routine);
+    call.InOut(exec, sizeof(*exec));
+    call.Value(graph);
+    call.InOut(p, sizeof(*p));
+    call.Invoke();
+    return inherited(call, *exec, graph);
+}
+CUresult destroy(const char *routine, const void *graph) {
+    Call call(routine);
+    call.Value(graph);
+    call.Invoke();
+    const CUresult error = status(call);
+    if (error == CUDA_SUCCESS) graph_memory::Forget(graph);
+    return error;
+}
+CUresult launch(const char *routine, bool per_thread, CUgraphExec exec, CUstream stream) {
+    const auto run = [&](Call &call) {
+        call.Value(stream);
+        graph_memory::NoCapture() ? call.Post() : static_cast<void>(call.Invoke());  // refused during a capture
+        return static_cast<int>(settled(call));
+    };
+    return static_cast<CUresult>(graph_memory::Launch(
+        exec,
+        [&] {
+            Call call(routine);
+            call.Value(exec);
+            return run(call);
+        },
+        [&] {
+            Call call(per_thread ? "cuStreamSynchronize_ptsz" : "cuStreamSynchronize");
+            call.Value(stream);
+            call.Invoke();
+            return static_cast<int>(settled(call));
+        }));
+}
+}  // namespace
+#define INSTANTIATED CUgraphExec *exec, CUgraph graph, CUgraphNode *failed, char *log, size_t size
+OVERRIDE(CUresult, cuGraphInstantiate, INSTANTIATED) {
+    return first_instantiate("cuGraphInstantiate", exec, graph, failed, log, size);
+}
+OVERRIDE(CUresult, cuGraphInstantiate_v2, INSTANTIATED) {
+    return first_instantiate("cuGraphInstantiate_v2", exec, graph, failed, log, size);
+}
+OVERRIDE(CUresult, cuGraphInstantiateWithFlags, CUgraphExec *exec, CUgraph graph, unsigned long long flags) {
+    if (exec == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call("cuGraphInstantiateWithFlags");
+    call.InOut(exec, sizeof(*exec));
+    call.Value(graph);
+    call.Value(flags);
+    call.Invoke();
+    return inherited(call, *exec, graph);
+}
+OVERRIDE(CUresult, cuGraphInstantiateWithParams, CUgraphExec *exec, CUgraph graph, CUDA_GRAPH_INSTANTIATE_PARAMS *p) {
+    return instantiate("cuGraphInstantiateWithParams", exec, graph, p);
+}
+OVERRIDE(CUresult, cuGraphInstantiateWithParams_ptsz, CUgraphExec *exec, CUgraph graph,
+         CUDA_GRAPH_INSTANTIATE_PARAMS *p) {
+    return instantiate("cuGraphInstantiateWithParams_ptsz", exec, graph, p);
+}
+OVERRIDE(CUresult, cuGraphClone, CUgraph *clone, CUgraph graph) {
+    if (clone == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call("cuGraphClone");
+    call.InOut(clone, sizeof(*clone));
+    call.Value(graph);
+    call.Invoke();
+    return inherited(call, *clone, graph);
+}
+OVERRIDE(CUresult, cuGraphAddChildGraphNode, CUgraphNode *node, CUgraph graph, const CUgraphNode *dependencies,
+         size_t count, CUgraph child) {
+    if (node == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    Call call("cuGraphAddChildGraphNode");
+    call.InOut(node, sizeof(*node));
+    call.Value(graph);
+    call.In(dependencies, count * sizeof(*dependencies));
+    call.Value(count);
+    call.Value(child);
+    call.Invoke();
+    const CUresult error = status(call);
+    if (error == CUDA_SUCCESS) graph_memory::Inherit(graph, child, *node);
+    return error;
+}
+OVERRIDE(CUresult, cuGraphExecChildGraphNodeSetParams, CUgraphExec exec, CUgraphNode node, CUgraph child) {
+    Call call("cuGraphExecChildGraphNodeSetParams");
+    call.Value(exec);
+    call.Value(node);
+    call.Value(child);
+    call.Invoke();
+    const CUresult error = status(call);
+    if (error == CUDA_SUCCESS) graph_memory::Inherit(exec, child, node);
+    return error;
+}
+OVERRIDE(CUresult, cuGraphExecUpdate, CUgraphExec exec, CUgraph graph, CUgraphNode *failed,
+         CUgraphExecUpdateResult *result) {
+    Call call("cuGraphExecUpdate");
+    call.Value(exec);
+    call.Value(graph);
+    call.InOut(failed, sizeof(*failed));
+    call.InOut(result, sizeof(*result));
+    call.Invoke();
+    return inherited(call, exec, graph);
+}
+OVERRIDE(CUresult, cuGraphExecUpdate_v2, CUgraphExec exec, CUgraph graph, CUgraphExecUpdateResultInfo *result) {
+    Call call("cuGraphExecUpdate_v2");
+    call.Value(exec);
+    call.Value(graph);
+    call.InOut(result, sizeof(*result));
+    call.Invoke();
+    return inherited(call, exec, graph);
+}
+OVERRIDE(CUresult, cuGraphDestroy, CUgraph graph) { return destroy("cuGraphDestroy", graph); }
+OVERRIDE(CUresult, cuGraphExecDestroy, CUgraphExec exec) { return destroy("cuGraphExecDestroy", exec); }
+OVERRIDE(CUresult, cuGraphLaunch, CUgraphExec exec, CUstream stream) {
+    return launch("cuGraphLaunch", false, exec, stream);
+}
+OVERRIDE(CUresult, cuGraphLaunch_ptsz, CUgraphExec exec, CUstream stream) {
+    return launch("cuGraphLaunch_ptsz", true, exec, stream);
+}
+
+// ---------------------------------------------------------------------------
 // Capture of streams
 // ---------------------------------------------------------------------------
 namespace {
-std::atomic<int> captures{0};
 CUresult begin_capture(const char *routine, CUstream stream, const CUstreamCaptureMode *mode) {
     Call call(routine);
     call.Value(stream);
     if (mode != nullptr) call.Value(*mode);
     call.Invoke();
     const CUresult error = status(call);
-    if (error == CUDA_SUCCESS) captures++;
+    if (error == CUDA_SUCCESS) graph_memory::CaptureBegins();
     return error;
 }
-CUresult end_capture(const char *routine, CUstream stream, CUgraph *graph) {
+CUresult end_capture(const char *routine, bool per_thread, CUstream stream, CUgraph *graph) {
+    unsigned long long id;
+    const bool active = graph_memory::Capturing(per_thread, stream, id);
     Call call(routine);
     call.Value(stream);
     call.InOut(graph, sizeof(*graph));
     call.Invoke();
     const CUresult error = status(call);
-    if (captures > 0 && error != CUDA_ERROR_ILLEGAL_STATE) captures--;
+    graph_memory::CaptureEnds(active, id, error == CUDA_SUCCESS && graph != nullptr ? *graph : nullptr);
     return error;
 }
 CUresult capture_info(bool per_thread, CUstream stream, CUstreamCaptureStatus *state, cuuint64_t *id, CUgraph *graph,
@@ -97,21 +346,13 @@ CUresult capture_info(bool per_thread, CUstream stream, CUstreamCaptureStatus *s
 }
 }  // namespace
 namespace gvirtus::cuda {
-bool capturing() {
-    if (captures == 0) return false;
-    refuse("a copy of pageable memory", "a stream is being captured with the driver interface; pin the memory");
-    return true;
-}
 bool capture_host_function(bool per_thread, CUstream stream, CUhostFn function, void *data, CUresult &error) {
-    if (captures == 0) return false;
-    CUstreamCaptureStatus state = CU_STREAM_CAPTURE_STATUS_NONE;
-    if (capture_info(per_thread, stream, &state, nullptr, nullptr, nullptr, nullptr, nullptr) != CUDA_SUCCESS ||
-        state != CU_STREAM_CAPTURE_STATUS_ACTIVE)
-        return false;
+    unsigned long long id;
+    if (!graph_memory::Capturing(per_thread, stream, id)) return false;
     Call call("gvirtusLaunchHostFunction");
     call.Value<int>(per_thread);
     call.Value(stream);
-    call.Opaque(host_functions::Publish(function, data));
+    call.Opaque(graph_memory::Publish(function, data));
     call.Invoke();
     error = status(call);
     return true;
@@ -128,10 +369,10 @@ OVERRIDE(CUresult, cuStreamBeginCapture_v2_ptsz, CUstream s, CUstreamCaptureMode
     return begin_capture("cuStreamBeginCapture_v2_ptsz", s, &mode);
 }
 OVERRIDE(CUresult, cuStreamEndCapture, CUstream s, CUgraph *graph) {
-    return end_capture("cuStreamEndCapture", s, graph);
+    return end_capture("cuStreamEndCapture", false, s, graph);
 }
 OVERRIDE(CUresult, cuStreamEndCapture_ptsz, CUstream s, CUgraph *graph) {
-    return end_capture("cuStreamEndCapture_ptsz", s, graph);
+    return end_capture("cuStreamEndCapture_ptsz", true, s, graph);
 }
 #ifdef GVIRTUS_HAS_cuStreamBeginCaptureToGraph
 namespace {
@@ -146,7 +387,7 @@ CUresult begin_capture_to(const char *routine, CUstream stream, CUgraph graph, c
     call.Value(mode);
     call.Invoke();
     const CUresult error = status(call);
-    if (error == CUDA_SUCCESS) captures++;
+    if (error == CUDA_SUCCESS) graph_memory::CaptureBegins();
     return error;
 }
 }  // namespace
@@ -268,7 +509,7 @@ OVERRIDE(CUresult, cuUserObjectCreate, CUuserObject *object, void *data, CUhostF
     if (object == nullptr || function == nullptr) return CUDA_ERROR_INVALID_VALUE;
     Call call("gvirtusUserObject");
     call.InOut(object, sizeof(*object));
-    call.Opaque(host_functions::Publish(function, data));
+    call.Opaque(graph_memory::Publish(function, data));
     call.Value(references);
     call.Value(flags);
     call.Invoke();
@@ -379,6 +620,7 @@ bool localize([[maybe_unused]] CUgraphNode node, CUgraphNodeParams &p, Answer &a
     void *content = answer.content.data();
     switch (p.type) {
         case CU_GRAPH_NODE_TYPE_KERNEL: unpack(p.kernel, answer); break;
+        case CU_GRAPH_NODE_TYPE_MEMCPY: unlink(node, p.memcpy.copyParams); break;
         case CU_GRAPH_NODE_TYPE_HOST:
             if (p.host.userData != nullptr) {
                 const auto *f = static_cast<const HostFunction *>(p.host.userData);
@@ -394,6 +636,23 @@ bool localize([[maybe_unused]] CUgraphNode node, CUgraphNodeParams &p, Answer &a
         case CU_GRAPH_NODE_TYPE_CONDITIONAL:
             if (p.conditional.phGraph_out != nullptr) p.conditional.phGraph_out = static_cast<CUgraph *>(content);
             break;
+#if CUDA_VERSION >= 13050
+        case CU_GRAPH_NODE_TYPE_MEMCPY_BATCH: {  // in the order of the server, see Arrays
+            auto &list = p.memcpyBatch;
+            auto *addresses = static_cast<CUdeviceptr *>(content);
+            list.dsts = addresses, list.srcs = addresses + list.count;
+            list.sizes = reinterpret_cast<size_t *>(addresses + 2 * list.count);
+            list.attrsIdxs = list.numAttrs > 0 ? list.sizes + list.count : nullptr;
+            list.attrs = list.numAttrs > 0
+                             ? reinterpret_cast<CUmemcpyAttributes *>(list.sizes + list.count + list.numAttrs)
+                             : nullptr;
+            for (size_t i = 0; i < 2 * list.count; i++) unlink(node, addresses[i]);
+            break;
+        }
+        case CU_GRAPH_NODE_TYPE_FABRIC_CPY_BATCH:
+            p.fabricCpyBatch.opList = static_cast<CUDA_FABRIC_COPY_BATCH_OP *>(content);
+            break;
+#endif
         default:
             // Newer types hold arrays that are not sent.
             if (static_cast<int>(p.type) > 13) {
@@ -422,11 +681,20 @@ struct Listener {
     CUgraphRecaptureCallback function;
     void *data;
 };
-/** Each capture gives other names to the functions: for the program nothing changed. */
+/** Each capture gives other names to the functions and to the copies of host memory: for the program nothing changed. */
 bool same(const CUgraphNodeParams &before, const CUgraphNodeParams &after) {
     if (before.type == CU_GRAPH_NODE_TYPE_HOST && after.type == CU_GRAPH_NODE_TYPE_HOST)
         return before.host.fn == after.host.fn && before.host.userData == after.host.userData;
-    return false;
+#if CUDA_VERSION >= 13050
+    if (before.type == CU_GRAPH_NODE_TYPE_MEMCPY_BATCH && after.type == CU_GRAPH_NODE_TYPE_MEMCPY_BATCH) {
+        const auto &a = before.memcpyBatch, &b = after.memcpyBatch;  // each in one block, see localize
+        return a.count == b.count && a.numAttrs == b.numAttrs && memcmp(a.dsts, b.dsts, 3 * a.count * 8) == 0 &&
+               (a.numAttrs == 0 || (memcmp(a.attrsIdxs, b.attrsIdxs, a.numAttrs * 8) == 0 &&
+                                    memcmp(a.attrs, b.attrs, a.numAttrs * sizeof(*a.attrs)) == 0));
+    }
+#endif
+    return before.type == after.type && after.type == CU_GRAPH_NODE_TYPE_MEMCPY &&
+           memcmp(&before.memcpy.copyParams, &after.memcpy.copyParams, sizeof(after.memcpy.copyParams)) == 0;
 }
 int changed(void *data, int, const char *message, size_t length) {
     using namespace gvirtus::recapture;
@@ -461,9 +729,7 @@ CUresult recapture(bool per_thread, CUstream stream, CUstreamCaptureMode mode, C
     call.Opaque(listener.function == nullptr ? nullptr : host_functions::Publish(changed, new Listener(listener)));
     call.Invoke();
     const CUresult error = status(call);
-    if (error == CUDA_SUCCESS) {
-        captures++;
-    }
+    if (error == CUDA_SUCCESS) graph_memory::RecaptureBegins(graph);
     return error;
 }
 }  // namespace
@@ -975,20 +1241,48 @@ OVERRIDE(CUresult, cuFabricCpyBatchAsync_ptsz, size_t count, CUDA_FABRIC_COPY_BA
 // ---------------------------------------------------------------------------
 #ifdef GVIRTUS_HAS_cuMemBatchDecompressAsync
 namespace {
+/** The blocks of the client are replaced by copies in memory of the backend, which means waiting for the end. */
 CUresult decompress(const char *name, const CUmemDecompressParams *list, size_t count, unsigned flags, size_t *error,
                     CUstream stream) {
-    for (size_t i = 0; list != nullptr && i < count; i++)
-        for (const void *p : {list[i].src, static_cast<const void *>(list[i].dst),
-                              static_cast<const void *>(list[i].dstActBytes)})
-            if (is_host(reinterpret_cast<CUdeviceptr>(p))) return refuse(name, "memory of the client");
+    std::vector<CUmemDecompressParams> blocks(list, list + (list == nullptr ? 0 : count));
+    graph_memory::Links links;
+    int failure = 0;
+    const auto replace = [&](auto *&pointer, size_t size, bool written) {
+        using Pointer = std::remove_reference_t<decltype(pointer)>;
+        const auto address = reinterpret_cast<CUdeviceptr>(pointer);
+        if (address == 0) return;
+        if (is_host(address))
+            pointer = static_cast<Pointer>(graph_memory::Make(pointer, size, written, links, failure));
+        else
+            pointer = reinterpret_cast<Pointer>(Call::DeviceAddress(address));
+    };
+    for (CUmemDecompressParams &block : blocks) {
+        // The size of the result is only a hint for the driver; here it is needed.
+        if (block.dst != nullptr && block.dstNumBytes == 0 && is_host(reinterpret_cast<CUdeviceptr>(block.dst)))
+            return refuse(name, "a result of unknown size in host memory");
+        replace(block.src, block.srcNumBytes, false);
+        replace(block.dst, block.dstNumBytes, true);
+        replace(block.dstActBytes, sizeof(*block.dstActBytes), true);
+    }
+    if (failure != 0) return static_cast<CUresult>(failure);
+    // Written blocks too: what the operation leaves alone has to come back as it was.
+    for (const auto &link : links) link->Push();
     Call call(name);
-    call.In(list, count * sizeof(*list));
+    call.In(list == nullptr ? nullptr : blocks.data(), count * sizeof(*list));
     call.Value(count);
     call.Value(flags);
     call.InOut(error, sizeof(*error));
     call.Value(stream);
     call.Invoke();
-    return settled(call);
+    CUresult status = settled(call);
+    if (status != CUDA_SUCCESS || links.empty()) return status;
+    Call wait(strstr(name, "_ptsz") != nullptr ? "cuStreamSynchronize_ptsz" : "cuStreamSynchronize");
+    wait.Value(stream);
+    wait.Invoke();
+    status = settled(wait);
+    if (status == CUDA_SUCCESS)
+        for (const auto &link : links) link->Pull();
+    return status;
 }
 }  // namespace
 OVERRIDE(CUresult, cuMemBatchDecompressAsync, CUmemDecompressParams *list, size_t count, unsigned flags, size_t *error,

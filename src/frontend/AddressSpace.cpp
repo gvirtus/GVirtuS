@@ -237,6 +237,18 @@ void AddressSpace::Add(const void *base, size_t size, Kind kind, unsigned flags)
     ranges()[address] = {address, size == 0 ? 1 : size, kind, device, flags, 0};
 }
 
+bool AddressSpace::FindRemote(const void *remote, Range *range) {
+    if (!HasPinned()) return false;
+    const auto address = reinterpret_cast<std::uintptr_t>(remote);
+    std::shared_lock<std::shared_mutex> lock(ranges_mutex());
+    for (const auto &entry : ranges()) {
+        const Range &r = entry.second;
+        if (r.kind != Kind::PinnedHost || r.remote == 0 || address - r.remote >= r.size) continue;
+        *range = r;
+        return true;
+    }
+    return false;
+}
 void AddressSpace::SetRemote(const void *base, const void *remote) {
     std::unique_lock<std::shared_mutex> lock(ranges_mutex());
     auto it = ranges().find(reinterpret_cast<std::uintptr_t>(base));

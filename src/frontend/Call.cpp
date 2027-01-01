@@ -27,14 +27,18 @@ constexpr size_t kText = ~size_t{0};  // pitch of a pending string
 
 size_t padding(size_t position) { return (16 - position % 16) % 16; }
 
+std::atomic<bool> listening{false};
+
 bool synchronous() {
     static const bool value = [] {
         const char *text = getenv("GVIRTUS_SYNCHRONOUS");
         return text != nullptr && *text != '\0' && *text != '0';
     }();
-    return value;
+    return value || listening;
 }
 }  // namespace
+
+void Call::Listen() { listening = true; }
 
 namespace {
 /** Set by the first exchange of a handle meant for another process. */
@@ -111,6 +115,41 @@ void Call::Scalar(const void *pointer, size_t) {
     char value[16] = {};
     memcpy(value, pointer, std::min(sizeof(value), readable));
     In(value, sizeof(value));
+}
+
+void Call::Result(void *pointer, size_t size) {
+    if (Direct(pointer)) return;
+    // Each thread has a block for its results, replaced by a larger one if necessary.
+    static thread_local struct {
+        std::uint64_t address = 0;
+        size_t size = 0, used = 0;
+    } block;
+    constexpr size_t kAlignment = 64;
+    if (mResults.empty()) block.used = 0;
+    if (block.used + size > block.size) {
+        const size_t capacity = std::max(block.size * 2, (size / 4096 + 1) * 4096);
+        void *address = nullptr;
+        Call call("gvirtusHostLink");
+        call.InOut(&address, sizeof(address));
+        call.Value<std::uint64_t>(capacity);
+        call.Invoke();
+        if (call.Status({1, 1, 1}) != 0) return Refuse("a result in host memory");
+        block = {reinterpret_cast<std::uint64_t>(address), capacity, 0};
+    }
+    Remote(block.address + block.used);
+    mResults.push_back({pointer, block.address + block.used, size});
+    block.used += (size + kAlignment - 1) / kAlignment * kAlignment;
+}
+
+void Call::FetchResults() {
+    Call call("gvirtusHostResults");
+    call.Value<std::uint64_t>(mResults.size());
+    for (const Staged &result : mResults) {
+        call.Value(result.address);
+        call.Value<std::uint64_t>(result.size);
+        call.Out(result.destination, result.size);
+    }
+    call.Invoke();
 }
 
 void Call::AppendContent(const void *pointer, size_t size) {

@@ -417,10 +417,12 @@ inline CUDA_MEMCPY3D_BATCH_OP *boxes(Env &e, int shift) {
     }
     return list;
 }
-inline CUmemDecompressParams *compressed(Env &e) {
+inline CUmemDecompressParams *compressed(Env &e, bool on_host = false) {
     static CUmemDecompressParams p;
+    static unsigned char host[2048];
     memset(&p, 0, sizeof(p));
     p.srcNumBytes = 64, p.dstNumBytes = 256, p.src = D, p.dst = F, p.dstActBytes = (cuuint32_t *)(F + 1024);
+    if (on_host) p.src = host, p.dst = host + 256, p.dstActBytes = (cuuint32_t *)(host + 1024);
 #if CUDA_VERSION >= 13000
     p.algo = CU_MEM_DECOMPRESS_ALGORITHM_LZ4;
 #else

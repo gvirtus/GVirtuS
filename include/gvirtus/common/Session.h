@@ -9,7 +9,7 @@ namespace gvirtus::common {
  * of the same session (0 = use the main one).
  */
 constexpr const char *kSessionRoutine = "gvirtusSession";
-constexpr std::uint32_t kSessionVersion = 5;
+constexpr std::uint32_t kSessionVersion = 6;
 
 /**
  * Exit codes produced by GVirtuS itself, outside the range of any CUDA API: the

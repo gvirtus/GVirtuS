@@ -31,6 +31,8 @@ class AddressSpace {
   static bool HasPinned();
   /** Associates a host block with its copy in the backend. */
   static void SetRemote(const void *base, const void *remote);
+  /** The host block that has this address in the backend. */
+  static bool FindRemote(const void *remote, Range *range);
 };
 
 /**

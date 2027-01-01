@@ -83,7 +83,7 @@ Integers are little-endian; both sides are 64-bit.
 | --- | ---: | --- |
 | magic | 4 | `GVS2` |
 | name length | 2 | length of the function name |
-| flags | 2 | 1: one-way |
+| flags | 2 | 1: one-way; 2: from the thread of the client that runs functions for the server |
 | payload | 8 | bytes of arguments |
 | order | 8 | number of this one-way request, or 0 |
 | after | 8 | one-way requests that must have completed |

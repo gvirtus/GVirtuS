@@ -84,6 +84,14 @@ class Call {
     ExpectResult(pointer, size, size, 1, 0, true);
   }
 
+  /**
+   * A result that a kernel writes after the call has returned. A program that wants it in host memory gets it
+   * before the call returns: the kernel writes to memory of the backend, and FetchResults() waits and copies.
+   */
+  void Result(void *pointer, size_t size);
+  void FetchResults();
+  bool HasResults() const { return !mResults.empty(); }
+
   /** One or more numbers passed by address, in host or device memory. */
   template <class T>
   void Scalar(const T *pointer, size_t count = 1) {
@@ -256,6 +264,8 @@ class Call {
 
   /** Like Invoke(), but does not wait: a failure is reported by a later call. */
   void Post();
+  /** From now on Post() waits: the program listens to what the libraries do, and hears of a call before its end. */
+  static void Listen();
 
   /** Reports the use of an entry point that has no public declaration. */
   static void Missing(const char *routine);
@@ -324,6 +334,12 @@ class Call {
   size_t mShift = 0;  // bytes in mExternals
   std::vector<Frontend::External> mExternals;
   std::vector<Pending> mPending;
+  struct Staged {
+    void *destination;
+    std::uint64_t address;
+    size_t size;
+  };
+  std::vector<Staged> mResults;
   std::uint64_t mResultSize = 0;
   bool mRefused = false;
   bool mDone = false;

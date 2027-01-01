@@ -18,6 +18,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `src/communicators` | TCP, RDMA, security (TLS 1.3) |
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
+| `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
 | `tools/wrapper-generator/generate.py`, `rules.py` | writes both sides of each CUDA function |
 | `plugins/generated/overrides` | what cannot be generated |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
@@ -49,6 +50,8 @@ overrides is not finished until these pass:
   rules or the encoding of arguments. A new function, except of NPP, usually needs a
   sequence in `sequences.py`, or in `cudart.flows` and `cuda.flows`. Never let a test
   change the state of a GPU through NVML, or checkpoint a process;
+* `graph_host_memory.cpp` and `host_callbacks.cpp` of `tests/acceptance`, if you touched
+  graphs, or functions of the program that the server runs: the output must be the native one;
 * `tests/benchmarks/overhead.cu`, if performance may change.
 
 Report what you ran and what you did not. "It compiles" is not a test result.
@@ -73,6 +76,8 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   or whose failure the program handles at once, must use `Invoke`.
 * **Order is global in a process.** Do not send requests around `Frontend`: the order
   numbers would have holes, and the server would wait for ever.
+* **The thread that runs functions for the server is one.** While it runs a function,
+  the server cannot ask for another (`client_functions::Run` returns no answer).
 * **Host memory may be protected.** Before the kernel, or a library not instrumented,
   touches managed or pinned memory of the program, go through `ManagedMemory`. A
   system call on a protected page fails with `EFAULT`; it does not fault. The usual

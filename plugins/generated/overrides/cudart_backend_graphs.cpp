@@ -69,6 +69,14 @@ ROUTINE(gvirtusLogMessage) {
     return a.Finish(cudaSuccess);
 }
 
+ROUTINE(gvirtusHostAnswer) {
+    Arguments a(input);
+    const auto sequence = a.Value<std::uint64_t>();
+    size_t size = 0;
+    const char *content = a.Content(size);
+    return a.Finish(client_functions::Reply(sequence, std::string(content, size)) ? cudaSuccess : cudaErrorInvalidValue);
+}
+
 // Listeners of the driver, found by name: older versions do not have them. Some have no equivalent in the runtime,
 // and a handle of one interface is not valid for the other.
 #ifdef GVIRTUS_HAS_cudaDeviceRegisterAsyncNotification
@@ -179,6 +187,20 @@ ROUTINE(gvirtusHostPeek) {
     return a.Finish(cudaSuccess);
 }
 
+/** What kernels have written for the client, see Call::Result(). */
+ROUTINE(gvirtusHostResults) {
+    Arguments a(input);
+    const cudaError_t error = cudaDeviceSynchronize();
+    const auto count = a.Value<std::uint64_t>();
+    for (std::uint64_t i = 0; i < count; i++) {
+        const auto *source = reinterpret_cast<const void *>(a.Value<std::uint64_t>());
+        const auto size = a.Value<std::uint64_t>();
+        char *target = a.Space(size);
+        if (error == cudaSuccess) memcpy(target, source, size);
+    }
+    return a.Finish(error);
+}
+
 ROUTINE(gvirtusCaptureState) {
     Arguments a(input);
     const int per_thread = a.Value<int>();
@@ -255,6 +277,16 @@ struct Common {
     cudaGraph_t graph() const { return static_cast<cudaGraph_t>(target); }
     cudaGraphExec_t exec() const { return static_cast<cudaGraphExec_t>(target); }
 };
+
+/** An array of `count` elements. */
+template <class T>
+T *items(Arguments &a, size_t count) {
+    if (count == 0) return a.Pointer<T *>();
+    size_t size = 0;
+    const char *content = a.Content(size);
+    if (size / sizeof(T) != count) throw std::string("malformed request");
+    return const_cast<T *>(reinterpret_cast<const T *>(content));
+}
 
 ROUTINE(gvirtusKernelNode) {
     Arguments a(input);
@@ -359,6 +391,17 @@ ROUTINE(gvirtusAnyNode) {
             p->conditional.phGraph_out = nullptr;
             break;
 #endif
+#if CUDART_VERSION >= 13050
+        case cudaGraphNodeTypeMemcpyBatch: {
+            auto &batch = p->memcpyBatch;
+            batch.dsts = items<void *>(a, batch.count);
+            batch.srcs = items<void *>(a, batch.count);
+            batch.sizes = items<size_t>(a, batch.count);
+            batch.attrs = items<cudaMemcpyAttributes>(a, batch.numAttrs);
+            batch.attrsIdxs = items<size_t>(a, batch.numAttrs);
+            break;
+        }
+#endif
         default: break;
     }
     if (error != cudaSuccess) return a.Finish(error);
@@ -386,15 +429,6 @@ ROUTINE(gvirtusAnyNode) {
 #endif
 
 #if CUDART_VERSION >= 12080
-/** An array of `count` elements. */
-template <class T>
-T *items(Arguments &a, size_t count) {
-    if (count == 0) return a.Pointer<T *>();
-    size_t size = 0;
-    const char *content = a.Content(size);
-    if (size / sizeof(T) != count) throw std::string("malformed request");
-    return const_cast<T *>(reinterpret_cast<const T *>(content));
-}
 extern "C" {
 decltype(cudaMemcpyBatchAsync) cudaMemcpyBatchAsync_ptsz;
 decltype(cudaMemcpy3DBatchAsync) cudaMemcpy3DBatchAsync_ptsz;
@@ -488,6 +522,21 @@ struct Arrays {
                     content = p->conditional.phGraph_out;
                     size = content != nullptr ? p->conditional.size * sizeof(cudaGraph_t) : 0;
                     break;
+#if CUDART_VERSION >= 13050
+                case cudaGraphNodeTypeMemcpyBatch: {
+                    const auto &batch = p->memcpyBatch;
+                    const auto add = [&](const void *list, size_t bytes) {
+                        if (bytes > 0) packed.insert(packed.end(), static_cast<const char *>(list), static_cast<const char *>(list) + bytes);
+                    };
+                    add(batch.dsts, batch.count * sizeof(void *));
+                    add(batch.srcs, batch.count * sizeof(void *));
+                    add(batch.sizes, batch.count * sizeof(size_t));
+                    add(batch.attrsIdxs, batch.numAttrs * sizeof(size_t));
+                    add(batch.attrs, batch.numAttrs * sizeof(*batch.attrs));
+                    content = packed.data(), size = packed.size();
+                    break;
+                }
+#endif
                 default: break;
             }
     }
@@ -552,6 +601,8 @@ void register_graphs(TableHandler::Table &table) {
     table["gvirtusHostLink"] = gvirtusHostLink;
     table["gvirtusHostPoke"] = gvirtusHostPoke;
     table["gvirtusHostPeek"] = gvirtusHostPeek;
+    table["gvirtusHostResults"] = gvirtusHostResults;
+    table["gvirtusHostAnswer"] = gvirtusHostAnswer;
     table["gvirtusCaptureState"] = gvirtusCaptureState;
     table["gvirtusCaptureInfo"] = gvirtusCaptureInfo;
     table["gvirtusKernelNode"] = gvirtusKernelNode;

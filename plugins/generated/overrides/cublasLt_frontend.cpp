@@ -12,6 +12,8 @@
 #include <string>
 #include <unordered_map>
 
+#include "gvirtus_logger.h"
+
 using gvirtus::frontend::Call;
 
 #define OVERRIDE(type, name, ...) extern "C" type name(__VA_ARGS__)
@@ -175,3 +177,16 @@ OVERRIDE(cublasStatus_t, cublasLtEmulationDescCreate, cublasLtEmulationDesc_t *d
 }
 OVERRIDE(cublasStatus_t, cublasLtEmulationDescDestroy, cublasLtEmulationDesc_t d) { return destroy(d); }
 #endif
+
+// The logger.
+OVERRIDE(cublasStatus_t, cublasLtLoggerSetCallback, cublasLtLoggerCallback_t callback) {
+    return static_cast<cublasStatus_t>(gvirtus::logger::set_callback("gvirtusMatmulLog", callback, kErrors));
+}
+OVERRIDE(cublasStatus_t, cublasLtLoggerSetFile, FILE *file) {
+    return static_cast<cublasStatus_t>(gvirtus::logger::set_file("gvirtusMatmulLog", file, false, kErrors));
+}
+OVERRIDE(cublasStatus_t, cublasLtLoggerOpenFile, const char *name) {
+    FILE *const file = name == nullptr ? nullptr : fopen(name, "w");
+    if (file == nullptr) return CUBLAS_STATUS_INVALID_VALUE;
+    return static_cast<cublasStatus_t>(gvirtus::logger::set_file("gvirtusMatmulLog", file, true, kErrors));
+}

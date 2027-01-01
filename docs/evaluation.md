@@ -27,7 +27,7 @@ equal to the last digit; the others, such as times, are ignored.
 | --- | ---: | ---: | ---: | ---: |
 | CUDA 12.0, RTX 4080, loopback | 117 | 5 | 5 | 0 |
 | CUDA 12.8, V100, InfiniBand | 132 | 6 | 7 | 2 |
-| CUDA 12.8, V100, gigabit Ethernet | 132 | 5 | 7 | 3 |
+| CUDA 12.8, V100, gigabit Ethernet | 131 | 6 | 7 | 3 |
 | CUDA 12.8, Blackwell, loopback | 111 | 3 | 4 | 2 |
 | CUDA 13.2, RTX 4080, loopback | 136 | 4 | 7 | 1 |
 | CUDA 13.5, Blackwell, loopback | 120 | 5 | 5 | 2 |
@@ -205,54 +205,54 @@ counted as not deterministic.
 | CUDA, GPU | Library | Functions | Equal | Status only | Different | Refused by GVirtuS | Not deterministic | Same error | Fails natively | Not exported | Not called |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 12.0, RTX 4080 SUPER | Runtime | 349 | 315 | 1 | 0 | 7 | 0 | 26 | 0 | 0 | 0 |
-| 12.0, RTX 4080 SUPER | Driver | 535 | 434 | 3 | 0 | 3 | 0 | 95 | 0 | 0 | 0 |
+| 12.0, RTX 4080 SUPER | Driver | 535 | 434 | 3 | 0 | 2 | 0 | 96 | 0 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | NVML | 286 | 77 | 49 | 0 | 0 | 0 | 145 | 11 | 2 | 2 |
-| 12.0, RTX 4080 SUPER | cuBLAS | 729 | 727 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 12.0, RTX 4080 SUPER | cuBLAS | 729 | 729 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | cuBLASLt | 44 | 44 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 12.0, RTX 4080 SUPER | cuDNN | 220 | 211 | 0 | 0 | 1 | 6 | 2 | 0 | 0 | 0 |
+| 12.0, RTX 4080 SUPER | cuDNN | 220 | 212 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | cuFFT | 53 | 47 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 12.0, RTX 4080 SUPER | cuSOLVER | 598 | 592 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
-| 12.0, RTX 4080 SUPER | cuSPARSE | 454 | 410 | 0 | 0 | 2 | 0 | 2 | 1 | 39 | 0 |
-| 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 406 | 0 | 0 | 0 | 40 | 5 | 19 | 39 | 0 |
-| 12.0, RTX 4080 SUPER | nvJPEG | 75 | 68 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
-| 12.8, Tesla V100 | Runtime | 392 | 358 | 1 | 0 | 8 | 0 | 25 | 0 | 0 | 0 |
-| 12.8, Tesla V100 | Driver | 611 | 491 | 3 | 0 | 9 | 0 | 108 | 0 | 0 | 0 |
+| 12.0, RTX 4080 SUPER | cuSPARSE | 454 | 412 | 0 | 0 | 0 | 0 | 2 | 1 | 39 | 0 |
+| 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 404 | 0 | 0 | 0 | 42 | 5 | 19 | 39 | 0 |
+| 12.0, RTX 4080 SUPER | nvJPEG | 75 | 69 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
+| 12.8, Tesla V100 | Runtime | 392 | 358 | 1 | 0 | 7 | 0 | 26 | 0 | 0 | 0 |
+| 12.8, Tesla V100 | Driver | 611 | 491 | 3 | 0 | 8 | 0 | 109 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | NVML | 350 | 100 | 56 | 0 | 0 | 1 | 172 | 16 | 0 | 5 |
-| 12.8, Tesla V100 | cuBLAS | 735 | 733 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 12.8, Tesla V100 | cuBLAS | 735 | 735 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuBLASLt | 45 | 44 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| 12.8, Tesla V100 | cuDNN | 218 | 209 | 0 | 0 | 1 | 6 | 2 | 0 | 0 | 0 |
+| 12.8, Tesla V100 | cuDNN | 218 | 210 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuFFT | 55 | 50 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 12.8, Tesla V100 | cuSOLVER | 606 | 563 | 0 | 0 | 0 | 0 | 32 | 5 | 6 | 0 |
-| 12.8, Tesla V100 | cuSPARSE | 460 | 418 | 0 | 0 | 2 | 0 | 2 | 1 | 37 | 0 |
-| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 492 | 0 | 0 | 0 | 36 | 6 | 6 | 7 | 0 |
-| 12.8, Tesla V100 | NPP | 12 547 | 12 478 | 0 | 0 | 0 | 35 | 6 | 21 | 7 | 0 |
-| 12.8, Tesla V100 | nvJPEG | 78 | 71 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
-| 13.2, RTX 4080 SUPER | Runtime | 408 | 365 | 12 | 0 | 3 | 0 | 28 | 0 | 0 | 0 |
-| 13.2, RTX 4080 SUPER | Driver | 661 | 522 | 14 | 0 | 9 | 0 | 116 | 0 | 0 | 0 |
+| 12.8, Tesla V100 | cuSPARSE | 460 | 420 | 0 | 0 | 0 | 0 | 2 | 1 | 37 | 0 |
+| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 496 | 0 | 0 | 0 | 32 | 6 | 6 | 7 | 0 |
+| 12.8, Tesla V100 | NPP | 12 547 | 12 484 | 0 | 0 | 0 | 30 | 5 | 21 | 7 | 0 |
+| 12.8, Tesla V100 | nvJPEG | 78 | 72 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
+| 13.2, RTX 4080 SUPER | Runtime | 408 | 365 | 12 | 0 | 2 | 0 | 29 | 0 | 0 | 0 |
+| 13.2, RTX 4080 SUPER | Driver | 661 | 522 | 14 | 0 | 8 | 0 | 117 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | NVML | 387 | 98 | 60 | 0 | 0 | 0 | 202 | 21 | 1 | 5 |
-| 13.2, RTX 4080 SUPER | cuBLAS | 747 | 745 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 13.2, RTX 4080 SUPER | cuBLAS | 747 | 747 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | cuBLASLt | 52 | 50 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 |
-| 13.2, RTX 4080 SUPER | cuDNN | 220 | 211 | 0 | 0 | 1 | 6 | 2 | 0 | 0 | 0 |
+| 13.2, RTX 4080 SUPER | cuDNN | 220 | 212 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | cuFFT | 56 | 51 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 13.2, RTX 4080 SUPER | cuSOLVER | 612 | 600 | 0 | 0 | 0 | 0 | 2 | 4 | 6 | 0 |
-| 13.2, RTX 4080 SUPER | cuSPARSE | 460 | 418 | 0 | 0 | 2 | 0 | 2 | 1 | 37 | 0 |
+| 13.2, RTX 4080 SUPER | cuSPARSE | 460 | 420 | 0 | 0 | 0 | 0 | 2 | 1 | 37 | 0 |
 | 13.2, RTX 4080 SUPER | NPP | 8 187 | 6 457 | 0 | 0 | 0 | 23 | 12 | 20 | 1 675 | 0 |
-| 13.2, RTX 4080 SUPER | nvJPEG | 81 | 74 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
-| 13.5, RTX PRO 6000 | Runtime | 411 | 368 | 12 | 0 | 3 | 0 | 28 | 0 | 0 | 0 |
-| 13.5, RTX PRO 6000 | Driver | 685 | 532 | 14 | 0 | 11 | 0 | 128 | 0 | 0 | 0 |
+| 13.2, RTX 4080 SUPER | nvJPEG | 81 | 75 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
+| 13.5, RTX PRO 6000 | Runtime | 411 | 368 | 12 | 0 | 2 | 0 | 29 | 0 | 0 | 0 |
+| 13.5, RTX PRO 6000 | Driver | 685 | 532 | 14 | 0 | 10 | 0 | 129 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | NVML | 413 | 118 | 60 | 0 | 2 | 2 | 207 | 19 | 0 | 5 |
-| 13.5, RTX PRO 6000 | cuBLAS | 747 | 745 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 13.5, RTX PRO 6000 | cuBLAS | 747 | 747 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuBLASLt | 54 | 45 | 0 | 0 | 0 | 7 | 1 | 0 | 1 | 0 |
-| 13.5, RTX PRO 6000 | cuDNN | 235 | 226 | 0 | 0 | 1 | 6 | 2 | 0 | 0 | 0 |
+| 13.5, RTX PRO 6000 | cuDNN | 235 | 227 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuFFT | 56 | 51 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuRAND | 29 | 27 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | 13.5, RTX PRO 6000 | cuSOLVER | 620 | 614 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
-| 13.5, RTX PRO 6000 | cuSPARSE | 465 | 423 | 0 | 0 | 2 | 0 | 2 | 1 | 37 | 0 |
-| 13.5, RTX PRO 6000 | NPP | 7 753 | 6 486 | 0 | 0 | 0 | 22 | 35 | 6 | 1 204 | 0 |
-| 13.5, RTX PRO 6000 | nvJPEG | 81 | 74 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
+| 13.5, RTX PRO 6000 | cuSPARSE | 465 | 425 | 0 | 0 | 0 | 0 | 2 | 1 | 37 | 0 |
+| 13.5, RTX PRO 6000 | NPP | 7 753 | 6 485 | 0 | 0 | 0 | 23 | 35 | 6 | 1 204 | 0 |
+| 13.5, RTX PRO 6000 | nvJPEG | 81 | 75 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 
 The numbers are in [data/functions.csv](data/functions.csv). No difference is left, and
 all the rows were measured with the same version of GVirtuS. *Not called* are functions
@@ -316,12 +316,43 @@ native result. These did not, and do now:
 * the variants of the functions on external semaphores for one stream per thread
   reported a wrong reason.
 
-The functions refused take or return the address of a function or of memory of the
-server: `cublasLoggerConfigure`, `cublasXtSetCpuRoutine`, `cudnnGetCallback`,
-`nvjpegBufferPinnedRetrieve`, `cusparseLoggerOpenFile` and `cusparseLoggerSetFile`.
-Those of cuDNN that are not deterministic report measured times. The runtime and the
-driver refuse external memory and semaphores, unified functions and checkpoints: see
-[coverage](cuda-coverage.md#what-does-not-work).
+The functions of the libraries that take or return the address of a function, a file or
+memory of the server were the last ones refused, and none is now: loggers, the CPU
+routine of cuBLASXt, allocators and pinned buffers of nvJPEG. Those of cuDNN that are not
+deterministic report measured times. The runtime and the driver refuse external memory
+and semaphores and checkpoints: see [coverage](cuda-coverage.md#what-does-not-work).
+
+### Functions, files and memory of the program
+
+A single call shows little of a logger or of an allocator: what matters is what the
+library does with it later. Two programs follow it and print what happens, and their
+output must be the native one.
+
+`tests/acceptance/host_callbacks.cpp` listens to cuBLAS, cuBLASLt, cuSPARSE and cuDNN
+through callbacks and files; gives cuBLASXt a CPU routine, and compares the product with
+that of the GPU alone; decodes an image with each kind of nvJPEG allocator, and prints
+each allocation; and asks NPP for thirteen kinds of results in pageable and pinned
+memory. `tests/acceptance/graph_host_memory.cpp` launches graphs that read and write host
+memory, captured or built node by node, through the runtime, the driver and both.
+
+| CUDA, GPU | `host_callbacks` | `graph_host_memory` |
+| --- | ---: | ---: |
+| 12.0, RTX 4080 SUPER | 156 lines, equal | 39 lines, equal |
+| 12.8, Tesla V100 | 178 lines, equal | 39 lines, equal |
+| 12.8, RTX PRO 6000 | not built: no cuBLASLt | 39 lines, equal |
+| 13.2, RTX 4080 SUPER | 170 lines, equal | 42 lines, equal |
+| 13.5, RTX PRO 6000 | 158 lines, equal | 64 lines, equal |
+
+The V100 cannot reach pageable memory, so there the native program only asks NPP for
+results in pinned memory. cuDNN was included on the V100, and in a second execution with
+CUDA 13.5: the time and the number of the process in one of its messages differ, as in
+any two executions.
+
+They found two errors that the function tests could not see. Two nodes of a graph that used
+the same host memory had a copy each, so that one did not read what the other had written,
+and the last of two results could be lost. And the destination of NPP results declared as
+a pointer to one value, such as that of `nppiMean_8u_C1R_Ctx`, was sent as if it was a
+device address: in pageable memory the kernel failed.
 
 ### Functions without their objects
 

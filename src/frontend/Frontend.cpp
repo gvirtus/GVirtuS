@@ -324,6 +324,7 @@ bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<
         } else {
             header.after = Unordered() ? 0 : s.issued.load();
         }
+        if (Unordered()) header.flags |= common::RequestHeader::kAnswering;
         communicator->Write(reinterpret_cast<const char *>(&header), sizeof(header));
         communicator->Write(routine, header.nameLength);
         const char *content = input.GetBuffer();

@@ -2,6 +2,7 @@
 
 #include <gvirtus/backend/Descriptor.h>
 #include <gvirtus/backend/Streaming.h>
+#include <gvirtus/common/ClientFunctions.h>
 #include <gvirtus/common/Session.h>
 #include <gvirtus/common/Wire.h>
 
@@ -300,6 +301,7 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
                 }
 
             snprintf(current_routine, sizeof(current_routine), "%s", routine.c_str());
+            common::client_functions::Answering() = (header.flags & RequestHeader::kAnswering) != 0;
             if (stream != streaming.end()) {
                 bool replied = false;
                 Streaming call{*client, header.payload, mGeneration.load(), [&](std::uint64_t size) {
