@@ -165,8 +165,8 @@ One result on the V100, of `nppiFloodFillGradient_8u_C1IR_Ctx`, differed from th
 native one, and repeating the native call did not explain it. The 73 flood fill
 functions were then executed 480 times each on both sides: 36 vary natively, and the
 same 36 remotely, about as often and with the same most common result. The value in
-question is among the native ones, so the table counts it as not deterministic. The
-last run on the V100 showed two others, `nppiFloodFillRangeBoundary_32u_C1IR_Ctx` and
+question is among the native ones, so the table counts it as not deterministic. Another
+run on the V100 showed two others, `nppiFloodFillRangeBoundary_32u_C1IR_Ctx` and
 `nppiFloodFillGradient_8u_C3IR`. Repeated 480 times on each side, the first gave 52
 different results natively and 46 remotely; the second departed from its usual result
 once natively and twice remotely. The most frequent result is the same on both sides,
@@ -178,7 +178,7 @@ counted as not deterministic.
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 12.0, RTX 4080 SUPER | Runtime | 349 | 315 | 1 | 0 | 7 | 0 | 26 | 0 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | Driver | 535 | 434 | 3 | 0 | 3 | 0 | 95 | 0 | 0 | 0 |
-| 12.0, RTX 4080 SUPER | NVML | 282 | 76 | 48 | 0 | 0 | 0 | 145 | 11 | 2 | 0 |
+| 12.0, RTX 4080 SUPER | NVML | 286 | 77 | 49 | 0 | 0 | 0 | 145 | 11 | 2 | 2 |
 | 12.0, RTX 4080 SUPER | cuBLAS | 729 | 727 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | cuBLASLt | 44 | 44 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 12.0, RTX 4080 SUPER | cuDNN | 220 | 211 | 0 | 0 | 1 | 6 | 2 | 0 | 0 | 0 |
@@ -186,36 +186,36 @@ counted as not deterministic.
 | 12.0, RTX 4080 SUPER | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 12.0, RTX 4080 SUPER | cuSOLVER | 598 | 592 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | 12.0, RTX 4080 SUPER | cuSPARSE | 454 | 410 | 0 | 0 | 2 | 0 | 2 | 1 | 39 | 0 |
-| 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 403 | 0 | 0 | 0 | 43 | 5 | 19 | 39 | 0 |
+| 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 406 | 0 | 0 | 0 | 40 | 5 | 19 | 39 | 0 |
 | 12.0, RTX 4080 SUPER | nvJPEG | 75 | 68 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | Runtime | 392 | 358 | 1 | 0 | 8 | 0 | 25 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | Driver | 611 | 491 | 3 | 0 | 9 | 0 | 108 | 0 | 0 | 0 |
-| 12.8, Tesla V100 | NVML | 345 | 99 | 56 | 0 | 0 | 2 | 172 | 16 | 0 | 0 |
+| 12.8, Tesla V100 | NVML | 350 | 100 | 56 | 0 | 0 | 1 | 172 | 16 | 0 | 5 |
 | 12.8, Tesla V100 | cuBLAS | 735 | 733 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuBLASLt | 45 | 44 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | 12.8, Tesla V100 | cuDNN | 218 | 209 | 0 | 0 | 1 | 6 | 2 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuFFT | 55 | 50 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
-| 12.8, Tesla V100 | cuSOLVER | 602 | 563 | 0 | 0 | 0 | 0 | 32 | 1 | 6 | 0 |
+| 12.8, Tesla V100 | cuSOLVER | 606 | 563 | 0 | 0 | 0 | 0 | 32 | 5 | 6 | 0 |
 | 12.8, Tesla V100 | cuSPARSE | 460 | 418 | 0 | 0 | 2 | 0 | 2 | 1 | 37 | 0 |
-| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 487 | 0 | 0 | 0 | 41 | 6 | 6 | 7 | 0 |
-| 12.8, Tesla V100 | NPP | 12 547 | 12 482 | 0 | 0 | 0 | 32 | 5 | 21 | 7 | 0 |
+| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 492 | 0 | 0 | 0 | 36 | 6 | 6 | 7 | 0 |
+| 12.8, Tesla V100 | NPP | 12 547 | 12 478 | 0 | 0 | 0 | 35 | 6 | 21 | 7 | 0 |
 | 12.8, Tesla V100 | nvJPEG | 78 | 71 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | Runtime | 408 | 365 | 12 | 0 | 3 | 0 | 28 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | Driver | 661 | 522 | 14 | 0 | 9 | 0 | 116 | 0 | 0 | 0 |
-| 13.2, RTX 4080 SUPER | NVML | 380 | 97 | 59 | 0 | 0 | 0 | 202 | 21 | 1 | 0 |
+| 13.2, RTX 4080 SUPER | NVML | 387 | 98 | 60 | 0 | 0 | 0 | 202 | 21 | 1 | 5 |
 | 13.2, RTX 4080 SUPER | cuBLAS | 747 | 745 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | cuBLASLt | 52 | 50 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 |
 | 13.2, RTX 4080 SUPER | cuDNN | 220 | 211 | 0 | 0 | 1 | 6 | 2 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | cuFFT | 56 | 51 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
-| 13.2, RTX 4080 SUPER | cuSOLVER | 608 | 599 | 0 | 0 | 0 | 0 | 1 | 2 | 6 | 0 |
+| 13.2, RTX 4080 SUPER | cuSOLVER | 612 | 600 | 0 | 0 | 0 | 0 | 2 | 4 | 6 | 0 |
 | 13.2, RTX 4080 SUPER | cuSPARSE | 460 | 418 | 0 | 0 | 2 | 0 | 2 | 1 | 37 | 0 |
-| 13.2, RTX 4080 SUPER | NPP | 8 187 | 6 458 | 0 | 0 | 0 | 22 | 12 | 20 | 1 675 | 0 |
+| 13.2, RTX 4080 SUPER | NPP | 8 187 | 6 457 | 0 | 0 | 0 | 23 | 12 | 20 | 1 675 | 0 |
 | 13.2, RTX 4080 SUPER | nvJPEG | 81 | 74 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | Runtime | 411 | 368 | 12 | 0 | 3 | 0 | 28 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | Driver | 685 | 532 | 14 | 0 | 11 | 0 | 128 | 0 | 0 | 0 |
-| 13.5, RTX PRO 6000 | NVML | 406 | 117 | 60 | 0 | 2 | 2 | 206 | 19 | 0 | 0 |
+| 13.5, RTX PRO 6000 | NVML | 413 | 118 | 60 | 0 | 2 | 2 | 207 | 19 | 0 | 5 |
 | 13.5, RTX PRO 6000 | cuBLAS | 747 | 745 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuBLASLt | 54 | 45 | 0 | 0 | 0 | 7 | 1 | 0 | 1 | 0 |
 | 13.5, RTX PRO 6000 | cuDNN | 235 | 226 | 0 | 0 | 1 | 6 | 2 | 0 | 0 | 0 |
@@ -223,13 +223,13 @@ counted as not deterministic.
 | 13.5, RTX PRO 6000 | cuRAND | 29 | 27 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | 13.5, RTX PRO 6000 | cuSOLVER | 620 | 614 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | 13.5, RTX PRO 6000 | cuSPARSE | 465 | 423 | 0 | 0 | 2 | 0 | 2 | 1 | 37 | 0 |
-| 13.5, RTX PRO 6000 | NPP | 7 753 | 6 485 | 0 | 0 | 0 | 23 | 35 | 6 | 1 204 | 0 |
+| 13.5, RTX PRO 6000 | NPP | 7 753 | 6 486 | 0 | 0 | 0 | 22 | 35 | 6 | 1 204 | 0 |
 | 13.5, RTX PRO 6000 | nvJPEG | 81 | 74 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 |
 
-The numbers are in [data/functions.csv](data/functions.csv). No difference is left. The
-rows of the runtime and of the driver are the last measured; those of the other libraries
-preceded the final changes, which concern callbacks and graphs only. *Not called* is zero everywhere: how the functions
-that need objects a test cannot have were called is explained [below](#functions-without-their-objects).
+The numbers are in [data/functions.csv](data/functions.csv). No difference is left, and
+all the rows were measured with the same version of GVirtuS. *Not called* are functions
+of NVML that would change the whole machine. How those that need objects a test cannot
+have were called is explained [below](#functions-without-their-objects).
 The first executions found these errors, now corrected:
 
 * arrays of plane addresses in planar image functions were sent as if they were in
@@ -322,7 +322,10 @@ natively too. On the machine with CUDA 13.2, the native cuFFT cannot link a
 callback given as intermediate code: the test checks that GVirtuS returns the same
 error, not that such a callback computes the right values.
 
-One defect belongs to the library: in CUDA 12.0 and 12.8,
+Two defects belong to the libraries. `cusolverRfBatchAnalyze` crashes in CUDA 12.8 and
+13.2, also in a small program without GVirtuS, with every algorithm; so do some of the
+functions that follow it, and on those versions batched refactorization is not tested. It
+gives the native results with 12.0 and 13.5. In CUDA 12.0 and 12.8,
 `nppiYCCKToCMYK_JPEG_601_8u_P4R_Ctx` writes the fourth plane through the element after
 the end of `pDst`. The server supplies that element, equal to the fourth, so that the
 result is the documented one.

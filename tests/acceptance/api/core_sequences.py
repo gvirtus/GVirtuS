@@ -153,13 +153,15 @@ class Nvml(Named):
     NUMBERS = [(r'nvmlDeviceGetSupportedPerformanceStates', r'size', '64'), (r'\w*', r'eventTypes', 'nvmlEventTypeXidCriticalError'), (r'\w*', r'length|size', '96'), (r'\w*', r'(cpu|node)SetSize', '16'), (r'\w*', r'valuesCount', '4'), (r'\w*', r'timeoutms', '10'), (r'\w*', r'pid', '1')]
     FLOWS = [('session', 'Init_v2 InitWithFlags Shutdown Shutdown Shutdown Init_v2'), ('events', 'EventSetCreate DeviceRegisterEvents@device=e.Object<nvmlDevice_t>("device",~api::make<float>) EventSetWait_v2 EventSetFree'),
              ('systemEvents', 'SystemEventSetCreate SystemRegisterEvents SystemEventSetWait SystemEventSetFree'),
-             ('gpm', 'GpmSampleAlloc GpmQueryDeviceSupport GpmQueryIfStreamingEnabled GpmSampleGet GpmSampleGet@gpmSample=e.Object<nvmlGpmSample_t>("second",~api::make<float>) GpmMigSampleGet@gpuInstanceId=99 GpmMetricsGet GpmSampleFree'),
+             ('gpm', 'GpmSampleAlloc GpmQueryDeviceSupport GpmQueryIfStreamingEnabled GpmSampleGet GpmSampleGet@gpmSample=e.Object<nvmlGpmSample_t>("second",~api::make<float>) GpmMetricsGet GpmSampleFree'),
+             # Apart: some drivers crash on a GPU without partitions, or without valid samples.
+             ('gpmpart', 'GpmSampleAlloc GpmMigSampleGet@gpuInstanceId=99'), ('gpmfree', 'GpmSampleAlloc GpmSampleFree'),
              ('clocks', 'DeviceGetSupportedMemoryClocks DeviceGetSupportedGraphicsClocks@memoryClockMHz=e.Host<unsigned>("clocksMHz",~api::Junk)[0]')]
 
     def flows(self, header):
         for name, steps in super().flows(header):
-            if not re.fullmatch('alone-' + self.NOT_CALLED, name):
-                yield name, ['api::start(e);'] + steps
+            skipped = re.fullmatch('alone-' + self.NOT_CALLED, name)
+            yield (name[6:], []) if skipped else (name, ['api::start(e);'] + steps)
 
     def version(self, header, base):
         """Number in the name of the structure, if it starts with its version."""
@@ -223,7 +225,6 @@ class Scripted(Sequences):
     A script that needs the types of some versions says it after its name, [name: CUDA_VERSION >= 12080].
     """
     ENDINGS = ('', '_ptds', '_ptsz', '_v2', '_v2_ptds', '_v2_ptsz', '_v3', '_v3_ptsz', '_v4')
-    NOT_CALLED = {}
 
     def step(self, header, f, line, after):
         call = 'function(%s)' % line[line.index('(') + 1:-1]
@@ -294,7 +295,3 @@ class Driver(Scripted):
     headers, prefix, support, link = ['cuda.h'], r'cu[A-Z]\w+', 'cuda_values.h', ['cuda']
     script, version, define = 'cuda.flows', 'CUDA_VERSION', ['__CUDA_API_VERSION_INTERNAL']
     kernels = [('api_ptx', 'kernels.cu', '--ptx')]
-    # A number of a process: natively the one of the test, but it means nothing to the server.
-    NOT_CALLED = {n: 'about another process' for n in (
-        'cuCheckpointProcessCheckpoint', 'cuCheckpointProcessLock', 'cuCheckpointProcessRestore',
-        'cuCheckpointProcessUnlock')}

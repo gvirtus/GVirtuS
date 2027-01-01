@@ -354,6 +354,10 @@ class Cusolver(Sequences):
         ('mggetrf', MG + 'MgGetrf_bufferSize MgGetrs_bufferSize MgGetrf MgGetrs', MGN, 'D'),
         ('rfdevice', 'RfSetupDevice RfAnalyze RfRefactor RfSolve@nrhs=1 RfDestroy', [], 'D'),
         ('rfbatch', 'RfBatchSetupHost RfBatchAnalyze RfBatchResetValues RfBatchRefactor RfBatchSolve@nrhs=1 RfBatchZeroPivot', [('batchSize', '2')], 'D'),
+        # cuSOLVER 12.8 and 13.2 crash in RfBatchAnalyze, whatever the matrix and the algorithm, and then in some of the
+        # functions that need it: each one is called without it, apart.
+        *[('rfbatch' + n, 'RfBatchSetupHost RfBatch' + n, [('batchSize', '2'), ('nrhs', '1')], 'D')
+          for n in ('ResetValues', 'Refactor', 'Solve', 'ZeroPivot')],
     ] + [('gesv' + p, 'Dn%sgesv_bufferSize Dn%sgesv' % (p, p)) for p in 'SS SH SB SX DD DS DH DB DX CC CK CE CY ZZ ZC ZK ZE ZY'.split()] \
       + [('gels' + p, 'Dn%sgels_bufferSize Dn%sgels' % (p, p)) for p in 'SS SH SB SX DD DS DH DB DX CC CK CE CY ZZ ZC ZK ZE ZY'.split()]
 

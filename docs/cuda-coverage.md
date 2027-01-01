@@ -38,8 +38,11 @@ supported" and name the parameter.
 
 **Being forwarded is not the same as being tested.** Every library is tested one function
 at a time against native execution; see the [evaluation](evaluation.md#one-function-at-a-time).
-No declared function is left without a call. For some the call can only fail, natively
-too: those of external memory and semaphores receive no object, or an invalid one;
+Five functions of NVML are never called, because they would change the whole machine and
+take no device that could be invalid: `nvmlDeviceDiscoverGpus`, `nvmlSetVgpuVersion`,
+`nvmlSystemSetConfComputeGpusReadyState`, `nvmlSystemSetNvlinkBwMode` and
+`nvmlSystemSetConfComputeKeyRotationThresholdInfo`. Every other declared function is. For
+some the call can only fail, natively too: those of external memory and semaphores receive no object, or an invalid one;
 those of checkpoints another process, which does not use CUDA; and those of NVML that
 would change the state of a GPU no device. The interoperability with graphics is only
 tested for its answer to invalid arguments.
