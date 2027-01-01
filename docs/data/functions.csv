@@ -21,9 +21,14 @@ cuda,library,gpu,functions,differs,refused,same,same_nothing_written,status_only
 12.8,curand,Tesla V100,29,0,0,15,11,0,0,1,0,2,0
 12.8,cusolver,Tesla V100,606,0,0,457,106,0,0,32,5,6,0
 12.8,cusparse,Tesla V100,460,0,0,290,130,0,0,2,1,37,0
-12.8,npp,RTX PRO 6000 Blackwell,12547,0,0,12439,47,0,42,6,6,7,0
 12.8,npp,Tesla V100,12547,0,0,12436,47,0,44,7,6,7,0
 12.8,nvjpeg,Tesla V100,78,0,0,23,49,0,0,6,0,0,0
+12.8,cudart,RTX PRO 6000 Blackwell,392,0,7,163,194,1,0,27,0,0,0
+12.8,cuda,RTX PRO 6000 Blackwell,611,0,9,237,257,3,0,105,0,0,0
+12.8,nvml,RTX PRO 6000 Blackwell,350,0,0,74,34,58,0,163,16,0,5
+12.8,cudnn,RTX PRO 6000 Blackwell,235,0,0,129,98,0,6,2,0,0,0
+12.8,npp,RTX PRO 6000 Blackwell,12547,0,0,12431,47,0,48,8,6,7,0
+12.8,nvjpeg,RTX PRO 6000 Blackwell,78,0,0,23,49,0,0,6,0,0,0
 13.2,cudart,GeForce RTX 4080 SUPER,408,0,2,171,194,12,0,29,0,0,0
 13.2,cuda,GeForce RTX 4080 SUPER,661,0,8,250,272,14,0,117,0,0,0
 13.2,nvml,GeForce RTX 4080 SUPER,387,0,0,69,29,60,0,202,21,1,5

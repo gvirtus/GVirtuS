@@ -52,8 +52,7 @@ The failures with GVirtuS:
 | `UnifiedMemoryPerf` on Ethernet | exceeded the limit of 150 s: it moves managed memory back and forth, at 0.12 GB/s |
 
 Samples that need a display, MPI, or libraries that were not installed were not
-built. The run of CUDA 12.8 on the Blackwell preceded the last changes to the runtime
-and the driver; the others followed them.
+built.
 
 ### PyTorch and TensorFlow
 
@@ -204,6 +203,16 @@ but some of the rare ones were seen only remotely, so here the evidence is that 
 function varies natively too, not that each remote result is a native one. They are
 counted as not deterministic.
 
+The RTX PRO 6000 showed three more, each in one run only. `nppiWMSSSIMBatch_8u_C3R` and
+`nppiFloodFillGradient_8u_C3IR_Ctx` depart from their usual result once or twice in 480
+native executions. `nppiFloodFillRangeBoundary_8u_C3IR_Ctx` varies much more, and not equally
+in all the memories: 94 different results natively in the memory of the device, 19 in ordinary
+memory. Through GVirtuS they are 96 and 115, because there the kernel always works in the
+memory of the device. The two most frequent results are the same everywhere.
+
+On that machine the toolkit 12.8 has no cuBLAS, cuFFT, cuRAND, cuSOLVER and cuSPARSE, which
+were tested with that version on the V100.
+
 | CUDA, GPU | Library | Functions | Equal | Status only | Different | Refused by GVirtuS | Not deterministic | Same error | Fails natively | Not exported | Not called |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 12.0, RTX 4080 SUPER | Runtime | 349 | 315 | 1 | 0 | 7 | 0 | 26 | 0 | 0 | 0 |
@@ -228,7 +237,12 @@ counted as not deterministic.
 | 12.8, Tesla V100 | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 12.8, Tesla V100 | cuSOLVER | 606 | 563 | 0 | 0 | 0 | 0 | 32 | 5 | 6 | 0 |
 | 12.8, Tesla V100 | cuSPARSE | 460 | 420 | 0 | 0 | 0 | 0 | 2 | 1 | 37 | 0 |
-| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 486 | 0 | 0 | 0 | 42 | 6 | 6 | 7 | 0 |
+| 12.8, RTX PRO 6000 | Runtime | 392 | 357 | 1 | 0 | 7 | 0 | 27 | 0 | 0 | 0 |
+| 12.8, RTX PRO 6000 | Driver | 611 | 494 | 3 | 0 | 9 | 0 | 105 | 0 | 0 | 0 |
+| 12.8, RTX PRO 6000 | NVML | 350 | 108 | 58 | 0 | 0 | 0 | 163 | 16 | 0 | 5 |
+| 12.8, RTX PRO 6000 | cuDNN | 235 | 227 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
+| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 478 | 0 | 0 | 0 | 48 | 8 | 6 | 7 | 0 |
+| 12.8, RTX PRO 6000 | nvJPEG | 78 | 72 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | NPP | 12 547 | 12 483 | 0 | 0 | 0 | 44 | 7 | 6 | 7 | 0 |
 | 12.8, Tesla V100 | nvJPEG | 78 | 72 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | Runtime | 408 | 365 | 12 | 0 | 2 | 0 | 29 | 0 | 0 | 0 |
@@ -374,16 +388,18 @@ matrices, factors on the device, batches, and matrices stored in tiles.
 | 12.0, RTX 4080 SUPER | pinned | 14 554 | 14 272 | 0 | 0 | 54 | 139 | 5 | 84 |
 | 12.0, RTX 4080 SUPER | ordinary | 14 554 | 14 378 | 8 | 6 | 67 | 6 | 5 | 84 |
 | 12.8, Tesla V100 | pinned | 14 611 | 14 324 | 0 | 1 | 52 | 171 | 12 | 51 |
+| 12.8, RTX PRO 6000 | pinned | 12 782 | 12 571 | 0 | 0 | 60 | 138 | 6 | 7 |
+| 12.8, RTX PRO 6000 | ordinary | 12 782 | 12 688 | 8 | 4 | 63 | 6 | 6 | 7 |
 | 13.2, RTX 4080 SUPER | pinned | 10 285 | 8 429 | 0 | 0 | 36 | 86 | 15 | 1 719 |
 | 13.2, RTX 4080 SUPER | ordinary | 10 285 | 8 483 | 0 | 5 | 43 | 20 | 15 | 1 719 |
 | 13.5, RTX PRO 6000 | pinned | 9 896 | 8 487 | 0 | 0 | 41 | 110 | 10 | 1 248 |
 | 13.5, RTX PRO 6000 | ordinary | 9 896 | 8 532 | 6 | 17 | 42 | 41 | 10 | 1 248 |
 
 The numbers for each library are in [data/host-memory.csv](data/host-memory.csv). The
-eight different results of CUDA 12.0 are of `nppiHistogramEven_8u_*`, with and without
+eight different results of CUDA 12.0, and of 12.8 on the RTX PRO 6000, are of `nppiHistogramEven_8u_*`, with and without
 context. The histogram is equal: NPP also increments up to three elements after its
 end. Through GVirtuS these fall in the copy, and the memory of the program stays as it
-was. Later versions do not do it. Most of the refused calls are natively errors too: the
+was. CUDA 13 does not do it. Most of the refused calls are natively errors too: the
 arguments of the test are rejected, so the size of the work area is unknown. So is the one of
 the V100, already in the previous table. The others are `cusparseBsrSetStridedBatch` and ten
 conversions of images new in CUDA 13.5, explained in
@@ -446,8 +462,8 @@ names it: fused operations, whose pack keeps addresses; a product added to a gra
 launched with other values, and then updated with other matrices; and a convolution followed by
 a normalization, an activation, a pooling, a dropout and a fused operation on a stream that is being
 captured, in the relaxed and in the global mode. The output is the native one with CUDA 12.0
-and 13.2 in ordinary and in pinned memory, with CUDA 13.5 in ordinary memory, and with CUDA 12.8
-on the V100 in pinned memory. It found three errors, two of which did not depend on cuDNN:
+and 13.2, and with 12.8 on the RTX PRO 6000, in ordinary and in pinned memory, with CUDA 13.5 in
+ordinary memory, and with CUDA 12.8 on the V100 in pinned memory. It found three errors, two of which did not depend on cuDNN:
 
 * pinned memory used for the first time during a capture in the global mode, the default one,
   invalidated the capture, because its counterpart was allocated then;
@@ -462,7 +478,7 @@ cuBLAS, one of them of a batch; factors and results for the kernels; a product o
 bias; a step of an iterative solver, where cuSPARSE and cuBLAS work on the same vectors, and
 whose objects are destroyed before the first launch; a factorization of cuSOLVER with its
 solution; sums, means and a batch of resized images of NPP. Its output is the native one
-with CUDA 12.0, 13.2 and 13.5 in ordinary memory, and with 13.2, and 12.8 on the V100, in pinned
+with CUDA 12.0, 13.2 and 13.5 in ordinary memory, and with 13.2, 13.5, and 12.8 on the V100, in pinned
 memory. With CUDA 12.0 and pinned memory there is no reference: the native program does not end.
 `cusparseCsr2cscEx2` is not in the test, because the graph that contains it fails natively too.
 

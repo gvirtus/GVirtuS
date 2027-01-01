@@ -6,8 +6,11 @@
 #pragma once
 #include <cuComplex.h>
 #include <cuda_bf16.h>
-#include <cusparse.h>
 #include <library_types.h>
+#if __has_include(<cusparse.h>)  // an installation can lack it
+#include <cusparse.h>
+#define API_HAS_SPARSE
+#endif
 
 #include <map>
 
@@ -484,6 +487,7 @@ inline int run(const std::vector<Flow>& flows, int argc, char** argv, bool (*)(i
     _exit(0);
 }
 
+#ifdef API_HAS_SPARSE
 // Objects of cuSPARSE. T is the type of the numbers of the sequence.
 template <class T>
 void make(Env& e, cusparseSpMatDescr_t* m, const std::string& key) {
@@ -523,6 +527,7 @@ void make(Env&, cusparseHandle_t* h, const std::string&) {
     }();
     *h = shared;
 }
+#endif
 #define MAKE(type, function)                       \
     template <class T>                             \
     void make(Env&, type* o, const std::string&) { \

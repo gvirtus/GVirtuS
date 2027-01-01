@@ -24,6 +24,7 @@ class Sequences:
     ALIAS, ENUMS, KINDS = {}, {}, []
     OVERLOADED = r'(?!)'    # the headers add C++ versions with the same name
     includes = []           # directories of this project with headers the test needs
+    BY_HAND = []  # (functions, arrays for the kernels) that the generator does not know
 
     def placed(self, f, p):
         return 'Host' if re.fullmatch(self.HOST, p.name) or re.fullmatch(self.HOST_FUNCTIONS, f.name) else 'Device'
@@ -470,7 +471,6 @@ class Cublas(Sequences):
 
 class Named(Sequences):
     """In the texts, {p} is the name of the parameter and {h} takes the address of an object if the function wants it."""
-    BY_HAND = []  # (functions, arrays for the kernels) that the generator does not know
 
     def argument(self, header, f, p, i, T, flow):
         own = {'{h}': '&' if '*' in p.tokens else '', '{p}': p.name,

@@ -284,6 +284,8 @@ def build(args):
     header = headers(library.headers, args.include, define=getattr(library, 'define', ()))
     header.version = toolkit_version(args.include)
     os.makedirs(args.out, exist_ok=True)
+    if os.path.exists(os.path.join(args.out, 'test')):
+        os.remove(os.path.join(args.out, 'test'))  # if this build fails, nobody must run the previous one
     tests, skipped = [], []
     flows = isinstance(library, sequences.Sequences)
     for name, lines, variants in [(n, s, 1) for n, s in library.flows(header)] if flows else library.tests(header):
