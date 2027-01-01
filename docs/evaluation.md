@@ -216,20 +216,20 @@ counted as not deterministic.
 | 12.0, RTX 4080 SUPER | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 12.0, RTX 4080 SUPER | cuSOLVER | 598 | 592 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | 12.0, RTX 4080 SUPER | cuSPARSE | 454 | 412 | 0 | 0 | 0 | 0 | 2 | 1 | 39 | 0 |
-| 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 404 | 0 | 0 | 0 | 42 | 5 | 19 | 39 | 0 |
+| 12.0, RTX 4080 SUPER | NPP | 12 509 | 12 408 | 0 | 0 | 0 | 51 | 7 | 4 | 39 | 0 |
 | 12.0, RTX 4080 SUPER | nvJPEG | 75 | 69 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | Runtime | 392 | 358 | 1 | 0 | 7 | 0 | 26 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | Driver | 611 | 491 | 3 | 0 | 8 | 0 | 109 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | NVML | 350 | 100 | 56 | 0 | 0 | 1 | 172 | 16 | 0 | 5 |
 | 12.8, Tesla V100 | cuBLAS | 735 | 735 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 12.8, Tesla V100 | cuBLASLt | 45 | 39 | 0 | 0 | 0 | 5 | 0 | 0 | 1 | 0 |
+| 12.8, Tesla V100 | cuBLASLt | 45 | 44 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | 12.8, Tesla V100 | cuDNN | 218 | 210 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuFFT | 55 | 50 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 12.8, Tesla V100 | cuSOLVER | 606 | 563 | 0 | 0 | 0 | 0 | 32 | 5 | 6 | 0 |
 | 12.8, Tesla V100 | cuSPARSE | 460 | 420 | 0 | 0 | 0 | 0 | 2 | 1 | 37 | 0 |
 | 12.8, RTX PRO 6000 | NPP | 12 547 | 12 486 | 0 | 0 | 0 | 42 | 6 | 6 | 7 | 0 |
-| 12.8, Tesla V100 | NPP | 12 547 | 12 481 | 0 | 0 | 0 | 33 | 5 | 21 | 7 | 0 |
+| 12.8, Tesla V100 | NPP | 12 547 | 12 483 | 0 | 0 | 0 | 44 | 7 | 6 | 7 | 0 |
 | 12.8, Tesla V100 | nvJPEG | 78 | 72 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | Runtime | 408 | 365 | 12 | 0 | 2 | 0 | 29 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | Driver | 661 | 522 | 14 | 0 | 8 | 0 | 117 | 0 | 0 | 0 |
@@ -240,20 +240,20 @@ counted as not deterministic.
 | 13.2, RTX 4080 SUPER | cuFFT | 56 | 51 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 13.2, RTX 4080 SUPER | cuSOLVER | 612 | 600 | 0 | 0 | 0 | 0 | 2 | 4 | 6 | 0 |
-| 13.2, RTX 4080 SUPER | cuSPARSE | 460 | 420 | 0 | 0 | 0 | 0 | 2 | 1 | 37 | 0 |
-| 13.2, RTX 4080 SUPER | NPP | 8 187 | 6 457 | 0 | 0 | 0 | 23 | 12 | 20 | 1 675 | 0 |
+| 13.2, RTX 4080 SUPER | cuSPARSE | 467 | 420 | 0 | 0 | 0 | 0 | 5 | 5 | 37 | 0 |
+| 13.2, RTX 4080 SUPER | NPP | 8 187 | 6 468 | 0 | 0 | 0 | 25 | 13 | 6 | 1 675 | 0 |
 | 13.2, RTX 4080 SUPER | nvJPEG | 81 | 75 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | Runtime | 411 | 368 | 12 | 0 | 2 | 0 | 29 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | Driver | 685 | 532 | 14 | 0 | 10 | 0 | 129 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | NVML | 413 | 118 | 60 | 0 | 2 | 2 | 207 | 19 | 0 | 5 |
 | 13.5, RTX PRO 6000 | cuBLAS | 747 | 747 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuBLASLt | 54 | 45 | 0 | 0 | 0 | 7 | 1 | 0 | 1 | 0 |
-| 13.5, RTX PRO 6000 | cuDNN | 235 | 227 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
+| 13.5, RTX PRO 6000 | cuDNN | 235 | 221 | 0 | 0 | 0 | 12 | 2 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuFFT | 56 | 51 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuRAND | 29 | 27 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | 13.5, RTX PRO 6000 | cuSOLVER | 620 | 614 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
-| 13.5, RTX PRO 6000 | cuSPARSE | 465 | 425 | 0 | 0 | 0 | 0 | 2 | 1 | 37 | 0 |
-| 13.5, RTX PRO 6000 | NPP | 7 753 | 6 485 | 0 | 0 | 0 | 23 | 35 | 6 | 1 204 | 0 |
+| 13.5, RTX PRO 6000 | cuSPARSE | 487 | 439 | 0 | 0 | 0 | 0 | 7 | 4 | 37 | 0 |
+| 13.5, RTX PRO 6000 | NPP | 7 753 | 6 482 | 0 | 0 | 0 | 25 | 36 | 6 | 1 204 | 0 |
 | 13.5, RTX PRO 6000 | nvJPEG | 81 | 75 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 
 The numbers are in [data/functions.csv](data/functions.csv). No difference is left, and
@@ -360,29 +360,30 @@ device address: in pageable memory the kernel failed.
 
 The same tests were executed again with every array that a kernel uses, and whose size the
 generator knows, in memory of the program: pinned, and ordinary where the GPU can reach it
-natively, which excludes the V100. Images of NPP and the arrays of the generic interface of
-cuSPARSE stay in device memory, for the reason given in
-[coverage](cuda-coverage.md#arrays-for-the-kernels-in-host-memory). Before this version,
-1 424 of these functions with CUDA 12.8 returned "not supported" when given ordinary memory.
+natively, which excludes the V100. This includes the images of NPP, the descriptors of its
+batches, and the arrays and work areas of the generic interface of cuSPARSE. The tensors of
+cuDNN and the matrices of cuBLASLt stay in device memory, for the reason given in
+[coverage](cuda-coverage.md#arrays-for-the-kernels-in-host-memory).
 
 | CUDA, GPU | Memory | Functions | Equal | Different | Refused by GVirtuS | Not deterministic | Same error | Fails natively | Not exported |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 12.0, RTX 4080 SUPER | pinned | 14 510 | 14 231 | 0 | 0 | 38 | 137 | 20 | 84 |
-| 12.0, RTX 4080 SUPER | ordinary | 14 510 | 14 351 | 8 | 2 | 51 | 7 | 7 | 84 |
-| 12.8, Tesla V100 | pinned | 14 566 | 14 274 | 0 | 0 | 46 | 169 | 27 | 50 |
-| 13.2, RTX 4080 SUPER | pinned | 10 226 | 8 373 | 0 | 0 | 27 | 83 | 25 | 1 718 |
-| 13.2, RTX 4080 SUPER | ordinary | 10 226 | 8 447 | 0 | 1 | 31 | 17 | 12 | 1 718 |
-| 13.5, RTX PRO 6000 | pinned | 9 820 | 8 438 | 0 | 0 | 25 | 103 | 7 | 1 247 |
-| 13.5, RTX PRO 6000 | ordinary | 9 820 | 8 497 | 0 | 1 | 30 | 38 | 7 | 1 247 |
+| 12.0, RTX 4080 SUPER | pinned | 14 510 | 14 228 | 0 | 0 | 54 | 139 | 5 | 84 |
+| 12.0, RTX 4080 SUPER | ordinary | 14 510 | 14 334 | 8 | 6 | 67 | 6 | 5 | 84 |
+| 12.8, Tesla V100 | pinned | 14 566 | 14 281 | 0 | 0 | 52 | 171 | 12 | 50 |
+| 13.2, RTX 4080 SUPER | pinned | 10 233 | 8 379 | 0 | 0 | 35 | 86 | 15 | 1 718 |
+| 13.2, RTX 4080 SUPER | ordinary | 10 233 | 8 433 | 0 | 5 | 42 | 20 | 15 | 1 718 |
+| 13.5, RTX PRO 6000 | pinned | 9 842 | 8 442 | 0 | 0 | 34 | 109 | 10 | 1 247 |
+| 13.5, RTX PRO 6000 | ordinary | 9 842 | 8 487 | 6 | 17 | 35 | 40 | 10 | 1 247 |
 
 The numbers for each library are in [data/host-memory.csv](data/host-memory.csv). The
-eight different results are of `nppiHistogramEven_8u_*`, with and without context, in
-CUDA 12.0. The histogram is equal: NPP also increments up to three elements after its
+eight different results of CUDA 12.0 are of `nppiHistogramEven_8u_*`, with and without
+context. The histogram is equal: NPP also increments up to three elements after its
 end. Through GVirtuS these fall in the copy, and the memory of the program stays as it
-was. Later versions do not do it. The refused calls are `nppiResizeSqrPixel_8u_C1R_Advanced`,
-where the test passes arguments that NPP rejects, so that the size of the work area is
-unknown. Most of the calls with the same error in pinned memory are look-up tables of NPP,
-which accept device memory only.
+was. Later versions do not do it. Most of the refused calls are natively errors too: the
+arguments of the test are rejected, so the size of the work area is unknown. The others are
+`cusparseBsrSetStridedBatch` and ten conversions of images new in CUDA 13.5, explained in
+[coverage](cuda-coverage.md#arrays-for-the-kernels-in-host-memory). Most of the calls with
+the same error in pinned memory are look-up tables of NPP, which accept device memory only.
 
 These executions found errors of earlier versions, now corrected:
 
@@ -393,7 +394,44 @@ These executions found errors of earlier versions, now corrected:
 
 They also showed that `nppiMorphCloseBorder_8u` and `nppiMorphOpenBorder_8u` read their work
 area before writing it, and beyond the size that NPP asks for: the output of the native
-program depends on what that memory contained. The server supplies zeros.
+program depends on what that memory contained. `nppiFilterHarrisCornersBorder_8u32f_C1R`
+also reads what precedes it. The server supplies zeros on both sides.
+
+The extent of an image follows from the name of the function and the region of interest.
+Small programs, which change one row or column at a time and look at the output, found where
+NPP does something else than its name or its reference say:
+
+* an image `AC1` has two components for each pixel, and one of 24 bits written as `C1`
+  has three;
+* `nppiRGBToCbYCr422Gamma_8u_C3C2R` writes three bytes for each pixel, not two;
+* `nppiLabelMarkersUFBatch` leaves no gap between the rows, whatever the step;
+* the constants of `nppiMulDeviceCScale_8u_C4IR`, documented as device memory, and the
+  threshold of `nppiFusedAbsDiff_Threshold_GTVal` are read by the processor: with device
+  memory the native program crashes;
+* `nppiSwapChannels_*_AC4R` of CUDA 12.0 also checks a fourth element of an array declared
+  with three;
+* for a region 32 pixels wide, `nppiNV12ToRGB_8u_P2C4R` of CUDA 13.5, and the nine functions
+  added with it, read 55 pixels of each row, and the rows of the chroma plane up to the 31st
+  instead of the 16th.
+
+With its arrays in ordinary memory, the pruning by percentage of cuSPARSE
+(`cusparse[SD]pruneDense2csr*ByPercentage`) gives natively a wrong result: of 64 elements, of
+which 40% should go, it keeps 7 instead of 38. The same call in device memory keeps 38, and
+so does GVirtuS in both cases, because the library always finds the arrays on the device. We
+verified it with a small program and CUDA 12.0, 13.2 and 13.5. These functions are five of
+the six different results of CUDA 13.5 in the table, with `cusparseDestroyPruneInfo`, which
+only comes after them. With the other versions the native result of the test also changes
+from one execution to another. The sixth is `nppiFloodFillGradient_8u_C1IR_Ctx`, which
+depends on the order of the threads: the native program gives six different results from
+device memory, and always the same from ordinary memory. Through GVirtuS the image always
+is in device memory, and the results are some of those six.
+
+One function at a time does not show what happens when a program changes its arrays between
+two uses of the same object. `tests/acceptance/sparse_host_memory.cpp` solves a system by the
+conjugate gradient method, with every array in ordinary memory and the vectors updated by the
+processor, then changes the matrix, and ends with triangular solutions. The output is the
+native one with CUDA 12.0, 13.2 and 13.5, in ordinary and in pinned memory, and with
+CUDA 12.8 on the V100 in pinned memory.
 
 To see whether an object of a library keeps the address of an array after the call, when the
 copy no longer exists, the tests in ordinary memory were repeated with CUDA 13.5 and a server

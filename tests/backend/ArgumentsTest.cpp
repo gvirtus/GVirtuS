@@ -52,10 +52,11 @@ void UseFakeDevice() {
     functions.release = [](void* device) { staged--, free(device); };
 }
 
-void AppendStaged(Buffer& request, const char* content, std::uint64_t size, std::uint32_t flags) {
+void AppendStaged(Buffer& request, const char* content, std::uint64_t size, std::uint32_t flags, std::int64_t start = 0) {
     Append(request, PointerTag::Staged);
     Append(request, size);
     Append(request, flags);
+    Append(request, start);
     if (flags & gvirtus::common::kStagedSent) memcpy(request.AppendAligned(size), content, size);
 }
 
@@ -90,6 +91,7 @@ void TestStaged() {
             Append(bad, PointerTag::Staged);
             Append(bad, size);
             Append(bad, flags);
+            Append<std::int64_t>(bad, 0);
             bool accepted = true;
             try {
                 Arguments arguments(bad);
@@ -116,11 +118,83 @@ void TestStaged() {
     }
     assert(!accepted && staged == 0);
 }
+
+/** An array that begins before, or after, the address that the function receives. */
+void TestStagedStart() {
+    using namespace gvirtus::common;
+    for (const std::int64_t start : {std::int64_t{-4}, std::int64_t{4}}) {
+        Buffer request;
+        request.Add<std::uint64_t>(0);
+        AppendStaged(request, "kernels", 8, kStagedSent, start);
+        Arguments arguments(request);
+        const auto received = reinterpret_cast<std::uintptr_t>(arguments.Pointer<char*>());
+        assert(strcmp(reinterpret_cast<const char*>(received + start), "kernels") == 0);
+    }
+    for (const std::int64_t start : {std::numeric_limits<std::int64_t>::min(), std::numeric_limits<std::int64_t>::max()}) {
+        Buffer request;
+        request.Add<std::uint64_t>(0);
+        AppendStaged(request, "kernels", 8, kStagedSent, start);
+        bool accepted = true;
+        try {
+            Arguments arguments(request);
+            arguments.Pointer<char*>();
+        } catch (const std::string&) {
+            accepted = false;
+        }
+        assert(!accepted);
+    }
+    assert(staged == 0);
+}
+
+/** Structures that contain addresses: these become the ones of the arrays on the device. */
+void TestStagedStructures() {
+    using namespace gvirtus::common;
+    struct Item {
+        void* address;
+        std::uint64_t value;
+    };
+    const auto request = [](Buffer& to, std::uint64_t size, std::uint64_t offset) {
+        const Item items[2] = {{nullptr, 7}, {nullptr, 8}};
+        to.Add<std::uint64_t>(0);
+        Append(to, PointerTag::StagedStructures);
+        Append(to, size);
+        Append(to, kStagedSent);
+        memcpy(to.AppendAligned(sizeof(items)), items, sizeof(items));
+        Append<std::uint64_t>(to, 1);
+        Append(to, offset);
+        AppendStaged(to, "image", 6, kStagedSent);
+    };
+    {
+        Buffer good;
+        request(good, 2 * sizeof(Item), sizeof(Item));
+        Arguments arguments(good);
+        const Item* items = arguments.Pointer<Item*>();
+        assert(items[0].address == nullptr && items[0].value == 7 && items[1].value == 8);
+        assert(strcmp(static_cast<const char*>(items[1].address), "image") == 0);
+    }
+    const auto refused = [&](std::uint64_t size, std::uint64_t offset) {
+        Buffer bad;
+        request(bad, size, offset);
+        try {
+            Arguments arguments(bad);
+            arguments.Pointer<Item*>();
+        } catch (const std::string&) {
+            return true;
+        }
+        return false;
+    };
+    for (const std::uint64_t offset : {std::uint64_t{25}, std::uint64_t{32}, kLargest, kLargest - 7})
+        assert(refused(2 * sizeof(Item), offset));
+    for (const std::uint64_t size : {kLargest, kLargest - 15, std::uint64_t{4096}}) assert(refused(size, 0));
+    assert(staged == 0);
+}
 }  // namespace
 
 int main() {
     UseFakeDevice();
     TestStaged();
+    TestStagedStart();
+    TestStagedStructures();
     assert(Accepted(80, PointerTag::Out, 64));
     assert(!Accepted(79, PointerTag::Out, 64));
     assert(!Accepted(0, PointerTag::Out, 0));

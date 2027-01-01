@@ -78,8 +78,12 @@ class Sequences:
         arguments = [self.argument(header, f, p, i, T, flow) for i, p in enumerate(f.params)]
         # The arrays for the kernels, see API_MEMORY in runtime.h: the generator knows which ones they are.
         plan = G.Generator(self.short, header, []).plan
-        arguments = ['e.Mine((%s%s)%s)' % (' '.join(p.tokens), ' *' if p.dims else '', a) if a != 'nullptr' and re.search(FOR_KERNELS, plan(f, p))
-                     else a for a, p in zip(arguments, f.params)]
+        # Those of cuSPARSE that it does not copy for one call only belong to an object, or are work areas.
+        def mine(a, p):
+            way = 'Mine' if re.search(FOR_KERNELS, plan(f, p)) else \
+                'Hold' if self.short == 'cusparse' and plan(f, p).startswith('call.Unbounded(%s' % p.name) else None
+            return a if a == 'nullptr' or not way else 'e.%s((%s%s)%s)' % (way, ' '.join(p.tokens), ' *' if p.dims else '', a)
+        arguments = [mine(a, p) for a, p in zip(arguments, f.params)]
         outputs = [p.name for p in f.params if p.tokens.count('*') == 2 and not p.dims and
                    not re.fullmatch(self.OBJECTS, header.resolve(p.tokens)[0])]
         call = 'function(%s)' % ', '.join(arguments)
@@ -131,20 +135,20 @@ SELL = [('sellValuesSize', '24'), ('sliceSize', '2')]
 
 class Cusparse(Sequences):
     headers, prefix, short, support = ['cusparse.h'], r'cusparse\w+', 'cusparse', 'cusparse_values.h'
-    link = ['cusparse']
-    OBJECTS = (r'cusparse(Handle|MatDescr|SpMatDescr|SpVecDescr|DnVecDescr|DnMatDescr|SpSVDescr|SpSMDescr|SpGEMMDescr|SpGEAMDescr|ColorInfo)_t|'
+    link, define = ['cusparse'], ['CUSPARSE_ENABLE_EXPERIMENTAL_API']
+    OBJECTS = (r'cusparse(Handle|MatDescr|SpMatDescr|SpVecDescr|DnVecDescr|DnMatDescr|SpSVDescr|SpSMDescr|SpGEMMDescr|SpGEAMDescr|SpMVDescr|SpMatConvertDescr|ColorInfo)_t|'
                r'(csric02|bsric02|csrilu02|bsrilu02|bsrsv2|bsrsm2|csru2csr|prune)Info_t')
     HOST = (r'alpha|beta|[cs]_coeff|threshold|tol|boost_val|fractionToColor|ncolors|nnzTotal\w*|nnzC|p?[bB]ufferSize\w*|position|result|'
             r'num_prods|version|value|mode|rows|cols|nnz|size|idxBase|idxType|valueType|type|order|ld|format|batchCount|batchStride|data|'
             r'\w*(Offsets|Ind|Idx)Type|ell(BlockSize|Cols)|\w*Ptr\b(?<=DevHostPtr)|alg|streamId')
-    ALIAS = {('cusparseSpGEAMDescr_t', 'spgeamDescr'): 'descr', ('cusparseSpSVDescr_t', 'spsvDescr'): 'descr', ('cusparseSpSMDescr_t', 'spsmDescr'): 'descr',
+    ALIAS = {('cusparseSpMatConvertDescr_t', 'convertDescr'): 'descr', ('cusparseSpGEAMDescr_t', 'spgeamDescr'): 'descr', ('cusparseSpSVDescr_t', 'spsvDescr'): 'descr', ('cusparseSpSMDescr_t', 'spsmDescr'): 'descr',
              ('cusparseSpGEMMDescr_t', 'spgemmDescr'): 'descr'}
     ENUMS = {'cusparseAction_t': 'CUSPARSE_ACTION_NUMERIC', 'cusparseCsr2CscAlg_t': 'CUSPARSE_CSR2CSC_ALG1',
              'cusparseIndexType_t': 'CUSPARSE_INDEX_32I', 'cusparseOrder_t': 'CUSPARSE_ORDER_COL'}
     ARGUMENTS = [
         (r'\w*', r'pBuffer|pInputBuffer|workspace|buffer|externalBuffer\d?', 'e.Work()'),
         (r'\w*prune\w*', r'csrSortedRowPtrC', 'e.Device<int>("csrRowPtrC", api::Junk)'),
-        (r'\w*', r'logFile', '"/dev/null"'), (r'cusparseGetErrorString|cusparseGetErrorName', 'status', '3'),
+        (r'\w*', r'logFile', '"/dev/null"'), (r'\w*', r'global_data_name', '"name"'), (r'cusparseGetErrorString|cusparseGetErrorName', 'status', '3'),
         (r'cusparse(Create|Destroy)', 'handle', '&e.Object<cusparseHandle_t>("own")'),
     ]
     NUMBERS = [
@@ -171,7 +175,7 @@ class Cusparse(Sequences):
            'CsrSetPointers@spMatDescr=e.Object<cusparseSpMatDescr_t>("matC",~api::make<{T}>)@csrRowOffsets=e.Device<int>("outRowPtr",~api::Junk)'
            '@csrColInd=e.Device<int>("outColInd",~api::Junk)@csrValues=e.Device<{T}>("outVal",~api::Junk) ')
     EMPTY = '@externalBuffer1=nullptr@externalBuffer2=nullptr@externalBuffer3=nullptr@externalBuffer4=nullptr@externalBuffer5=nullptr '
-    B2 = '@externalBuffer1=e.Work()@externalBuffer2=(char*)e.Work()+(8<<20)@externalBuffer3=(char*)e.Work()+(16<<20)@externalBuffer4=(char*)e.Work()+(20<<20)@externalBuffer5=(char*)e.Work()+(24<<20) '
+    B2 = '@externalBuffer1=e.Work()@externalBuffer2=(void*)((char*)e.Work()+(8<<20))@externalBuffer3=(void*)((char*)e.Work()+(16<<20))@externalBuffer4=(void*)((char*)e.Work()+(20<<20))@externalBuffer5=(void*)((char*)e.Work()+(24<<20)) '
     SPARSE = [('matB', 'e.Object<cusparseSpMatDescr_t>("matC", api::make<{T}>)'),
               ('matA', 'e.Object<cusparseDnMatDescr_t>("sparse", api::make<{T}>)')]
     FLOWS = [
@@ -221,13 +225,25 @@ class Cusparse(Sequences):
         ('todense', 'SparseToDense_bufferSize SparseToDense'),
         ('tosparse', 'DenseToSparse_bufferSize DenseToSparse_analysis ' + SET + 'DenseToSparse_convert', SPARSE),
         ('SpMV', 'SpMV_bufferSize SpMV_preprocess SpMV'), ('SpMM', 'SpMM_bufferSize SpMM_preprocess SpMM', [('matC', 'e.Object<cusparseDnMatDescr_t>("out", api::make<{T}>)')]),
-        ('SpSV', 'SpSV_createDescr SpSV_bufferSize SpSV_analysis SpSV_solve SpSV_updateMatrix SpSV_destroyDescr', [('newValues', 'e.Device<{T}>("csrVal", api::Values)')]),
-        ('SpSM', 'SpSM_createDescr SpSM_bufferSize SpSM_analysis SpSM_solve SpSM_updateMatrix SpSM_destroyDescr',
-         [('matC', 'e.Object<cusparseDnMatDescr_t>("out", api::make<{T}>)'), ('newValues', 'e.Device<{T}>("csrVal", api::Values)')]),
-        ('SpGEMM', 'SpGEMM_createDescr SpGEMM_workEstimation' + EMPTY + 'SpGEMM_workEstimation' + B2 + 'SpGEMM_getNumProducts SpGEMM_estimateMemory' + B2 +
+        ('SpSV', 'SpSV_createDescr SpSV_bufferSize SpSV_analysis SpSV_solve SpSV_updateMatrix SpSV_solve '
+         'SpSV_updateMatrix@updatePart=CUSPARSE_SPSV_UPDATE_DIAGONAL SpSV_solve SpSV_destroyDescr', [('newValues', 'e.Device<{T}>("newVal", api::Vector)')]),
+        ('SpSM', 'SpSM_createDescr SpSM_bufferSize SpSM_analysis SpSM_solve SpSM_updateMatrix SpSM_solve SpSM_destroyDescr',
+         [('matC', 'e.Object<cusparseDnMatDescr_t>("out", api::make<{T}>)'), ('newValues', 'e.Device<{T}>("newVal", api::Vector)')]),
+        ('SpMMbatch', 'DnMatSetStridedBatch@dnMatDescr=%s@batchStride=64 DnMatSetStridedBatch@dnMatDescr=%s@batchStride=64 '
+         'CsrSetStridedBatch@spMatDescr=%s@batchCount=2@offsetsBatchStride=0@columnsValuesBatchStride=0 SpMM_bufferSize SpMM'
+         % ('e.Object<cusparseDnMatDescr_t>("matBDnMat",~api::make<{T}>)', 'e.Object<cusparseDnMatDescr_t>("out",~api::make<{T}>)',
+            'e.Object<cusparseSpMatDescr_t>("matA",~api::make<{T}>)'), [('matC', 'e.Object<cusparseDnMatDescr_t>("out", api::make<{T}>)')]),
+        ('SpMVGeneric', 'SpMV_createDescr SpMVGeneric_bufferSize SpMVDescrSetParam SpMVGeneric_preprocess SpMVGeneric SpMV_destroyDescr',
+         [('param', 'CUSPARSE_PARAM_BUFFER'), ('data', 'api::work_area(e)'), ('dataSize', 'sizeof(void *)'),
+          ('vecZ', 'e.Object<cusparseDnVecDescr_t>("vecZ", api::make<{T}>)')]),
+        ('convert', 'SpMatConvertDescrCreate SpMatConvert_bufferSize SpMatConvert_analysis ' + SET + 'SpMatConvert SpMatConvertDescrDestroy',
+         [('sourceDescr', 'e.Object<cusparseSpMatDescr_t>("matA", api::make<{T}>)'), ('targetDescr', 'e.Object<cusparseSpMatDescr_t>("matC", api::make<{T}>)')]),
+        ('pointers', 'CreateCsr SpMatGetSizes SpMatGetPointers SpMatSetPointers SpMV_bufferSize SpMV DestroySpMat',
+         [('csrRowOffsets', 'e.Device<int>("rows", api::RowPtr)'), ('csrColInd', 'e.Device<int>("columns", api::ColInd)'), ('pointers', 'api::pointers(e)'), ('matA', 'e.Object<cusparseSpMatDescr_t>("spMatDescr")'), ('sizes', 'api::sizes(e)')]),
+        ('SpGEMM', 'SpGEMM_createDescr SpGEMM_workEstimation' + EMPTY + 'SpGEMM_workEstimation' + B2 + 'SpGEMM_getNumProducts SpGEMM_estimateMemory' + EMPTY + 'SpGEMM_estimateMemory' + B2 +
          'SpGEMM_compute' + EMPTY.replace('@externalBuffer1=nullptr', '') + 'SpGEMM_compute' + B2 + SET + 'SpGEMM_copy SpGEMM_destroyDescr',
          [('matB', 'e.Object<cusparseSpMatDescr_t>("matB", api::make<{T}>)')]),
-        ('SpGEMM3', 'SpGEMM_createDescr SpGEMM_workEstimation' + EMPTY + 'SpGEMM_workEstimation' + B2 + 'SpGEMM_getNumProducts SpGEMM_estimateMemory' + B2,
+        ('SpGEMM3', 'SpGEMM_createDescr SpGEMM_workEstimation' + EMPTY + 'SpGEMM_workEstimation' + B2 + 'SpGEMM_getNumProducts SpGEMM_estimateMemory' + EMPTY + 'SpGEMM_estimateMemory' + B2,
          [('matB', 'e.Object<cusparseSpMatDescr_t>("matB", api::make<{T}>)'), ('alg', 'CUSPARSE_SPGEMM_ALG3')]),
         ('SpGEAM', 'SpGEAM_createDescr SpGEAM_bufferSize SpGEAM_nnz ' + SET + 'SpGEAM SpGEAM_destroyDescr', [('matB', 'e.Object<cusparseSpMatDescr_t>("matB", api::make<{T}>)')]),
         ('devicemode', 'SetPointerMode@mode=CUSPARSE_POINTER_MODE_DEVICE SpMV SpVV Axpby Rot SetPointerMode@mode=CUSPARSE_POINTER_MODE_HOST',
@@ -237,9 +253,9 @@ class Cusparse(Sequences):
         ('SDDMM', 'SDDMM_bufferSize SDDMM_preprocess SDDMM', [('mat[AB]', 'e.Object<cusparseDnMatDescr_t>("dense", api::make<{T}>)'),
                                                             ('matC', 'e.Object<cusparseSpMatDescr_t>("sampled", api::make<{T}>)')]),
         ('blocks', '{t}bsr2csr'), ('gebsr2csr', 'Xgebsr2csr {t}gebsr2csr'),
-    ] + [('prune' + n, '%sprune%s_bufferSizeExt %sprune%sNnz%s %sprune%s%s' % (t, n, t, n, q, t, n, q), [('A', 'e.Device<{t}>("A", api::Dense)')], t)
+    ] + [('prune' + n + '-' + t, '%sprune%s_bufferSizeExt %sprune%sNnz%s %sprune%s%s' % (t, n, t, n, q, t, n, q), [('A', 'e.Device<{t}>("A", api::Dense)')], t)
          for n in ('Dense2csr', 'Csr2csr') for q in ('',) for t in 'HSD'] + [
-        ('prune%sByPercentage' % n, 'CreatePruneInfo {0}prune{1}ByPercentage_bufferSizeExt {0}prune{1}NnzByPercentage {0}prune{1}ByPercentage DestroyPruneInfo'.format(t, n),
+        ('prune%sByPercentage-%s' % (n, t), 'CreatePruneInfo {0}prune{1}ByPercentage_bufferSizeExt {0}prune{1}NnzByPercentage {0}prune{1}ByPercentage DestroyPruneInfo'.format(t, n),
          [('A', 'e.Device<{t}>("A", api::Dense)')], t) for n in ('Dense2csr', 'Csr2csr') for t in 'HSD']
 
 
@@ -663,7 +679,7 @@ class CublasLt(Named):
         (r'\w*', r'alpha', 'e.Host<{T}>("alpha", api::Constant, 2)'), (r'\w*', r'beta', 'e.Host<{T}>("beta", api::Constant, 3)'),
         (r'\w*', r'D', 'e.Device<{T}>("C", api::General)'), (r'\w*', r'Ddesc', 'e.Object<cublasLtMatrixLayout_t>("Cdesc", api::make<{T}>)'),
         (r'cublasLtMatmul', r'algo', 'nullptr'), (r'\w*', r'algo', 'e.Host<{t}>("algo", api::Junk)'), (r'\w*', r'heuristicResultsArray|result|algoIdsArray', 'e.Host<{t}>("{p}", api::Junk)'),
-        (r'\w*', r'workspace', 'e.Work()'), (r'\w*', r'(rows|cols|ld)_array', 'e.Device<int64_t>("eight", api::Constant, 8)'), (r'\w*', r'logFile', '"/dev/null"'), (r'\w*', 'file', 'nullptr')]
+        (r'\w*', r'workspace', 'e.Work()'), (r'\w*', r'(rows|cols|ld)_array', 'e.Device<int64_t>("eight", api::Constant, 8)'), (r'\w*', r'logFile', '"/dev/null"'), (r'\w*', r'global_data_name', '"name"'), (r'\w*', 'file', 'nullptr')]
     NUMBERS = [(LONG, r'sizeInBytes', '8'), (r'\w*Attribute', r'sizeInBytes', '4'), (r'\w*MatrixLayoutInit_internal', 'size', 'sizeof(cublasLtMatrixLayoutOpaque_t)'),
                (r'\w*MatmulDescInit_internal', 'size', 'sizeof(cublasLtMatmulDescOpaque_t)'), (r'\w*PreferenceInit_internal', 'size', 'sizeof(cublasLtMatmulPreferenceOpaque_t)'),
                (r'\w*TransformDescInit_internal', 'size', 'sizeof(cublasLtMatrixTransformDescOpaque_t)'), (r'\w*Emulation\w+', 'size', 'sizeof(cublasLtEmulationDescOpaque_t)'),

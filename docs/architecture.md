@@ -71,7 +71,9 @@ an input or an output, nor how many elements it has. Three sources fill the gap:
 2. *Rules* (`rules.py`): the extent of host arrays as a function of the other
    parameters, for example `spitch * (height - 1) + width`. Those of the arrays that the
    reference wants in device memory, and a program may have in its own, are tables in
-   `extents.py`: one line describes, say, `A` for all the types of a routine.
+   `extents.py`: one line describes, say, `A` for all the types of a routine. Images of
+   NPP are derived there from the name of the function, which gives channels and layout.
+   Objects of cuSPARSE, which keep the addresses of their arrays, are in `sparse.py`.
 3. *Run-time knowledge*: the client knows every device allocation, so the same
    `double *` can be forwarded as an address or as content.
 
@@ -95,6 +97,7 @@ memory, callbacks, arrays, large copies.
 | Loopback and no security by default | nothing is exposed until the administrator chooses to |
 | An unknown extent is an error | correctness before coverage |
 | An array in host memory that a kernel needs is copied to the device for one call | kernels of the server cannot reach the client. The call waits for them, so that nothing keeps the address of the copy |
+| The arrays of a cuSPARSE object in host memory have a copy on the device as long as the object lives | the library keeps their addresses, and uses them in later calls. The copy is updated before each call that uses the object, and read back after those that write it |
 | Pinned memory has another address for the device | the pages of the client are not those of the server; programs that ask for the address (`cudaHostGetDevicePointer`) work, those that assume it is the same are handled when the address is an argument of a call |
 | Functions of the program run in a thread of the client | the server cannot call them; it waits for the end of those that the stream must wait for. Listeners of the log of the driver are told later than they would be natively; those of the libraries before the call returns. When the server needs an answer, as from an allocator, or when a graph is captured again and a node has changed, it waits for it, and gives up if the client is gone |
 | Host memory used by a graph has a copy on the server | a graph is recorded once and launched many times: the copy is updated before each launch, and read back after it |

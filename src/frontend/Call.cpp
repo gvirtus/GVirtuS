@@ -88,7 +88,7 @@ bool Call::PlacedList(const void *const *arrays, std::int64_t count) {
     return true;
 }
 
-void Call::Stage(const void *source, void *destination, Extent e, bool temporary) {
+void Call::Stage(const void *source, void *destination, Extent e) {
     if (!e.known) return Refuse("host memory of unknown size");
     if (e.rows > 1 && e.pitch == e.width) e.width *= e.rows, e.rows = 1;
     if (e.blocks > 1 && e.rows == 1 && e.stride == e.width) e.width *= e.blocks, e.blocks = 1;
@@ -96,12 +96,10 @@ void Call::Stage(const void *source, void *destination, Extent e, bool temporary
     Tag(common::PointerTag::Staged);
     Value<std::uint64_t>(size);
     Value<std::uint32_t>(common::kStagedSent | (destination != nullptr ? common::kStagedReturned : 0));
-    if (temporary)
-        memcpy(mInput->AppendAligned(size, mShift), source, size);
-    else
-        AppendContent(source, size);
+    Value<std::int64_t>(e.start);
+    AppendContent(static_cast<const char *>(source) + e.start, size);
     if (destination == nullptr) return;
-    ExpectResult(destination, size, e.width, size == 0 ? 0 : e.rows, e.pitch);
+    ExpectResult(static_cast<char *>(destination) + e.start, size, e.width, size == 0 ? 0 : e.rows, e.pitch);
     mPending.back().stride = e.stride, mPending.back().blocks = e.blocks;
 }
 
@@ -110,6 +108,7 @@ void Call::WorkArea(std::int64_t size) {
     Tag(common::PointerTag::Staged);
     Value<std::uint64_t>(size);
     Value<std::uint32_t>(0);
+    Value<std::int64_t>(0);
 }
 
 bool Call::Peek(void *target, const void *address, size_t size) {
@@ -362,6 +361,7 @@ bool Call::Exchange() {
             const size_t valid = count < 0 ? 0 : std::min(static_cast<size_t>(count), pending.rows);
             memcpy(pending.destination, pending.source, valid * pending.width);
         }
+        for (const auto &kept : mKept) memcpy(kept.first, &kept.second, sizeof(kept.second));
         for (const Pending &pending : mPending)
             if (pending.pitch == kText) *static_cast<const char **>(pending.destination) = ReturnString();
     } catch (const std::string &e) {
@@ -458,6 +458,11 @@ size_t gvirtus::frontend::DataTypeSize(int type) {
         case 15: return 4;   // C_16BF
         default: return 16;
     }
+}
+
+size_t gvirtus::frontend::NppTypeSize(int type) {
+    static const size_t sizes[] = {1, 1, 2, 2, 4, 4, 8, 8, 2, 4, 8};  // as NppDataType: integers, then real numbers
+    return type >= 0 && type < 11 ? sizes[type] : 0;
 }
 
 size_t gvirtus::frontend::CudnnTypeSize(int type) {

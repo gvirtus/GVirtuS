@@ -305,8 +305,10 @@ RULES = {
     'cusparse': [
         (r'cusparse(SpVV|DotEx)', r'result', 'InOut({p}, DataTypeSize(computeType))'),
         (r'.*', r'alpha|beta|[cs]_coeff', 'Scalar({p})'),
-        (r'.*GetAttribute', r'data', 'Out({p}, dataSize)'),
+        (r'.*GetAttribute|cusparseSpMVDescrGetParam', r'data', 'Out({p}, dataSize)'),
         (r'.*SetAttribute', r'data', 'In({p}, dataSize)'),
+        (r'cusparseSpMVOp_createPlan', r'code', 'In({p}, codeSize)'),
+        (r'cusparseSpMVOp_setGlobalUserData', r'input_data', 'In({p}, data_size)'),
         (r'cusparse(Const)?(Sp|Dn|Blocked)\w*Get\w*', r'.*', ONE),
         *extents.CUSPARSE,
         (r'.*', r'tol|threshold|boost_val|fractionToColor|ncolors|batchCount|batchStride|ld|num_prods|percentage|'
@@ -360,10 +362,13 @@ RULES = {
         (r'nppi\w*', r'p(MSE|PSNR|SSIM|W?MSSSIM)', KERNEL_RESULTS % '{channels}'),
         (r'npp\w*', r'p(Sum|Mean|StdDev|Norm\w*|Error|Dp|Counts|(Min|Max)(Value|Index|Indx|Abs)?|Ind(ex[XY]|x))',
          KERNEL_RESULTS % '1'),
+        # These are read by the processor, whatever the reference says: with device memory the native call crashes.
+        (r'nppiMulDeviceCScale_8u_C4IR\w*', r'pConstants', 'In({p}, 4)'),
+        (r'nppiFusedAbsDiff_Threshold_GTVal\w*', r'pThreshold|pvalue',
+         'In({p}, NppChannels(eSrcDstChannels) * NppTypeSize(eSrcDstType))'),
         (r'npp\w*DeviceC\w*', r'pConstants?', 'Opaque({p})'),
         (r'.*', r'pConstants?|aConstants?|aValues?|nConstants?|aThreshold\w*|aTwist\w*', ARRAY % '{channels}'),
         (r'.*', r'p?StepBytes|pStep|pNewNumber|\w*BufferSize|pBufferSize|hp\w+', ONE),
-        (r'.*', r'p(Src|Dst|Mask|SrcDst|Template|Kernel|Tpl|Device|Sum|Min|Max|Mean|Std|Norm|Error|Index)\w*', 'Opaque({p})'),
     ],
     'nvml': [
         (r'nvmlDeviceGetGspFirmwareVersion', r'version', 'Out({p}, 80)'),

@@ -57,11 +57,21 @@ These limits remain:
 
 * the call waits for the kernel, and the array crosses the network twice. Device memory
   is faster, as it is natively;
-* images of NPP (`pSrc`, `pDst`), and the arrays and work areas of the generic interface
-  of cuSPARSE, are forwarded as addresses without a check. In ordinary host memory the
-  kernel fails on the server, or reads something else if the server uses the same address.
-  Pinned memory works;
-* the content of a work area is not returned.
+* the arrays of a cuSPARSE object are sent again before each call that uses it, because
+  the program can have changed them;
+* the content of a work area is not returned;
+* a work area whose size the program never asked to the library is refused: for cuSPARSE
+  the size has to come from the corresponding `_bufferSize` function. So are a batch of
+  matrices in BSR format, and, in the version of CUDA 13.5, the conversions of NPP from NV12,
+  P010 and P016 to RGB that it introduced: they read beyond the region of interest, and
+  rows of the chroma plane that the image does not have;
+* a list in *device* memory that contains addresses of ordinary memory of the program
+  cannot be translated, because the client does not see it;
+* the tensors and the work areas of cuDNN, and the matrices of `cublasLtMatmul` and
+  `cublasLtMatrixTransform`, still are forwarded **as addresses without a check**. In
+  ordinary host memory the kernel fails on the server, or reads something else if the
+  server uses the same address. Pinned memory works. An earlier version of this page
+  named only NPP and cuSPARSE, which are now checked.
 
 ### What is tested
 

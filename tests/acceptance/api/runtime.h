@@ -21,7 +21,7 @@ constexpr int kSlots = 24, kStep = 4096;
 constexpr size_t kShift = 240;                 // a multiple of the size of every element
 constexpr size_t kInside = 32 * kStep + 1024;  // images have room on every side
 
-enum Fill { Random, Ascending, Small, Coordinates, Fills };
+enum Fill { Random, Ascending, Small, Coordinates, Weights, Fills };
 
 inline void need(cudaError_t e, const char* what) {
     if (e == cudaSuccess) return;
@@ -65,7 +65,9 @@ class Memory {
     void Start() {
         if (base == nullptr) {
             need(cudaMalloc(&base, kSlots * kSlot), "allocation");
-            need(cudaMalloc(&scratch, kScratch), "allocation");
+            need(cudaMalloc(&scratch, kScratch + kSlot), "allocation");  // some functions also read what precedes it
+            need(cudaMemset(scratch, 0, kSlot), "memset");
+            scratch += kSlot;
             host.resize(kSlot);
         }
         need(cudaMemset(scratch, 0, kScratch), "memset");  // some functions read it before writing
@@ -108,7 +110,7 @@ class Memory {
         const char* a = reinterpret_cast<const char*>(address);
         if (place() == InDevice || a == nullptr) return address;
         if (a >= scratch && a < scratch + kScratch) {
-            if (host_scratch == nullptr) host_scratch = host_memory(kScratch);
+            if (host_scratch == nullptr) host_scratch = host_memory(kScratch + kSlot) + kSlot;
             host_scratch_used = true;
             return reinterpret_cast<T*>(host_scratch + (a - scratch));
         }
@@ -233,6 +235,8 @@ struct Fillers<T, true> {
                 return static_cast<T>(i * 15);
             case Small:
                 return static_cast<T>(1 + r % 3);
+            case Weights:  // of a filter with some tens of them: the results do not saturate
+                return static_cast<T>((1 + r % 3) / (std::is_floating_point<T>::value ? 32.0 : 1));
             case Coordinates:
                 return static_cast<T>(r % 60 + 0.25);
             default:

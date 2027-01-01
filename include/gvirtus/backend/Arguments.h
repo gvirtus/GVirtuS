@@ -131,11 +131,14 @@ class Arguments {
       case common::PointerTag::Staged: {
         const auto size = Value<std::uint64_t>();
         const auto flags = Value<std::uint32_t>();
-        if (size > communicators::Buffer::kLimit) throw std::string("malformed request: size of an array");
+        const auto start = Value<std::int64_t>();
+        constexpr auto kFurthest = static_cast<std::int64_t>(communicators::Buffer::kLimit);
+        if (size > communicators::Buffer::kLimit || start > kFurthest || start < -kFurthest)
+          throw std::string("malformed request: size of an array");
         const char *content = flags & common::kStagedSent ? mInput.ConsumeAligned(size) : nullptr;
         void *device = Stage(size, content);
         if (flags & common::kStagedReturned) mFetched.push_back({Output(size), device, size});
-        return device;
+        return reinterpret_cast<void *>(reinterpret_cast<std::uintptr_t>(device) - static_cast<std::uintptr_t>(start));
       }
       case common::PointerTag::StagedList: {
         const bool for_kernel = Value<std::uint32_t>() != 0;
@@ -146,6 +149,24 @@ class Arguments {
         addresses->push_back(nullptr);
         mLists.push_back(std::move(addresses));
         return mLists.back()->data();
+      }
+      case common::PointerTag::StagedStructures: {
+        const auto size = Value<std::uint64_t>();
+        const auto flags = Value<std::uint32_t>();
+        const char *sent = mInput.ConsumeAligned(size);  // checks the size
+        std::vector<char> content(sent, sent + size);
+        char *result = flags & common::kStagedReturned ? Output(size) : nullptr;
+        const auto count = Value<std::uint64_t>();
+        for (std::uint64_t i = 0; i < count; i++) {
+          const auto offset = Value<std::uint64_t>();
+          void *address = Address();
+          if (size < sizeof(address) || offset > size - sizeof(address))
+            throw std::string("malformed request: position of an address");
+          memcpy(content.data() + offset, &address, sizeof(address));
+        }
+        void *device = Stage(size, content.data());
+        if (result != nullptr) mFetched.push_back({result, device, size});
+        return device;
       }
     }
     throw std::string("malformed pointer argument");

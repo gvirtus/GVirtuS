@@ -32,7 +32,7 @@ set(_out ${CMAKE_CURRENT_BINARY_DIR}/wrappers)
 set(_over ${CMAKE_CURRENT_SOURCE_DIR}/overrides)
 set(_tool ${PROJECT_SOURCE_DIR}/tools/wrapper-generator)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_tool}/generate.py ${_tool}/rules.py
-             ${_tool}/extents.py)
+             ${_tool}/extents.py ${_tool}/sparse.py)
 file(GLOB _overrides CONFIGURE_DEPENDS ${_over}/*)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_overrides})
 
@@ -202,7 +202,7 @@ gvirtus_wrap(cufft HEADERS cufft.h cufftXt.h gvirtus_cufft.h)
 gvirtus_wrap(curand HEADERS curand.h)
 gvirtus_wrap(cusolver HEADERS cusolverDn.h cusolverSp.h cusolverRf.h cusolverSp_LOWLEVEL_PREVIEW.h)
 gvirtus_wrap(cusolverMg HEADERS cusolverMg.h)
-gvirtus_wrap(cusparse HEADERS cusparse.h)
+gvirtus_wrap(cusparse HEADERS cusparse.h DEFINES CUSPARSE_ENABLE_EXPERIMENTAL_API)
 gvirtus_wrap(nvjpeg HEADERS nvjpeg.h)
 gvirtus_wrap(cudnn HEADERS cudnn.h INCLUDES ${GVIRTUS_CUDNN_ROOT}/include /usr/include /usr/include/x86_64-linux-gnu
         FILES libcudnn.so libcudnn.so.9 libcudnn.so.8)

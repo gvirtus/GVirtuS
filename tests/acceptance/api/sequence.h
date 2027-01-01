@@ -225,6 +225,7 @@ class Env {
         if (work == nullptr) need(cudaMalloc(&work, kWork), "allocation"), host_work = calloc(1, kHostWork);
         need(cudaMemset(work, 0, kWork), "memset");
         memset(host_work, 0, kHostWork);
+        if (copied_work_used) memset(copied_work, 0, kWork), copied_work_used = false;
     }
     template <class T>
     T* Device(const std::string& key, Kind kind, double constant = 0) {
@@ -270,6 +271,7 @@ class Env {
             const char* w = static_cast<const char*>(work);
             if (a >= w && a < w + kWork) {
                 if (copied_work == nullptr) copied_work = host_memory(kWork);
+                copied_work_used = true;
                 return reinterpret_cast<P>(copied_work + (a - w));
             }
             const Buffer* b = Holder(address);
@@ -280,10 +282,17 @@ class Env {
                 if (free_copies.empty()) free_copies.push_back(host_memory(kBuffer));
                 c.host = free_copies.back(), free_copies.pop_back();
             }
-            if (!c.used) need(cudaMemcpy(c.host, device, kBuffer, cudaMemcpyDeviceToHost), "download");
-            c.used = true;
+            if (!c.used) Refresh(*copies.find(device));
             return reinterpret_cast<P>(c.host + (a - device));
         }
+    }
+    /** The same for an address that an object keeps: any call of the sequence may use it. */
+    template <class P>
+    P Hold(P address) {
+        const P mine = Mine(address);
+        for (auto& c : copies)
+            if (c.second.used) c.second.held = true;
+        return mine;
     }
     void* Work() { return work; }
     void* HostWork() { return host_work; }
@@ -318,7 +327,11 @@ class Env {
         }
         return *reinterpret_cast<T*>(&objects[key]);
     }
-    void Begin(const char* function) { printf("> %zu %s/%s\n", index, name, function), fflush(stdout); }
+    void Begin(const char* function) {
+        printf("> %zu %s/%s\n", index, name, function), fflush(stdout);
+        for (auto& c : copies)
+            if (c.second.held) Refresh(c);
+    }
     void Absent(const char* function) { printf("= %s/%s 0 -987654 0 0\n", name, function); }
     void Note(std::uint64_t value) { notes.push_back(value + 1); }
     template <class T>
@@ -330,8 +343,11 @@ class Env {
     void Address(const void* p) {
         for (const auto& b : buffers) {
             const char* a = static_cast<const char*>(b.second.address);
-            if (p >= a && p < a + kBuffer)
-                return Note(hash(b.first.data(), b.first.size()) + (static_cast<const char*>(p) - a));
+            const auto copy = copies.find(static_cast<char*>(b.second.address));
+            const char* c = b.second.device && copy != copies.end() ? copy->second.host : nullptr;
+            for (const char* start : {a, c})
+                if (start != nullptr && p >= start && p < start + kBuffer)
+                    return Note(hash(b.first.data(), b.first.size()) + (static_cast<const char*>(p) - start));
         }
         Note(p != nullptr);
     }
@@ -426,10 +442,17 @@ class Env {
     struct Copy {
         char* host = nullptr;
         bool used = false;  // by the call in progress
+        bool held = false;  // by an object
     };
+    /** Brings what the sequence wrote in device memory. */
+    static void Refresh(std::pair<char* const, Copy>& c) {
+        if (!c.second.used) need(cudaMemcpy(c.second.host, c.first, kBuffer, cudaMemcpyDeviceToHost), "download");
+        c.second.used = true;
+    }
     std::map<char*, Copy> copies;
     std::vector<char*> free_copies;
     char* copied_work = nullptr;
+    bool copied_work_used = false;
     const char* name = "";
     void *work = nullptr, *host_work = nullptr;
     std::map<std::string, Buffer> buffers;
@@ -461,23 +484,25 @@ template <class T>
 void make(Env& e, cusparseSpMatDescr_t* m, const std::string& key) {
     const bool output = key == "matC" || key == "result";
     cusparseCreateCsr(m, kRows, kRows, output ? 0 : kNonZeros,
-                      e.Device<int>(output ? "outRowPtr" : "csrRowPtr", output ? Junk : RowPtr),
-                      output ? nullptr : e.Device<int>("csrColInd", ColInd),
-                      output ? nullptr : e.Device<T>("csrVal", Values), CUSPARSE_INDEX_32I, CUSPARSE_INDEX_32I,
+                      e.Hold(e.Device<int>(output ? "outRowPtr" : "csrRowPtr", output ? Junk : RowPtr)),
+                      output ? nullptr : e.Hold(e.Device<int>("csrColInd", ColInd)),
+                      output ? nullptr : e.Hold(e.Device<T>("csrVal", Values)), CUSPARSE_INDEX_32I, CUSPARSE_INDEX_32I,
                       CUSPARSE_INDEX_BASE_ZERO, data_type<T>());
 }
 template <class T>
 void make(Env& e, cusparseSpVecDescr_t* v, const std::string& key) {
-    cusparseCreateSpVec(v, kRows, 4, e.Device<int>(key + ".indices", Even), e.Device<T>(key + ".values", Vector),
+    cusparseCreateSpVec(v, kRows, 4, e.Hold(e.Device<int>(key + ".indices", Even)),
+                        e.Hold(e.Device<T>(key + ".values", Vector)),
                         CUSPARSE_INDEX_32I, CUSPARSE_INDEX_BASE_ZERO, data_type<T>());
 }
 template <class T>
 void make(Env& e, cusparseDnVecDescr_t* v, const std::string& key) {
-    cusparseCreateDnVec(v, kRows, e.Device<T>(key + ".values", Vector), data_type<T>());
+    cusparseCreateDnVec(v, kRows, e.Hold(e.Device<T>(key + ".values", Vector)), data_type<T>());
 }
 template <class T>
 void make(Env& e, cusparseDnMatDescr_t* m, const std::string& key) {
-    cusparseCreateDnMat(m, kRows, kRows, kRows, e.Device<T>(key + ".values", key == "sparse" ? Constant : Dense),
+    cusparseCreateDnMat(m, kRows, kRows, kRows,
+                        e.Hold(e.Device<T>(key + ".values", key == "sparse" ? Constant : Dense)),
                         data_type<T>(), CUSPARSE_ORDER_COL);
 }
 template <class T>

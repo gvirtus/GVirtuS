@@ -80,17 +80,17 @@ inline NppStreamContext context() {
 // Lists of images in device memory: two images each.
 inline NppiImageDescriptor* list(Memory& m, NppiImageDescriptor*) {
     std::vector<NppiImageDescriptor> v(2);
-    for (auto& d : v) d.pData = m.Device<Npp8u>(), d.nStep = kStep, d.oSize = {32, 32};
+    for (auto& d : v) d.pData = m.Mine(m.Device<Npp8u>()), d.nStep = kStep, d.oSize = {32, 32};
     return m.Device(v, false);
 }
 inline NppiBufferDescriptor* list(Memory& m, NppiBufferDescriptor*) {
     std::vector<NppiBufferDescriptor> v(2);
-    for (int i = 0; i < 2; i++) v[i].pData = static_cast<char*>(m.Scratch()) + (i << 24), v[i].nBufferSize = 1 << 24;
+    for (int i = 0; i < 2; i++) v[i].pData = m.Mine(static_cast<char*>(m.Scratch()) + (i << 24)), v[i].nBufferSize = 1 << 24;
     return m.Device(v, false);
 }
 template <class T>
 void images(Memory& m, T& d) {
-    d.pSrc = m.Device<Npp8u>(), d.nSrcStep = kStep, d.pDst = m.Device<Npp8u>(), d.nDstStep = kStep;
+    d.pSrc = m.Mine(m.Device<Npp8u>()), d.nSrcStep = kStep, d.pDst = m.Mine(m.Device<Npp8u>()), d.nDstStep = kStep;
 }
 inline NppiResizeBatchCXR* list(Memory& m, NppiResizeBatchCXR*) {
     std::vector<NppiResizeBatchCXR> v(2);
@@ -106,14 +106,14 @@ inline NppiColorTwistBatchCXR* list(Memory& m, NppiColorTwistBatchCXR*) {
     std::vector<NppiColorTwistBatchCXR> v(2);
     for (auto& d : v) {
         images(m, d);
-        d.pTwist = m.Device(std::vector<Npp32f>{.5f, .1f, .1f, 1, .1f, .5f, .1f, 1, .1f, .1f, .5f, 1, 0, 0, 0, 1});
+        d.pTwist = m.Mine(m.Device(std::vector<Npp32f>{.5f, .1f, .1f, 1, .1f, .5f, .1f, 1, .1f, .1f, .5f, 1, 0, 0, 0, 1, 2, 3, 4, 5}));
     }
     return m.Device(v, false);
 }
 inline NppiWarpAffineBatchCXR* list(Memory& m, NppiWarpAffineBatchCXR*) {
     std::vector<NppiWarpAffineBatchCXR> v(2);
-    for (auto& d : v) images(m, d), d.pCoeffs = m.Device(std::vector<Npp64f>{1, .1, 1, .05, 1, 2});
-    NppiWarpAffineBatchCXR* batch = m.Device(v, false);
+    for (auto& d : v) images(m, d), d.pCoeffs = m.Mine(m.Device(std::vector<Npp64f>{1, .1, 1, .05, 1, 2}));
+    NppiWarpAffineBatchCXR* batch = m.Mine(m.Device(v, false));
     using Init = NppStatus (*)(NppiWarpAffineBatchCXR*, unsigned int, NppStreamContext);
     static const auto init = reinterpret_cast<Init>(dlsym(RTLD_DEFAULT, "nppiWarpAffineBatchInit_Ctx"));
     if (init != nullptr) init(batch, 2, context());
@@ -121,8 +121,8 @@ inline NppiWarpAffineBatchCXR* list(Memory& m, NppiWarpAffineBatchCXR*) {
 }
 inline NppiWarpPerspectiveBatchCXR* list(Memory& m, NppiWarpPerspectiveBatchCXR*) {
     std::vector<NppiWarpPerspectiveBatchCXR> v(2);
-    for (auto& d : v) images(m, d), d.pCoeffs = m.Device(std::vector<Npp64f>{1, .1, 1, .05, 1, 2, .001, .001, 1});
-    NppiWarpPerspectiveBatchCXR* batch = m.Device(v, false);
+    for (auto& d : v) images(m, d), d.pCoeffs = m.Mine(m.Device(std::vector<Npp64f>{1, .1, 1, .05, 1, 2, .001, .001, 1}));
+    NppiWarpPerspectiveBatchCXR* batch = m.Mine(m.Device(v, false));
     using Init = NppStatus (*)(NppiWarpPerspectiveBatchCXR*, unsigned int, NppStreamContext);
     static const auto init = reinterpret_cast<Init>(dlsym(RTLD_DEFAULT, "nppiWarpPerspectiveBatchInit_Ctx"));
     if (init != nullptr) init(batch, 2, context());

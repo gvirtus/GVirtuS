@@ -19,7 +19,8 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
-| `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels |
+| `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory of the objects of cuSPARSE: a copy on the device as long as the object |
+| `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects of cuSPARSE |
 | `plugins/generated/overrides` | what cannot be generated |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
 | `include/gvirtus/protocol`, `transport` | experimental Protocol v2, not used at run time |
@@ -50,8 +51,9 @@ overrides is not finished until these pass:
   rules or the encoding of arguments. A new function, except of NPP, usually needs a
   sequence in `sequences.py`, or in `cudart.flows` and `cuda.flows`. Never let a test
   change the state of a GPU through NVML, or checkpoint a process;
-* `graph_host_memory.cpp` and `host_callbacks.cpp` of `tests/acceptance`, if you touched
-  graphs, or functions of the program that the server runs: the output must be the native one;
+* `graph_host_memory.cpp`, `host_callbacks.cpp` and `sparse_host_memory.cpp` of
+  `tests/acceptance`, if you touched graphs, functions of the program that the server runs,
+  or the objects of cuSPARSE: the output must be the native one;
 * `tests/benchmarks/overhead.cu`, if performance may change.
 
 Report what you ran and what you did not. "It compiles" is not a test result.
@@ -61,9 +63,11 @@ Report what you ran and what you did not. "It compiles" is not a test result.
 1. Find it in `$GVIRTUS_HOME/share/gvirtus/<library>.coverage.json`. If it is
    *restricted*, the report names the parameters whose extent is unknown.
 2. Add a rule to `rules.py`, or to `extents.py` if the reference wants the array in device
-   memory: function regex, parameter regex, action. The first match wins. Check the size in
-   the reference of the library; **never guess it.** Then test with `functions.py run
-   --memory pinned` and, where the GPU reaches all the memory of the host, `pageable`.
+   memory, or to `sparse.py` if an object keeps it: function regex, parameter regex,
+   action. The first match wins. Check the size in the reference of the library; **never
+   guess it.** Then test with `functions.py run --memory pinned` and, where the GPU reaches
+   all the memory of the host, `pageable`. A function reported as not deterministic deserves
+   a look: it must give different results natively.
 3. If a declaration and a size are not enough (callbacks, structures with pointers,
    state on the client) write an override: `OVERRIDE(...)` in
    `<library>_frontend.cpp`, and a routine in `<library>_backend.cpp`. The generator

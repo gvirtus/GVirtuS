@@ -8,8 +8,10 @@
 #include <gvirtus/frontend/Frontend.h>
 
 #include <cstring>
+#include <functional>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace gvirtus::frontend {
@@ -25,6 +27,7 @@ struct ErrorCodes {
 struct Extent {
   size_t width = 0, pitch = 0, rows = 0, stride = 0, blocks = 1;
   bool known = true;
+  std::int64_t start = 0;  ///< of the first byte, with respect to the address that the function receives
   size_t Span() const {
     return width == 0 || rows == 0 || blocks == 0 ? 0 : (blocks - 1) * stride + (rows - 1) * pitch + width;
   }
@@ -122,26 +125,65 @@ class Call {
     SendList(arrays, count, extent, false);
   }
   /**
-   * Structures with addresses of the device. `relocate` passes each of these to Relocate(). If the function changes
-   * the structures, `result` is true.
+   * Structures with addresses of arrays for the kernel. `each` passes these to Relocate(), with their extents. If the
+   * function changes the structures, `result` is true; the addresses stay those of the program.
    */
   template <class T, class Each>
-  void Structures(T *list, std::int64_t count, bool result, Each relocate) {
+  void Structures(T *list, std::int64_t count, bool result, Each each) {
     if (!OnHost(list)) return Opaque(list);
-    std::vector<typename std::remove_cv<T>::type> copies(list, list + (count > 0 ? count : 0));
-    for (auto &copy : copies) relocate(copy);
-    if (mRefused) return;
-    if (result && count > 0 && memcmp(static_cast<const void *>(copies.data()), list, count * sizeof(T)) != 0)
-      return Refuse("a list with addresses of host memory");
-    Extent extent;
-    extent.width = count > 0 ? count * sizeof(T) : 0, extent.rows = 1;
-    Stage(copies.data(), result ? const_cast<typename std::remove_cv<T>::type *>(list) : nullptr, extent, true);
+    if (count < 0) count = 0;
+    using Plain = typename std::remove_cv<T>::type;
+    const size_t size = count * sizeof(T);
+    Tag(common::PointerTag::StagedStructures);
+    Value<std::uint64_t>(size);
+    Value<std::uint32_t>(common::kStagedSent | (result ? common::kStagedReturned : 0));
+    if (size > 0) memcpy(mInput->AppendAligned(size, mShift), static_cast<const void *>(list), size);
+    if (result) ExpectResult(const_cast<Plain *>(list), size, size, 1);
+    std::vector<std::pair<const void *, std::function<void()>>> arrays;
+    mRelocated = &arrays;
+    for (std::int64_t i = 0; i < count; i++) each(list[i], i);
+    mRelocated = nullptr;
+    Value<std::uint64_t>(arrays.size());
+    for (const auto &array : arrays) {
+      Value<std::uint64_t>(static_cast<const char *>(array.first) - reinterpret_cast<const char *>(list));
+      array.second();
+      if (!result) continue;
+      const void *address;
+      memcpy(&address, array.first, sizeof(address));
+      mKept.push_back({const_cast<void *>(array.first), address});
+    }
+  }
+  /** A list, that the function reads, of lists of structures for the kernel. */
+  template <class T, class Each>
+  void StructuresList(T *const *lists, std::int64_t n, std::int64_t count, Each each) {
+    if (lists == nullptr) return Tag(common::PointerTag::Null);
+    Tag(common::PointerTag::StagedList);
+    Value<std::uint32_t>(0);
+    Value<std::uint64_t>(n);
+    for (std::int64_t plane = 0; plane < n; plane++)
+      Structures(lists[plane], count, false, [&](auto &item, std::int64_t i) { each(item, i, plane); });
   }
   template <class T>
-  void Relocate(T *&address) {
-    if (address == nullptr) return;
-    if (!AddressSpace::Find(address)) return Refuse("an image in host memory");
-    address = reinterpret_cast<T *>(DeviceAddress(reinterpret_cast<std::uint64_t>(address)));
+  void Relocate(T *const &address, const Extent &extent) {
+    T *const value = address;
+    if (value == nullptr) return;
+    mRelocated->push_back({&address, [this, value, extent] {
+      if (!Placed(value)) Array(value, extent);
+    }});
+  }
+  void RelocateWork(void *const &address, std::int64_t size) {
+    void *const value = address;
+    if (value == nullptr) return;
+    mRelocated->push_back({&address, [this, value, size] {
+      if (!Placed(value)) WorkArea(size);
+    }});
+  }
+  /** An element of a list, wherever it is; one of zeros if it cannot be read. */
+  template <class T>
+  static T Item(const T *list, std::int64_t i) {
+    T item{};
+    if (list != nullptr) Peek(&item, list + i, sizeof(item));
+    return item;
   }
   /** A work area for a kernel, of `size` bytes; negative if unknown. */
   void WorkArea(std::int64_t size);
@@ -389,7 +431,7 @@ class Call {
   bool Exchange();
   void Tag(common::PointerTag tag) { Value(tag); }
   bool Direct(const void *pointer);
-  void Stage(const void *source, void *destination, Extent extent, bool temporary = false);
+  void Stage(const void *source, void *destination, Extent extent);
   static constexpr size_t kDirectTransfer = 64 * 1024;
   static constexpr size_t kStringReserve = 1024;
   void AppendContent(const void *pointer, size_t size);
@@ -405,6 +447,8 @@ class Call {
   size_t mShift = 0;  // bytes in mExternals
   std::vector<Frontend::External> mExternals;
   std::vector<Pending> mPending;
+  std::vector<std::pair<const void *, std::function<void()>>> *mRelocated = nullptr;
+  std::vector<std::pair<void *, const void *>> mKept;  // addresses of the program in structures that come back
   struct Staged {
     void *destination;
     std::uint64_t address;
@@ -470,6 +514,29 @@ inline Extent Image(std::int64_t step, std::int64_t width, std::int64_t height, 
   Extent e;
   if (width > 0 && height > 0 && step > 0) e.width = width * element, e.rows = height, e.pitch = step;
   return e;
+}
+/**
+ * Pixels of an image, `channels` elements each, that start x columns and y rows after the address that the function
+ * receives: filters read before it. With one channel selected, the address is the one of its first element.
+ */
+inline Extent Region(std::int64_t step, std::int64_t x, std::int64_t y, std::int64_t width, std::int64_t height,
+                     std::int64_t channels, size_t element, bool selected = false) {
+  Extent e = Image(step, selected ? (width - 1) * channels + 1 : width * channels, height, element);
+  if (e.width > 0) e.start = y * step + x * channels * static_cast<std::int64_t>(element);
+  return e;
+}
+/** How far the filters of NPP reach on each side, for a NppiMaskSize. */
+inline std::int64_t MaskRadius(int size) {
+  switch (size) {
+    case 0: case 100: case 200: return 1;
+    case 1: case 101: case 201: return 2;
+    default: return size >= 400 && size <= 800 ? size / 100 - 1 : 0;  // from 7 x 7 to 15 x 15
+  }
+}
+/** Size of a NppDataType, and number of elements of a NppiChannels. */
+size_t NppTypeSize(int type);
+inline std::int64_t NppChannels(int channels) {
+    return channels == 4 ? 4 : channels >= 0 && channels < 4 ? channels + 1 : 0;
 }
 /** The first BLAS has characters where the second has enumerations, that start from these values. */
 template <class T>

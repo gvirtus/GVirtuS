@@ -11,6 +11,7 @@
 #include <condition_variable>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "gvirtus_recapture.h"
@@ -189,18 +190,35 @@ ROUTINE(gvirtusHostPeek) {
     return a.Finish(cudaSuccess);
 }
 
+/** Work areas with a margin: the allocation that contains each of them. */
+struct Margins {
+    std::mutex mutex;
+    std::unordered_map<void *, void *> allocations;
+};
+Margins &margins() {
+    static Margins value;
+    return value;
+}
+
 /** See Call::Array(): memory of the client that kernels can use as if they reached it. */
 const bool stages_arrays = [] {
     auto &functions = gvirtus::common::device_stage::Functions();
     functions.allocate = [](size_t size, const void *content) -> void * {
-        // A work area starts from zero, and has a margin: the morphology functions of NPP read it before they
-        // write it, and beyond the size that NPP itself asks for.
+        // A work area starts from zero, and has a margin on both sides: the morphology functions of NPP read it
+        // before they write it, and beyond the size that NPP itself asks for; those of Harris also what precedes it.
         if (size > PTRDIFF_MAX) return nullptr;  // nonsense from the network
-        if (content == nullptr) size += std::min<size_t>(size, 1u << 20) + 4096;
+        const size_t margin = content == nullptr ? (std::min<size_t>(size, 1u << 20) + 8191) / 4096 * 4096 : 0;
+        size += 2 * margin;
         void *device = nullptr;
         if (cudaMalloc(&device, size > 0 ? size : 1) != cudaSuccess) return nullptr;
         const cudaError_t error = content == nullptr ? cudaMemset(device, 0, size)
                                                      : cudaMemcpy(device, content, size, cudaMemcpyHostToDevice);
+        if (error == cudaSuccess && margin > 0) {
+            void *area = static_cast<char *>(device) + margin;
+            std::lock_guard<std::mutex> lock(margins().mutex);
+            margins().allocations[area] = device;
+            return area;
+        }
         if (error == cudaSuccess) return device;
         cudaFree(device);
         return nullptr;
@@ -209,7 +227,17 @@ const bool stages_arrays = [] {
     functions.fetch = [](void *target, const void *device, size_t size) {
         return size == 0 || cudaMemcpy(target, device, size, cudaMemcpyDeviceToHost) == cudaSuccess;
     };
-    functions.release = [](void *device) { cudaFree(device); };
+    functions.release = [](void *device) {
+        {
+            std::lock_guard<std::mutex> lock(margins().mutex);
+            const auto found = margins().allocations.find(device);
+            if (found != margins().allocations.end()) {
+                device = found->second;
+                margins().allocations.erase(found);
+            }
+        }
+        cudaFree(device);
+    };
     return true;
 }();
 

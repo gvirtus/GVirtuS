@@ -72,8 +72,8 @@ class Npp:
     }
     SCALARS = [  # parameter name, values to try
         (r'\w*Step|\w*StepBytes', ['api::kStep']), (r'nScaleFactor', ['1']), (r'nLength|nSize', ['1024']),
-        (r'eInterpolation', ['1', '2', '4', '8', '16']), (r'nMaskSize|nFilterTaps', ['3', '5']), (r'nAnchor|nCOI|nRadius', ['1']),
-        (r'nLevels', ['17']), (r'nBitSize', ['8', '4', '2']), (r'nBatchSize|nLocations', ['2']), (r'nDivisor', ['9']),
+        (r'eInterpolation', ['1', '2', '4', '8', '16']), (r'nMaskSize', ['5', '3']), (r'nFilterTaps', ['3', '5']), (r'nAnchor|nCOI|nRadius', ['1']),
+        (r'nLevels', ['17']), (r'nBitSize', ['8', '4', '2']), (r'nBatchSize|nLocations', ['2']), (r'nDivisor', ['30']),
         (r'nMaxWidth|nMaxHeight|nWidth\w*|nHeight\w*', ['64']), (r'nMin|nLowerLevel|nMinSiteValue', ['0']),
         (r'nMax|nUpperLevel|nAval', ['255', '127', '1']), (r'nConstants', ['3', '2']), (r'nMaxSiteValue', ['40']), (r'nXFactor|nYFactor', ['0.5']),
         (r'nAngle', ['10']), (r'nThresholdLT|nThreshold', ['50']), (r'nThresholdGT', ['100']), (r'nTopBorderHeight|nLeftBorderWidth', ['4']),
@@ -110,7 +110,7 @@ class Npp:
         (r'nppiFilterHarris\w*', r'eFilterType', 'NPP_FILTER_SOBEL'),
         (r'nppiFilterHarris\w*', r'nK', '0.04f'),
     ]
-    SIZES = [(r'o(Mask|Kernel|Tpl\w*)Size\w*', '{3, 3}'), (r'oTplRoiSize', '{8, 8}'), (r'oSrcSize\w*|oSmallestSrcSize', '{64, 64}'),
+    SIZES = [(r'o(Mask|Kernel)Size', '{5, 3}'), (r'oTpl\w*Size\w*', '{8, 8}'), (r'oTplRoiSize', '{8, 8}'), (r'oSrcSize\w*|oSmallestSrcSize', '{64, 64}'),
              (r'oDstSizeROI', '{40, 40}'), (r'oWindowSize', '{8, 8}'), (r'.*', '{32, 32}')]
     ARRAYS = {('2', '3'): '{{1, .1, 1}, {.05, 1, 2}}', ('3', '3'): '{{1, .1, 1}, {.05, 1, 2}, {.001, .001, 1}}',
               ('4', '2'): '{{2, 2}, {30, 3}, {29, 30}, {3, 28}}',
@@ -120,7 +120,9 @@ class Npp:
     def fill(self, name):
         if re.search(r'[lL]evel|Table', name):
             return 'api::Ascending, false'
-        if re.search(r'Kernel|Mask|Values', name):
+        if 'Kernel' in name:
+            return 'api::Weights, false'
+        if re.search(r'Mask|Values', name):
             return 'api::Small, false'
         return 'api::Coordinates' if 'Map' in name else 'api::Random'
 
@@ -213,8 +215,9 @@ class Npp:
                 plan = planner.plan(f, p)
                 if re.search(sequences.FOR_KERNELS, plan):
                     made[i] = made[i][0], 'm.Mine(%s)' % made[i][1]
-                elif 'HostList(' in plan:
-                    made[i] = made[i][0], 'm.MineList(%s, %s)' % (made[i][1], p.dims[0])
+                elif 'HostList(' in plan or 'StructuresList(' in plan:
+                    made[i] = made[i][0], 'm.MineList(%s, %d)' % (
+                        made[i][1], int(p.dims[0]) + f.name.startswith('nppiYCCKToCMYK_JPEG_601'))
             lines = [a for a, _ in made if a]
             call = 'function(%s)' % ', '.join(b for _, b in made)
             parts = iter(range(4))  # two work areas must not overlap
@@ -421,7 +424,7 @@ def run(args):
     runs = collections.defaultdict(list)  # repetitions of a sequence: all its steps look at the same ones
 
     def repeated(name, path, times):
-        sequence, blank = name.split('/')[0], [0, 'crash', 0, '']
+        sequence = name.split('/')[0]
         i = names.index(sequence)
 
         def once(_):
@@ -429,9 +432,10 @@ def run(args):
         # Several at a time: some results only vary when the GPU is busy, and then once in hundreds.
         together = max(args.jobs, 8)
         with concurrent.futures.ThreadPoolExecutor(together) as pool:
-            while len(runs[sequence]) < times and len({x.get(name, blank)[3] for x in runs[sequence]}) < 2:
+            while len(runs[sequence]) < times and len({x[name][3] for x in runs[sequence] if name in x and x[name][1] != 'crash'}) < 2:
                 runs[sequence] += pool.map(once, range(together))
-        return [x.get(name, blank) for x in runs[sequence]]
+        # A process that could not run, as when the GPU has no memory left, says nothing about the function.
+        return [x[name] for x in runs[sequence] if name in x and x[name][1] != 'crash']
     native[0].pop('', None)
     for name, a in native[0].items():
         b, r = native[1].get(name), remote.get(name)
@@ -453,7 +457,7 @@ def run(args):
             result = 'same' if a[2] else 'same, nothing written'
         if result == 'DIFFERS' and args.client and args.rechecks:
             # Some functions give one of a few results, rarely: look again.
-            again = repeated(name, args.native, args.rechecks)
+            again = repeated(name, args.native, args.rechecks if r is not None and r[1] != 'crash' else 1)
             if any(x[3] != a[3] for x in again) and r is not None and r[:2] in [x[:2] for x in again]:
                 result = 'not deterministic'
         why = {'why': refused[name.split('/')[-1].split('#')[0]]} if result == 'refused' else {}

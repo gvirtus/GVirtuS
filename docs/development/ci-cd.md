@@ -31,6 +31,7 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/api/functions.py` | every function of the runtime, the driver, NVML, cuFFT, cuRAND, NPP, cuBLAS, cuDNN, cuSOLVER, cuSPARSE and nvJPEG, one at a time. `--memory pinned` and `pageable` put the arrays for the kernels in memory of the program |
 | `tests/acceptance/process_numbers.py` | a program finds itself among the processes that NVML lists |
 | `tests/acceptance/graph_host_memory.cpp` | graphs that read and write host memory, captured and built, through both interfaces |
+| `tests/acceptance/sparse_host_memory.cpp` | a solver with all its arrays in host memory, changed by the program between two uses of the same cuSPARSE objects |
 | `tests/acceptance/host_callbacks.cpp` | functions, files and memory of the program that libraries use: loggers, CPU routines, allocators, results of NPP |
 | `tests/acceptance/shared_memory_io.cu` | files and sockets on memory shared with the GPU |
 | `tests/acceptance/frontend_only/portable_client.c` | clients without toolkit: ARM64, macOS |

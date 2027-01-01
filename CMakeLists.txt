@@ -150,7 +150,8 @@ add_library(gvirtus-frontend SHARED
         src/frontend/Frontend.cpp
         src/frontend/GraphMemory.cpp
         src/frontend/HostFunctions.cpp
-        src/frontend/HostMemory.cpp)
+        src/frontend/HostMemory.cpp
+        src/frontend/SparseObjects.cpp)
 target_link_libraries(gvirtus-frontend gvirtus-communicators Threads::Threads)
 gvirtus_install_target(gvirtus-frontend)
 

@@ -22,6 +22,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import extents  # noqa: E402
 import rules as R  # noqa: E402
+import sparse  # noqa: E402
 
 TOKEN = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_]\w*|\.\.\.|::|0[xX][0-9a-fA-F]+\w*|\d[\w.]*|\S''')
 QUALIFIERS = {'const', 'volatile', 'struct', 'enum', 'union', 'class', '__restrict', '__restrict__', 'restrict'}
@@ -313,6 +314,8 @@ class Generator:
         # device addresses: the planes of an NPP image, for instance.
         sized = p.dims and all(p.dims)
         rule = None if plain else lookup(self.library, f.name, n)
+        if n in self.steps(f).plans:
+            return self.steps(f).plans[n]
         if sized and self.library == 'npp' and rule and not rule.startswith(('Arrays', 'HostList', 'Result', 'Unbounded')):
             rule = None
         if rule and rule.startswith('Array(') and self.header.kind(self.header.resolve(p.tokens)[0]) == 'handle':
@@ -321,6 +324,14 @@ class Generator:
             area, list_ = self.work_area(f, p), self.descriptors(f, p)
             if area or list_:
                 return 'if (!call.Placed(%s)) call.%s;' % (n, area) if area else 'call.%s;' % list_
+            base, depth, _ = self.header.resolve(p.tokens)
+            region = None if rule and not rule.startswith('Opaque') else extents.image(f, p, base, depth + bool(p.dims))
+            if region and p.dims:
+                return 'call.HostList(%s, %s, [&](std::int64_t i) { return %s; });' % (n, p.dims[0], region.replace('{plane}', 'i'))
+            if region:  # with a border around it, even an image declared constant is written
+                written = re.match(r'nppiCopy\w+Border_\w*I', f.name) and 'const' in p.tokens
+                return 'if (!call.Placed(%s)) call.Array(%s, %s);' % (
+                    n, 'const_cast<%s *>(%s)' % (base, n) if written else n, region)
         if rule:
             text = self.expand(f, rule.replace('{p}', n), p)
             if text is not None:
@@ -336,6 +347,8 @@ class Generator:
             return 'call.Unbounded(reinterpret_cast<const void *>(%s), "callback %s");' % (n, n)
         if self.header.is_callback(base):  # the address of a function means nothing on the other side
             return self.refuse(f, p, 'callback %s' % n)
+        if sized and n == 'aDstOrder' and re.match(r'nppiSwapChannels_\w+_AC4', f.name):
+            return 'call.In(%s, 4 * sizeof(*%s));' % (n, n)  # declared with 3, but NPP 12 checks the fourth too
         if sized:
             size = 'sizeof(*%s)' % n + ' * (%s)' % p.dims[0]
             return 'call.%s(%s, %s);' % (('In', n, size) if const and depth < 2 else ('InOut', n, size))
@@ -377,7 +390,8 @@ class Generator:
         if p.dims or p.tokens.count('*') != 1 or not re.fullmatch(extents.WORK_PARAMETERS, p.name):
             return None
         names = []
-        for pattern, other in extents.WORK_AREAS:
+        own = [(a, b) for a, q, b in extents.OTHER_AREAS if q == p.name]
+        for pattern, other in own + extents.WORK_AREAS:
             if re.fullmatch(pattern, f.name):
                 names.append(re.sub(pattern, other, f.name))
                 break
@@ -393,11 +407,13 @@ class Generator:
             arguments, size = [], None
             for q in g.params:
                 same = next((r for r in f.params if r.name == q.name), None)
-                if re.fullmatch(r'\w*BufferSize', q.name) and q.tokens[-1] == '*':
+                if re.fullmatch(r'\w*(Buffer|Descriptors)Size', q.name) and q.tokens[-1] == '*':
                     size = ' '.join(q.tokens[:-1])
                     arguments.append('&size')
                 elif re.fullmatch(r'n(Src)?Channels', q.name) and channels:
                     arguments.append('4' if '_AC4' in f.name else channels)
+                elif q.name == 'oSizeROI' and same is None and any(r.name in ('oSrcRoiSize', 'oRoiSize') for r in f.params):
+                    arguments.append(next(r.name for r in f.params if r.name in ('oSrcRoiSize', 'oRoiSize')))
                 elif q.name == 'nSizeofDstData':
                     arguments.append('sizeof(*pDst)' if any(r.name == 'pDst' and 'void' not in r.tokens for r in f.params) else None)
                 elif same is None:
@@ -414,16 +430,17 @@ class Generator:
         return None
 
     def descriptors(self, f, p):
-        """A list of images in host memory: the addresses it contains must be valid for the device."""
-        base, depth, _ = self.header.resolve(p.tokens)
-        if depth != 1 or p.dims or not re.fullmatch(extents.DESCRIPTORS, base) or \
-                not any(q.name == 'nBatchSize' for q in f.params):
+        """A list of structures for the kernel: the program may have in its memory the list, and the images in it."""
+        base, _, _ = self.header.resolve(p.tokens)
+        count = next((q.name for q in f.params if q.name == 'nBatchSize'), None)
+        if not count or p.tokens.count('*') != 1 or not re.fullmatch(extents.DESCRIPTORS, base):
             return None
-        body = self.header.structs.get(base, [])
-        fields = [body[i + 1] for i, t in enumerate(body[:-1]) if t == '*']
-        return 'Structures(%s, nBatchSize, %s, [&](auto &item) { (void)item; %s })' % (
-            p.name, 'true' if re.search(r'BatchInit(_Ctx)?$', f.name) else 'false',
-            ' '.join('call.Relocate(item.%s);' % x for x in fields))
+        each = ' '.join('call.%s;' % x for x in extents.batch(f, p, base))
+        if p.dims:
+            return 'StructuresList(%s, %s, %s, [&](auto &item, std::int64_t i, std::int64_t plane) { (void)i, (void)plane; %s })' % (
+                p.name, p.dims[0], count, each)
+        return 'Structures(%s, %s, %s, [&](auto &item, std::int64_t i) { (void)item, (void)i; %s })' % (
+            p.name, count, 'true' if re.search(r'BatchInit(_Ctx)?$', f.name) else 'false', each)
 
     def element(self, f, p, listed):
         """Size of the elements of an array, which another parameter tells if the pointer has no type."""
@@ -499,12 +516,14 @@ class Generator:
     def frontend(self, f, name):
         ret = ' '.join(f.ret)
         plans = [self.plan(f, p) for p in f.params]
-        lines = ['extern "C" %s %s(%s) {' % (ret, name, self.signature(f))]
+        steps = self.steps(f)
+        lines = ['extern "C" %s %s(%s) {' % (ret, name, self.signature(f))] + ['  ' + x for x in steps.before]
         lines += ['  Call::NeedSymbol(%s);' % x[len('call.Symbol('):-2] for x in plans if x.startswith('call.Symbol(')]
         lines += ['  Call call("%s");' % name] + ['  ' + x for x in plans]
         # A function that returns its result, as those of the first cuBLAS do, has to wait for it.
         flags = R.one_way(self.library, name) and (ret == 'void' or self.is_status(f))
         condition = flags and self.library == 'cublas' and R.one_way_condition([p.name for p in f.params])
+        condition = '!' + steps.waits if flags and steps.waits else condition
         lines.append('  if (%s) call.Post(); else call.Invoke();' % condition if condition else
                      '  call.%s();' % ('Post' if flags else 'Invoke'))
         base = [t for t in f.ret if t not in QUALIFIERS]
@@ -521,6 +540,7 @@ class Generator:
             lines.append('  const int gvirtusStatus = call.%s(kErrors);' % status)
             if any(x.startswith('call.Result(') for x in plans):
                 lines.append('  if (gvirtusStatus == 0 && call.HasResults()) call.FetchResults();')
+            lines += ['  if (gvirtusStatus == 0) {'] + ['    ' + x for x in steps.after] + ['  }'] if steps.after else []
             if after:
                 lines.append('  if (gvirtusStatus == 0) %s;' % after.format(*[q.name for q in f.params]))
             lines.append('  return static_cast<%s>(gvirtusStatus);' % ret)
@@ -535,6 +555,9 @@ class Generator:
                                  'gvirtus::frontend::AddressSpace::Kind::Device);' % size.format(**values))
             lines.append('  return result;')
         return '\n'.join(lines + ['}'])
+
+    def steps(self, f):
+        return sparse.steps(f) if self.library == 'cusparse' else sparse.Steps()
 
     def is_status(self, f):
         return f.ret[-1] in R.STATUS_TYPES
@@ -695,7 +718,8 @@ def main():
     wanted = []
     for i in range(R.CHUNKS):
         body = '\n\n'.join(fronts[i * CHUNK:(i + 1) * CHUNK] if i < n else [])
-        text = note + '#include <gvirtus/frontend/Call.h>\n' + includes + '\n'.join(alias) + \
+        text = note + '#include <gvirtus/frontend/%s.h>\n' % ('SparseObjects' if args.library == 'cusparse' else 'Call') + \
+            includes + '\n'.join(alias) + \
             '\nusing gvirtus::frontend::Call;\nusing namespace gvirtus::frontend;\nnamespace {\n[[maybe_unused]] constexpr gvirtus::frontend::ErrorCodes ' \
             'kErrors{%d, %d, %d};\n}\n' % self_errors(g) + body + '\n'
         if i >= n:

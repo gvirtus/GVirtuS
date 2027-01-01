@@ -109,8 +109,9 @@ A pointer argument is a tag followed by what the tag requires:
 | `Out` | size; the content is returned |
 | `Scratch` | size of a work area whose content does not matter |
 | `OutString`, `Strings` | text |
-| `Staged` | an array of the client that a kernel uses: size, whether its content follows, whether it is returned |
+| `Staged` | an array of the client that a kernel uses: size, whether its content follows, whether it is returned, where it begins with respect to the address given |
 | `StagedList` | a list of pointers, each with its own tag, for a kernel or for the library |
+| `StagedStructures` | structures that contain addresses: their content, then the position of each address and a pointer with its own tag |
 
 The client chooses the tag, because only the client knows where an address lives.
 The definitions are in `include/gvirtus/common/Wire.h`.
@@ -125,9 +126,22 @@ waits for the device, sends back what a kernel can have written, and releases th
 
 An array with gaps, such as a matrix whose leading dimension is larger than its rows, is
 sent whole, but only the elements that belong to it are written back: the program may be
-using the others. An array of pointers becomes an array of device addresses. A work area
-is not sent nor returned: it starts from zero and is somewhat larger than requested,
-because some functions of NPP read it before they write it, and beyond its end.
+using the others. An array of pointers becomes an array of device addresses, and so do the
+addresses inside the descriptors of a batch of images. An image begins before the address
+that the function receives when the region of interest has a border on its left or above
+it: the message says where. A work area is not sent nor returned: it starts from zero and
+has a margin on both sides, because some functions of NPP read it before they write it,
+beyond its end, or before its beginning.
+
+The generic interface of cuSPARSE is different, because the address of an array is given
+once, to the function that creates a vector or a matrix, and used by others later. The
+client (`SparseObjects`) makes a copy on the device when the object is created, and gives
+its address to the library. Before each call that uses the object, the content of the
+program is sent again; after a call that can write it, it is read back. Functions that
+ask an object for its addresses return those of the program. A work area is as large as
+the largest size that the library gave for that operation, and stays at the same address
+from the analysis to the last use. A program whose arrays are on the device pays one test
+of a counter for each call.
 
 ## Sessions
 

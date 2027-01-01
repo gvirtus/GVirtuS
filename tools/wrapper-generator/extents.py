@@ -7,6 +7,8 @@ entry of ARRAYS is (function regex, parameter regex, action), as in rules.py, an
 What is not here stays restricted: in particular areas whose size only the caller knows.
 """
 
+import re
+
 
 def array(extent):
     return 'Array({p}, %s)' % extent
@@ -315,12 +317,25 @@ NPP = [
                                           'oSizeROI.height + oRect.y + oRect.height, {e})')),
     (r'nppiSegmentWatershed\w*', r'pMarkerLabels', array('Image(nMarkerLabelsStep, oSizeROI.width, oSizeROI.height, {e})')),
     (r'nppi\w*Batch\w*', r'pNewMaxLabelIDList', array(line('nBatchSize'))),
+    (r'nppiHistogramOfGradientsBorder_\w*', r'pDstWindowDescriptorBuffer', array(
+        'Line([&] { int size = 0; return nppiHistogramOfGradientsBorderGetDescriptorsSize(oHOGConfig, nLocations, &size) >= 0 ? '
+        'Long(size) : kUnknown; }(), 1)')),
+    (r'nppiQualityIndex\w*_AC4\w*', r'pDst', array(line('3'))),
+    (r'nppiQualityIndex\w*', r'pDst', array(line('{channels}'))),
+    (r'npp[is]Free', r'pData|pValues', 'Opaque({p})'),
     (r'nppsCauchyDD2\w*', r'pD2FVal', array(line('nLength'))),
 ]
 
 # Functions that tell the size of the work area of others: (function regex, name of the other).
 # Those with the same name and GetBufferSize, or GetBufferHostSize, before the types are found without help.
 WORK_AREAS = [
+    (r'nppiMean_StdDev_(\w+)', r'nppiMeanStdDevGetBufferHostSize_\1'),
+    (r'nppiWMSSSIM_(\w+)', r'nppiWMSSSIMGetBufferHostSize_\1'),
+    (r'nppi(Norm|NormDiff|NormRel)_(Inf|L1|L2)_(\w+)', r'nppi\1\2GetBufferHostSize_\3'),
+    (r'npps(Norm|NormDiff)_(Inf|L1|L2|L2Sqr)_(\w+)', r'npps\1\2GetBufferSize_\3'),
+    (r'nppiFilterUnsharpBorder_(\w+)', r'nppiFilterUnsharpGetBufferSize_\1'),
+    (r'nppiFilter(CannyBorder|HarrisCornersBorder|HoughLine)(Region)?_\w+', r'nppiFilter\1GetBufferSize'),
+    (r'nppiSegmentWatershed_(8u|16u)_C1IR(\w*)', r'nppiSegmentWatershedGetBufferSize_\1_C1R\2'),
     (r'nppiMorph\w+Border_(\w+)', r'nppiMorphGetBufferSize_\1'),
     (r'nppiFilterBoxBorderAdvanced_64f\w*', 'nppiFilterBoxBorderAdvancedGetDeviceBufferSize_64'),
     (r'nppiFilterBoxBorderAdvanced_\w*', 'nppiFilterBoxBorderAdvancedGetDeviceBufferSize'),
@@ -333,6 +348,211 @@ WORK_AREAS = [
     (r'nppiCrossCorr(Full|Same|Valid)_NormLevelAdvanced_\w*', r'nppiCrossCorr\1_NormLevel_GetAdvancedScratchBufferSize'),
     (r'nppiResizeSqrPixel_8u_C1R_Advanced\w*', 'nppiResizeAdvancedGetBufferHostSize_8u_C1R'),
 ]
-WORK_PARAMETERS = r'pBuffer(64)?|pScratchBuffer|pAdvancedScratchBuffer|pAntialiasingDeviceBuffer'
+WORK_PARAMETERS = r'pBuffer(64)?|pScratchBuffer|pAdvancedScratchBuffer|pAntialiasingDeviceBuffer|pDevice(Memory)?Buffer'
+# The same for areas that do not keep their name: (function regex, parameter, name of the other).
+OTHER_AREAS = [
+    (r'nppiDistanceTransform(Abs)?PBA_\w*', 'pDeviceBuffer', 'nppiDistanceTransformPBAGetBufferSize'),
+    (r'nppiSignedDistanceTransform(Abs)?PBA_32f_\w*', 'pDeviceBuffer', 'nppiSignedDistanceTransformPBAGetBufferSize'),
+    (r'nppiSignedDistanceTransform(Abs)?PBA_\w*', 'pDeviceBuffer', 'nppiSignedDistanceTransformPBAGet64fBufferSize'),
+    (r'nppiCrossCorr(Full|Same|Valid)_NormLevel(?:Advanced)?_(\w+)', 'pDeviceBuffer', r'nppi\1NormLevelGetBufferHostSize_\2'),
+]
 # Lists of images in device memory, which a program may have in its own.
 DESCRIPTORS = r'Nppi(ImageDescriptor|BufferDescriptor|\w+BatchCXR|ResizeBatchROI_Advanced)'
+
+# ---------------------------------------------------------------------------------------------------------------------
+# NPP: the images. Their geometry follows from the names and types of the parameters, and the channels from the suffix.
+# ---------------------------------------------------------------------------------------------------------------------
+_SUFFIX = re.compile(r'_I?((?:(?:AC|AP|C|P)\d|A0)+)(?![a-z0-9])([A-Z]*)')
+# The samples of chroma planes for each of luma: (columns, rows) that share one.
+_SHARED = {'420': (2, 2), '422': (2, 1), '411': (4, 1)}
+# Filters with a mask of 3 x 3 pixels in their definition; those of Roberts are not symmetric.
+_FIXED_MASKS = r'nppi(Dilate3x3|Erode3x3|Filter(Prewitt|Scharr)(Horiz|Vert)|FilterSobel(Horiz|Vert)|FilterSharpen)_.*'
+_SIZES = ('oSizeROI', 'oROI', 'oRoiSize', 'oDstSizeROI', 'oSrcROI')
+
+
+def _step(name, parameters, index):
+    """The step of an image, that may be one for each plane."""
+    stem = name[1:]
+    found = {q.name.lower(): q for q in parameters if q.name.endswith('Step')}
+    for prefix in 'nra':
+        q = found.get(prefix + stem.lower() + 'step')
+        if q is not None:
+            return q.name + ('[%s]' % index if q.dims else '')
+    q = found.get(stem.lower() + 'step')
+    return q.name if q else 'nSrcDstStep' if 'nsrcdststep' in found and name == 'pSrc' else None
+
+
+def _source(f, types):
+    """Columns and rows before the address of the source, then its size."""
+    size = next((n for n in _SIZES if types.get(n) == 'NppiSize'), None)
+    roi = ('%s.width' % size, '%s.height' % size)
+    window = None  # what the filter reads around each pixel: before and after it
+    if 'oSrcRoiSize' in types:
+        return '0', '0', 'oSrcRoiSize.width', 'oSrcRoiSize.height'
+    if 'oSrcSize' in types and 'oSrcOffset' in types:
+        return '-Long(oSrcOffset.x)', '-Long(oSrcOffset.y)', 'oSrcSize.width', 'oSrcSize.height'
+    if 'oSrcSize' in types:
+        return '0', '0', 'oSrcSize.width', 'oSrcSize.height'
+    if 'oSrcSizeROI' in types:
+        return '0', '0', 'oSrcSizeROI.width', 'oSrcSizeROI.height'
+    if 'oSrcOffset' in types:  # the image has the size of the region
+        return '-Long(oSrcOffset.x)', '-Long(oSrcOffset.y)', 'Long(%s) + oSrcOffset.x' % roi[0], 'Long(%s) + oSrcOffset.y' % roi[1]
+    if re.match(r'nppiRectStdDev', f.name):
+        return '0', '0', 'Long(%s) + oRect.x + oRect.width' % roi[0], 'Long(%s) + oRect.y + oRect.height' % roi[1]
+    mask = 'oMaskSize' if 'oMaskSize' in types else 'oKernelSize' if 'oKernelSize' in types else None
+    convolution = re.match(r'nppiFilter(Row|Column)?(32f)?_', f.name) is not None  # the coefficients are reversed
+    if mask and 'oAnchor' in types:
+        before = ['oAnchor.x', 'oAnchor.y']
+        after = ['Long(%s.width) - 1 - oAnchor.x' % mask, 'Long(%s.height) - 1 - oAnchor.y' % mask]
+        window = (after, before) if convolution else (before, after)
+    elif 'nMaskSize' in types and 'nAnchor' in types:
+        before, after = 'Long(nAnchor)', 'Long(nMaskSize) - 1 - nAnchor'
+        if convolution:
+            before, after = after, before
+        window = ([before, '0'], [after, '0']) if 'Row' in f.name else (['0', before], ['0', after])
+    elif 'eMaskSize' in types:
+        window = (['MaskRadius(eMaskSize)'] * 2,) * 2
+    elif 'nFilterTaps' in types:
+        window = (['Long(nFilterTaps / 2)'] * 2,) * 2
+    elif re.match(_FIXED_MASKS, f.name):
+        window = (['1', '1'],) * 2
+    elif re.match(r'nppiFilterRoberts(Down|Up)_', f.name):
+        window = (['1', '1'], ['0', '0']) if 'Down' in f.name else (['0', '1'], ['1', '0'])
+    if window is None:
+        return ('0', '0') + roi
+    (left, top), (right, bottom) = window
+    return '-Most(%s, 0)' % left, '-Most(%s, 0)' % top, \
+        'Long(%s) + Most(%s, 0) + Most(%s, 0)' % (roi[0], left, right), 'Long(%s) + Most(%s, 0) + Most(%s, 0)' % (roi[1], top, bottom)
+
+
+def _destination(f, types):
+    size = next((n for n in ('oDstSizeROI',) + _SIZES if types.get(n) == 'NppiSize'), None)
+    if 'oSrcRoiSize' in types:
+        kind = re.match(r'nppi\w+?(Full|Same|Valid)_', f.name).group(1)
+        form = {'Full': 'Long(oSrcRoiSize.{0}) + oTplRoiSize.{0} - 1', 'Same': 'oSrcRoiSize.{0}',
+                'Valid': 'Long(oSrcRoiSize.{0}) - oTplRoiSize.{0} + 1'}[kind]
+        return '0', '0', form.format('width'), form.format('height')
+    rectangle = next((n for n in ('oDstROI', 'oDstRectROI') if types.get(n) == 'NppiRect'), None)
+    if rectangle:
+        return tuple('%s.%s' % (rectangle, x) for x in ('x', 'y', 'width', 'height'))
+    if size is None and types.get('oSrcROI') == 'NppiRect':
+        return '0', '0', 'oSrcROI.width', 'oSrcROI.height'
+    if re.match(r'nppiTranspose', f.name):
+        return '0', '0', size + '.height', size + '.width'
+    if re.match(r'nppi(Sqr)?Integral', f.name):
+        return '0', '0', 'Long(%s.width) + 1' % size, 'Long(%s.height) + 1' % size
+    return '0', '0', size + '.width', size + '.height'
+
+
+def image(f, p, base, depth):
+    """Region('...') for a parameter that is an image, or a list of planes ({plane} is the index); None otherwise."""
+    if depth != (2 if p.dims else 1) or not re.fullmatch(
+            r'[pa](Src|Dst)\w*|pTpl|pMask|pConstants?|pKernel|pThreshold|pvalue|pDeviceLine\w+', p.name):
+        return None
+    element = 'sizeof(**%s)' % p.name if p.dims else 'sizeof(*%s)' % p.name
+    types = {q.name: q.tokens[-1] if '*' not in q.tokens else None for q in f.params}
+    if f.name.startswith('npps'):
+        return 'Line(nLength, %s)' % element if 'nLength' in types else None
+    if p.name == 'pDeviceLines':
+        return 'Line(nMaxLineCount, %s)' % element
+    if p.name in ('pDeviceLineCount', 'pConstant'):
+        return 'Line(1, %s)' % element
+    if p.name == 'pKernel' or p.name == 'pMask' and 'nMaskStep' not in types:
+        size = next((n for n in ('oMaskSize', 'oKernelSize') if n in types), None)
+        return 'Line(%s, %s)' % ('Long(%s.width) * %s.height' % (size, size) if size else
+                                 'nMaskSize' if 'nMaskSize' in types else 'nFilterTaps', element)
+    if f.name.startswith('nppiFusedAbsDiff'):
+        number = ('NppChannels(eSrcDstChannels)', 'NppTypeSize(eSrcDstType)')
+        if p.name in ('pThreshold', 'pvalue'):
+            return None  # read by the function, not by the kernel: see rules.py
+        return 'Region(%s, 0, 0, oSizeROI.width, oSizeROI.height, %s, %s)' % ((_step(p.name, f.params, '{plane}'),) + number)
+    suffix = list(_SUFFIX.finditer(f.name))
+    if not suffix:
+        return None
+    layouts, tail = re.findall(r'(AC|AP|C|P)(\d)', suffix[-1].group(1)), suffix[-1].group(2)
+    if p.name == 'pConstants' and re.match(r'nppiMulDeviceCScale_8u_C4IR', f.name):
+        return None  # read by the function, whatever the documentation says: see rules.py
+    if p.name == 'pConstants':
+        return 'Line(%s, %s)' % ('3' if layouts[0] == ('AC', '4') else layouts[0][1], element)
+    step = _step(p.name, f.params, '{plane}')
+    if step is None:
+        return None
+    destination = re.match(r'[pa]Dst', p.name) is not None
+    layout, channels = layouts[-1 if destination else 0]
+    channels = '1' if layout in ('P', 'AP') or p.name == 'pMask' else '2' if layout + channels == 'AC1' else channels
+    if destination and re.search(r'LUTPalette_\d+u24u_|ToCbYCr422Gamma_8u_C3C2R', f.name):
+        channels = '3'  # bytes of a pixel; the second one writes as many, unlike what its name says
+    if not destination and re.match(r'nppi(NV12To(RGB|BGR)(_8u_P2C4R|_BT2020)|P01[06]To)', f.name):
+        return 'Line(kUnknown, 1)'  # new in CUDA 13.5: it reads beyond the region, and rows that the image does not have
+    x, y, width, height = _destination(f, types) if destination else _source(f, types)
+    if p.name == 'pTpl':
+        x, y, width, height = '0', '0', 'oTplRoiSize.width', 'oTplRoiSize.height'
+    if p.name in ('pMask', 'pSrcDst', 'pSrc1', 'pSrc2') and not x.startswith('-'):
+        x, y = '0', '0'
+    if re.match(r'nppiCopy\w+Border_\w*I', f.name):  # the border is around the address, in the same image
+        x, y, width, height = '-Long(nLeftBorderWidth)', '-Long(nTopBorderHeight)', 'oDstSizeROI.width', 'oDstSizeROI.height'
+    if re.match(r'pDstVoronoi', p.name):
+        channels = '2'  # coordinates
+    # One channel of a packed image, whose first element is the one addressed.
+    alone = re.match(r'nppi(Copy|Set)_', f.name) and layout != 'P' and channels != '1' and 'nCOI' not in types and \
+        (tail.startswith('C') or len(layouts) == 2 and ('C', '1') in layouts)
+    formats = re.match(r'nppi([A-Za-z0-9]+?)(?:To([A-Za-z0-9]+?))?(?:Batch|Gamma)?(?:_|$)', f.name)
+    name = formats.group(2) or formats.group(1) if destination else formats.group(1)
+    shared = next((v for k, v in _SHARED.items() if k in name), _SHARED['420'] if re.match('NV(12|21)', name) else None)
+    if re.search(r'_ToUYVP_10u', f.name) and destination or re.match(r'nppiUYVP_10u', f.name) and not destination:
+        return 'Region(%s, 0, 0, (Long(%s) + 1) / 2, %s, 5, 1)' % (step, width, height)  # two pixels in 40 bits
+    if shared and layout in ('C', 'AC') and channels == '2':
+        width = '(Long(%s) + 1) / 2 * 2' % width
+    elif shared and (layout == 'P' or p.name.endswith('CbCr')):
+        columns, rows = shared
+        both = layout == 'P' and layouts[-1 if destination else 0][1] == '2'  # Cb and Cr in the same plane
+        small = '(Long(%s) + %d) / %d' % (width, columns - 1, columns) + (' * 2' if both else '')
+        low = '(Long(%s) + %d) / %d' % (height, rows - 1, rows)
+        if p.dims:
+            width, height = '{plane} ? %s : %s' % (small, width), '{plane} ? %s : %s' % (low, height)
+        elif p.name.endswith('CbCr'):
+            width, height = small, low
+    return 'Region(%s, %s, %s, %s, %s, %s, %s%s)' % (step, x, y, width, height, channels, element, ', true' if alone else '')
+
+
+def batch(f, p, base):
+    """What to do with the addresses of each structure of a list, which is `item`, the i-th; images in planes have `plane`."""
+    if base == 'NppiBufferDescriptor':
+        return ['RelocateWork(item.pData, item.nBufferSize)']
+    if base == 'NppiResizeBatchROI_Advanced':
+        return []
+    types = {q.name: q.tokens[-1] for q in f.params}
+    if f.name.startswith(('nppiWarpAffineBatchInit', 'nppiWarpPerspectiveBatchInit')):
+        return ['Relocate(item.pCoeffs, Line(%d, sizeof(*item.pCoeffs)))' % (6 if 'Affine' in f.name else 9)]
+    numbers = re.search(r'_(\d+)[usf](?:(\d+)[usf])?C?_', f.name)
+    source, target = int(numbers.group(1)) // 8, int(numbers.group(2) or numbers.group(1)) // 8
+    layouts, tail = re.findall(r'(AC|P|C)(\d)', list(_SUFFIX.finditer(f.name))[-1].group(1)), 'I' if re.search(r'C\dI', f.name) else ''
+    form = 'Region(%s, %s, %s, %s, %s, %s, %d)'
+    if base == 'NppiImageDescriptor':
+        destination = 'Dst' in p.name and 'SrcDst' not in p.name
+        size = 'oSizeROI' if 'oSizeROI' in types else \
+            'call.Item(pDstBatchList, i).oSize' if 'pDstBatchList' in types else 'item.oSize'
+        width, height = size + '.width', size + '.height'
+        layout, channels = layouts[-1 if destination else 0]
+        shared = next((v for k, v in _SHARED.items() if k in f.name), None)
+        if layout == 'P' and not destination:
+            channels = '1'
+            if shared:
+                width = 'plane ? (Long(%s) + %d) / %d : %s' % (width, shared[0] - 1, shared[0], width)
+                height = 'plane ? (Long(%s) + %d) / %d : %s' % (height, shared[1] - 1, shared[1], height)
+        if destination and 'LabelMarkersUF' in f.name:  # written without gaps between the rows, whatever the step
+            return ['Relocate(item.pData, Line(Long(%s) * %s, %d))' % (width, height, target)]
+        return ['Relocate(item.pData, %s)' % (form % ('item.nStep', '0', '0', width, height, channels, target if destination else source))]
+    region = ('0', '0', 'oSizeROI.width', 'oSizeROI.height') if 'oSizeROI' in types else None
+    actions = []
+    if not tail or 'ColorTwist' in base:  # the others ignore it when they work in place
+        actions.append('Relocate(item.pSrc, %s)' % (form % (('item.nSrcStep',) + (
+            region or ('0', '0', 'oSmallestSrcSize.width', 'oSmallestSrcSize.height')) + (layouts[0][1], source))))
+    actions.append('Relocate(item.pDst, %s)' % (form % (('item.nDstStep',) + (
+        region or tuple('oDstRectROI.' + x for x in ('x', 'y', 'width', 'height'))) + (layouts[-1][1], target))))
+    if 'ColorTwist' in base:
+        actions.append('Relocate(item.pTwist, Line(%d, sizeof(*item.pTwist)))' % (
+            20 if '32fC' in f.name else 16 if layouts[0] == ('C', '4') else 12))
+    if 'Warp' in base:
+        actions.append('Relocate(item.pCoeffs, Line(%d, sizeof(*item.pCoeffs)))' % (6 if 'Affine' in base else 9))
+    return actions
