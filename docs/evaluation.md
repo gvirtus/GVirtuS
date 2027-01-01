@@ -149,8 +149,21 @@ recurrent network of PyTorch suffers most, 23 times.
 The programs are small, and the times of one of them vary by about 10% between runs,
 sometimes more: consider smaller differences as noise. The figures omit two that take
 10 ms or less natively: `threads`, 58 ms on InfiniBand, and `memory_and_errors`, which
-takes about 0.3 s on either network, for a reason not yet investigated. Both are in the
-data.
+takes about 0.3 s on either network. Both are in the data.
+
+The second asks for 64 TiB on purpose, and PyTorch tries twice. The driver first looks
+for as many free addresses in the process, half of all those it has. In a Python process
+they are not there, and the refusal is immediate; in the server they are, and the driver
+works for 145 ms before it finds that the memory is missing, as it does in a small native
+program. It is not a cost of remote execution: a request that exceeds the memory but not the
+addresses takes the same time.
+
+| PyTorch, allocation refused | Native | InfiniBand |
+| --- | ---: | ---: |
+| 64 GiB | 1.8 ms | 2.2 ms |
+| 1 TiB | 3.7 ms | 4.3 ms |
+| 32 TiB | 152 ms | 150 ms |
+| 64 TiB | 0.3 ms | 293 ms |
 
 ## One function at a time
 
