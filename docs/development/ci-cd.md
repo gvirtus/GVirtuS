@@ -8,7 +8,7 @@ configurations as equivalent.
 `ci.yml` runs for pull requests and pushes to `master` and `development`. It
 configures the CPU-only, TCP-only build with CUDA plugins and RDMA disabled,
 then builds and runs the tests of the TCP communicator, of its security layer (when
-OpenSSL is present) and of Protocol v2 with GCC and Clang in Debug and Release modes. It also rejects whitespace
+OpenSSL is present), of the coherence of shared memory and of Protocol v2 with GCC and Clang in Debug and Release modes. It also rejects whitespace
 errors in changed lines.
 
 `nightly.yml` runs the same hardware-independent regression under AddressSanitizer
@@ -36,6 +36,8 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/captured_host_memory.cpp` | functions of cuBLAS, cuBLASLt, cuSPARSE, cuSOLVER and NPP on a captured stream, with every array in host memory |
 | `tests/acceptance/host_callbacks.cpp` | functions, files and memory of the program that libraries use: loggers, CPU routines, allocators, results of NPP |
 | `tests/acceptance/shared_memory_io.cu` | files and sockets on memory shared with the GPU |
+| `tests/acceptance/unified_memory.cu` | managed, pinned and registered memory used in turn by the program, by its threads, by kernels and by libraries |
+| `tests/acceptance/ancillary_libraries.cpp` | compilers, linkers, cuFFTW, cuSOLVER-Mg, NVTX, cuFile and, with `-DWITH_NVBLAS`, NVBLAS |
 | `tests/acceptance/frontend_only/portable_client.c` | clients without toolkit: ARM64, macOS |
 | `tests/benchmarks/overhead.cu` | latency, bandwidth, a computation |
 

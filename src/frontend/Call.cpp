@@ -381,9 +381,10 @@ void Call::Post() {
         Invoke();
         return;
     }
-    ManagedMemory::ReleaseToDevice();
+    const unsigned long released = ManagedMemory::ReleaseToDevice();
     memcpy(mInput->Data(), &mResultSize, sizeof(mResultSize));
     mFrontend->Send(mRoutine, *mInput, mExternals, true);
+    ManagedMemory::Recall(released);
 }
 
 size_t &Call::Depth() {
@@ -425,7 +426,10 @@ bool Call::Invoke() {
 
 bool Call::Exchange() {
     if (mRefused) return false;
-    ManagedMemory::ReleaseToDevice();
+    const struct Recall {
+        unsigned long released = ManagedMemory::ReleaseToDevice();
+        ~Recall() { ManagedMemory::Recall(released); }
+    } recall;
     memcpy(mInput->Data(), &mResultSize, sizeof(mResultSize));
     size_t payload = 0;
     if (!mFrontend->Send(mRoutine, *mInput, mExternals, false) || !mFrontend->ReceiveHeader(mRoutine, payload))
@@ -529,10 +533,22 @@ void gvirtus::frontend::AdoptManagedMemory(void *address, size_t size) {
     AddressSpace::Add(address, size, AddressSpace::Kind::Device);
 }
 
-void gvirtus::frontend::ForgetDeviceMemory(const void *address) {
-    AddressSpace::Range range;
-    if (AddressSpace::Remove(address, &range) && range.kind == AddressSpace::Kind::Managed)
-        ManagedMemory::Unmap(const_cast<void *>(address));
+gvirtus::frontend::ReleasedMemory::ReleasedMemory(const void *address) {
+    if (address == nullptr || !AddressSpace::Find(address, &mRange) ||
+        mRange.base != reinterpret_cast<std::uintptr_t>(address) || mRange.kind == AddressSpace::Kind::PinnedHost)
+        return;
+    const bool managed = mRange.kind == AddressSpace::Kind::Managed;
+    if (managed) ManagedMemory::ReleaseToDevice();  // the server has the content, should it come back
+    mKnown = AddressSpace::Remove(address, &mRange);
+    if (mKnown && managed) ManagedMemory::Unmap(const_cast<void *>(address));
+}
+void gvirtus::frontend::ReleasedMemory::Restore() {
+    if (!mKnown) return;
+    mKnown = false;
+    if (mRange.kind == AddressSpace::Kind::Managed &&
+        !ManagedMemory::Map(reinterpret_cast<void *>(mRange.base), mRange.size, true))
+        mRange.kind = AddressSpace::Kind::Device;
+    AddressSpace::Restore(mRange);
 }
 
 int &Call::LastRuntimeError() {

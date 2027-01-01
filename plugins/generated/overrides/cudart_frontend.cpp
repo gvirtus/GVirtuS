@@ -503,6 +503,10 @@ OVERRIDE(cudaError_t, cudaHostGetDevicePointer, void **device, void *host, unsig
     return report(host_memory::DevicePointer(device, host));
 }
 OVERRIDE(cudaError_t, cudaMallocManaged, void **pointer, size_t size, unsigned flags) {
+    if (pointer != nullptr && size == 0) {  // for the driver it is an error instead
+        *pointer = nullptr;
+        return report(cudaSuccess);
+    }
     return report(host_memory::AllocateManaged(pointer, size, flags));
 }
 

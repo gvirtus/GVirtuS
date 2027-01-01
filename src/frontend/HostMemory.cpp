@@ -1,10 +1,12 @@
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Call.h>
+#include <gvirtus/frontend/HostFunctions.h>
 #include <gvirtus/frontend/HostMemory.h>
 
 #include <sys/mman.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -28,7 +30,7 @@ constexpr unsigned kMapped = 2;  // cudaHostAllocMapped
 // Coherence of memory shared with the device. These run while another request is
 // being prepared or decoded, so they only use buffers of their own.
 bool exchange(const char *routine, const Buffer &input, const std::vector<Frontend::External> &externals,
-              void *destination, size_t size) {
+              void *destination, size_t size, ManagedMemory::Store store = nullptr) {
     Frontend *frontend = Frontend::GetFrontend();
     size_t payload = 0;
     const int previous = frontend->GetExitCode();  // of a call still being completed
@@ -38,7 +40,16 @@ bool exchange(const char *routine, const Buffer &input, const std::vector<Fronte
         return false;
     }
     try {
-        if (size > 0) frontend->Stream()->ReadExact(static_cast<char *>(destination), size);
+        if (size > 0 && store == nullptr) frontend->Stream()->ReadExact(static_cast<char *>(destination), size);
+        if (size > 0 && store != nullptr) {
+            constexpr size_t kPiece = size_t{1} << 20;
+            std::vector<char> piece(std::min(size, kPiece));
+            for (size_t done = 0; done < size; done += piece.size()) {
+                piece.resize(std::min(size - done, kPiece));
+                frontend->Stream()->ReadExact(piece.data(), piece.size());
+                store(static_cast<char *>(destination) + done, piece.data(), piece.size());
+            }
+        }
     } catch (const std::string &e) {
         frontend->Fail(routine, e);
         return false;
@@ -68,14 +79,28 @@ bool patch(void *remote, const void *host, const std::vector<std::pair<size_t, s
     return exchange("gvirtusHostPatch", input, {}, nullptr, 0);
 }
 
-bool pull(void *host, const void *remote, size_t size, bool wait) {
+bool pull(void *host, const void *remote, size_t size, bool wait, ManagedMemory::Store store) {
     Buffer input;
     input.Add<std::uint64_t>(reinterpret_cast<std::uint64_t>(remote));
     input.Add<std::uint64_t>(size);
     // Inside a host function the device is waiting for this process.
     // To wait for the device invalidates the capture of a stream: nor could the program be waiting for a result then.
     wait = wait && !Frontend::Unordered() && gvirtus::frontend::graph_memory::NoCapture();
-    return exchange(wait ? "gvirtusHostRead" : "gvirtusHostReadNow", input, {}, host, size);
+    return exchange(wait ? "gvirtusHostRead" : "gvirtusHostReadNow", input, {}, host, size, store);
+}
+
+unsigned long activity() {
+    // See pull(): without waiting there is nothing to wait for outside the lock.
+    if (!gvirtus::frontend::host_functions::InUse() || Frontend::Unordered() ||
+        !gvirtus::frontend::graph_memory::NoCapture())
+        return 0;
+    return Frontend::Activity();
+}
+bool wait_for_device() {
+    Buffer input;  // no bytes, once the device is idle
+    input.Add<std::uint64_t>(0);
+    input.Add<std::uint64_t>(0);
+    return exchange("gvirtusHostRead", input, {}, nullptr, 0);
 }
 
 int release(const void *pointer) {
@@ -93,7 +118,7 @@ int release(const void *pointer) {
 
 void host_memory::EnableCoherence() {
     static std::once_flag once;
-    std::call_once(once, [] { ManagedMemory::SetCallbacks({push, pull, patch}); });
+    std::call_once(once, [] { ManagedMemory::SetCallbacks({push, pull, patch, activity, wait_for_device}); });
 }
 
 int host_memory::Allocate(void **pointer, size_t size, unsigned flags) {

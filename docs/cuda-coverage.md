@@ -99,8 +99,23 @@ those of checkpoints another process, which does not use CUDA; and those of NVML
 would change the state of a GPU no device. The interoperability with graphics is only
 tested for its answer to invalid arguments.
 
-NVRTC, nvJitLink, and cuFFTW run on the client, since they do not need a GPU. For
-clients without a toolkit, `-DGVIRTUS_REMOTE_COMPILERS=ON` forwards the first two.
+### The libraries around CUDA
+
+Not every library of the toolkit is forwarded: some do not need it, others cannot be.
+
+| Library | With GVirtuS |
+| --- | --- |
+| NVRTC, nvJitLink, nvFatbin, compiler of PTX | the ones of the toolkit, on the client: they need no GPU. For clients without a toolkit, `-DGVIRTUS_REMOTE_COMPILERS=ON` forwards the first two |
+| cuFFTW | replaced on the client, over cuFFT. Only the elements of a transform travel, whatever its strides. Strides in *device* memory are refused |
+| NVBLAS | replaced on the client, over cuBLASXt. It reads the same configuration, with the same meaning. Small operations go to the BLAS for the CPU, as natively: the limit is about the same, not exactly. An operation that the GPU refuses is computed by the CPU |
+| cuSOLVER-Mg, cuBLASXt | forwarded, as the other libraries |
+| NVTX | the one of the toolkit: without a profiler it does nothing |
+| cuFile (GPUDirect Storage) | the one of the toolkit, in its compatibility mode: files of the *client* are read and written, through host memory |
+| CUPTI | replaced by a library that refuses: every function returns `CUPTI_ERROR_VIRTUALIZED_DEVICE_NOT_SUPPORTED`. The profiler of PyTorch then measures the CPU only |
+| NCCL | **not supported**. It contains a static copy of the runtime, and stops with an error when it starts. In PyTorch use the `gloo` backend, which passes through host memory |
+
+cuFFTW, NVBLAS and CUPTI have to be replaced because those of the toolkit look for functions
+private to the driver. They are tested by `tests/acceptance/ancillary_libraries.cpp`.
 
 ## What does not work
 
@@ -112,23 +127,24 @@ clients without a toolkit, `-DGVIRTUS_REMOTE_COMPILERS=ON` forwards the first tw
 | External memory and semaphores, DMA-BUF | not supported: file descriptors of the local kernel. The nodes of a graph for semaphores are accepted if they are empty |
 | Processes of the client in NVML | the GPU is used by a process of the server: where NVML names it, the client reads its own number, so that a program finds itself. The other processes are those of the server, also when they work for other clients |
 | Checkpoints of a process (`cuCheckpointProcess*`), memory limits of a control group (NVML) | refused: the process and the group are not on the server. The latter are the only structures left that are refused because they point to other data: the name of the group |
-| GPUDirect Storage (`cufile`) | not provided |
+| Direct path of GPUDirect Storage | not possible: cuFile works in its compatibility mode, through host memory |
 | Concurrent access to managed memory, access to pageable memory | reported as unavailable, so that programs choose another path |
 | Polling shared memory without CUDA calls while a kernel runs | the change is seen when the kernel ends |
 
-`read`, `write`, `pread`, `pwrite`, `fread`, `fwrite`, `send` and `recv` work on
-managed and pinned memory (on Linux). Other ways to hand such memory to the operating
-system or to a network adapter, like `readv`, `recvmsg`, `io_uring` or an RDMA-capable
-MPI, may fail with `EFAULT` while the GPU owns it: use an ordinary buffer.
+`read`, `write`, `pread`, `pwrite`, `readv`, `writev`, `preadv`, `pwritev`, `fread`, `fwrite`,
+`send`, `recv`, `sendto`, `recvfrom`, `sendmsg` and `recvmsg` work on managed and pinned memory
+(on Linux), and so do the streams of C++. Other ways to hand such memory to the operating system
+or to a network adapter, like `io_uring` or an RDMA-capable MPI, may fail with `EFAULT` while the
+GPU owns it: use an ordinary buffer.
 
 ### Not possible at this level
 
 | Feature | Behaviour |
 | --- | --- |
-| CUDA libraries linked statically | the client cannot replace them. Link with `-cudart shared`, and use the shared version of cuFFT, cuBLAS, cuSPARSE. Most cases are detected, with a warning |
+| CUDA libraries linked statically, in the program or in another library | the client cannot replace them. Link with `-cudart shared`, and use the shared version of cuFFT, cuBLAS, cuSPARSE. Most cases are detected, with a warning |
 | `cuGetExportTable`, undocumented functions | not supported. So are `cudaGetDeviceProperties` and the functions of external semaphores in the version of CUDA 11, when client and server use CUDA 12: the headers no longer describe their structures |
 | `nvidia-smi` on the client | uses private NVML functions. Programs that use the public NVML interface work |
-| Debuggers and profilers (cuda-gdb, Nsight, CUPTI) | run them on the server |
+| Debuggers and profilers (cuda-gdb, Nsight, CUPTI) | run them on the server. Programs that use CUPTI go on without its measures |
 
 ### Supported, with limits
 

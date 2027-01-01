@@ -178,6 +178,27 @@ function(gvirtus_wrap name)
     install(TARGETS gvirtus-plugin-${name} DESTINATION ${GVIRTUS_HOME}/lib)
 endfunction()
 
+# Libraries of the client only, over those above: gvirtus_client(name soname map source headers libraries...)
+function(gvirtus_client name soname map source headers)
+    add_library(gvirtus-client-${name} SHARED ${source})
+    target_include_directories(gvirtus-client-${name} PRIVATE ${headers} ${GVIRTUS_CUDA_INCLUDE})
+    target_link_libraries(gvirtus-client-${name} PRIVATE ${ARGN} gvirtus-frontend ${CMAKE_DL_LIBS})
+    set_target_properties(gvirtus-client-${name} PROPERTIES OUTPUT_NAME ${name}
+            LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/frontend)
+    if(APPLE)
+        set_target_properties(gvirtus-client-${name} PROPERTIES INSTALL_RPATH "@loader_path;@loader_path/..")
+    else()
+        string(REGEX REPLACE "^lib.*\\.so" ".so" _suffix ${soname})
+        file(WRITE ${_out}/${name}.map "${soname} {\n  global:\n    ${map}\n  local: *;\n};\n")
+        set_target_properties(gvirtus-client-${name} PROPERTIES SUFFIX ${_suffix} NO_SONAME ON
+                INSTALL_RPATH "$ORIGIN:$ORIGIN/..")
+        target_link_options(gvirtus-client-${name} PRIVATE -Wl,-soname,${soname}
+                -Wl,--version-script,${_out}/${name}.map -Wl,-Bsymbolic)
+        install(CODE "execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink ${soname} ${GVIRTUS_HOME}/lib/frontend/lib${name}.so)")
+    endif()
+    install(TARGETS gvirtus-client-${name} DESTINATION ${GVIRTUS_HOME}/lib/frontend)
+endfunction()
+
 gvirtus_wrap(cudart HEADERS cuda_runtime_api.h cuda_profiler_api.h)
 # The driver is often newer than the toolkit, and programs built with a newer one
 # (PyTorch, TensorFlow) use what it adds.
@@ -209,6 +230,44 @@ gvirtus_wrap(cudnn HEADERS cudnn.h INCLUDES ${GVIRTUS_CUDNN_ROOT}/include /usr/i
 foreach(_npp nppc nppial nppicc nppidei nppif nppig nppim nppist nppisu nppitc npps)
     gvirtus_wrap(${_npp} RULES npp HEADERS npp.h)
 endforeach()
+# cuFFTW and NVBLAS contain a copy of the runtime, which finds no GPU on a client. They have always had the version
+# of cuFFT and of cuBLAS.
+if(TARGET gvirtus-client-cufft AND TARGET gvirtus-client-cudart AND EXISTS ${GVIRTUS_HEADER_cufft}/cufftw.h)
+    file(READ ${_out}/cufft.soname _soname)
+    string(REPLACE "libcufft." "libcufftw." _soname "${_soname}")
+    gvirtus_client(cufftw ${_soname} "fftw_*; fftwf_*;" ${_over}/cufftw.cpp ${GVIRTUS_HEADER_cufft}
+            gvirtus-client-cufft gvirtus-client-cudart)
+endif()
+if(TARGET gvirtus-client-cublas AND TARGET gvirtus-client-cudart AND EXISTS ${GVIRTUS_HEADER_cublas}/nvblas.h)
+    file(READ ${_out}/cublas.soname _soname)
+    string(REPLACE "libcublas." "libnvblas." _soname "${_soname}")
+    gvirtus_client(nvblas ${_soname} "[sdcz]????; [sdcz]????_; [sdcz]?????; [sdcz]?????_;" ${_over}/nvblas.cpp
+            ${GVIRTUS_HEADER_cublas} gvirtus-client-cublas gvirtus-client-cudart)
+endif()
+# CUPTI measures the GPU from inside the driver, and calls itself without end if it finds functions private to the
+# driver missing. This one answers that virtual devices are not supported, which programs expect.
+set(_source)
+if(GVIRTUS_FRONTEND_ONLY)
+    if(EXISTS ${GVIRTUS_CUDA_EXPORTS}/cupti.exports)
+        set(_source --exports ${GVIRTUS_CUDA_EXPORTS}/cupti.exports)
+    endif()
+else()
+    find_library(GVIRTUS_LIBRARY_cupti cupti HINTS ${GVIRTUS_CUDA_ROOT}/extras/CUPTI/lib64 ${_library_hints})
+    if(GVIRTUS_LIBRARY_cupti)
+        get_filename_component(_real ${GVIRTUS_LIBRARY_cupti} REALPATH)
+        set(_source --library-file ${_real})
+    endif()
+endif()
+if(_source)
+    execute_process(COMMAND ${GVIRTUS_PYTHON} ${_tool}/generate.py --library cupti --refuse --output ${_out} ${_source}
+            RESULT_VARIABLE _result ERROR_VARIABLE _error)
+    if(NOT _result EQUAL 0)
+        message(FATAL_ERROR "CUPTI: ${_error}")
+    endif()
+    file(READ ${_out}/cupti.soname _soname)
+    gvirtus_client(cupti ${_soname} "cupti*;" ${_out}/cupti_frontend.cpp ${_over})
+    install(FILES ${_out}/cupti.exports DESTINATION ${GVIRTUS_HOME}/share/gvirtus)
+endif()
 # Compilers do not need a GPU, but clients without a toolkit (such as ARM boards
 # and macOS) can use the ones of the backend.
 option(GVIRTUS_REMOTE_COMPILERS "Also forward NVRTC and nvJitLink" OFF)

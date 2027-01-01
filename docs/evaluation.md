@@ -525,6 +525,40 @@ gives the native results with 12.0 and 13.5. In CUDA 12.0 and 12.8,
 the end of `pDst`. The server supplies that element, equal to the fourth, so that the
 result is the documented one.
 
+## Shared memory and the libraries around CUDA
+
+`unified_memory.cu` lets the program, several of its threads, kernels, cuBLAS and cuFFT use in turn
+the same managed, pinned or registered memory, with system calls, copies, graphs and thousands of
+small blocks. It prints 176 lines; each has the native content with CUDA 12.0 and 13.2 (RTX 4080),
+13.5 (Blackwell, on the loopback interface) and 12.8 (two V100, from another node, over InfiniBand
+and over Ethernet, with authentication). Written for this purpose, it found four defects, since
+corrected:
+
+* two or more threads that read a block after a kernel could see its old content, and lose their
+  changes: the page was made accessible before the content had arrived;
+* threads that used small managed blocks in the same page could overwrite the results of kernels
+  in the others: the whole page was sent, not the bytes that had changed;
+* `readv`, `writev`, `recvmsg` and the like, and so long writes of C++ streams, failed on memory that
+  the GPU owned;
+* `cudaMallocManaged` of zero bytes was refused.
+
+A review of this code found more defects of the same kind, that no program had shown: a write between
+the copy of a block and its protection was lost; a failed transfer left the page accessible with old
+content; `fork()` during a fault could leave a lock taken in the child; memory released after the server
+had already given the same address to another thread was forgotten too late. `SharedMemoryTest.cpp`
+reproduces them without a GPU, and fails if any is put back.
+
+Receiving behind the protection has a cost: on the loopback interface the first access to a block of
+512 MB takes 297 ms with another thread in the program, and 249 ms without.
+
+`ancillary_libraries.cpp` compiles and links kernels in every way the toolkit has, and uses cuFFTW,
+cuSOLVER-Mg, NVTX, cuFile and NVBLAS, on the same systems: all its results are the native ones,
+NVBLAS excepted on the Blackwell system, which has no BLAS for the CPU. Before, cuFFTW made no plan
+or stopped the program, and NVBLAS did not compute: the libraries of the toolkit cannot be used by a
+client, and are now [replaced](cuda-coverage.md#the-libraries-around-cuda). A training of PyTorch on
+two processes with `gloo` gives the native loss, to the last digit printed; with NCCL it does not start.
+The profiler of PyTorch used to stop the program, and now measures the CPU.
+
 ## Published evaluations
 
 Two papers measured earlier versions of GVirtuS, on other programs. Their numbers are not
@@ -539,7 +573,7 @@ comparable with those of this chapter, and were not measured again:
 ## What was not evaluated
 
 * A physical Raspberry Pi, or other single-board computer.
-* Large models, training on several GPUs with NCCL, long runs.
+* Large models, long runs, training on several GPUs with NCCL, which is not supported.
 * The correctness of the functions that no test calls: see
   [coverage](cuda-coverage.md). For the libraries tested one function at a time, all
   are called, except those listed there, but with one set of arguments or a few: small

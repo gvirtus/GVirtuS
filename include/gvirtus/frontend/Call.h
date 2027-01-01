@@ -106,6 +106,8 @@ class Call {
    */
   void Result(void *pointer, size_t size);
   void FetchResults();
+    /** The server refused this very call; the status can also be the one of an earlier, asynchronous call. */
+    bool Failed() const { return mFrontend->GetExitCode() != 0; }
   bool HasResults() const { return !mResults.empty(); }
 
   /**
@@ -547,8 +549,20 @@ bool NumbersOnDevice(const void *handle);
 void AdoptDeviceMemory(const void *address);
 /** A variable shared with the device that belongs to code loaded by the program. */
 void AdoptManagedMemory(void *address, size_t size);
-/** Forgets memory released by the program. */
-void ForgetDeviceMemory(const void *address);
+/**
+ * Memory that the program releases. It is forgotten before the server releases it: afterwards another thread can
+ * receive the same address, or ask for a page that contains it.
+ */
+class ReleasedMemory {
+ public:
+    explicit ReleasedMemory(const void *address);
+    /** The server refused to release it. */
+    void Restore();
+
+ private:
+    AddressSpace::Range mRange{};
+    bool mKnown = false;
+};
 
 /** Bytes spanned by a strided host vector. */
 inline size_t StridedSize(std::int64_t count, std::int64_t increment, size_t element) {

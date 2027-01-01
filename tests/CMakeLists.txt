@@ -42,6 +42,12 @@ add_executable(backend-arguments-test backend/ArgumentsTest.cpp)
 target_link_libraries(backend-arguments-test PRIVATE gvirtus-communicators)
 add_test(NAME backend-arguments COMMAND backend-arguments-test)
 
+if(NOT WIN32)
+    add_executable(shared-memory-test frontend/SharedMemoryTest.cpp)
+    target_link_libraries(shared-memory-test PRIVATE gvirtus-frontend Threads::Threads)
+    add_test(NAME shared-memory COMMAND shared-memory-test)
+endif()
+
 add_executable(client-functions-test backend/ClientFunctionsTest.cpp)
 target_include_directories(client-functions-test PRIVATE ${PROJECT_SOURCE_DIR}/plugins/generated/overrides)
 target_link_libraries(client-functions-test PRIVATE gvirtus-common Threads::Threads)
@@ -141,6 +147,9 @@ add_custom_target(gvirtus-hardware-independent-tests DEPENDS
         transport-v2-contract-test)
 add_dependencies(gvirtus-hardware-independent-tests
         transport-v2-selection-test)
+if(TARGET shared-memory-test)
+    add_dependencies(gvirtus-hardware-independent-tests shared-memory-test)
+endif()
 if(TARGET secure-communicator-test)
     add_dependencies(gvirtus-hardware-independent-tests secure-communicator-test)
 endif()

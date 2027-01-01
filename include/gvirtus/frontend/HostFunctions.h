@@ -29,6 +29,9 @@ void *Publish(Function function, void *data);
 void *Publish(Listener listener, void *data);
 void *Publish(Question question, void *data);
 
+/** False as long as the server has no function to ask for. */
+bool InUse();
+
 /** The runtime client makes the memory used by graphs coherent around each function. */
 void SetSurroundings(std::function<void(const std::function<void()> &run)> around);
 

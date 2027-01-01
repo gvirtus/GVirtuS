@@ -448,6 +448,11 @@ RELEASERS = {'npp': [(r'npp[is]Free', '{0}')]}
 DEVICE = 'AddressSpace::Add(reinterpret_cast<void *>(%s), %s, AddressSpace::Kind::Device)'
 UNIFIED = (r'cu(da)?LibraryGetUnifiedFunction',
            'Frontend::Warn("a function of a library can be given to kernels, but not called by this process")')
+# Functions that release memory of the device: the argument is its address.
+FREES = {
+    'cudart': r'cudaFree(Async)?|cudaIpcCloseMemHandle',
+    'cuda': r'cuMemUnmap|cuMemFree(_v2|Async)|cuIpcCloseMemHandle',
+}
 AFTER = {
     'cublas': [
         (r'cublasSetPointerMode(_v2)?', 'PointerMode({0}, {1} == CUBLAS_POINTER_MODE_DEVICE)'),
@@ -492,7 +497,6 @@ AFTER = {
         (r'cudaMalloc(Async|FromPoolAsync)?', DEVICE % ('*{0}', '{1}')),
         (r'cudaMallocPitch', DEVICE % ('*{0}', '*{1} * {3}')),
         (r'cudaMalloc3D', DEVICE % ('{0}->ptr', '{0}->pitch * {1}.height * {1}.depth')),
-        (r'cudaFree(Async)?|cudaIpcCloseMemHandle', 'ForgetDeviceMemory({0})'),
         (r'cudaExternalMemoryGetMappedBuffer', DEVICE % ('*{0}', '{2}->size')),
         (r'cudaGraphicsResourceGetMappedPointer', DEVICE % ('*{0}', '*{1}')),
         (r'cudaIpcOpenMemHandle|cudaMemPoolImportPointer|cudaGetSymbolAddress', 'AdoptDeviceMemory(*{0})'),
@@ -508,8 +512,6 @@ AFTER = {
         (r'cuMemAllocPitch_v2', DEVICE % ('*{0}', '*{1} * {3}')),
         (r'cuDeviceGetAttribute', 'HideSharedMemory({0}, static_cast<int>({1}))'),
         (r'cuMemMap', DEVICE % ('{0}', '{1}')),
-        (r'cuMemUnmap', 'ForgetDeviceMemory(reinterpret_cast<void *>({0}))'),
-        (r'cuMemFree(_v2|Async)|cuIpcCloseMemHandle', 'ForgetDeviceMemory(reinterpret_cast<void *>({0}))'),
         (r'cuLibraryGetGlobal', 'if ({0} != nullptr) ' + DEVICE % ('*{0}', '{1} ? *{1} : 1')),
         (r'cuLibraryGetManaged', 'if ({0} && {1}) AdoptManagedMemory(reinterpret_cast<void *>(*{0}), *{1})'),
         (r'cuCtx\w*(Current\w*|Create\w*|Destroy\w*)|cuDevicePrimaryCtxRe\w+', 'Frontend::ForgetCurrent()'),

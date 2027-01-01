@@ -64,7 +64,18 @@ network there are two copies, kept coherent by the page protection of the client
 * before any call that may start the GPU, the bytes changed by the host are sent,
   and the pages are protected;
 * the first access of the program faults; the client waits for the GPU, receives
-  the content, and lets the access continue.
+  the content, and lets the access continue. The page stays protected until the whole
+  content is there, which is written behind the protection: another thread that reads in
+  the meantime waits too, and never sees half of it.
+
+Where a small block shares a page with others, or up to 64 MB, only the bytes that the host
+changed are sent. Two threads can therefore use two blocks in the same page while kernels
+write other parts of it.
+
+A block is the unit of transfer: the first access moves all of it, where the driver would
+only move the pages that are touched. A program that reads one element of a large block after
+each kernel pays for the whole block: it should copy the element, or keep it in a block of
+its own.
 
 A program that polls shared memory *without making any CUDA call*, waiting for a
 kernel that is still running, does not see the change until the kernel ends. For

@@ -38,6 +38,7 @@
 #include <gvirtus/communicators/CommunicatorFactory.h>
 #include <gvirtus/communicators/EndpointFactory.h>
 #include <gvirtus/communicators/Security.h>
+#include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
 
 #include <pthread.h>
@@ -45,7 +46,6 @@
 #ifdef __linux__
 #include <sys/syscall.h>
 #endif
-#include <sys/uio.h>
 #include <unistd.h>
 
 #include <atomic>
@@ -132,8 +132,11 @@ void log(int level, const std::ostream &message) {
     if (level < shared().logLevel) return;
     const std::string line = std::string("GVirtuS ") + (level >= kError ? "error: " : level >= kWarning ? "warning: " : "info: ") +
                              static_cast<const std::ostringstream &>(message).str() + "\n";
-    const iovec part{const_cast<char *>(line.data()), line.size()};  // not write(): see SystemCalls.cpp
-    if (writev(STDERR_FILENO, &part, 1) < 0) return;
+#ifdef __linux__
+    if (syscall(SYS_write, STDERR_FILENO, line.data(), line.size()) < 0) return;  // not write(): see SystemCalls.cpp
+#else
+    if (write(STDERR_FILENO, line.data(), line.size()) < 0) return;
+#endif
 }
 
 void dump_statistics() {
@@ -305,9 +308,16 @@ void Frontend::Fail(const char *routine, const std::string &reason) {
     mpOutputBuffer->Reset();
 }
 
+namespace {
+std::atomic<unsigned long> activity{1};
+}
+unsigned long Frontend::Activity() { return activity; }
+
 bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<External> &externals, bool one_way) {
     mExitCode = common::kTransportFailure;
     if (!mpInitialized) return false;
+    const ManagedMemory::Transport transport;
+    if (strncmp(routine, "gvirtusHost", 11) != 0) activity++;  // the others only move memory, or ask for functions
     Shared &s = shared();
     auto *communicator = Stream();
     try {
@@ -350,6 +360,7 @@ bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<
 }
 
 bool Frontend::ReceiveHeader(const char *routine, size_t &payload) {
+    const ManagedMemory::Transport transport;
     try {
         common::ReplyHeader header;
         Stream()->ReadExact(reinterpret_cast<char *>(&header), sizeof(header));
@@ -382,6 +393,7 @@ bool Frontend::ReceiveHeader(const char *routine, size_t &payload) {
 }
 
 bool Frontend::ReceivePayload(const char *routine, size_t payload) {
+    const ManagedMemory::Transport transport;
     try {
         mpOutputBuffer->Reset();
         if (payload > 0) mpOutputBuffer->Read<char>(Stream(), payload);

@@ -148,6 +148,9 @@ class Frontend {
    * which may itself be waiting for a callback.
    */
   static bool &Unordered();
+
+  /** Grows with each request that may give work to the device. Never 0. */
+  static unsigned long Activity();
   /** Context selected by this thread, or UnknownContext(). */
   static void *&CurrentContext();
   static void *UnknownContext() { return reinterpret_cast<void *>(~std::uintptr_t{0}); }

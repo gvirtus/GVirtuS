@@ -45,6 +45,9 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+#ifdef __linux__
+#include <sys/syscall.h>
+#endif
 
 #else
 #include <WinSock2.h>
@@ -302,13 +305,17 @@ std::unique_ptr<gvirtus::communicators::Communicator> TcpCommunicator::Adopt(int
 
 /**
  * One recv(): returns the bytes available, at most size, or 0 at end of stream.
- * Written as recvfrom(), because the client library redefines recv() and send() for
+ * On Linux not through the C library, because the client redefines its functions for
  * the program (SystemCalls.cpp), with a lock that must not be taken here.
  */
 size_t TcpCommunicator::Receive(char *buffer, size_t size) {
     for (;;) {
 #ifndef _WIN32
+#ifdef __linux__
+        const ssize_t result = syscall(SYS_recvfrom, mSocketFd, buffer, size, 0, nullptr, nullptr);
+#else
         const ssize_t result = recvfrom(mSocketFd, buffer, size, 0, nullptr, nullptr);
+#endif
         if (result < 0 && errno == EINTR) continue;
         if (result < 0)
             throw "TcpCommunicator: Receive failed: " + std::string(strerror(errno)) + ".";
@@ -370,7 +377,9 @@ void TcpCommunicator::WriteFully(const char *buffer, size_t size) {
     size_t sent = 0;
     while (sent < size) {
 #ifndef _WIN32
-#ifdef MSG_NOSIGNAL
+#ifdef __linux__
+        const ssize_t result = syscall(SYS_sendto, mSocketFd, buffer + sent, size - sent, MSG_NOSIGNAL, nullptr, 0);
+#elif defined(MSG_NOSIGNAL)
         const ssize_t result = sendto(mSocketFd, buffer + sent, size - sent, MSG_NOSIGNAL, nullptr, 0);
 #else
         const ssize_t result = sendto(mSocketFd, buffer + sent, size - sent, 0, nullptr, 0);

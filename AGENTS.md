@@ -21,7 +21,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
 | `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
 | `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
-| `plugins/generated/overrides` | what cannot be generated. `<library>_client.h`: what the generated client calls, such as the size of a tensor; `cudnn_frontend_graphs.cpp`: graphs of cuDNN |
+| `plugins/generated/overrides` | what cannot be generated. `<library>_client.h`: what the generated client calls, such as the size of a tensor; `cudnn_frontend_graphs.cpp`: graphs of cuDNN. `cufftw.cpp`, `nvblas.cpp`: libraries that exist on the client only |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
 | `include/gvirtus/protocol`, `transport` | experimental Protocol v2, not used at run time |
 
@@ -55,6 +55,9 @@ overrides is not finished until these pass:
   `cudnn_host_memory.cpp` and `captured_host_memory.cpp` of `tests/acceptance`, if you touched graphs, functions of the
   program that the server runs, host memory, or the objects of cuSPARSE and cuDNN: the output
   must be the native one;
+* `unified_memory.cu`, if you touched `AddressSpace`, `HostMemory`, `Call` or `SystemCalls`, several
+  times: it looks for races between threads. `ancillary_libraries.cpp`, if you touched cuFFTW, NVBLAS
+  or what the libraries of the toolkit call;
 * `tests/benchmarks/overhead.cu`, if performance may change.
 
 Report what you ran and what you did not. "It compiles" is not a test result.
@@ -89,7 +92,9 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   touches managed or pinned memory of the program, go through `ManagedMemory`. A
   system call on a protected page fails with `EFAULT`; it does not fault. The usual
   ones are replaced in `SystemCalls.cpp`; the client itself must not use those names
-  while it holds an order number (deadlock), hence `recvfrom` in the communicator.
+  while it holds an order number (deadlock), hence `syscall` in the communicator and in the log.
+* **A page becomes accessible only when its content is complete.** Otherwise another thread reads
+  half of it, and its changes are lost. Write behind the protection (`Behind` in `AddressSpace.cpp`).
 * **A capture of a stream is fragile.** While one is in progress (`graph_memory::NoCapture()`
   is false) the server must not allocate without `cudaThreadExchangeStreamCaptureMode`, nor
   wait for the device: the capture of the program would fail. An array for a captured function

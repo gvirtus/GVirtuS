@@ -27,7 +27,7 @@ export GVIRTUS_CONFIG="${GVIRTUS_CONFIG:-$home/etc/properties.json}"
 
 frontend=$home/lib/frontend
 preload=
-for name in cuda cudart cublasLt cublas cufft cusparse cusolver cudnn nvjpeg nvidia-ml; do
+for name in cuda cudart cublasLt cublas cufft cusparse cusolver cudnn nvjpeg nvidia-ml cusolverMg cupti; do
     for library in "$frontend/lib$name".so.*; do
         [ -e "$library" ] && preload="$preload${preload:+:}$library" && break
     done

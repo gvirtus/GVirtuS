@@ -3,6 +3,7 @@
 #include <gvirtus/frontend/Call.h>
 #include <gvirtus/frontend/HostFunctions.h>
 
+#include <atomic>
 #include <cstdint>
 #include <mutex>
 #include <string>
@@ -64,9 +65,13 @@ void serve() {
     }
 }
 
+std::atomic<bool> in_use{false};
 void *publish(const HostFunction &function) {
     static std::once_flag once;
-    std::call_once(once, [] { std::thread(serve).detach(); });
+    std::call_once(once, [] {
+        in_use = true;
+        std::thread(serve).detach();
+    });
     return new HostFunction(function);
 }
 }  // namespace
@@ -74,6 +79,8 @@ void *publish(const HostFunction &function) {
 void *Publish(Function function, void *data) { return publish({function, data, nullptr, nullptr}); }
 void *Publish(Listener listener, void *data) { return publish({nullptr, data, listener, nullptr}); }
 void *Publish(Question question, void *data) { return publish({nullptr, data, nullptr, question}); }
+
+bool InUse() { return in_use; }
 
 void Reply(const void *content, size_t size) {
     Call call("gvirtusHostAnswer");
