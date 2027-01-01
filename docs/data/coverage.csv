@@ -21,7 +21,7 @@ cuda,library,exported,generated,handwritten,undocumented,restricted
 12.0,nppitc,416,416,0,0,0
 12.0,npps,1828,1767,0,61,50
 12.0,nvjpeg,75,72,3,0,1
-12.0,nvml,412,396,13,3,0
+12.0,nvml,412,383,26,3,0
 12.8,cublas,742,735,0,7,297
 12.8,cublasLt,177,29,15,133,1
 12.8,cuda,656,469,142,45,4
@@ -44,7 +44,7 @@ cuda,library,exported,generated,handwritten,undocumented,restricted
 12.8,nppitc,436,418,0,18,0
 12.8,npps,1934,1768,0,166,50
 12.8,nvjpeg,78,75,3,0,1
-12.8,nvml,376,366,7,3,0
+12.8,nvml,376,353,20,3,0
 13.2,cublas,756,747,0,9,305
 13.2,cublasLt,186,33,18,135,1
 13.2,cuda,712,504,157,51,4
@@ -67,7 +67,7 @@ cuda,library,exported,generated,handwritten,undocumented,restricted
 13.2,nppitc,210,210,0,0,0
 13.2,npps,923,892,0,31,25
 13.2,nvjpeg,81,78,3,0,1
-13.2,nvml,412,396,13,3,0
+13.2,nvml,412,383,26,3,0
 13.5,cublas,756,747,0,9,305
 13.5,cublasLt,222,35,18,169,1
 13.5,cuda,740,521,164,55,4
@@ -90,4 +90,4 @@ cuda,library,exported,generated,handwritten,undocumented,restricted
 13.5,nppitc,210,210,0,0,0
 13.5,npps,923,892,0,31,25
 13.5,nvjpeg,81,78,3,0,1
-13.5,nvml,439,421,15,3,2
+13.5,nvml,439,407,29,3,2

@@ -215,9 +215,9 @@ def memory_and_errors():
     try:
         torch.empty(1 << 46, dtype=torch.uint8, device='cuda')
         raise AssertionError('no error for an impossible allocation')
-    except torch.OutOfMemoryError:
-        pass
-    return [1.0]
+    except torch.OutOfMemoryError as e:
+        # PyTorch looks for its own process among those on the GPU. In a container it may not be there.
+        return [float('this process has' in str(e))]
 
 
 def close(a, b, tolerance):

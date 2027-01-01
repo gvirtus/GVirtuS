@@ -6,6 +6,7 @@
 #include <gvirtus/backend/Arguments.h>
 #include <nvml.h>
 #include <nvml_declared.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -78,6 +79,13 @@ ROUTINE(index_of) {
             if (nvmlDeviceGetHandleByUUID(visible()[i].c_str(), &other) == NVML_SUCCESS && other == device) *index = i;
         }
     return a.Finish(error);
+}
+
+/** NVML names this process where a client expects to find itself. */
+ROUTINE(server_process) {
+    Arguments a(input);
+    if (auto *process = a.Pointer<unsigned *>()) *process = static_cast<unsigned>(getpid());
+    return a.Finish(NVML_SUCCESS);
 }
 
 /** The driver may be older than the header. */
@@ -202,6 +210,7 @@ void gvirtus_register_overrides(TableHandler::Table &table) {
     table["nvmlDeviceGetCount"] = table["nvmlDeviceGetCount_v2"] = count;
     table["nvmlDeviceGetHandleByIndex"] = table["nvmlDeviceGetHandleByIndex_v2"] = by_index;
     table["nvmlDeviceGetIndex"] = index_of;
+    table["gvirtusServerProcess"] = server_process;
 #ifdef nvmlProcessDetailList_v1
     table["nvmlDeviceGetRunningProcessDetailList"] = nvmlDeviceGetRunningProcessDetailList_filled;
 #endif

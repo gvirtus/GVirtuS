@@ -22,9 +22,9 @@ build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 
 | cuSOLVER for several GPUs (`libcusolverMg`) | 230 | 19 | 0 | 211 | 0 |
 | cuSPARSE | 423 | 423 | 0 | 0 | 232 |
 | nvJPEG | 78 | 75 | 3 | 0 | 1 |
-| NVML | 376 | 366 | 7 | 3 | 0 |
+| NVML | 376 | 353 | 20 | 3 | 0 |
 | NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 1 162 |
-| **Total** | 18 002 | 15 802 | 307 | 1 893 | 1 991 |
+| **Total** | 18 002 | 15 789 | 320 | 1 893 | 1 991 |
 
 *Generated* and *by hand* functions are forwarded. *Undeclared* functions are
 exported by the NVIDIA library but absent from the headers GVirtuS reads: private
@@ -58,6 +58,7 @@ clients without a toolkit, `-DGVIRTUS_REMOTE_COMPILERS=ON` forwards the first tw
 | --- | --- |
 | OpenGL, EGL, Vulkan, VDPAU interoperability | not supported: the graphics objects are on another machine |
 | External memory and semaphores, DMA-BUF | not supported: file descriptors of the local kernel. The nodes of a graph for semaphores are accepted if they are empty |
+| Processes of the client in NVML | the GPU is used by a process of the server: where NVML names it, the client reads its own number, so that a program finds itself. The other processes are those of the server, also when they work for other clients |
 | Checkpoints of a process (`cuCheckpointProcess*`), memory limits of a control group (NVML) | refused: the process and the group are not on the server |
 | GPUDirect Storage (`cufile`) | not provided |
 | Concurrent access to managed memory, access to pageable memory | reported as unavailable, so that programs choose another path |
