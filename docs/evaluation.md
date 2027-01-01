@@ -444,7 +444,7 @@ CUDA 12.8 on the V100 in pinned memory.
 `tests/acceptance/cudnn_host_memory.cpp` does the same for what cuDNN uses after the call that
 names it: fused operations, whose pack keeps addresses; a product added to a graph of CUDA,
 launched with other values, and then updated with other matrices; and a convolution followed by
-a normalization, an activation, a pooling and a fused operation on a stream that is being
+a normalization, an activation, a pooling, a dropout and a fused operation on a stream that is being
 captured, in the relaxed and in the global mode. The output is the native one with CUDA 12.0
 and 13.2 in ordinary and in pinned memory, with CUDA 13.5 in ordinary memory, and with CUDA 12.8
 on the V100 in pinned memory. It found three errors, two of which did not depend on cuDNN:
@@ -455,6 +455,20 @@ on the V100 in pinned memory. It found three errors, two of which did not depend
   for the device;
 * functions that return an address of pinned memory given before, such as
   `cudnnGetFusedOpsVariantParamPackAttribute`, returned the one of the server.
+
+`tests/acceptance/captured_host_memory.cpp` records in graphs functions of the other libraries,
+with every array in ordinary memory, and changes the arrays between the launches: products of
+cuBLAS, one of them of a batch; factors and results for the kernels; a product of cuBLASLt with a
+bias; a step of an iterative solver, where cuSPARSE and cuBLAS work on the same vectors, and
+whose objects are destroyed before the first launch; a factorization of cuSOLVER with its
+solution; sums, means and a batch of resized images of NPP. Its output is the native one
+with CUDA 12.0, 13.2 and 13.5 in ordinary memory, and with 13.2, and 12.8 on the V100, in pinned
+memory. With CUDA 12.0 and pinned memory there is no reference: the native program does not end.
+`cusparseCsr2cscEx2` is not in the test, because the graph that contains it fails natively too.
+
+It found an error that had nothing to do with graphs. With the pointer mode of the device, a
+result of cuBLAS in ordinary memory, such as that of `cublasSdot`, was not written: the program
+found there what it had before, without any warning.
 
 To see whether an object of a library keeps the address of an array after the call, when the
 copy no longer exists, the tests in ordinary memory were repeated with CUDA 13.5 and a server

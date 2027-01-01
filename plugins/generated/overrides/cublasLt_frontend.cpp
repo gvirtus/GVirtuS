@@ -238,7 +238,6 @@ class Pointed {
         const void *read = &mRead, *written = &mWritten;
         mRead.Bind(&read);
         mWritten.Bind(&written);
-        if (!graph_memory::NoCapture()) mRefused = true;  // a graph would use the copies after they are released
         if (!mRefused) mUse = std::make_unique<sparse::Use>(
                 std::initializer_list<sparse::Use::Operand>{{read, false}, {written, true}});
     }
@@ -249,8 +248,11 @@ class Pointed {
     }
     bool Refused() const { return mRefused; }
     bool Waits() const { return mFound; }
+    void Attach(Call &call) const {
+        if (mUse != nullptr) mUse->Attach(call);
+    }
     void Fetch() {
-        if (mUse == nullptr) return;
+        if (mUse == nullptr || !mUse->Waits()) return;
         mUse->Fetch();
         // The product may still need what it only reads.
         Call wait("cudaDeviceSynchronize");
@@ -382,6 +384,8 @@ OVERRIDE(cublasStatus_t, cublasLtMatmul, cublasLtHandle_t handle, cublasLtMatmul
     }
     Pointed pointed(product, a, d);
     Call call("cublasLtMatmul");
+    call.On(stream, streams::Itself);
+    pointed.Attach(call);
     if (pointed.Refused()) call.Refuse("host memory in the description of a product");
     call.Value(handle);
     call.In(product, sizeof(*product));
@@ -440,6 +444,7 @@ OVERRIDE(cublasStatus_t, cublasLtMatrixTransform, cublasLtHandle_t handle, cubla
         if (on_device) scale = size_of(get(CUBLASLT_MATRIX_TRANSFORM_DESC_SCALE_TYPE));
     }
     Call call("cublasLtMatrixTransform");
+    call.On(stream, streams::Itself);
     call.Value(handle);
     call.In(transformation, sizeof(*transformation));
     factor(call, alpha, on_device, 1, scale);

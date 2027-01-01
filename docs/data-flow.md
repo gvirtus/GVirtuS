@@ -171,6 +171,20 @@ it does this, the client asks the server whether the stream of the cuDNN handle 
 captured; if it is not, the function runs at once, and the client waits for that stream only.
 Without a capture in progress, the cost is the test of a counter.
 
+The same holds for the other libraries, whose stream is the one of the handle, or an argument.
+Three things differ from a simple array:
+
+* a list of addresses, or of structures that contain them, is translated once, at the capture.
+  The client remembers what the program had written, and does not launch the graph if it has
+  changed;
+* the copies of the objects of cuSPARSE are on the device already, at the address that the
+  object knows. The graph exchanges their content, and keeps them, even if the program destroys
+  the object before it launches the graph, as it may. Another function that uses the same array
+  in a graph finds that copy, so that a product of cuSPARSE and a sum of cuBLAS can work on the
+  same vector;
+* a number such as a factor, or the result of a scalar product, is for the kernel if the pointer
+  mode of the handle says so. The client remembers this mode, and treats the number as an array.
+
 ## Sessions
 
 The first request of a connection is `gvirtusSession`, with a random 128-bit

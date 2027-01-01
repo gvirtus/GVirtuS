@@ -25,6 +25,13 @@ const char *intern(const char *data, size_t length) {
 
 constexpr size_t kText = ~size_t{0};  // pitch of a pending string
 
+constexpr size_t kLargestNumber = 16;  // no CUDA type is larger
+/** Bytes of a number of unknown type that can be read without crossing the page. */
+size_t readable(const void *pointer) {
+    const auto page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
+    return std::min(kLargestNumber, page - reinterpret_cast<std::uintptr_t>(pointer) % page);
+}
+
 size_t padding(size_t position) { return (16 - position % 16) % 16; }
 
 std::atomic<bool> listening{false};
@@ -91,27 +98,51 @@ bool Call::PlacedList(const void *const *arrays, std::int64_t count) {
     return true;
 }
 
-void Call::Share(const void *source, std::int64_t start, size_t size, bool written, bool unsure) {
-    if (mRefused) return;
+void Call::Include(const graph_memory::Links &links) {
+    if (mRefused || links.empty()) return;
     if (mStreamOf == nullptr) return Refuse(kCapturing);
     if (mCapture == kNotAsked) {
         mStream = mStreamOf(mHandle);
         mCapture = graph_memory::Capturing(false, mStream, mCaptureId) ? kCaptured : kNotCaptured;
     }
+    if (mCapture == kCaptured) return graph_memory::Keep(mCaptureId, links);
+    for (const auto &link : links) link->Push();
+    mShared.insert(mShared.end(), links.begin(), links.end());
+}
+
+void Call::Share(const void *source, std::int64_t start, size_t size, bool written, bool unsure) {
+    if (mRefused) return;
+    if (mStreamOf == nullptr) return Refuse(kCapturing);
     graph_memory::Links links;
     int error = 0;
     void *address = source == nullptr ? graph_memory::MakeWork(mUnplaced, size, links, error)
-                                      : graph_memory::Make(source, size, written, links, error);
+                                      : graph_memory::Make(source, size, written, links, error, true);
     if (error != 0) return Refuse(kCapturing);
-    for (const auto &link : links) {
-        link->unsure = unsure;
-        if (mCapture == kNotCaptured) link->Push();
-    }
-    if (mCapture == kCaptured)
-        graph_memory::Keep(mCaptureId, links);
-    else
-        mShared.insert(mShared.end(), links.begin(), links.end());
+    for (const auto &link : links) link->unsure = unsure;
+    Include(links);
     Remote(reinterpret_cast<std::uintptr_t>(address) - static_cast<std::uintptr_t>(start));
+}
+
+void Call::ShareList(const void *list, std::vector<char> content) {
+    if (mRefused) return;
+    if (content.empty()) return Tag(common::PointerTag::Null);
+    graph_memory::Links links;
+    int error = 0;
+    const void *address = graph_memory::MakeList(list, std::move(content), links, error);
+    if (error != 0) return Refuse(kCapturing);
+    for (const auto &link : links) link->Push();  // it does not change
+    Include(links);
+    Remote(reinterpret_cast<std::uintptr_t>(address));
+}
+
+void Call::Number(void *pointer, size_t size) {
+    if (size == 0) return Unbounded(pointer, "a number of unknown type in host memory");
+    if (!mNumbersOnDevice || pointer == nullptr) return InOut(pointer, size);
+    if (!Placed(pointer)) Array(pointer, Line(size, 1));
+}
+void Call::Number(const void *pointer, size_t size) {
+    if (!mNumbersOnDevice || pointer == nullptr) return size == 0 ? Scalar(pointer) : In(pointer, size);
+    if (!Placed(pointer)) Array(pointer, Line(size == 0 ? readable(pointer) : size, 1));
 }
 
 void Call::Stage(const void *source, void *destination, Extent e, bool unsure) {
@@ -143,7 +174,9 @@ void Call::WorkArea(std::int64_t size) {
 bool Call::Peek(void *target, const void *address, size_t size) {
     AddressSpace::Range range;
     const bool known = AddressSpace::Find(address, &range);
-    if (known) {
+    if (known && !graph_memory::NoCapture()) {
+        if (range.kind == AddressSpace::Kind::Device) return false;
+    } else if (known) {
         Call wait("cudaDeviceSynchronize");
         if (!wait.Invoke() || wait.Status({801, 999, 999}) != 0) return false;
     }
@@ -160,8 +193,56 @@ bool Call::Peek(void *target, const void *address, size_t size) {
     return copy.Invoke() && copy.Status({801, 999, 999}) == 0;
 }
 
+namespace {
+const void *stream_of(const char *routine, const void *handle) {
+    const void *stream = nullptr;
+    Call call(routine);
+    call.Value(handle);
+    call.InOut(&stream, sizeof(stream));
+    call.Invoke();
+    return stream;
+}
+struct Modes {
+    std::atomic<bool> used{false};
+    std::mutex mutex;
+    std::set<const void *> device;
+};
+Modes &modes() {
+    static auto *value = new Modes();
+    return *value;
+}
+}  // namespace
+const void *gvirtus::frontend::streams::Itself(const void *stream) { return stream; }
+const void *gvirtus::frontend::streams::Blas(const void *handle) { return stream_of("cublasGetStream_v2", handle); }
+const void *gvirtus::frontend::streams::Sparse(const void *handle) { return stream_of("cusparseGetStream", handle); }
+const void *gvirtus::frontend::streams::SolverDense(const void *handle) {
+    return stream_of("cusolverDnGetStream", handle);
+}
+const void *gvirtus::frontend::streams::SolverSparse(const void *handle) {
+    return stream_of("cusolverSpGetStream", handle);
+}
+const void *gvirtus::frontend::streams::Npp(const void *) {
+    Call call("nppGetStream");
+    call.Invoke();
+    return call.Return<const void *>();
+}
+void gvirtus::frontend::PointerMode(const void *handle, bool device) {
+    if (!device && !modes().used) return;
+    std::lock_guard<std::mutex> lock(modes().mutex);
+    if (device)
+        modes().device.insert(handle), modes().used = true;
+    else
+        modes().device.erase(handle);
+}
+bool gvirtus::frontend::NumbersOnDevice(const void *handle) {
+    if (!modes().used) return false;
+    std::lock_guard<std::mutex> lock(modes().mutex);
+    return modes().device.count(handle) != 0;
+}
+
 std::int64_t gvirtus::frontend::Entries(const int *offsets, std::int64_t rows) {
     if (offsets == nullptr || rows <= 0) return 0;
+    if (!graph_memory::NoCapture()) return kUnknown;  // they could be others when the graph runs
     std::vector<int> content(rows + 1);
     if (!Call::Peek(content.data(), offsets, content.size() * sizeof(int))) return kUnknown;
     // The offsets of a result come from the call that counts its elements: if there was none, do not trust them.
@@ -217,16 +298,17 @@ std::unique_ptr<Call> Call::Bulk(const void *target, const void *source, size_t 
 
 void Call::Scalar(const void *pointer, size_t) {
     if (Direct(pointer)) return;
-    // The real size is unknown here: send 16 bytes without crossing the page.
-    const size_t page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
-    const size_t readable = page - reinterpret_cast<std::uintptr_t>(pointer) % page;
-    char value[16] = {};
-    memcpy(value, pointer, std::min(sizeof(value), readable));
+    char value[kLargestNumber] = {};
+    memcpy(value, pointer, readable(pointer));
     In(value, sizeof(value));
 }
 
 void Call::Result(void *pointer, size_t size) {
     if (Direct(pointer)) return;
+    if (!graph_memory::NoCapture()) {
+        mUnplaced = pointer;
+        return Share(pointer, 0, size, true, false);
+    }
     // Each thread has a block for its results, replaced by a larger one if necessary.
     static thread_local struct {
         std::uint64_t address = 0;
@@ -293,7 +375,9 @@ void Call::Post() {
     // Another process that shares memory or events with this one learns by other
     // means that a call returned: the call must have been executed by then.
     const bool visible = shares_with_processes && strstr(mRoutine, "aunch") == nullptr;
-    if (!mPending.empty() || !mShared.empty() || visible || synchronous()) {
+    // During a capture the program learns at once which functions could not be a part of the graph.
+    const bool captured = mStreamOf != nullptr && !graph_memory::NoCapture();
+    if (!mPending.empty() || captured || visible || synchronous()) {
         Invoke();
         return;
     }

@@ -72,9 +72,13 @@ These limits remain:
 * cuDNN refuses ordinary memory where the size of a tensor is given for one execution only,
   or is not known. Numbers that the library reads on the host
   (`CUDNN_ATTR_TENSOR_IS_BY_VALUE`) do not have this limit;
-* while a stream is being captured, only cuDNN accepts ordinary memory, and not in the states
-  of a dropout descriptor. The functions of the other libraries refuse it, and the capture
-  remains valid. Copies and memory operations of the runtime and of the driver accept it;
+* while a stream is being captured, cuBLAS, cuBLASLt, cuDNN, cuSOLVER, cuSPARSE and NPP accept
+  ordinary memory as usual, and it is exchanged at each launch of the graph. Three cases are
+  refused. The size of an array cannot come from the content of another, such as the offsets of
+  a matrix in a conversion of cuSPARSE, because it could be another when the graph runs. A list
+  of addresses, such as the one of a batch, must not change after the capture, or the launch
+  fails. And a vector or matrix of cuSPARSE has to be created before another library uses the
+  same array in that capture, or the launch fails if one of them writes it;
 * cuBLASLt refuses ordinary memory for matrices described by a list of addresses or in two
   planes, for types smaller than a byte, for more than one scale factor for each matrix, for
   the auxiliary matrix of an epilogue unless the result is stored by columns, and for the

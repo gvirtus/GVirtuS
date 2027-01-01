@@ -21,7 +21,7 @@ struct Array {
     Extent extent;                 // without the batches that are set later
     size_t element = 0;
     bool entries = false;                // one element for each non-zero, whose number may change
-    bool owned = false;                  // `device` is a copy
+    std::shared_ptr<graph_memory::Block> copy;  // where `device` is, if it is a copy
     std::int64_t count = 1, stride = 0;  // of the batches, in elements
     size_t Size() const { return count > 1 ? Repeated(extent, stride, count, element).Span() : extent.Span(); }
 };
@@ -35,7 +35,7 @@ struct Object {
         bool written;
     };
     std::vector<Link> links;  // objects that this one goes on using
-    ~Object();
+    std::vector<std::shared_ptr<graph_memory::Block>> areas;  // work areas whose address it keeps
 };
 
 /** The arrays of an object that is about to be created. */
@@ -61,7 +61,6 @@ class New {
 class Change {
  public:
     explicit Change(const void *handle);
-    ~Change();
     Change(const Change &) = delete;
     Change &operator=(const Change &) = delete;
     template <class T>
@@ -77,7 +76,10 @@ class Change {
     std::vector<std::pair<size_t, Array>> mChanges;
 };
 
-/** An operation on some objects: brings what the program has written to the device, and the results back. */
+/**
+ * An operation on some objects: brings what the program has written to the device, and the results back. While a stream
+ * is being captured Attach() does it, or leaves it to the launches of the graph.
+ */
 class Use {
  public:
     struct Operand {
@@ -88,13 +90,11 @@ class Use {
     /** The results must be there when the call returns. */
     bool Waits() const { return !mUsed.empty(); }
     void Fetch();
-    /** The copies of an object cannot be exchanged while a stream is being captured. */
-    void Check(Call &call) const {
-        if (mRefused) call.Refuse("an object with arrays in host memory, during the capture of a stream,");
-    }
+    void Attach(Call &call) const;
 
  private:
-    bool mRefused = false;
+    const bool mCapturing = !graph_memory::NoCapture();
+    graph_memory::Links mLinks;  // during a capture
     void Add(const std::shared_ptr<Object> &object, bool written);
     std::vector<Object::Link> mUsed;
 };
@@ -120,6 +120,8 @@ void Destroy(const void *handle);
 void NeedWork(const char *family, std::int64_t size);
 void *Work(void *pointer, const char *family, const void *handle, const void *state, bool first);
 void Prepared(const void *pointer, const void *state);
+/** A captured function uses the areas given by Work() until the graph is destroyed. */
+void AttachWork(Call &call);
 /** The address of an area, or of pinned memory, in a result of the backend: as the program knows it. */
 void OriginalWork(void *result, size_t size);
 /** When the library is closed. */

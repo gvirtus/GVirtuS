@@ -211,6 +211,37 @@ ROUTINE(gvirtusHostPeek) {
     return a.Finish(cudaSuccess);
 }
 
+/**
+ * The same for memory of the device. A graph can be running, and wait for the function of the program that needs this
+ * content, or streams can be in a capture: the copy has a stream of its own, that depends on nothing else.
+ */
+cudaError_t copy_apart(void *target, const void *source, size_t size, cudaMemcpyKind kind) {
+    cudaStreamCaptureMode mode = cudaStreamCaptureModeRelaxed;
+    cudaThreadExchangeStreamCaptureMode(&mode);
+    cudaStream_t stream = nullptr;
+    cudaError_t error = cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking);
+    if (error == cudaSuccess) {
+        error = cudaMemcpyAsync(target, source, size, kind, stream);
+        const cudaError_t end = cudaStreamSynchronize(stream);
+        if (error == cudaSuccess) error = end;
+        cudaStreamDestroy(stream);
+    }
+    cudaThreadExchangeStreamCaptureMode(&mode);
+    return error;
+}
+ROUTINE(gvirtusWorkPoke) {
+    Arguments a(input);
+    auto *target = reinterpret_cast<void *>(a.Value<std::uint64_t>());
+    const auto size = a.Value<std::uint64_t>();
+    return a.Finish(copy_apart(target, a.Pointer<const void *>(), size, cudaMemcpyHostToDevice));
+}
+ROUTINE(gvirtusWorkPeek) {
+    Arguments a(input);
+    const auto *source = reinterpret_cast<const void *>(a.Value<std::uint64_t>());
+    const auto size = a.Value<std::uint64_t>();
+    return a.Finish(copy_apart(a.Pointer<void *>(), source, size, cudaMemcpyDeviceToHost));
+}
+
 /** Work areas with a margin: the allocation that contains each of them. */
 struct Margins {
     std::mutex mutex;
@@ -676,6 +707,8 @@ void register_graphs(TableHandler::Table &table) {
     table["gvirtusHostLink"] = gvirtusHostLink;
     table["gvirtusWorkLink"] = gvirtusWorkLink;
     table["gvirtusWorkUnlink"] = gvirtusWorkUnlink;
+    table["gvirtusWorkPoke"] = gvirtusWorkPoke;
+    table["gvirtusWorkPeek"] = gvirtusWorkPeek;
     table["gvirtusHostPoke"] = gvirtusHostPoke;
     table["gvirtusHostPeek"] = gvirtusHostPeek;
     table["gvirtusHostResults"] = gvirtusHostResults;

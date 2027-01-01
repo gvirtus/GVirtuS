@@ -73,6 +73,35 @@ def one_way_condition(parameters):
     return 'algo == CUBLAS_GEMM_DEFAULT' if 'algo' in parameters else None
 
 
+# The stream of a function is the one of its handle: see Call::On().
+STREAMS = {
+    'cublasHandle_t': 'streams::Blas',
+    'cusparseHandle_t': 'streams::Sparse',
+    'cusolverDnHandle_t': 'streams::SolverDense',
+    'cusolverSpHandle_t': 'streams::SolverSparse',
+    'cudnnHandle_t': 'dnn::StreamOf',
+}
+
+# Numbers that are for the kernels, and not for the function, if the pointer mode of the handle says so.
+POINTED_NUMBERS = {
+    'cublas': (r'cublas(?!Get|Set|Create|Destroy|Xt)\w+',
+               r'alpha|beta|result|s?param|s|c|s[abcs]|c[as]|a|b|s?[xy]1|s?d[12]'),
+    'cusparse': (r'cusparse(?!Get|Set|Create|Destroy|\w+Set|\w+Get)\w+',
+                 r'alpha|beta|result|threshold|[sc]_coeff|nnzTotalDevHostPtr|position'),
+}
+
+
+def number(library, function, parameter, plan):
+    """`plan`, for a number that the function or the kernel uses."""
+    functions, parameters = POINTED_NUMBERS.get(library, (r'(?!)', ''))
+    if not re.fullmatch(functions, function) or not re.fullmatch(parameters, parameter):
+        return plan
+    m = re.fullmatch(r'call\.(Scalar|ScalarInOut|In|InOut)\((\w+)(, .*)?\);', plan)
+    if m is None or 'MatrixSize' in plan or 'StridedSize' in plan:
+        return plan
+    return 'call.Number(%s%s);' % (m.group(2), m.group(3) or (', NumberSize(%s)' % m.group(2)))
+
+
 # Opaque but trivially copyable structures: they live in client memory and travel
 # with each call, as the documentation of cuBLASLt allows.
 LT_DESCRIPTORS = r'cublasLt(MatrixLayout|MatmulDesc|MatrixTransformDesc|MatmulPreference|EmulationDesc)_t'
@@ -420,6 +449,14 @@ DEVICE = 'AddressSpace::Add(reinterpret_cast<void *>(%s), %s, AddressSpace::Kind
 UNIFIED = (r'cu(da)?LibraryGetUnifiedFunction',
            'Frontend::Warn("a function of a library can be given to kernels, but not called by this process")')
 AFTER = {
+    'cublas': [
+        (r'cublasSetPointerMode(_v2)?', 'PointerMode({0}, {1} == CUBLAS_POINTER_MODE_DEVICE)'),
+        (r'cublasCreate(_v2)?', 'PointerMode(*{0}, false)'),
+    ],
+    'cusparse': [
+        (r'cusparseSetPointerMode', 'PointerMode({0}, {1} == CUSPARSE_POINTER_MODE_DEVICE)'),
+        (r'cusparseCreate', 'PointerMode(*{0}, false)'),
+    ],
     'cudnn': [
         (r'cudnnSetAttnDescriptor', 'Call::FactorsOf({0}).count = {16}'),
         (r'cudnnSetRNNDataDescriptor', 'Call::FactorsOf({0}).count = {4} > 0 ? {4} : 0'),

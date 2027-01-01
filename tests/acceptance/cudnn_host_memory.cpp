@@ -368,9 +368,15 @@ void captured(cudnnHandle_t handle, cudaStream_t stream, cudnnHandle_t outside, 
         y(kBatch * kSide * kSide * kFilters), z(y.count), p(y.count / 4), q(p.count), scale(kFilters, 3),
         bias(kFilters, 4), mean(kFilters), variance(kFilters), saved_mean(kFilters), saved_deviation(kFilters),
         equivalent_scale(kFilters), equivalent_bias(kFilters), area(16 << 20);
-    size_t size = 0;
+    size_t size = 0, size_of_states = 0, size_of_mask = 0;
     const cudnnConvolutionFwdAlgo_t algorithm = CUDNN_CONVOLUTION_FWD_ALGO_IMPLICIT_PRECOMP_GEMM;
     CHECK(cudnnGetConvolutionForwardWorkspaceSize(handle, d.x, d.w, d.convolution, d.y, algorithm, &size));
+    cudnnDropoutDescriptor_t dropout;
+    CHECK(cudnnDropoutGetStatesSize(handle, &size_of_states));
+    CHECK(cudnnDropoutGetReserveSpaceSize(d.y, &size_of_mask));
+    Numbers states(size_of_states / sizeof(float) + 1), mask(size_of_mask / sizeof(float) + 1), kept(y.count);
+    CHECK(cudnnCreateDropoutDescriptor(&dropout));
+    CHECK(cudnnSetDropoutDescriptor(dropout, handle, 0.5f, states.data, size_of_states, 7));
     const float one = 1, zero = 0;
     Fused f(handle, "statistics for inference", CUDNN_FUSED_BN_FINALIZE_STATISTICS_INFERENCE);
     f.describe(CUDNN_PARAM_BN_SCALEBIAS_MEANVAR_DESC, d.outputs);
@@ -397,6 +403,7 @@ void captured(cudnnHandle_t handle, cudaStream_t stream, cudnnHandle_t outside, 
     CHECK(cudnnActivationForward(handle, d.activation, &one, d.y, z.data, &zero, d.y, z.data));
     CHECK(cudnnPoolingForward(handle, pooling, &one, d.y, z.data, &zero, pooled, p.data));
     CHECK(cudnnFusedOpsExecute(handle, f.plan, f.variants));
+    CHECK(cudnnDropoutForward(handle, dropout, d.y, y.data, d.y, kept.data, mask.data, size_of_mask));
     if (mode == cudaStreamCaptureModeRelaxed) {  // another stream still works as usual
         CHECK(cudnnActivationForward(outside, d.activation, &one, d.inputs, x.data, &zero, d.inputs, q.data));
         CHECK(cudaStreamSynchronize(other));
@@ -412,9 +419,10 @@ void captured(cudnnHandle_t handle, cudaStream_t stream, cudnnHandle_t outside, 
         x.fill(k), y.fill(0);
         launch(ready, stream);
         x.show("x"), y.show("y"), z.show("z"), p.show("pooled"), mean.show("mean"), variance.show("variance");
-        equivalent_scale.show("scale"), equivalent_bias.show("bias");
+        equivalent_scale.show("scale"), equivalent_bias.show("bias"), kept.show("dropout");
     }
     CHECK(cudaGraphExecDestroy(ready));
+    CHECK(cudnnDestroyDropoutDescriptor(dropout));
     CHECK(cudnnDestroyPoolingDescriptor(pooling));
     CHECK(cudnnDestroyTensorDescriptor(pooled));
 }

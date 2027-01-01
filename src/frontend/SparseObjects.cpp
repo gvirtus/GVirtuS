@@ -12,30 +12,13 @@
 using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Call;
 using gvirtus::frontend::Extent;
+using gvirtus::frontend::graph_memory::Block;
 using gvirtus::frontend::sparse::Array;
 using gvirtus::frontend::sparse::Object;
 
 namespace {
 constexpr gvirtus::frontend::ErrorCodes kErrors{801, 999, 999};
 constexpr int kHostToDevice = 1, kDeviceToHost = 2, kDeviceToDevice = 3;
-
-void *allocate(size_t size) {
-    void *device = nullptr;
-    size = std::max<size_t>(size, 16);  // an empty array has an address too
-    Call call("cudaMalloc");
-    call.InOut(&device, sizeof(device));
-    call.Value<size_t>(size);
-    if (!call.Invoke() || call.Status(kErrors) != 0) return nullptr;
-    AddressSpace::Add(device, size, AddressSpace::Kind::Device);
-    return device;
-}
-
-void release(const void *device) {
-    AddressSpace::Remove(device);
-    Call call("cudaFree");
-    call.Opaque(device);
-    call.Invoke();
-}
 
 bool upload(const void *device, const void *host, size_t size) {
     if (size == 0) return true;
@@ -65,8 +48,8 @@ Registry &registry() {
     static auto *value = new Registry();  // used until the process ends
     return *value;
 }
-/** Copies that exist: without any, operations have nothing to do. */
-std::atomic<int> copies{0};
+/** Until an array needs a copy, operations have nothing to do. */
+std::atomic<bool> copies{false};
 
 std::shared_ptr<Object> find(const void *handle) {
     std::lock_guard<std::mutex> lock(registry().mutex);
@@ -81,7 +64,7 @@ void keep(const void *handle, std::shared_ptr<Object> object) {
 /** Gives a copy to an array of the program. Without one the address stays as it is, and the call is refused. */
 void place(Array &array) {
     array.device = array.host;
-    array.owned = false;
+    array.copy = nullptr;
     if (array.host == nullptr) return;
     if (AddressSpace::Find(array.host)) {
         const auto address = reinterpret_cast<std::uintptr_t>(array.host);
@@ -89,21 +72,14 @@ void place(Array &array) {
         return;
     }
     if (!array.extent.known) return;
-    void *device = allocate(array.Size());
-    if (device == nullptr) return;
-    array.device = device;
-    array.owned = true;
-    copies++;
-}
-
-void drop(const Array &array) {
-    if (!array.owned) return;
-    release(array.device);
-    copies--;
+    array.copy = gvirtus::frontend::graph_memory::Mirror(array.host, array.Size());
+    if (array.copy == nullptr) return;
+    array.device = array.copy->address + (reinterpret_cast<std::uintptr_t>(array.host) - array.copy->host);
+    copies = true;
 }
 
 bool owns(const Object &object) {
-    return std::any_of(object.arrays.begin(), object.arrays.end(), [](const Array &a) { return a.owned; });
+    return std::any_of(object.arrays.begin(), object.arrays.end(), [](const Array &a) { return a.copy != nullptr; });
 }
 
 void failed(const char *what) {
@@ -113,9 +89,9 @@ void failed(const char *what) {
 // Work areas
 struct Area {
     const void *host, *handle;
-    void *device;
-    size_t size;
+    std::shared_ptr<Block> block;
     std::set<const void *> states;
+    void *Device() const { return block->address; }
 };
 struct Areas {
     std::mutex mutex;
@@ -127,15 +103,13 @@ Areas &work() {
     static auto *value = new Areas();
     return *value;
 }
+/** Areas that the next call uses, if a stream is being captured. */
+thread_local gvirtus::frontend::graph_memory::Links next_areas;
 /** Programs that take a new area for each operation do not fill the device. */
 constexpr size_t kAreas = 16;
 }  // namespace
 
 namespace gvirtus::frontend::sparse {
-
-Object::~Object() {
-    for (const Array &array : arrays) drop(array);
-}
 
 New::New(std::int64_t rows, std::int64_t nonzeros, const char *setter) : mObject(std::make_shared<Object>()) {
     mObject->rows = rows, mObject->nonzeros = nonzeros, mObject->setter = setter;
@@ -146,7 +120,7 @@ const void *New::Place(const void *pointer, const Extent &extent, size_t element
     array.host = pointer, array.extent = extent, array.element = element, array.entries = entries;
     place(array);
     mObject->arrays.push_back(array);
-    return array.owned ? array.device : pointer;
+    return array.copy != nullptr ? array.device : pointer;
 }
 
 void New::Keep(const void *handle) { keep(handle, std::move(mObject)); }
@@ -174,34 +148,36 @@ const void *Change::Place(int n, const void *pointer) {
     }
     place(array);
     mChanges.emplace_back(n, array);
-    return array.owned ? array.device : pointer;
+    return array.copy != nullptr ? array.device : pointer;
 }
 
 void Change::Commit() {
     for (auto &change : mChanges) std::swap(mObject->arrays[change.first], change.second);
 }
 
-Change::~Change() {
-    for (const auto &change : mChanges) drop(change.second);  // the old ones, or the new if the call failed
-}
-
 Use::Use(std::initializer_list<Operand> operands) {
-    if (copies == 0) return;
+    if (!copies) return;
     for (const Operand &operand : operands)
         if (const auto object = find(operand.handle)) Add(object, operand.written);
 }
 
 void Use::Add(const std::shared_ptr<Object> &object, bool written) {
     for (const auto &link : object->links) Add(link.object, link.written);
+    if (mCapturing)
+        for (const auto &area : object->areas) mLinks.push_back(graph_memory::Use(area, nullptr, 0, false));
     if (!owns(*object)) return;
-    if (!graph_memory::NoCapture()) {
-        mRefused = true;
+    if (mCapturing) {
+        for (const Array &array : object->arrays)
+            if (array.copy != nullptr)
+                mLinks.push_back(graph_memory::Use(array.copy, array.host, array.Size(), written));
         return;
     }
     for (const Array &array : object->arrays)
-        if (array.owned && !upload(array.device, array.host, array.Size())) failed("sent");
+        if (array.copy != nullptr && !upload(array.device, array.host, array.Size())) failed("sent");
     mUsed.push_back({object, written});
 }
+
+void Use::Attach(Call &call) const { call.Include(mLinks); }
 
 void Use::Fetch() {
     if (std::none_of(mUsed.begin(), mUsed.end(), [](const Object::Link &used) { return used.written; })) return;
@@ -212,7 +188,7 @@ void Use::Fetch() {
     for (const auto &used : mUsed) {
         if (!used.written) continue;
         for (const Array &array : used.object->arrays)
-            if (array.owned && !download(const_cast<void *>(array.host), array.device, array.Size()))
+            if (array.copy != nullptr && !download(const_cast<void *>(array.host), array.device, array.Size()))
                 failed("received");
     }
 }
@@ -244,7 +220,7 @@ void Batch(const void *handle, std::int64_t count, std::initializer_list<std::in
     const bool owned = owns(*object);
     const std::vector<Array> before = object->arrays;
     {
-        Change change(handle);  // at its end releases the copies that were too small
+        Change change(handle);
         std::vector<const void *> addresses;
         for (size_t i = 0; i < object->arrays.size(); i++) {
             Array &array = object->arrays[i];
@@ -290,9 +266,7 @@ void Destroy(const void *handle) {
     std::lock_guard<std::mutex> lock(work().mutex);
     for (Area &area : work().areas) area.states.erase(handle);
     work().retired.remove_if([handle](Area &area) {
-        if (area.states.erase(handle) == 0 || !area.states.empty()) return false;
-        release(area.device);
-        return true;
+        return area.states.erase(handle) != 0 && area.states.empty();
     });
 }
 
@@ -304,60 +278,68 @@ void NeedWork(const char *family, std::int64_t size) {
 
 void *Work(void *pointer, const char *family, const void *handle, const void *state, bool first) {
     if (pointer == nullptr || AddressSpace::Find(pointer)) return pointer;
-    if (!graph_memory::NoCapture()) return pointer;  // refused: a graph would use the area after it is released
+    const auto use = [](const Area &area) {
+        if (!graph_memory::NoCapture()) next_areas.push_back(graph_memory::Use(area.block, nullptr, 0, false));
+        return area.Device();
+    };
     Areas &all = work();
     std::lock_guard<std::mutex> lock(all.mutex);
     const auto found =
         std::find_if(all.areas.begin(), all.areas.end(), [pointer](const Area &a) { return a.host == pointer; });
     if (found != all.areas.end()) {
         all.areas.splice(all.areas.begin(), all.areas, found);
-        if (!first && found->states.count(state) != 0) return found->device;
+        if (!first && found->states.count(state) != 0) return use(*found);
     }
     const auto need = all.needs.find(family);
     if (need == all.needs.end() || need->second < 0) return pointer;  // nobody asked the size: the call is refused
     const auto size = static_cast<size_t>(need->second);
-    if (found != all.areas.end() && found->size >= size) {
+    if (found != all.areas.end() && found->block->size >= size) {
         found->handle = handle;
-        return found->device;
+        return use(*found);
     }
-    void *device = allocate(size);
-    if (device == nullptr) return pointer;
+    const auto block = graph_memory::WorkBlock(size);
+    if (block == nullptr) return pointer;
     if (found != all.areas.end()) {
         {
             Call copy("cudaMemcpy");
-            copy.Opaque(device);
-            copy.Opaque(found->device);
-            copy.Value<size_t>(found->size);
+            copy.Opaque(block->address);
+            copy.Opaque(found->Device());
+            copy.Value<size_t>(found->block->size);
             copy.Value<int>(kDeviceToDevice);
             copy.Invoke();
         }
-        if (found->states.empty())
-            release(found->device);
-        else
-            all.retired.push_back(*found);
+        if (!found->states.empty()) all.retired.push_back(*found);
         all.areas.erase(found);
     }
-    all.areas.push_front({pointer, handle, device, std::max<size_t>(size, 16), {}});
+    all.areas.push_front({pointer, handle, block, {}});
     for (auto area = std::prev(all.areas.end()); all.areas.size() > kAreas && area != all.areas.begin();) {
         const auto last = area--;
-        if (!last->states.empty()) continue;
-        release(last->device);
-        all.areas.erase(last);
+        if (last->states.empty()) all.areas.erase(last);
     }
-    return device;
+    return use(all.areas.front());
+}
+
+void AttachWork(Call &call) {
+    if (next_areas.empty()) return;
+    call.Include(next_areas);
+    next_areas.clear();
 }
 
 void Prepared(const void *pointer, const void *state) {
+    const auto object = find(state);
     std::lock_guard<std::mutex> lock(work().mutex);
-    for (Area &area : work().areas)
-        if (area.device == pointer) area.states.insert(state);
+    for (Area &area : work().areas) {
+        if (area.Device() != pointer) continue;
+        area.states.insert(state);
+        if (object != nullptr) object->areas.push_back(area.block);
+    }
 }
 
 void OriginalWork(void *result, size_t size) {
     if (result == nullptr || size != sizeof(void *)) return;
     std::lock_guard<std::mutex> lock(work().mutex);
     for (const Area &area : work().areas)
-        if (memcmp(result, &area.device, sizeof(area.device)) == 0) {
+        if (memcmp(result, &area.block->address, sizeof(area.block->address)) == 0) {
             memcpy(result, &area.host, sizeof(area.host));
             return;
         }
@@ -373,10 +355,6 @@ void OriginalWork(void *result, size_t size) {
 void ForgetWork(const void *handle) {
     std::lock_guard<std::mutex> lock(work().mutex);
     for (auto *list : {&work().areas, &work().retired})
-        list->remove_if([handle](const Area &area) {
-            if (area.handle != handle) return false;
-            release(area.device);
-            return true;
-        });
+        list->remove_if([handle](const Area &area) { return area.handle == handle; });
 }
 }  // namespace gvirtus::frontend::sparse

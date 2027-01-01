@@ -523,14 +523,16 @@ class Generator:
         ret = ' '.join(f.ret)
         plans = [self.plan(f, p) for p in f.params]
         steps = self.steps(f)
+        plans = [R.number(self.library, f.name, p.name, x) for p, x in zip(f.params, plans)]
         lines = ['extern "C" %s %s(%s) {' % (ret, name, self.signature(f))] + ['  ' + x for x in steps.before]
         lines += ['  Call::NeedSymbol(%s);' % x[len('call.Symbol('):-2] for x in plans if x.startswith('call.Symbol(')]
         lines.append('  Call call("%s");' % name)
-        if any(x.startswith('sparse::Use use') for x in steps.before):
-            lines.append('  use.Check(call);')
-        owner = next((p.name for p in f.params if p.type.split()[-1] == 'cudnnHandle_t'), None)
-        if owner and any('call.Array' in x or 'call.WorkArea' in x for x in plans):
-            lines.append('  call.On(%s, dnn::StreamOf);' % owner)
+        uses = any(x.startswith('sparse::Use use') for x in steps.before)
+        works = any('sparse::Work(' in x for x in steps.before)
+        if uses or works or any(re.search(r'call\.(Array|HostList|Structures|WorkArea|Result|Number)', x) for x in plans):
+            lines += ['  ' + x for x in self.stream(f, any('call.Number(' in x for x in plans))]
+        lines += ['  use.Attach(call);'] if uses else []
+        lines += ['  sparse::AttachWork(call);'] if works else []
         lines += ['  ' + x for x in plans]
         # A function that returns its result, as those of the first cuBLAS do, has to wait for it.
         flags = R.one_way(self.library, name) and (ret == 'void' or self.is_status(f))
@@ -567,6 +569,16 @@ class Generator:
                                  'gvirtus::frontend::AddressSpace::Kind::Device);' % size.format(**values))
             lines.append('  return result;')
         return '\n'.join(lines + ['}'])
+
+    def stream(self, f, numbers):
+        """Tells on which stream the function works, and for whom its numbers are."""
+        for p in f.params:
+            kind = p.type.split()[-1]
+            if kind in R.STREAMS:
+                return ['call.On(%s, %s%s);' % (p.name, R.STREAMS[kind], ', NumbersOnDevice(%s)' % p.name if numbers else '')]
+            if kind == 'NppStreamContext':
+                return ['call.On(%s.hStream, streams::Itself);' % p.name]
+        return ['call.On(nullptr, streams::Npp);'] if self.library == 'npp' else []
 
     def steps(self, f):
         return {'cusparse': sparse.steps, 'cudnn': sparse.dropout}.get(self.library, lambda f: sparse.Steps())(f)

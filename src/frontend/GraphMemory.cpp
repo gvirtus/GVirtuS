@@ -72,22 +72,23 @@ void surround(const std::function<void()> &run) {
 
 Block::~Block() {
     if (address == nullptr) return;
+    if (visible) AddressSpace::Remove(address);
     Call call(device ? "gvirtusWorkUnlink" : "cudaFreeHost");
     call.Remote(reinterpret_cast<std::uint64_t>(address));
     call.Invoke();
 }
 void Link::Push() const {
     if (size == 0) return;
-    Call call("gvirtusHostPoke");
+    Call call(block->device ? "gvirtusWorkPoke" : "gvirtusHostPoke");
     call.Value(reinterpret_cast<std::uint64_t>(Address()));
     call.Value<std::uint64_t>(size);
-    call.In(host, size);
+    call.In(content.empty() ? host : content.data(), size);
     call.Invoke();
 }
 void Link::Pull() const {
     if (!written || size == 0) return;
     std::vector<char> received(unsure ? size : 0);
-    Call call("gvirtusHostPeek");
+    Call call(block->device ? "gvirtusWorkPeek" : "gvirtusHostPeek");
     call.Value(reinterpret_cast<std::uint64_t>(Address()));
     call.Value<std::uint64_t>(size);
     call.Out(unsure ? received.data() : host, size);
@@ -95,7 +96,85 @@ void Link::Pull() const {
     if (call.Invoke() && unsure && memcmp(host, received.data(), size) != 0) memcpy(host, received.data(), size);
 }
 
-void *Make(const void *pointer, size_t size, bool written, Links &links, int &error) {
+namespace {
+/** The blocks that exist, in the order in which they are searched: the mirrors are the first. */
+struct Blocks {
+    std::mutex mutex;
+    std::vector<std::weak_ptr<Block>> mirrors, all;
+};
+Blocks &blocks() {
+    static auto *value = new Blocks();
+    return *value;
+}
+std::shared_ptr<Block> search(std::vector<std::weak_ptr<Block>> &list, std::uintptr_t first, std::uintptr_t last) {
+    for (size_t i = 0; i < list.size();) {
+        auto block = list[i].lock();
+        if (block == nullptr) {
+            list[i] = list.back();
+            list.pop_back();
+            continue;
+        }
+        if (first < block->last && last > block->first && first >= block->host && last <= block->host + block->size)
+            return block;
+        i++;
+    }
+    return nullptr;
+}
+int allocate(const char *routine, Block &block) {
+    Call call(routine);
+    call.InOut(&block.address, sizeof(void *));
+    call.Value<std::uint64_t>(block.size);
+    call.Invoke();
+    const int error = call.Status(kErrors);
+    if (error != 0) block.address = nullptr;
+    return error;
+}
+}  // namespace
+
+std::shared_ptr<Block> WorkBlock(size_t size) {
+    auto block = std::make_shared<Block>();
+    block->device = true;
+    block->size = std::max<size_t>(size, 16);  // an empty array has an address too
+    if (allocate("gvirtusWorkLink", *block) != 0) return nullptr;
+    AddressSpace::Add(block->address, block->size, AddressSpace::Kind::Device);
+    block->visible = true;
+    return block;
+}
+
+std::shared_ptr<Block> Mirror(const void *pointer, size_t size) {
+    const auto first = reinterpret_cast<std::uintptr_t>(pointer);
+    std::lock_guard<std::mutex> lock(blocks().mutex);
+    if (size > 0)
+        if (auto block = search(blocks().mirrors, first, first + size)) return block;
+    auto block = WorkBlock(size);
+    if (block == nullptr) return block;
+    block->host = block->first = first;
+    block->last = first + size;
+    blocks().mirrors.push_back(block);
+    return block;
+}
+
+std::shared_ptr<Link> Use(const std::shared_ptr<Block> &block, const void *host, size_t size, bool written) {
+    auto link = std::make_shared<Link>();
+    link->host = const_cast<void *>(host), link->size = size, link->written = written, link->block = block;
+    return link;
+}
+
+void *MakeList(const void *list, std::vector<char> content, Links &links, int &error) {
+    if (error != 0 || content.empty()) return nullptr;
+    auto block = std::make_shared<Block>();
+    block->host = reinterpret_cast<std::uintptr_t>(list);
+    block->size = content.size();
+    error = allocate("gvirtusHostLink", *block);
+    if (error != 0) return nullptr;
+    auto link = Use(block, list, content.size(), false);
+    link->original.assign(static_cast<const char *>(list), static_cast<const char *>(list) + content.size());
+    link->content = std::move(content);
+    links.push_back(link);
+    return block->address;
+}
+
+void *Make(const void *pointer, size_t size, bool written, Links &links, int &error, bool kernel) {
     if (error != 0 || size == 0 || pointer == nullptr) return const_cast<void *>(pointer);
     auto entry = std::make_shared<Link>();
     entry->host = const_cast<void *>(pointer);
@@ -103,33 +182,18 @@ void *Make(const void *pointer, size_t size, bool written, Links &links, int &er
     entry->written = written;
     const auto first = reinterpret_cast<std::uintptr_t>(pointer), last = first + size;
 
-    static auto *mutex = new std::mutex();
-    static auto *blocks = new std::vector<std::weak_ptr<Block>>();
-    std::lock_guard<std::mutex> lock(*mutex);
-    for (size_t i = 0; i < blocks->size() && entry->block == nullptr;) {
-        const auto block = (*blocks)[i].lock();
-        if (block == nullptr) {
-            (*blocks)[i] = blocks->back();
-            blocks->pop_back();
-            continue;
-        }
-        if (first < block->last && last > block->first && first >= block->host && last <= block->host + block->size)
-            entry->block = block;
-        i++;
-    }
+    std::lock_guard<std::mutex> lock(blocks().mutex);
+    if (kernel) entry->block = search(blocks().mirrors, first, last);
+    if (entry->block == nullptr) entry->block = search(blocks().all, first, last);
     if (entry->block == nullptr) {
         // Larger than needed, for other parts of the same memory; only what the links name is ever exchanged.
         constexpr std::uintptr_t kUnit = 64 * 1024;
         entry->block = std::make_shared<Block>();
         entry->block->host = first / kUnit * kUnit;
         entry->block->size = (last + kUnit - 1) / kUnit * kUnit - entry->block->host;
-        Call call("gvirtusHostLink");
-        call.InOut(&entry->block->address, sizeof(void *));
-        call.Value<std::uint64_t>(entry->block->size);
-        call.Invoke();
-        error = call.Status(kErrors);
+        error = allocate("gvirtusHostLink", *entry->block);
         if (error != 0) return nullptr;
-        blocks->push_back(entry->block);
+        blocks().all.push_back(entry->block);
     }
     Block &block = *entry->block;
     block.first = block.first == 0 ? first : std::min(block.first, first);
@@ -151,11 +215,7 @@ void *MakeWork(const void *pointer, size_t size, Links &links, int &error) {
         entry->block = std::make_shared<Block>();
         entry->block->device = true;
         entry->block->size = size;
-        Call call("gvirtusWorkLink");
-        call.InOut(&entry->block->address, sizeof(void *));
-        call.Value<std::uint64_t>(size);
-        call.Invoke();
-        error = call.Status(kErrors);
+        error = allocate("gvirtusWorkLink", *entry->block);
         if (error != 0) return nullptr;
         (*areas)[pointer] = entry->block;
     }
@@ -306,6 +366,11 @@ int Launch(const void *graph, const std::function<int()> &submit, const std::fun
         if (it != records().graphs.end()) append(links, it->second);
     }
     if (links.empty()) return submit();
+    for (const auto &l : links)
+        if (!l->original.empty() && memcmp(l->host, l->original.data(), l->size) != 0) {
+            Frontend::Warn("a list of addresses in host memory changed after the capture of a graph: not supported");
+            return kErrors.unsupported;
+        }
     if (!coherent(links)) {
         Frontend::Warn("a graph copies to and from parts of host memory that overlap in a way that is not supported");
         return kErrors.unsupported;

@@ -59,11 +59,12 @@ class Call {
 
   /** A handle or a device address, never dereferenced here. */
   void Opaque(const void *pointer) {
-    if (pointer == nullptr) return Tag(common::PointerTag::Null);
+    if (pointer == nullptr && mAddress == nullptr) return Tag(common::PointerTag::Null);
     Remote(DeviceAddress(reinterpret_cast<std::uint64_t>(pointer)));
   }
   /** An address of the backend, not to be translated. */
   void Remote(std::uint64_t address) {
+    if (mAddress != nullptr) return static_cast<void>(*mAddress = address);
     Tag(common::PointerTag::Opaque);
     Value(address);
   }
@@ -123,7 +124,14 @@ class Call {
    * each launch, as those of the other nodes of the graph. Without this, arrays are refused during a capture.
    */
   using StreamOf = const void *(*)(const void *handle);
-  void On(const void *handle, StreamOf stream) { mHandle = handle, mStreamOf = stream; }
+  void On(const void *handle, StreamOf stream, bool numbers_on_device = false) {
+    mHandle = handle, mStreamOf = stream, mNumbersOnDevice = numbers_on_device;
+  }
+  /** A number for the function or, as the pointer mode of the handle can say, for the kernel. */
+  void Number(void *pointer, size_t size);
+  void Number(const void *pointer, size_t size);  // 0: of unknown type
+  /** What a captured function also uses, such as the copies of an object. Without On() the call is refused. */
+  void Include(const graph_memory::Links &links);
   /** The same, for a list of arrays, wherever it is. `extent` gives the one of each. */
   template <class T, class Each>
   void ArrayList(T *const *arrays, std::int64_t count, Each extent) {
@@ -142,10 +150,23 @@ class Call {
   template <class T, class Each>
   void Structures(T *list, std::int64_t count, bool result, Each each) {
     if (!OnHost(list)) return Opaque(list);
-    if (!graph_memory::NoCapture()) return Refuse(kCapturing);
     if (count < 0) count = 0;
     using Plain = typename std::remove_cv<T>::type;
     const size_t size = count * sizeof(T);
+    if (!graph_memory::NoCapture()) {
+      if (result) return Refuse(kCapturing);
+      std::vector<char> content(reinterpret_cast<const char *>(list), reinterpret_cast<const char *>(list) + size);
+      std::vector<std::pair<const void *, std::function<void()>>> found;
+      mRelocated = &found;
+      for (std::int64_t i = 0; i < count; i++) each(list[i], i);
+      mRelocated = nullptr;
+      for (const auto &array : found) {
+        const std::uint64_t address = AddressOf(array.second);
+        const auto offset = static_cast<const char *>(array.first) - reinterpret_cast<const char *>(list);
+        memcpy(content.data() + offset, &address, sizeof(address));
+      }
+      return ShareList(list, std::move(content));
+    }
     Tag(common::PointerTag::StagedStructures);
     Value<std::uint64_t>(size);
     Value<std::uint32_t>(common::kStagedSent | (result ? common::kStagedReturned : 0));
@@ -190,16 +211,19 @@ class Call {
       if (!Placed(value)) WorkArea(size);
     }});
   }
-  /** An element of a list, wherever it is; one of zeros if it cannot be read. */
+  /** An element of a list, wherever it is, that gives the size of something. */
   template <class T>
-  static T Item(const T *list, std::int64_t i) {
+  T Item(const T *list, std::int64_t i) {
     T item{};
-    if (list != nullptr) Peek(&item, list + i, sizeof(item));
+    if (list != nullptr && !Peek(&item, list + i, sizeof(item))) Refuse("a list that cannot be read");
     return item;
   }
   /** A work area for a kernel, of `size` bytes; negative if unknown. */
   void WorkArea(std::int64_t size);
-  /** Reads memory of the program, wherever it is, once the device has finished to write it. */
+  /**
+   * Reads memory of the program, wherever it is, once the device has finished to write it. During a capture the device
+   * cannot be awaited: what is in its memory is not read.
+   */
   static bool Peek(void *target, const void *address, size_t size);
 
   /** One or more numbers passed by address, in host or device memory. */
@@ -417,7 +441,16 @@ class Call {
   template <class T, class Each>
   void SendList(T *const *arrays, std::int64_t count, Each extent, bool for_kernel) {
     if (count < 0) count = 0;
-    if (for_kernel && !graph_memory::NoCapture()) return Refuse(kCapturing);
+    if (for_kernel && !graph_memory::NoCapture()) {
+      std::vector<char> content(count * sizeof(std::uint64_t));
+      for (std::int64_t i = 0; i < count; i++) {
+        const std::uint64_t address = AddressOf([&] {
+          if (!Placed(arrays[i])) Array(arrays[i], extent(i));
+        });
+        memcpy(content.data() + i * sizeof(address), &address, sizeof(address));
+      }
+      return ShareList(arrays, std::move(content));
+    }
     Tag(common::PointerTag::StagedList);
     Value<std::uint32_t>(for_kernel);
     Value<std::uint64_t>(count);
@@ -448,6 +481,16 @@ class Call {
   void Stage(const void *source, void *destination, Extent extent, bool unsure = false);
   /** The same during a capture; without an address of the program, a work area. */
   void Share(const void *source, std::int64_t start, size_t size, bool written, bool unsure);
+  void ShareList(const void *list, std::vector<char> content);
+  /** The address that `encode` would send. */
+  template <class Encode>
+  std::uint64_t AddressOf(Encode encode) {
+    std::uint64_t address = 0;
+    mAddress = &address;
+    encode();
+    mAddress = nullptr;
+    return address;
+  }
   static constexpr const char *kCapturing = "host memory during the capture of a stream";
   static constexpr size_t kDirectTransfer = 64 * 1024;
   static constexpr size_t kStringReserve = 1024;
@@ -475,6 +518,8 @@ class Call {
   std::vector<Staged> mResults;
   const void *mHandle = nullptr;
   StreamOf mStreamOf = nullptr;
+  bool mNumbersOnDevice = false;
+  std::uint64_t *mAddress = nullptr;  // see AddressOf()
   const void *mStream = nullptr;
   enum { kNotAsked, kNotCaptured, kCaptured } mCapture = kNotAsked;
   unsigned long long mCaptureId = 0;
@@ -484,6 +529,19 @@ class Call {
   bool mRefused = false;
   bool mDone = false;
 };
+
+/** The stream of the handles of the libraries, see Call::On(). */
+namespace streams {
+const void *Itself(const void *stream);
+const void *Blas(const void *handle);
+const void *Sparse(const void *handle);
+const void *SolverDense(const void *handle);
+const void *SolverSparse(const void *handle);
+const void *Npp(const void *);
+}  // namespace streams
+/** Whether the numbers given by address to the functions of a handle are for the kernels. */
+void PointerMode(const void *handle, bool device);
+bool NumbersOnDevice(const void *handle);
 
 /** Records device memory of unknown extent, after asking the backend. */
 void AdoptDeviceMemory(const void *address);
@@ -502,6 +560,12 @@ inline size_t MatrixSize(std::int64_t rows, std::int64_t columns, std::int64_t l
   if (rows <= 0 || columns <= 0) return 0;
   return ((columns - 1) * ld + rows) * element;
 }
+/** Size of a number; 0 if its type is not known. */
+template <class T>
+constexpr size_t NumberSize(const T *) {
+  return sizeof(T);
+}
+constexpr size_t NumberSize(const void *) { return 0; }
 inline std::int64_t Long(std::int64_t value) { return value; }  // products of sizes may not fit in an int
 inline std::int64_t Least(std::int64_t a, std::int64_t b) { return a < b ? a : b; }
 inline std::int64_t Most(std::int64_t a, std::int64_t b) { return a < b ? b : a; }

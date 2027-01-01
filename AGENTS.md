@@ -51,8 +51,8 @@ overrides is not finished until these pass:
   rules or the encoding of arguments. A new function, except of NPP, usually needs a
   sequence in `sequences.py`, or in `cudart.flows` and `cuda.flows`. Never let a test
   change the state of a GPU through NVML, or checkpoint a process;
-* `graph_host_memory.cpp`, `host_callbacks.cpp`, `sparse_host_memory.cpp` and
-  `cudnn_host_memory.cpp` of `tests/acceptance`, if you touched graphs, functions of the
+* `graph_host_memory.cpp`, `host_callbacks.cpp`, `sparse_host_memory.cpp`,
+  `cudnn_host_memory.cpp` and `captured_host_memory.cpp` of `tests/acceptance`, if you touched graphs, functions of the
   program that the server runs, host memory, or the objects of cuSPARSE and cuDNN: the output
   must be the native one;
 * `tests/benchmarks/overhead.cu`, if performance may change.
