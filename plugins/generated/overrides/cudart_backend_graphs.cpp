@@ -4,7 +4,9 @@
 #include <dlfcn.h>
 #include <gvirtus/backend/Arguments.h>
 #include <gvirtus/common/ClientFunctions.h>
+#include <gvirtus/common/DeviceStage.h>
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -186,6 +188,30 @@ ROUTINE(gvirtusHostPeek) {
     memcpy(a.Pointer<void *>(), source, size);
     return a.Finish(cudaSuccess);
 }
+
+/** See Call::Array(): memory of the client that kernels can use as if they reached it. */
+const bool stages_arrays = [] {
+    auto &functions = gvirtus::common::device_stage::Functions();
+    functions.allocate = [](size_t size, const void *content) -> void * {
+        // A work area starts from zero, and has a margin: the morphology functions of NPP read it before they
+        // write it, and beyond the size that NPP itself asks for.
+        if (size > PTRDIFF_MAX) return nullptr;  // nonsense from the network
+        if (content == nullptr) size += std::min<size_t>(size, 1u << 20) + 4096;
+        void *device = nullptr;
+        if (cudaMalloc(&device, size > 0 ? size : 1) != cudaSuccess) return nullptr;
+        const cudaError_t error = content == nullptr ? cudaMemset(device, 0, size)
+                                                     : cudaMemcpy(device, content, size, cudaMemcpyHostToDevice);
+        if (error == cudaSuccess) return device;
+        cudaFree(device);
+        return nullptr;
+    };
+    functions.wait = [] { return cudaDeviceSynchronize() == cudaSuccess; };
+    functions.fetch = [](void *target, const void *device, size_t size) {
+        return size == 0 || cudaMemcpy(target, device, size, cudaMemcpyDeviceToHost) == cudaSuccess;
+    };
+    functions.release = [](void *device) { cudaFree(device); };
+    return true;
+}();
 
 /** What kernels have written for the client, see Call::Result(). */
 ROUTINE(gvirtusHostResults) {

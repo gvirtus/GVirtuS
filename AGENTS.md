@@ -19,7 +19,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
-| `tools/wrapper-generator/generate.py`, `rules.py` | writes both sides of each CUDA function |
+| `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels |
 | `plugins/generated/overrides` | what cannot be generated |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
 | `include/gvirtus/protocol`, `transport` | experimental Protocol v2, not used at run time |
@@ -60,8 +60,10 @@ Report what you ran and what you did not. "It compiles" is not a test result.
 
 1. Find it in `$GVIRTUS_HOME/share/gvirtus/<library>.coverage.json`. If it is
    *restricted*, the report names the parameters whose extent is unknown.
-2. Add a rule to `rules.py`: function regex, parameter regex, action. The first match
-   wins. Check the size in the reference of the library; **never guess it.**
+2. Add a rule to `rules.py`, or to `extents.py` if the reference wants the array in device
+   memory: function regex, parameter regex, action. The first match wins. Check the size in
+   the reference of the library; **never guess it.** Then test with `functions.py run
+   --memory pinned` and, where the GPU reaches all the memory of the host, `pageable`.
 3. If a declaration and a size are not enough (callbacks, structures with pointers,
    state on the client) write an override: `OVERRIDE(...)` in
    `<library>_frontend.cpp`, and a routine in `<library>_backend.cpp`. The generator

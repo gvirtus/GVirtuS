@@ -109,9 +109,25 @@ A pointer argument is a tag followed by what the tag requires:
 | `Out` | size; the content is returned |
 | `Scratch` | size of a work area whose content does not matter |
 | `OutString`, `Strings` | text |
+| `Staged` | an array of the client that a kernel uses: size, whether its content follows, whether it is returned |
+| `StagedList` | a list of pointers, each with its own tag, for a kernel or for the library |
 
 The client chooses the tag, because only the client knows where an address lives.
 The definitions are in `include/gvirtus/common/Wire.h`.
+
+### Arrays for the kernels in host memory
+
+An argument that the reference wants in device memory is forwarded as an address when the
+client knows it: device, managed, or pinned memory, which has a counterpart on the server.
+Otherwise it is ordinary memory of the program, and the client sends the content with the
+tag `Staged`. The server allocates device memory, copies the content, calls the function,
+waits for the device, sends back what a kernel can have written, and releases the memory.
+
+An array with gaps, such as a matrix whose leading dimension is larger than its rows, is
+sent whole, but only the elements that belong to it are written back: the program may be
+using the others. An array of pointers becomes an array of device addresses. A work area
+is not sent nor returned: it starts from zero and is somewhat larger than requested,
+because some functions of NPP read it before they write it, and beyond its end.
 
 ## Sessions
 

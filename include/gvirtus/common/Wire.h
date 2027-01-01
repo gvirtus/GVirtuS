@@ -18,7 +18,11 @@ enum class PointerTag : std::uint32_t {
   OutString = 5,  ///< a string pointer set by the routine, returned as text
   Strings = 6,    ///< u64 count, then u64 size and content of each string
   Scratch = 7,    ///< u64 size; work area whose content does not matter
+  Staged = 8,     ///< u64 size, u32 kStaged* flags, content if sent; to be copied in device memory
+  StagedList = 9,  ///< u32 1 if the list is for a kernel, u64 count, then as many pointers
 };
+constexpr std::uint32_t kStagedSent = 1;      ///< the kernel reads it
+constexpr std::uint32_t kStagedReturned = 2;  ///< the kernel writes it
 
 /**
  * Every request is this header, the routine name and the payload. A one-way

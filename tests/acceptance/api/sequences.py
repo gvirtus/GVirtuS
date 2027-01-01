@@ -8,7 +8,12 @@ that matches the function and the parameter: in the flow, then in the class.
 import os
 import re
 
+import generate as G
+
 TYPES = {'S': 'float', 'D': 'double', 'C': 'cuComplex', 'Z': 'cuDoubleComplex', 'H': '__half'}
+
+
+FOR_KERNELS = r'\.(Placed|ArrayList|Structures)\('  # how the generator sends the arrays that kernels use
 
 
 class Sequences:
@@ -71,6 +76,10 @@ class Sequences:
 
     def call(self, header, f, T, flow):
         arguments = [self.argument(header, f, p, i, T, flow) for i, p in enumerate(f.params)]
+        # The arrays for the kernels, see API_MEMORY in runtime.h: the generator knows which ones they are.
+        plan = G.Generator(self.short, header, []).plan
+        arguments = ['e.Mine((%s%s)%s)' % (' '.join(p.tokens), ' *' if p.dims else '', a) if a != 'nullptr' and re.search(FOR_KERNELS, plan(f, p))
+                     else a for a, p in zip(arguments, f.params)]
         outputs = [p.name for p in f.params if p.tokens.count('*') == 2 and not p.dims and
                    not re.fullmatch(self.OBJECTS, header.resolve(p.tokens)[0])]
         call = 'function(%s)' % ', '.join(arguments)

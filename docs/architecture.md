@@ -69,7 +69,9 @@ an input or an output, nor how many elements it has. Three sources fill the gap:
 
 1. *Types and conventions*: `const`, opaque handles, `size_t *` results.
 2. *Rules* (`rules.py`): the extent of host arrays as a function of the other
-   parameters, for example `spitch * (height - 1) + width`.
+   parameters, for example `spitch * (height - 1) + width`. Those of the arrays that the
+   reference wants in device memory, and a program may have in its own, are tables in
+   `extents.py`: one line describes, say, `A` for all the types of a routine.
 3. *Run-time knowledge*: the client knows every device allocation, so the same
    `double *` can be forwarded as an address or as content.
 
@@ -92,6 +94,7 @@ memory, callbacks, arrays, large copies.
 | Managed memory has the same address on both sides | kernels can follow pointers stored in it |
 | Loopback and no security by default | nothing is exposed until the administrator chooses to |
 | An unknown extent is an error | correctness before coverage |
+| An array in host memory that a kernel needs is copied to the device for one call | kernels of the server cannot reach the client. The call waits for them, so that nothing keeps the address of the copy |
 | Pinned memory has another address for the device | the pages of the client are not those of the server; programs that ask for the address (`cudaHostGetDevicePointer`) work, those that assume it is the same are handled when the address is an argument of a call |
 | Functions of the program run in a thread of the client | the server cannot call them; it waits for the end of those that the stream must wait for. Listeners of the log of the driver are told later than they would be natively; those of the libraries before the call returns. When the server needs an answer, as from an allocator, or when a graph is captured again and a node has changed, it waits for it, and gives up if the client is gone |
 | Host memory used by a graph has a copy on the server | a graph is recorded once and launched many times: the copy is updated before each launch, and read back after it |

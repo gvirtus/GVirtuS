@@ -31,7 +31,8 @@ message(STATUS "CUDA ${GVIRTUS_CUDART_VERSION} headers: ${GVIRTUS_CUDA_INCLUDE}"
 set(_out ${CMAKE_CURRENT_BINARY_DIR}/wrappers)
 set(_over ${CMAKE_CURRENT_SOURCE_DIR}/overrides)
 set(_tool ${PROJECT_SOURCE_DIR}/tools/wrapper-generator)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_tool}/generate.py ${_tool}/rules.py)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_tool}/generate.py ${_tool}/rules.py
+             ${_tool}/extents.py)
 file(GLOB _overrides CONFIGURE_DEPENDS ${_over}/*)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_overrides})
 

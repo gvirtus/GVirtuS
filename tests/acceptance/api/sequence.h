@@ -219,6 +219,8 @@ class Env {
                 free_list.push_back(b.second.address);
             else
                 free(b.second.address);
+        for (auto& c : copies) free_copies.push_back(c.second.host);
+        copies.clear();
         buffers.clear(), objects.clear(), notes.clear();
         if (work == nullptr) need(cudaMalloc(&work, kWork), "allocation"), host_work = calloc(1, kHostWork);
         need(cudaMemset(work, 0, kWork), "memset");
@@ -252,6 +254,37 @@ class Env {
     }
     /** A structure in host memory that contains addresses: what they point to is compared, not the structure. */
     void Ignore(const std::string& key) { buffers["h:" + key].compare = false; }
+    /** An array for a kernel, or a list of them: the copy in host memory, if this is what the test is about. */
+    template <class P>
+    P Mine(P address) {
+        if (place() == InDevice || address == nullptr) return address;
+        using T = std::remove_const_t<std::remove_pointer_t<P>>;
+        if constexpr (std::is_pointer<T>::value) {
+            constexpr size_t kMost = 64;
+            T* list = reinterpret_cast<T*>(host_memory(kMost * sizeof(T)));
+            need(cudaMemcpy(list, address, kMost * sizeof(T), cudaMemcpyDefault), "download");
+            for (size_t i = 0; i < kMost && Holder(list[i]) != nullptr; i++) list[i] = Mine(list[i]);
+            return const_cast<P>(list);
+        } else {
+            const char* a = reinterpret_cast<const char*>(address);
+            const char* w = static_cast<const char*>(work);
+            if (a >= w && a < w + kWork) {
+                if (copied_work == nullptr) copied_work = host_memory(kWork);
+                return reinterpret_cast<P>(copied_work + (a - w));
+            }
+            const Buffer* b = Holder(address);
+            if (b == nullptr) return address;
+            char* device = static_cast<char*>(b->address);
+            Copy& c = copies[device];
+            if (c.host == nullptr) {
+                if (free_copies.empty()) free_copies.push_back(host_memory(kBuffer));
+                c.host = free_copies.back(), free_copies.pop_back();
+            }
+            if (!c.used) need(cudaMemcpy(c.host, device, kBuffer, cudaMemcpyDeviceToHost), "download");
+            c.used = true;
+            return reinterpret_cast<P>(c.host + (a - device));
+        }
+    }
     void* Work() { return work; }
     void* HostWork() { return host_work; }
     void** WorkList() {
@@ -318,6 +351,10 @@ class Env {
             status = late;
         else
             need(late, "after the call");
+        for (auto& c : copies) {
+            if (c.second.used) need(cudaMemcpy(c.first, c.second.host, kBuffer, cudaMemcpyHostToDevice), "upload");
+            c.second.used = false;
+        }
         std::uint64_t all = 0;
         bool changed = !notes.empty();
         for (auto n : notes) all = hash(&n, sizeof(n), all ^ 5);
@@ -358,6 +395,14 @@ class Env {
         bool compare;
         std::uint64_t last;
     };
+    /** The buffer in device memory that contains an address. */
+    const Buffer* Holder(const void* p) const {
+        for (const auto& b : buffers) {
+            const char* a = static_cast<const char*>(b.second.address);
+            if (b.second.device && p >= a && p < a + kBuffer) return &b.second;
+        }
+        return nullptr;
+    }
     template <class T>
     void* Get(const std::string& key, bool device, Kind kind, double constant) {
         auto found = buffers.find(key);
@@ -378,6 +423,13 @@ class Env {
         buffers[key] = {a, device, true, hash(v.data(), kBuffer)};
         return a;
     }
+    struct Copy {
+        char* host = nullptr;
+        bool used = false;  // by the call in progress
+    };
+    std::map<char*, Copy> copies;
+    std::vector<char*> free_copies;
+    char* copied_work = nullptr;
     const char* name = "";
     void *work = nullptr, *host_work = nullptr;
     std::map<std::string, Buffer> buffers;

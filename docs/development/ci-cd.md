@@ -28,7 +28,7 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/cuda_samples.py` | the samples of the CUDA toolkit |
 | `tests/acceptance/pytorch_programs.py` | twelve PyTorch programs |
 | `tests/acceptance/tensorflow_programs.py` | seven TensorFlow programs |
-| `tests/acceptance/api/functions.py` | every function of the runtime, the driver, NVML, cuFFT, cuRAND, NPP, cuBLAS, cuDNN, cuSOLVER, cuSPARSE and nvJPEG, one at a time |
+| `tests/acceptance/api/functions.py` | every function of the runtime, the driver, NVML, cuFFT, cuRAND, NPP, cuBLAS, cuDNN, cuSOLVER, cuSPARSE and nvJPEG, one at a time. `--memory pinned` and `pageable` put the arrays for the kernels in memory of the program |
 | `tests/acceptance/process_numbers.py` | a program finds itself among the processes that NVML lists |
 | `tests/acceptance/graph_host_memory.cpp` | graphs that read and write host memory, captured and built, through both interfaces |
 | `tests/acceptance/host_callbacks.cpp` | functions, files and memory of the program that libraries use: loggers, CPU routines, allocators, results of NPP |

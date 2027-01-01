@@ -25,19 +25,21 @@ equal to the last digit; the others, such as times, are ignored.
 
 | Configuration | Pass | Differs | Fails natively | Fails with GVirtuS |
 | --- | ---: | ---: | ---: | ---: |
-| CUDA 12.0, RTX 4080, loopback | 117 | 5 | 5 | 0 |
-| CUDA 12.8, V100, InfiniBand | 132 | 6 | 7 | 2 |
+| CUDA 12.0, RTX 4080, loopback | 116 | 6 | 5 | 0 |
+| CUDA 12.8, V100, InfiniBand | 133 | 5 | 7 | 2 |
 | CUDA 12.8, V100, gigabit Ethernet | 131 | 6 | 7 | 3 |
 | CUDA 12.8, Blackwell, loopback | 111 | 3 | 4 | 2 |
 | CUDA 13.2, RTX 4080, loopback | 136 | 4 | 7 | 1 |
-| CUDA 13.5, Blackwell, loopback | 120 | 5 | 5 | 2 |
+| CUDA 13.5, Blackwell, loopback | 118 | 7 | 5 | 2 |
 
 *Differs* was examined case by case. The causes are the order of lines printed by
 concurrent threads, measured times and bandwidths, the name of the host, messages of
 the compiler that depend on its cache, and algorithms that are not deterministic
-natively either: `cdpSimplePrint`, for one, passes in some runs and not in others. Over Ethernet `graphMemoryFootprint` reports less memory: CUDA reuses
-that of a graph that has finished, and there the first graphs finish before the last
-are launched. `systemWideAtomics` reports, correctly, that the device cannot
+natively either: `cdpSimplePrint`, for one, passes in some runs and not in others, and
+`batchedLabelMarkersAndLabelCompressionNPP` counts 3731 or 3732 labels of an image about as
+often on both sides (15 executions each). Over Ethernet, and in some runs with CUDA 13.5,
+`graphMemoryFootprint` reports less memory: CUDA reuses that of a graph that has finished,
+and there the first graphs finish before the last are launched. `systemWideAtomics` reports, correctly, that the device cannot
 access pageable memory.
 
 The failures with GVirtuS:
@@ -220,14 +222,14 @@ counted as not deterministic.
 | 12.8, Tesla V100 | Driver | 611 | 491 | 3 | 0 | 8 | 0 | 109 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | NVML | 350 | 100 | 56 | 0 | 0 | 1 | 172 | 16 | 0 | 5 |
 | 12.8, Tesla V100 | cuBLAS | 735 | 735 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 12.8, Tesla V100 | cuBLASLt | 45 | 44 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| 12.8, Tesla V100 | cuBLASLt | 45 | 39 | 0 | 0 | 0 | 5 | 0 | 0 | 1 | 0 |
 | 12.8, Tesla V100 | cuDNN | 218 | 210 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuFFT | 55 | 50 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 12.8, Tesla V100 | cuSOLVER | 606 | 563 | 0 | 0 | 0 | 0 | 32 | 5 | 6 | 0 |
 | 12.8, Tesla V100 | cuSPARSE | 460 | 420 | 0 | 0 | 0 | 0 | 2 | 1 | 37 | 0 |
-| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 496 | 0 | 0 | 0 | 32 | 6 | 6 | 7 | 0 |
-| 12.8, Tesla V100 | NPP | 12 547 | 12 484 | 0 | 0 | 0 | 30 | 5 | 21 | 7 | 0 |
+| 12.8, RTX PRO 6000 | NPP | 12 547 | 12 486 | 0 | 0 | 0 | 42 | 6 | 6 | 7 | 0 |
+| 12.8, Tesla V100 | NPP | 12 547 | 12 481 | 0 | 0 | 0 | 33 | 5 | 21 | 7 | 0 |
 | 12.8, Tesla V100 | nvJPEG | 78 | 72 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | Runtime | 408 | 365 | 12 | 0 | 2 | 0 | 29 | 0 | 0 | 0 |
 | 13.2, RTX 4080 SUPER | Driver | 661 | 522 | 14 | 0 | 8 | 0 | 117 | 0 | 0 | 0 |
@@ -354,6 +356,49 @@ and the last of two results could be lost. And the destination of NPP results de
 a pointer to one value, such as that of `nppiMean_8u_C1R_Ctx`, was sent as if it was a
 device address: in pageable memory the kernel failed.
 
+### Arrays for the kernels in host memory
+
+The same tests were executed again with every array that a kernel uses, and whose size the
+generator knows, in memory of the program: pinned, and ordinary where the GPU can reach it
+natively, which excludes the V100. Images of NPP and the arrays of the generic interface of
+cuSPARSE stay in device memory, for the reason given in
+[coverage](cuda-coverage.md#arrays-for-the-kernels-in-host-memory). Before this version,
+1 424 of these functions with CUDA 12.8 returned "not supported" when given ordinary memory.
+
+| CUDA, GPU | Memory | Functions | Equal | Different | Refused by GVirtuS | Not deterministic | Same error | Fails natively | Not exported |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 12.0, RTX 4080 SUPER | pinned | 14 510 | 14 231 | 0 | 0 | 38 | 137 | 20 | 84 |
+| 12.0, RTX 4080 SUPER | ordinary | 14 510 | 14 351 | 8 | 2 | 51 | 7 | 7 | 84 |
+| 12.8, Tesla V100 | pinned | 14 566 | 14 274 | 0 | 0 | 46 | 169 | 27 | 50 |
+| 13.2, RTX 4080 SUPER | pinned | 10 226 | 8 373 | 0 | 0 | 27 | 83 | 25 | 1 718 |
+| 13.2, RTX 4080 SUPER | ordinary | 10 226 | 8 447 | 0 | 1 | 31 | 17 | 12 | 1 718 |
+| 13.5, RTX PRO 6000 | pinned | 9 820 | 8 438 | 0 | 0 | 25 | 103 | 7 | 1 247 |
+| 13.5, RTX PRO 6000 | ordinary | 9 820 | 8 497 | 0 | 1 | 30 | 38 | 7 | 1 247 |
+
+The numbers for each library are in [data/host-memory.csv](data/host-memory.csv). The
+eight different results are of `nppiHistogramEven_8u_*`, with and without context, in
+CUDA 12.0. The histogram is equal: NPP also increments up to three elements after its
+end. Through GVirtuS these fall in the copy, and the memory of the program stays as it
+was. Later versions do not do it. The refused calls are `nppiResizeSqrPixel_8u_C1R_Advanced`,
+where the test passes arguments that NPP rejects, so that the size of the work area is
+unknown. Most of the calls with the same error in pinned memory are look-up tables of NPP,
+which accept device memory only.
+
+These executions found errors of earlier versions, now corrected:
+
+* an array of complex or half-precision numbers in ordinary host memory was taken for one
+  number, and so were the right-hand side of some sparse solvers and the `info` of batched
+  routines. The results were wrong, without a warning;
+* pinned memory that no call had used before was refused.
+
+They also showed that `nppiMorphCloseBorder_8u` and `nppiMorphOpenBorder_8u` read their work
+area before writing it, and beyond the size that NPP asks for: the output of the native
+program depends on what that memory contained. The server supplies zeros.
+
+To see whether an object of a library keeps the address of an array after the call, when the
+copy no longer exists, the tests in ordinary memory were repeated with CUDA 13.5 and a server
+that overwrote each copy before releasing it, and did not reuse it soon. No result changed.
+
 ### Functions without their objects
 
 An object of Vulkan or a file descriptor of another program cannot reach the server, so
@@ -407,8 +452,7 @@ comparable with those of this chapter, and were not measured again:
 * The correctness of the functions that no test calls: see
   [coverage](cuda-coverage.md). For the libraries tested one function at a time, all
   are called, except those listed there, but with one set of arguments or a few: small
-  images and matrices, one
-  layout, host or device pointers as documented, no error cases.
+  images and matrices, one layout, no error cases.
 * Throughput of a GPU shared by many clients. Correctness was checked, not fairness.
 
 ## To repeat it

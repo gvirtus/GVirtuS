@@ -13,18 +13,18 @@ build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Runtime (`libcudart`) | 435 | 287 | 116 | 32 | 2 |
 | Driver (`libcuda`) | 656 | 453 | 158 | 45 | 3 |
-| cuBLAS | 742 | 731 | 4 | 7 | 295 |
+| cuBLAS | 742 | 731 | 4 | 7 | 0 |
 | cuBLASLt | 177 | 26 | 18 | 133 | 0 |
-| cuDNN 9 | 222 | 209 | 9 | 4 | 6 |
+| cuDNN 9 | 222 | 209 | 9 | 4 | 0 |
 | cuFFT | 59 | 46 | 11 | 2 | 0 |
 | cuRAND | 27 | 23 | 4 | 0 | 0 |
-| cuSOLVER | 910 | 579 | 2 | 329 | 284 |
+| cuSOLVER | 910 | 579 | 2 | 329 | 5 |
 | cuSOLVER for several GPUs (`libcusolverMg`) | 230 | 19 | 0 | 211 | 0 |
-| cuSPARSE | 423 | 420 | 3 | 0 | 230 |
+| cuSPARSE | 423 | 420 | 3 | 0 | 0 |
 | nvJPEG | 78 | 66 | 12 | 0 | 0 |
 | NVML | 376 | 353 | 20 | 3 | 0 |
-| NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 618 |
-| **Total** | 18 002 | 15 751 | 358 | 1 893 | 1 438 |
+| NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 4 |
+| **Total** | 18 002 | 15 751 | 358 | 1 893 | 14 |
 
 *Generated* and *by hand* functions are forwarded. *Undeclared* functions are
 exported by the NVIDIA library but absent from the headers GVirtuS reads: private
@@ -34,7 +34,36 @@ client library, so that programs load, and print a warning when called.
 *Restricted* functions are forwarded too, and are included in the previous columns.
 They have a parameter whose extent in **host** memory cannot be derived. They work
 with device memory, which is their normal use; given host memory they return "not
-supported" and name the parameter.
+supported" and name the parameter. What is left is:
+
+* `cusolverDn[SDCZ]laswp`: the rows of the matrix depend on the pivots, which may be on the
+  device; `cusolverRfBatchSolve`, for the size of whose work area we have no reliable source;
+* four functions of NPP on the contours of labels, whose lists have a length that only
+  another result tells;
+* external memory and semaphores, and `cuMemGetHandleForAddressRange`, which cannot work
+  across a network for another reason, explained below.
+
+### Arrays for the kernels in host memory
+
+A program may give a library an array of its own memory where the reference asks for
+device memory. Pinned memory works on every GPU; ordinary memory only where the GPU can
+reach it (heterogeneous memory management). The kernels of the server cannot reach the
+client, so the array is copied to device memory for the time of the call, and back if the
+kernel can write it; see [data flow](data-flow.md#arrays-for-the-kernels-in-host-memory).
+The extent comes from the other arguments, as the reference gives it: leading dimensions,
+increments, number of non-zeros, the size that the library itself asks for a work area.
+
+These limits remain:
+
+* the call waits for the kernel, and the array crosses the network twice. Device memory
+  is faster, as it is natively;
+* images of NPP (`pSrc`, `pDst`), and the arrays and work areas of the generic interface
+  of cuSPARSE, are forwarded as addresses without a check. In ordinary host memory the
+  kernel fails on the server, or reads something else if the server uses the same address.
+  Pinned memory works;
+* the content of a work area is not returned.
+
+### What is tested
 
 **Being forwarded is not the same as being tested.** Every library is tested one function
 at a time against native execution; see the [evaluation](evaluation.md#one-function-at-a-time).

@@ -5,7 +5,12 @@ call on gvirtus::frontend::Call; {p} is the parameter. The first match wins; the
 entries under '*' apply to every library.
 """
 
+import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import extents  # noqa: E402
 
 CHUNKS = 8  # translation units per library and side; unused ones are empty
 
@@ -23,6 +28,9 @@ ERRORS = {
     'cudnn': (3000, 4000, 4000), 'nvjpeg': (9, 8, 8), 'npp': (-9999, -2, -2),
     'nvrtc': (11, 11, 11), 'nvJitLink': (6, 6, 6), 'nvml': (3, 9, 999),
 }
+
+# Structures that are numbers.
+NUMBERS = r'cu(Float|Double)?Complex|__half|__nv_bfloat16|float2|double2'
 
 # Libraries whose non-const pointers usually are arrays.
 ARRAY_LIBRARIES = {'cublas', 'cublasLt', 'cufft', 'curand', 'cusolver', 'cusolverMg', 'cusparse', 'nvjpeg', 'npp'}
@@ -77,6 +85,8 @@ PLACEHOLDERS = {
     'nnz': ['nnz', 'nnzA', 'nnzb'],
     'num': ['n', 'num'],
     'labels': ['nMaxMarkerLabelID', 'nCompressedLabelCount'],
+    'block': ['blockDim', 'blockSize'],
+    'lwork': ['lwork', 'Lwork'],
     'count': ['count', 'numDependencies', 'numExtSems', 'nGPUs', 'nGPU', 'len', 'size'],
 }
 
@@ -205,7 +215,7 @@ REPORTS_EARLIER_FAILURES = r'Synchronize|Launch|Memcpy|Memset|StreamQuery|EventQ
 RULES = {
     'cudart': RUNTIME,
     'cuda': RUNTIME,
-    'cublas': XT + [
+    'cublas': XT + extents.CUBLAS + [
         (r'cublasSetVector(Async)?(_64)?', r'x|host\w*', 'In({p}, StridedSize(n, incx, elemSize))'),
         (r'cublasGetVector(Async)?(_64)?', r'y|host\w*', 'OutStrided({p}, n, incy, elemSize)'),
         (r'cublasSetMatrix(Async)?(_64)?', r'A', 'In({p}, MatrixSize(rows, cols, lda, elemSize))'),
@@ -280,6 +290,7 @@ RULES = {
         (r'cusolverSp\w*(Host|HostSetup)', r'csrRowPtr\w*', 'InOut({p}, static_cast<size_t>({rows} + 1) * sizeof(*{p}))'),
         (r'cusolverSp\w*(Host|HostSetup)', r'b|x|p|q|Q|P', 'InOut({p}, static_cast<size_t>({rows}) * sizeof(*{p}))'),
         (r'cusolver\w*', r'vl|vu', 'Scalar({p})'),
+        *extents.CUSOLVER,
         (r'cusolver\w*', r'(d_|dev|h_)?[iI]nfo|iter|meig(64)?|rankA|min_norm|numnz|mu|issym|zero|boost|maxiters|residual|'
                          r'executed_sweeps|outer_niters|[lL]work|num_eigs|\w*Bit\w*', ONE),
     ],
@@ -297,10 +308,11 @@ RULES = {
         (r'.*GetAttribute', r'data', 'Out({p}, dataSize)'),
         (r'.*SetAttribute', r'data', 'In({p}, dataSize)'),
         (r'cusparse(Const)?(Sp|Dn|Blocked)\w*Get\w*', r'.*', ONE),
+        *extents.CUSPARSE,
         (r'.*', r'tol|threshold|boost_val|fractionToColor|ncolors|batchCount|batchStride|ld|num_prods|percentage|'
                 r'nnz\w*Host\w*|C_num_\w+', 'ScalarInOut({p})'),
     ],
-    'cudnn': [
+    'cudnn': extents.CUDNN + [
         # cuDNN writes the whole array, whatever number it returns.
         (r'cudnn\w*Convolution\w*Algorithm\w*', r'perfResults', RESULTS % 'requestedAlgoCount'),
         # One window for each step of the queries, whose number the description of the attention gives.
@@ -336,6 +348,8 @@ RULES = {
     'npp': [
         (r'nppiLUT_Trilinear\w*', r'pLevels', 'Arrays({p}, aLevels, 3)'),
         (r'nppiEvenLevelsHost\w*', r'hpLevels', RESULTS % 'nLevels'),
+        *extents.NPP,
+        (r'nppsZeroCrossing\w*', r'pValZC', KERNEL_RESULTS % '1'),
         (r'.*', r'hpLocations', ARRAY % 'nLocations'),
         (r'nppi?Get\w*', r'p\w+', ONE),
         (r'nppiCompressedMarkerLabelsUF(Info|GetContours)\w*', r'pContoursPixelCountsListHost',
@@ -394,7 +408,11 @@ DEVICE = 'AddressSpace::Add(reinterpret_cast<void *>(%s), %s, AddressSpace::Kind
 UNIFIED = (r'cu(da)?LibraryGetUnifiedFunction',
            'Frontend::Warn("a function of a library can be given to kernels, but not called by this process")')
 AFTER = {
-    'cudnn': [(r'cudnnSetAttnDescriptor', 'Call::FactorsOf({0}).count = {16}')],
+    'cudnn': [
+        (r'cudnnSetAttnDescriptor', 'Call::FactorsOf({0}).count = {16}'),
+        (r'cudnnSetRNNDataDescriptor', 'Call::FactorsOf({0}).count = {4} > 0 ? {4} : 0'),
+        (r'cudnnSetSeqDataDescriptor', 'Call::FactorsOf({0}).count = {5}'),
+    ],
     'cufft': [
         (r'cufftCreate', 'gvirtus_fft_devices(*{0}, 1)'),
         (r'cufftXtSetGPUs', 'gvirtus_fft_devices({0}, {1})'),
@@ -414,6 +432,7 @@ AFTER = {
         (r'cusolverSp\w*csrqrBufferInfoHost', 'Call::NeedHostWorkspace(*{10})'),
         (r'cusolverRfSetup(Host|Device)', 'Call::FactorsOf({15}).rows = {0}'),
         (r'cusolverRfBatchSetupHost', 'Call::FactorsOf({16}).rows = {1}, Call::FactorsOf({16}).count = {0}'),
+        (r'cusolverSpXcsrcholAnalysis', 'Call::FactorsOf({6}).rows = {1}'),
         (r'cusolverSpXcsrluAnalysisHost', 'Call::FactorsOf({6}).rows = {1}'),
         (r'cusolverSpXcsrluNnzHost', 'Call::FactorsOf({3}).lower = *{1}, Call::FactorsOf({3}).upper = *{2}'),
     ],

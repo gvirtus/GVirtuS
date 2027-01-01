@@ -70,6 +70,86 @@ bool Call::Direct(const void *pointer) {
     return true;
 }
 
+bool Call::Placed(const void *pointer) {
+    if (pointer != nullptr && !AddressSpace::Find(pointer)) return false;
+    Opaque(pointer);
+    return true;
+}
+
+bool Call::OnHost(const void *pointer) {
+    AddressSpace::Range range;
+    return pointer != nullptr && (!AddressSpace::Find(pointer, &range) || range.kind == AddressSpace::Kind::PinnedHost);
+}
+
+bool Call::PlacedList(const void *const *arrays, std::int64_t count) {
+    const bool pageable = arrays != nullptr && !AddressSpace::Find(arrays);
+    if (pageable || (OnHost(arrays) && count > 0 && std::any_of(arrays, arrays + count, OnHost))) return false;
+    Opaque(arrays);
+    return true;
+}
+
+void Call::Stage(const void *source, void *destination, Extent e, bool temporary) {
+    if (!e.known) return Refuse("host memory of unknown size");
+    if (e.rows > 1 && e.pitch == e.width) e.width *= e.rows, e.rows = 1;
+    if (e.blocks > 1 && e.rows == 1 && e.stride == e.width) e.width *= e.blocks, e.blocks = 1;
+    const size_t size = e.Span();
+    Tag(common::PointerTag::Staged);
+    Value<std::uint64_t>(size);
+    Value<std::uint32_t>(common::kStagedSent | (destination != nullptr ? common::kStagedReturned : 0));
+    if (temporary)
+        memcpy(mInput->AppendAligned(size, mShift), source, size);
+    else
+        AppendContent(source, size);
+    if (destination == nullptr) return;
+    ExpectResult(destination, size, e.width, size == 0 ? 0 : e.rows, e.pitch);
+    mPending.back().stride = e.stride, mPending.back().blocks = e.blocks;
+}
+
+void Call::WorkArea(std::int64_t size) {
+    if (size < 0) return Refuse("a work area of unknown size in host memory");
+    Tag(common::PointerTag::Staged);
+    Value<std::uint64_t>(size);
+    Value<std::uint32_t>(0);
+}
+
+bool Call::Peek(void *target, const void *address, size_t size) {
+    AddressSpace::Range range;
+    const bool known = AddressSpace::Find(address, &range);
+    if (known) {
+        Call wait("cudaDeviceSynchronize");
+        if (!wait.Invoke() || wait.Status({801, 999, 999}) != 0) return false;
+    }
+    if (!known || range.kind != AddressSpace::Kind::Device) {
+        memcpy(target, address, size);
+        return true;
+    }
+    constexpr int kDeviceToHost = 2;
+    Call copy("cudaMemcpy");
+    copy.Out(target, size);
+    copy.Opaque(address);
+    copy.Value<size_t>(size);
+    copy.Value<int>(kDeviceToHost);
+    return copy.Invoke() && copy.Status({801, 999, 999}) == 0;
+}
+
+std::int64_t gvirtus::frontend::Entries(const int *offsets, std::int64_t rows) {
+    if (offsets == nullptr || rows <= 0) return 0;
+    std::vector<int> content(rows + 1);
+    if (!Call::Peek(content.data(), offsets, content.size() * sizeof(int))) return kUnknown;
+    // The offsets of a result come from the call that counts its elements: if there was none, do not trust them.
+    if (content[0] < 0 || content[0] > 1 || !std::is_sorted(content.begin(), content.end())) return kUnknown;
+    return content.back() - content.front();
+}
+
+std::int64_t gvirtus::frontend::Total(const int *counts, std::int64_t n) {
+    if (counts == nullptr || n <= 0) return 0;
+    std::vector<int> content(n);
+    if (!Call::Peek(content.data(), counts, content.size() * sizeof(int))) return kUnknown;
+    for (const int c : content)
+        if (c < 0) return kUnknown;
+    return Sum(content.data(), n);
+}
+
 std::uint64_t Call::PinnedAddress(std::uint64_t address) {
     void *host = reinterpret_cast<void *>(address), *device = nullptr;
     AddressSpace::Range range;
@@ -241,7 +321,7 @@ bool Call::Exchange() {
     // The positive codes of NPP are warnings: the results are there.
     const bool failed = code != 0 && !(code > 0 && strncmp(mRoutine, "npp", 3) == 0);
     if (!failed && mPending.size() == 1 && mPending[0].count == nullptr && payload >= kDirectTransfer &&
-        mPending[0].rows == 1 &&
+        mPending[0].rows == 1 && mPending[0].blocks == 1 &&
         mPending[0].size + padding(mPending[0].size) >= payload && mPending[0].size <= payload &&
         !ManagedMemory::Overlaps(mPending[0].destination, mPending[0].size)) {
         // Bulk result: straight from the transport to the caller.
@@ -269,9 +349,11 @@ bool Call::Exchange() {
                 memcpy(pending.destination, source, std::min(strnlen(source, pending.size) + 1, pending.size));
                 continue;
             }
-            for (size_t row = 0; row < pending.rows; row++)
-                memcpy(static_cast<char *>(pending.destination) + row * pending.pitch, source + row * pending.pitch,
-                       pending.width);
+            for (size_t block = 0; block < pending.blocks; block++)
+                for (size_t row = 0; row < pending.rows; row++) {
+                    const size_t offset = block * pending.stride + row * pending.pitch;
+                    memcpy(static_cast<char *>(pending.destination) + offset, source + offset, pending.width);
+                }
         }
         for (const Pending &pending : mPending) {  // the counts have arrived
             if (pending.count == nullptr || pending.source == nullptr) continue;

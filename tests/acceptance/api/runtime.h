@@ -40,6 +40,25 @@ inline std::uint64_t hash(const void* data, size_t size, std::uint64_t h = 14695
     return h;
 }
 
+/** API_MEMORY: where the arrays for the kernels are. The program may have them in its own memory, pinned or not. */
+enum Place { InDevice, Pageable, Pinned };
+inline Place place() {
+    static const Place value = [] {
+        const char* text = getenv("API_MEMORY");
+        return text == nullptr ? InDevice : strcmp(text, "pinned") == 0 ? Pinned : Pageable;
+    }();
+    return value;
+}
+inline char* host_memory(size_t size) {
+    void* a = nullptr;
+    if (place() == Pinned)
+        need(cudaMallocHost(&a, size), "pinned allocation");
+    else
+        a = aligned_alloc(4096, (size + 4095) / 4096 * 4096);  // as device memory: NPP refuses less
+    memset(a, 0, size);
+    return static_cast<char*>(a);
+}
+
 /** The device memory given to one call, and what it left there. */
 class Memory {
  public:
@@ -50,6 +69,9 @@ class Memory {
             host.resize(kSlot);
         }
         need(cudaMemset(scratch, 0, kScratch), "memset");  // some functions read it before writing
+        if (host_scratch_used) memset(host_scratch, 0, kScratch), host_scratch_used = false;
+        for (const Copy& c : copies) free_copies.push_back(c.host);
+        copies.clear();
         used.clear();
         outputs.clear();
         owned.clear();
@@ -80,6 +102,31 @@ class Memory {
         used.back().compare = compare;
         return address;
     }
+    /** An array for a kernel: its copy in host memory, if this is what the test is about. */
+    template <class T>
+    T* Mine(T* address) {
+        const char* a = reinterpret_cast<const char*>(address);
+        if (place() == InDevice || a == nullptr) return address;
+        if (a >= scratch && a < scratch + kScratch) {
+            if (host_scratch == nullptr) host_scratch = host_memory(kScratch);
+            host_scratch_used = true;
+            return reinterpret_cast<T*>(host_scratch + (a - scratch));
+        }
+        if (a < base || a >= base + kSlots * kSlot) return address;
+        char* slot = base + (a - base) / kSlot * kSlot;
+        for (const Copy& c : copies)
+            if (c.slot == slot) return reinterpret_cast<T*>(c.host + (a - slot));
+        if (free_copies.empty()) free_copies.push_back(host_memory(kSlot));
+        copies.push_back({slot, free_copies.back()});
+        free_copies.pop_back();
+        need(cudaMemcpy(copies.back().host, slot, kSlot, cudaMemcpyDeviceToHost), "download");
+        return reinterpret_cast<T*>(copies.back().host + (a - slot));
+    }
+    template <class T>
+    T* MineList(T* list, int count) {
+        for (int i = 0; i < count; i++) const_cast<std::remove_const_t<T>&>(list[i]) = Mine(list[i]);
+        return list;
+    }
     void* Scratch(int part = 0) { return static_cast<char*>(scratch) + part * (kScratch / 4); }
     /** Host memory that outlives the call; `output` if the call may write it. */
     template <class T>
@@ -97,6 +144,7 @@ class Memory {
     void Note(std::uint64_t value) { notes = hash(&value, sizeof(value), notes ^ 77); }
 
     std::uint64_t Result(bool& changed) {
+        for (const Copy& c : copies) need(cudaMemcpy(c.slot, c.host, kSlot, cudaMemcpyHostToDevice), "upload");
         std::uint64_t all = notes;
         changed = notes != 0;
         for (const Used& u : used) {
@@ -148,7 +196,13 @@ class Memory {
         return p;
     }
 
-    char *base = nullptr, *scratch = nullptr;
+    struct Copy {
+        char *slot, *host;
+    };
+    std::vector<Copy> copies;
+    std::vector<char*> free_copies;
+    char *base = nullptr, *scratch = nullptr, *host_scratch = nullptr;
+    bool host_scratch_used = false;
     std::vector<char> host;
     std::vector<Used> used;
     std::vector<Out> outputs;

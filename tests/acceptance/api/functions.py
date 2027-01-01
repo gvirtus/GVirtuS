@@ -190,6 +190,7 @@ class Npp:
         return next(b for a, b in self.SCALARS if re.fullmatch(a, name))
 
     def tests(self, header):
+        planner = G.Generator('npp', header, [])
         for f in sorted((f for f in header.functions.values() if re.fullmatch(self.prefix, f.name)), key=lambda f: f.name):
             special = {'nppiFree': 'int s; function(nppiMalloc_8u_C1(64, 64, &s));', 'nppsFree': 'function(nppsMalloc_8u(1024));'}.get(f.name)
             if special:
@@ -208,6 +209,12 @@ class Npp:
             if None in made:
                 yield f.name, None, 0
                 continue
+            for i, p in enumerate(f.params):  # the arrays for the kernels, see API_MEMORY in runtime.h
+                plan = planner.plan(f, p)
+                if re.search(sequences.FOR_KERNELS, plan):
+                    made[i] = made[i][0], 'm.Mine(%s)' % made[i][1]
+                elif 'HostList(' in plan:
+                    made[i] = made[i][0], 'm.MineList(%s, %s)' % (made[i][1], p.dims[0])
             lines = [a for a, _ in made if a]
             call = 'function(%s)' % ', '.join(b for _, b in made)
             parts = iter(range(4))  # two work areas must not overlap
@@ -296,8 +303,9 @@ def build(args):
             with open(path, 'w') as f:
                 f.write(text)
         sources.append(path)
-    if os.path.exists(os.path.join(args.out, 'native.json')):  # results of the previous tests
-        os.remove(os.path.join(args.out, 'native.json'))
+    for name in os.listdir(args.out):  # results of the previous tests
+        if re.fullmatch(r'native(-\w+)?\.json', name):
+            os.remove(os.path.join(args.out, name))
     with open(os.path.join(args.out, 'names.json'), 'w') as f:
         json.dump([t[0] for t in tests], f)
     with open(os.path.join(args.out, 'calls.json'), 'w') as f:
@@ -398,14 +406,15 @@ def run_all(args, path, environment, count):
 def run(args):
     names = json.load(open(os.path.join(args.out, 'names.json')))
     count = len(names)
-    cache = os.path.join(args.out, 'native.json')
+    environment = {} if args.memory == 'device' else {'API_MEMORY': args.memory}
+    cache = os.path.join(args.out, 'native.json' if args.memory == 'device' else 'native-%s.json' % args.memory)
     if not os.path.exists(cache) or args.again:
         start = time.time()
-        native = [run_all(args, args.native, {}, count) for _ in range(2)]
+        native = [run_all(args, args.native, environment, count) for _ in range(2)]
         json.dump(native, open(cache, 'w'))
         print('native: %.0f s' % (time.time() - start))
     native = json.load(open(cache))
-    remote = run_all(args, args.client + ':' + args.native, {}, count) if args.client else native[1]
+    remote = run_all(args, args.client + ':' + args.native, environment, count) if args.client else native[1]
     refused = remote.pop('', {})
     good, report, totals = LIBRARIES[args.library].good, {}, collections.Counter()
 
@@ -416,7 +425,7 @@ def run(args):
         i = names.index(sequence)
 
         def once(_):
-            return execute(os.path.join(args.out, 'test'), path, {}, i, i + 1, args.silence)
+            return execute(os.path.join(args.out, 'test'), path, environment, i, i + 1, args.silence)
         # Several at a time: some results only vary when the GPU is busy, and then once in hundreds.
         together = max(args.jobs, 8)
         with concurrent.futures.ThreadPoolExecutor(together) as pool:
@@ -483,6 +492,8 @@ def main():
     parser.add_argument('--report', default='report.json')
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--silence', type=float, default=60, help='seconds after which a function is considered blocked')
+    parser.add_argument('--memory', choices=['device', 'pageable', 'pinned'], default='device',
+                        help='where the arrays for the kernels are; pageable only if the GPU reaches all the memory of the host')
     parser.add_argument('--again', action='store_true', help='repeat the native execution')
     parser.add_argument('--rechecks', type=int, default=600, help='native repetitions of a function that differs, at most')
     parser.add_argument('--show', type=int, default=40, help='differences to print')

@@ -21,6 +21,16 @@ struct ErrorCodes {
   int internal;
 };
 
+/** Parts of an array that a function uses: blocks, `stride` bytes apart, of rows of `width` bytes, `pitch` apart. */
+struct Extent {
+  size_t width = 0, pitch = 0, rows = 0, stride = 0, blocks = 1;
+  bool known = true;
+  size_t Span() const {
+    return width == 0 || rows == 0 || blocks == 0 ? 0 : (blocks - 1) * stride + (rows - 1) * pitch + width;
+  }
+};
+constexpr std::int64_t kUnknown = INT64_MIN;  // a count that could not be determined
+
 /**
  * One remote call. Arguments are added in declaration order, then Invoke() sends
  * the request and copies the results back into the caller's memory.
@@ -91,6 +101,52 @@ class Call {
   void Result(void *pointer, size_t size);
   void FetchResults();
   bool HasResults() const { return !mResults.empty(); }
+
+  /**
+   * An array for a kernel. Where the GPU reaches all the memory of the host, programs can keep it wherever they want:
+   * the backend puts a copy in the memory of the device, and the results come back before the call returns. The
+   * extent, which may cost a request, is only needed if Placed() says that the address means nothing to the device.
+   */
+  bool Placed(const void *pointer);
+  void Array(const void *pointer, const Extent &extent) { Stage(pointer, nullptr, extent); }
+  void Array(void *pointer, const Extent &extent) { Stage(pointer, pointer, extent); }
+  /** The same, for a list of arrays, wherever it is. `extent` gives the one of each. */
+  template <class T, class Each>
+  void ArrayList(T *const *arrays, std::int64_t count, Each extent) {
+    if (!PlacedList(reinterpret_cast<const void *const *>(arrays), count)) SendList(arrays, count, extent, true);
+  }
+  /** Here the function reads the list, and only the arrays are for the kernel. */
+  template <class T, class Each>
+  void HostList(T *const *arrays, std::int64_t count, Each extent) {
+    if (arrays == nullptr) return Tag(common::PointerTag::Null);
+    SendList(arrays, count, extent, false);
+  }
+  /**
+   * Structures with addresses of the device. `relocate` passes each of these to Relocate(). If the function changes
+   * the structures, `result` is true.
+   */
+  template <class T, class Each>
+  void Structures(T *list, std::int64_t count, bool result, Each relocate) {
+    if (!OnHost(list)) return Opaque(list);
+    std::vector<typename std::remove_cv<T>::type> copies(list, list + (count > 0 ? count : 0));
+    for (auto &copy : copies) relocate(copy);
+    if (mRefused) return;
+    if (result && count > 0 && memcmp(static_cast<const void *>(copies.data()), list, count * sizeof(T)) != 0)
+      return Refuse("a list with addresses of host memory");
+    Extent extent;
+    extent.width = count > 0 ? count * sizeof(T) : 0, extent.rows = 1;
+    Stage(copies.data(), result ? const_cast<typename std::remove_cv<T>::type *>(list) : nullptr, extent, true);
+  }
+  template <class T>
+  void Relocate(T *&address) {
+    if (address == nullptr) return;
+    if (!AddressSpace::Find(address)) return Refuse("an image in host memory");
+    address = reinterpret_cast<T *>(DeviceAddress(reinterpret_cast<std::uint64_t>(address)));
+  }
+  /** A work area for a kernel, of `size` bytes; negative if unknown. */
+  void WorkArea(std::int64_t size);
+  /** Reads memory of the program, wherever it is, once the device has finished to write it. */
+  static bool Peek(void *target, const void *address, size_t size);
 
   /** One or more numbers passed by address, in host or device memory. */
   template <class T>
@@ -243,7 +299,7 @@ class Call {
    * size of host memory would corrupt data silently, so the call is refused.
    */
   void Unbounded(const void *pointer, const char *parameter) {
-    if (!Direct(pointer)) Refuse(parameter);
+    if (!Placed(pointer)) Refuse(parameter);
   }
 
   void Refuse(const char *reason);
@@ -300,6 +356,19 @@ class Call {
   const char *ReturnString();
 
  private:
+  /** Where the program reads it, and the device does not with the same address. */
+  static bool OnHost(const void *pointer);
+  /** True if the device can use the list, and the arrays, as they are. */
+  bool PlacedList(const void *const *arrays, std::int64_t count);
+  template <class T, class Each>
+  void SendList(T *const *arrays, std::int64_t count, Each extent, bool for_kernel) {
+    if (count < 0) count = 0;
+    Tag(common::PointerTag::StagedList);
+    Value<std::uint32_t>(for_kernel);
+    Value<std::uint64_t>(count);
+    for (std::int64_t i = 0; i < count; i++)
+      if (!Placed(arrays[i])) Array(arrays[i], extent(i));
+  }
   struct Pending {
     void *destination;
     size_t size;
@@ -311,6 +380,7 @@ class Call {
     bool wide = false;            // of 64 bits
     const char *source = nullptr;
     bool text = false;  // only valid up to its end
+    size_t stride = 0, blocks = 1;
   };
 
   /** Buffer for a request; preparing one may require others in the meantime. */
@@ -319,6 +389,7 @@ class Call {
   bool Exchange();
   void Tag(common::PointerTag tag) { Value(tag); }
   bool Direct(const void *pointer);
+  void Stage(const void *source, void *destination, Extent extent, bool temporary = false);
   static constexpr size_t kDirectTransfer = 64 * 1024;
   static constexpr size_t kStringReserve = 1024;
   void AppendContent(const void *pointer, size_t size);
@@ -361,6 +432,70 @@ inline size_t StridedSize(std::int64_t count, std::int64_t increment, size_t ele
 inline size_t MatrixSize(std::int64_t rows, std::int64_t columns, std::int64_t ld, size_t element) {
   if (rows <= 0 || columns <= 0) return 0;
   return ((columns - 1) * ld + rows) * element;
+}
+inline std::int64_t Long(std::int64_t value) { return value; }  // products of sizes may not fit in an int
+inline std::int64_t Least(std::int64_t a, std::int64_t b) { return a < b ? a : b; }
+inline std::int64_t Most(std::int64_t a, std::int64_t b) { return a < b ? b : a; }
+/** n elements, one after another. */
+inline Extent Line(std::int64_t n, size_t element) {
+  Extent e;
+  e.known = n != kUnknown;
+  if (n > 0) e.width = n * element, e.rows = 1;
+  return e;
+}
+/** n elements, `increment` elements apart in either direction: the address is the one of the lowest. */
+inline Extent Vector(std::int64_t n, std::int64_t increment, size_t element) {
+  Extent e;
+  if (n > 0) e.width = element, e.rows = n, e.pitch = (increment < 0 ? -increment : increment) * element;
+  if (increment == 0 && n > 0) e.rows = 1;
+  return e;
+}
+/** Columns of `rows` elements. With a leading dimension too small the function fails, and nothing is sent. */
+inline Extent Grid(std::int64_t rows, std::int64_t columns, std::int64_t ld, size_t element) {
+  Extent e;
+  e.known = rows != kUnknown && columns != kUnknown;
+  if (rows > 0 && columns > 0 && ld >= rows) e.width = rows * element, e.rows = columns, e.pitch = ld * element;
+  return e;
+}
+/** A triangle without the other half of the matrix. */
+inline Extent Packed(std::int64_t n, size_t element) { return Line(n > 0 ? n * (n + 1) / 2 : 0, element); }
+/** `count` of them, `stride` elements apart. */
+inline Extent Repeated(Extent e, std::int64_t stride, std::int64_t count, size_t element) {
+  e.blocks = count > 0 ? count : 0;
+  e.stride = stride > 0 ? stride * element : 0;
+  return e;
+}
+/** Rows of an image; the step is in bytes. */
+inline Extent Image(std::int64_t step, std::int64_t width, std::int64_t height, size_t element) {
+  Extent e;
+  if (width > 0 && height > 0 && step > 0) e.width = width * element, e.rows = height, e.pitch = step;
+  return e;
+}
+/** The first BLAS has characters where the second has enumerations, that start from these values. */
+template <class T>
+bool Normal(T operation) {
+  return std::is_same<T, char>::value ? operation == T('N') || operation == T('n') : operation == T(0);
+}
+template <class T>
+bool Left(T side) {
+  return std::is_same<T, char>::value ? side == T('L') || side == T('l') : side == T(0);
+}
+/** Non-zeros of a compressed matrix, from the offsets of its rows, which a previous call may have computed. */
+std::int64_t Entries(const int *offsets, std::int64_t rows);
+/** The sum of n numbers. */
+std::int64_t Total(const int *counts, std::int64_t n);
+/** Arrays in groups of different size: the group of the i-th. */
+template <class T>
+std::int64_t GroupOf(const T *sizes, std::int64_t i) {
+  std::int64_t group = 0;
+  for (; i >= sizes[group]; group++) i -= sizes[group];
+  return group;
+}
+template <class T>
+std::int64_t Sum(const T *values, std::int64_t n) {
+  std::int64_t sum = 0;
+  for (std::int64_t i = 0; i < n; i++) sum += values[i];
+  return sum;
 }
 /** Size of a cudaDataType. */
 size_t DataTypeSize(int type);

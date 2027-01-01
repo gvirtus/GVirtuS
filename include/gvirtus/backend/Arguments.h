@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gvirtus/backend/Handler.h>
+#include <gvirtus/common/DeviceStage.h>
 #include <gvirtus/common/Wire.h>
 #include <gvirtus/communicators/Buffer.h>
 #include <gvirtus/communicators/Result.h>
@@ -127,8 +128,36 @@ class Arguments {
         mArrays.back()->push_back(nullptr);
         return mArrays.back()->data();
       }
+      case common::PointerTag::Staged: {
+        const auto size = Value<std::uint64_t>();
+        const auto flags = Value<std::uint32_t>();
+        if (size > communicators::Buffer::kLimit) throw std::string("malformed request: size of an array");
+        const char *content = flags & common::kStagedSent ? mInput.ConsumeAligned(size) : nullptr;
+        void *device = Stage(size, content);
+        if (flags & common::kStagedReturned) mFetched.push_back({Output(size), device, size});
+        return device;
+      }
+      case common::PointerTag::StagedList: {
+        const bool for_kernel = Value<std::uint32_t>() != 0;
+        const auto count = Value<std::uint64_t>();
+        auto addresses = std::make_unique<std::vector<void *>>();
+        for (std::uint64_t i = 0; i < count; i++) addresses->push_back(Address());  // each one needs input: no limit
+        if (for_kernel) return Stage(count * sizeof(void *), addresses->data());
+        addresses->push_back(nullptr);
+        mLists.push_back(std::move(addresses));
+        return mLists.back()->data();
+      }
     }
     throw std::string("malformed pointer argument");
+  }
+
+  void *Stage(size_t size, const void *content) {
+    const auto &functions = common::device_stage::Functions();
+    if (functions.allocate == nullptr) throw std::string("host memory for a kernel, without the plugin of the runtime");
+    void *device = functions.allocate(size, content);
+    if (device == nullptr) throw std::string("no device memory for an array of the client");
+    mStaged.emplace_back(device, functions.release);
+    return device;
   }
 
   char *Output(size_t size) {
@@ -145,6 +174,13 @@ class Arguments {
   }
 
   void CopyBack() {
+    if (!mStaged.empty()) {
+      const auto &functions = common::device_stage::Functions();
+      bool done = functions.wait();
+      for (const Fetched &f : mFetched) done = done && functions.fetch(f.destination, f.device, f.size);
+      mStaged.clear();
+      if (!done) throw std::string("the results of a kernel for the client are lost");
+    }
     for (const Returned &r : mReturned) memcpy(r.destination, r.source, r.size);
     // Texts follow the fixed-size results, whatever their place in the signature.
     for (const auto &text : mStrings) AppendText(text->value);
@@ -158,6 +194,14 @@ class Arguments {
     const char *value;
   };
   std::vector<std::unique_ptr<Text>> mStrings;
+  struct Fetched {
+    char *destination;
+    const void *device;
+    size_t size;
+  };
+  std::vector<Fetched> mFetched;
+  std::vector<std::unique_ptr<std::vector<void *>>> mLists;
+  std::vector<std::unique_ptr<void, void (*)(void *)>> mStaged;
   std::vector<std::unique_ptr<std::uint64_t[]>> mScratch;
   std::vector<std::unique_ptr<std::vector<const char *>>> mArrays;
 };

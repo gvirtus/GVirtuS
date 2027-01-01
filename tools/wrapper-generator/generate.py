@@ -20,6 +20,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import extents  # noqa: E402
 import rules as R  # noqa: E402
 
 TOKEN = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_]\w*|\.\.\.|::|0[xX][0-9a-fA-F]+\w*|\d[\w.]*|\S''')
@@ -299,6 +300,7 @@ def lookup(library, function, param):
 class Generator:
     def __init__(self, library, header, exports):
         self.library, self.header, self.exports = library, header, exports
+        self.exported = {name for name, _ in exports}
         self.errors = R.ERRORS.get(library, R.ERRORS['*'])
         self.unbounded = []
 
@@ -311,11 +313,19 @@ class Generator:
         # device addresses: the planes of an NPP image, for instance.
         sized = p.dims and all(p.dims)
         rule = None if plain else lookup(self.library, f.name, n)
-        if sized and self.library == 'npp' and rule and not rule.startswith(('Arrays', 'Result', 'Unbounded')):
+        if sized and self.library == 'npp' and rule and not rule.startswith(('Arrays', 'HostList', 'Result', 'Unbounded')):
             rule = None
+        if rule and rule.startswith('Array(') and self.header.kind(self.header.resolve(p.tokens)[0]) == 'handle':
+            rule = None  # an object that the function creates, whatever its name
+        if self.library == 'npp' and not plain:
+            area, list_ = self.work_area(f, p), self.descriptors(f, p)
+            if area or list_:
+                return 'if (!call.Placed(%s)) call.%s;' % (n, area) if area else 'call.%s;' % list_
         if rule:
-            text = self.expand(f, rule.replace('{p}', n))
+            text = self.expand(f, rule.replace('{p}', n), p)
             if text is not None:
+                if text.startswith(('Array(', 'WorkArea(')):
+                    return 'if (!call.Placed(%s)) call.%s;' % (n, text)
                 if text.startswith(('Unbounded', 'Refuse')):
                     self.unbounded.append((f.name, p.type, n))
                 return 'call.' + text + ';'
@@ -344,7 +354,7 @@ class Generator:
                 return 'call.Opaque(%s);' % n
             if kind == 'char':  # unsigned characters are numbers, not text
                 return 'call.String(%s);' % n if const and 'unsigned' not in p.tokens else self.refuse(f, p)
-            if kind == 'struct':
+            if kind == 'struct' and not (re.fullmatch(R.NUMBERS, base) and self.library in R.ARRAY_LIBRARIES):
                 if self.header.struct_hides_pointers(base):
                     return self.refuse(f, p, 'structure with embedded pointers')
                 return ('call.In(%s, sizeof(*%s));' if const else 'call.InOut(%s, sizeof(*%s));') % (n, n)
@@ -362,9 +372,80 @@ class Generator:
             return 'call.InOut(%s, sizeof(*%s));' % (n, n)
         return self.refuse(f, p)
 
-    def expand(self, f, text):
+    def work_area(self, f, p):
+        """The size of a work area in host memory is asked to the function that tells it, with the same arguments."""
+        if p.dims or p.tokens.count('*') != 1 or not re.fullmatch(extents.WORK_PARAMETERS, p.name):
+            return None
+        names = []
+        for pattern, other in extents.WORK_AREAS:
+            if re.fullmatch(pattern, f.name):
+                names.append(re.sub(pattern, other, f.name))
+                break
+        else:
+            stem, _, rest = f.name.partition('_')
+            names += ['%sGet%sSize_%s' % (stem, x, rest) for x in ('Buffer', 'BufferHost')]
+        names += [re.sub(r'_Ctx$', '', x) if x.endswith('_Ctx') else x + '_Ctx' for x in names]
+        channels = self.expand(f, '{channels}')
+        for name in names:
+            g = self.header.functions.get(name)
+            if g is None or self.exported and name not in self.exported:  # NPP 12.0 declares some that it lacks
+                continue
+            arguments, size = [], None
+            for q in g.params:
+                same = next((r for r in f.params if r.name == q.name), None)
+                if re.fullmatch(r'\w*BufferSize', q.name) and q.tokens[-1] == '*':
+                    size = ' '.join(q.tokens[:-1])
+                    arguments.append('&size')
+                elif re.fullmatch(r'n(Src)?Channels', q.name) and channels:
+                    arguments.append('4' if '_AC4' in f.name else channels)
+                elif q.name == 'nSizeofDstData':
+                    arguments.append('sizeof(*pDst)' if any(r.name == 'pDst' and 'void' not in r.tokens for r in f.params) else None)
+                elif same is None:
+                    arguments.append(None)
+                elif same.tokens == q.tokens or '*' in q.tokens or same.dims:
+                    arguments.append(q.name)
+                elif 'NppiRect' in same.tokens and 'NppiSize' in q.tokens:
+                    arguments.append('NppiSize{%s.width, %s.height}' % (q.name, q.name))
+                else:
+                    arguments.append(q.name)
+            if size and None not in arguments:
+                return 'WorkArea([&] { %s size = 0; return %s(%s) >= 0 ? static_cast<std::int64_t>(size) : -1; }())' % (
+                    size, name, ', '.join(arguments))
+        return None
+
+    def descriptors(self, f, p):
+        """A list of images in host memory: the addresses it contains must be valid for the device."""
+        base, depth, _ = self.header.resolve(p.tokens)
+        if depth != 1 or p.dims or not re.fullmatch(extents.DESCRIPTORS, base) or \
+                not any(q.name == 'nBatchSize' for q in f.params):
+            return None
+        body = self.header.structs.get(base, [])
+        fields = [body[i + 1] for i, t in enumerate(body[:-1]) if t == '*']
+        return 'Structures(%s, nBatchSize, %s, [&](auto &item) { (void)item; %s })' % (
+            p.name, 'true' if re.search(r'BatchInit(_Ctx)?$', f.name) else 'false',
+            ' '.join('call.Relocate(item.%s);' % x for x in fields))
+
+    def element(self, f, p, listed):
+        """Size of the elements of an array, which another parameter tells if the pointer has no type."""
+        base = self.header.resolve(p.tokens)[0]
+        if self.header.kind(base) != 'void':
+            return ('sizeof(**%s)' if listed else 'sizeof(*%s)') % p.name
+        stem = re.sub('array$', '', p.name)
+        names = {q.name.lower(): q.name for q in f.params}
+        found = names.get(stem.lower() + 'type') or names.get('datatype' + stem.lower())
+        return found and 'DataTypeSize(%s)' % found
+
+    def expand(self, f, text, p=None):
         """Replaces the placeholders of a rule; None if the function lacks them."""
         names = [q.name for q in f.params]
+        if '{e}' in text:
+            element = self.element(f, p, text.startswith(('ArrayList', 'HostList')))
+            if not element:
+                return None
+            text = text.replace('{e}', element)
+        text = text.replace('{f}', f.name)
+        if '{dimension}' in text:
+            text = text.replace('{dimension}', p.dims[0])
         for key, candidates in R.PLACEHOLDERS.items():
             if '{%s}' % key in text:
                 found = next((c for c in candidates if c in names), None)

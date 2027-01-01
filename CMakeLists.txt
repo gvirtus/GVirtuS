@@ -32,6 +32,7 @@ include(cmake/GVirtuS.cmake)
 
 add_library(gvirtus-common SHARED
         src/common/ClientFunctions.cpp
+        src/common/DeviceStage.cpp
         src/common/Decoder.cpp
         src/common/Encoder.cpp
         src/common/JSON.cpp

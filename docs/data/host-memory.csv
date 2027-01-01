@@ -1,0 +1,36 @@
+cuda,library,gpu,memory,functions,differs,refused,same,same_nothing_written,status_only,not_deterministic,same_error,crashes_natively,not_exported
+12.0,cublas,GeForce RTX 4080 SUPER,pinned,729,0,0,676,53,0,0,0,0,0
+12.0,cudnn,GeForce RTX 4080 SUPER,pinned,220,0,0,115,97,0,6,2,0,0
+12.0,cusolver,GeForce RTX 4080 SUPER,pinned,598,0,0,484,108,0,0,0,0,6
+12.0,cusparse,GeForce RTX 4080 SUPER,pinned,454,0,0,290,122,0,0,2,1,39
+12.0,npp,GeForce RTX 4080 SUPER,pinned,12509,0,0,12239,47,0,32,133,19,39
+12.0,cublas,GeForce RTX 4080 SUPER,pageable,729,0,0,676,53,0,0,0,0,0
+12.0,cudnn,GeForce RTX 4080 SUPER,pageable,220,0,0,115,97,0,6,2,0,0
+12.0,cusolver,GeForce RTX 4080 SUPER,pageable,598,0,0,484,108,0,0,0,0,6
+12.0,cusparse,GeForce RTX 4080 SUPER,pageable,454,0,0,290,122,0,0,2,1,39
+12.0,npp,GeForce RTX 4080 SUPER,pageable,12509,8,2,12359,47,0,45,3,6,39
+12.8,cublas,Tesla V100,pinned,735,0,0,682,53,0,0,0,0,0
+12.8,cudnn,Tesla V100,pinned,218,0,0,115,95,0,6,2,0,0
+12.8,cusolver,Tesla V100,pinned,606,0,0,457,106,0,0,32,5,6
+12.8,cusparse,Tesla V100,pinned,460,0,0,290,130,0,0,2,1,37
+12.8,npp,Tesla V100,pinned,12547,0,0,12299,47,0,40,133,21,7
+13.2,cublas,GeForce RTX 4080 SUPER,pinned,747,0,0,688,59,0,0,0,0,0
+13.2,cudnn,GeForce RTX 4080 SUPER,pinned,220,0,0,115,97,0,6,2,0,0
+13.2,cusolver,GeForce RTX 4080 SUPER,pinned,612,0,0,486,114,0,0,2,4,6
+13.2,cusparse,GeForce RTX 4080 SUPER,pinned,460,0,0,290,130,0,0,2,1,37
+13.2,npp,GeForce RTX 4080 SUPER,pinned,8187,0,0,6371,23,0,21,77,20,1675
+13.2,cublas,GeForce RTX 4080 SUPER,pageable,747,0,0,688,59,0,0,0,0,0
+13.2,cudnn,GeForce RTX 4080 SUPER,pageable,220,0,0,115,97,0,6,2,0,0
+13.2,cusolver,GeForce RTX 4080 SUPER,pageable,612,0,0,486,114,0,0,2,4,6
+13.2,cusparse,GeForce RTX 4080 SUPER,pageable,460,0,0,290,130,0,0,2,1,37
+13.2,npp,GeForce RTX 4080 SUPER,pageable,8187,0,1,6445,23,0,25,11,7,1675
+13.5,cublas,RTX PRO 6000 Blackwell,pinned,747,0,0,688,59,0,0,0,0,0
+13.5,cudnn,RTX PRO 6000 Blackwell,pinned,235,0,0,129,98,0,6,2,0,0
+13.5,cusolver,RTX PRO 6000 Blackwell,pinned,620,0,0,498,116,0,0,0,0,6
+13.5,cusparse,RTX PRO 6000 Blackwell,pinned,465,0,0,293,132,0,0,2,1,37
+13.5,npp,RTX PRO 6000 Blackwell,pinned,7753,0,0,6402,23,0,19,99,6,1204
+13.5,cublas,RTX PRO 6000 Blackwell,pageable,747,0,0,688,59,0,0,0,0,0
+13.5,cudnn,RTX PRO 6000 Blackwell,pageable,235,0,0,129,98,0,6,2,0,0
+13.5,cusolver,RTX PRO 6000 Blackwell,pageable,620,0,0,498,116,0,0,0,0,6
+13.5,cusparse,RTX PRO 6000 Blackwell,pageable,465,0,0,293,132,0,0,2,1,37
+13.5,npp,RTX PRO 6000 Blackwell,pageable,7753,0,1,6461,23,0,24,34,6,1204

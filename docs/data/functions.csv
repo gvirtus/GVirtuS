@@ -15,14 +15,14 @@ cuda,library,gpu,functions,differs,refused,same,same_nothing_written,status_only
 12.8,cuda,Tesla V100,611,0,8,233,258,3,0,109,0,0,0
 12.8,nvml,Tesla V100,350,0,0,72,28,56,1,172,16,0,5
 12.8,cublas,Tesla V100,735,0,0,682,53,0,0,0,0,0,0
-12.8,cublasLt,Tesla V100,45,0,0,21,23,0,0,0,0,1,0
+12.8,cublasLt,Tesla V100,45,0,0,17,22,0,5,0,0,1,0
 12.8,cudnn,Tesla V100,218,0,0,115,95,0,6,2,0,0,0
 12.8,cufft,Tesla V100,55,0,0,25,25,0,0,5,0,0,0
 12.8,curand,Tesla V100,29,0,0,15,11,0,0,1,0,2,0
 12.8,cusolver,Tesla V100,606,0,0,457,106,0,0,32,5,6,0
 12.8,cusparse,Tesla V100,460,0,0,290,130,0,0,2,1,37,0
-12.8,npp,RTX PRO 6000 Blackwell,12547,0,0,12449,47,0,32,6,6,7,0
-12.8,npp,Tesla V100,12547,0,0,12437,47,0,30,5,21,7,0
+12.8,npp,RTX PRO 6000 Blackwell,12547,0,0,12439,47,0,42,6,6,7,0
+12.8,npp,Tesla V100,12547,0,0,12434,47,0,33,5,21,7,0
 12.8,nvjpeg,Tesla V100,78,0,0,23,49,0,0,6,0,0,0
 13.2,cudart,GeForce RTX 4080 SUPER,408,0,2,171,194,12,0,29,0,0,0
 13.2,cuda,GeForce RTX 4080 SUPER,661,0,8,250,272,14,0,117,0,0,0
