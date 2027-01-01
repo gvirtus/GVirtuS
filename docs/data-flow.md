@@ -50,7 +50,7 @@ A copy of 256 KiB or more is split in blocks that travel through a ring of pinne
 buffers on the server. While a block is on the network the previous one is on the
 PCIe bus, so that the slower of the two sets the pace, not their sum.
 [Measured](evaluation.md#overlapped-copies), the overlap is worth a factor between
-1.6 and 2.9. The content goes directly from the memory of the program to the
+1.5 and 2.6. The content goes directly from the memory of the program to the
 connection, without intermediate copies in the client.
 
 ### Memory shared by host and GPU

@@ -1,8 +1,8 @@
 # Evaluation
 
 Two questions: are the results of a remote GPU *correct*, and what do they *cost*?
-All the numbers were measured on 31 December 2026 with the sources of this
-repository; the data are in [data/](data/).
+All the numbers were measured between 31 December 2026 and 1 January 2027 with the
+sources of this repository; the data are in [data/](data/).
 
 ## Test bed
 
@@ -12,7 +12,7 @@ repository; the data are in [data/](data/).
 | Cluster, Rocky Linux 8.10, 2 × Xeon Gold 5218 | Tesla V100-SXM2 | 12.8 | client and server on different nodes: InfiniBand at 56 Gb/s, Ethernet at 1 Gb/s |
 | Server | RTX PRO 6000 Blackwell | 12.8, 13.5 | latest architecture |
 
-All times come from the cluster, on an idle GPU. The workstation was busy with the
+All times come from the cluster, on idle nodes. The workstation was busy with the
 work of other users: it was used to check results, not to measure.
 
 ## Correctness
@@ -84,21 +84,28 @@ needs the header files of Python, which are not installed there.
 
 ## Cost
 
+Each configuration was measured five times, in turn with others; the values are medians,
+and the data also contain the least and the greatest. Native execution, the same machine
+and InfiniBand used one pair of nodes, Ethernet another with the same hardware, where
+native times were checked to agree. Half of the measures of
+calls and copies vary by less than 5% between runs. TCP over InfiniBand varies most,
+often by 20 to 40%.
+
 ### Latency
 
-![Bars: a query takes 7 µs natively, 24 on the same machine, 12 on InfiniBand, 32 with TCP over InfiniBand, 124 on Ethernet](figures/latency.svg)
+![Bars: a query takes 7 µs natively, 22 on the same machine, 12 on InfiniBand, 29 with TCP over InfiniBand, 126 on Ethernet](figures/latency.svg)
 
 Calls that wait cost a round trip. RDMA between two nodes is faster than TCP inside
 one, because it does not involve the kernel. Launches that do not wait cost 2.8 to
-3.3 µs each, against 2.0 natively, **on any network**, since nobody waits for them.
+3.1 µs each, against 2.0 natively, **on any network**, since nobody waits for them.
 
 ### Bandwidth
 
 ![Lines: bandwidth of copies from 4 KiB to 256 MiB for each connection](figures/bandwidth.svg)
 
-Large copies reach 6.5 GB/s to the device and 5.3 GB/s to the host on InfiniBand,
+Large copies reach 6.5 GB/s to the device and 5.1 GB/s to the host on InfiniBand,
 close to the 7 GB/s of the link and about half of the local PCIe bus. From *pageable*
-memory the native copy itself does 4.9 GB/s, and the remote one is not slower. On
+memory the native copy itself does 4.7 to 5.0 GB/s, and the remote one is not slower. On
 gigabit Ethernet the link is saturated at 0.118 GB/s.
 
 ### Overlapped copies
@@ -106,16 +113,20 @@ gigabit Ethernet the link is saturated at 0.118 GB/s.
 ![Bars: bandwidth when a copy is received and then sent to the GPU, and when the two overlap](figures/overlap.svg)
 
 Before the ring of pinned buffers described in [data flow](data-flow.md#large-copies)
-the server received a copy entirely, and then moved it to the GPU.
+the server received a copy entirely, and then moved it to the GPU. To measure the
+difference, the routine of the server was replaced by one that works in that way, all
+the rest being equal. For 256 MiB the overlap is worth a factor of 2.0 to 2.6 with RDMA,
+1.5 to 1.8 with TCP over InfiniBand, and 2.0 to 2.1 on the same machine.
 
 ### Security
 
 ![Bars: bandwidth with authentication and with encryption for each connection](figures/security-cost.svg)
 
-Authentication costs nothing after the connection: on the same machine, 5.18 GB/s
-against 5.29 without it, within the variation between runs. Encryption is limited by
-one processor core at each end. On Ethernet it is free, because the link is slower
-than the cipher.
+Authentication costs nothing after the connection: on the same machine, 5.32 GB/s
+against 5.27 without it, within the variation between runs. Encryption is limited by
+one processor core at each end. On Ethernet it costs no bandwidth, because the link
+is slower than the cipher, but a round trip takes 20 to 50 µs more, according to the
+connection.
 
 ### Programs
 
@@ -125,17 +136,21 @@ than the cipher.
 
 | Training | Native | InfiniBand | Ethernet |
 | --- | ---: | ---: | ---: |
-| PyTorch, convolutional network | 1.95 s | 2.01 s (+3%) | 4.39 s |
-| TensorFlow, Keras | 2.23 s | 2.39 s (+7%) | 5.60 s |
+| PyTorch, convolutional network | 1.83 s | 1.94 s (+6%) | 4.45 s |
+| TensorFlow, Keras | 2.15 s | 2.38 s (+10%) | 5.78 s |
 
-On InfiniBand, training costs a few percent. Very short programs are penalized more,
+On InfiniBand, training costs 6 to 10%. Very short programs are penalized more,
 since each first call pays for the opening of a connection and the loading of code. A
 direct N-body simulation of 65 536 bodies takes 178 ms on InfiniBand and 176 ms
-natively. On gigabit Ethernet programs are two to fifteen times slower, according to
-how much data they move.
+natively. On gigabit Ethernet most programs are two to seven times slower, according
+to how much data they move and how often they wait; of those in the figures, the
+recurrent network of PyTorch suffers most, 23 times.
 
-The programs are small and were run once for each configuration: consider
-differences below 10% as noise.
+The programs are small, and the times of one of them vary by about 10% between runs,
+sometimes more: consider smaller differences as noise. The figures omit two that take
+10 ms or less natively: `threads`, 58 ms on InfiniBand, and `memory_and_errors`, which
+takes about 0.3 s on either network, for a reason not yet investigated. Both are in the
+data.
 
 ## One function at a time
 

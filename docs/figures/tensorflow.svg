@@ -23,51 +23,51 @@
 <text x="820" y="606" font-size="11" fill="#666666" text-anchor="middle">7</text>
 <text x="820" y="622" font-size="11" fill="#666666" text-anchor="end">seconds</text>
 <text x="180" y="105" font-size="12" fill="#191919" text-anchor="end">tensors</text>
-<path d="M190 74 h15.8 q4 0 4 4 v8 q0 4 -4 4 h-15.8 z" fill="#257de0"/>
-<text x="215.8" y="86" font-size="11" fill="#191919" text-anchor="start">0.22</text>
-<path d="M190 92 h27.5 q4 0 4 4 v8 q0 4 -4 4 h-27.5 z" fill="#f47230"/>
-<text x="227.5" y="104" font-size="11" fill="#191919" text-anchor="start">0.35</text>
-<path d="M190 110 h42.8 q4 0 4 4 v8 q0 4 -4 4 h-42.8 z" fill="#00b894"/>
-<text x="242.8" y="122" font-size="11" fill="#191919" text-anchor="start">0.52</text>
+<path d="M190 74 h19.616 q4 0 4 4 v8 q0 4 -4 4 h-19.616 z" fill="#257de0"/>
+<text x="219.616" y="86" font-size="11" fill="#191919" text-anchor="start">0.26</text>
+<path d="M190 92 h18.923 q4 0 4 4 v8 q0 4 -4 4 h-18.923 z" fill="#f47230"/>
+<text x="218.923" y="104" font-size="11" fill="#191919" text-anchor="start">0.25</text>
+<path d="M190 110 h33.404 q4 0 4 4 v8 q0 4 -4 4 h-33.404 z" fill="#00b894"/>
+<text x="233.404" y="122" font-size="11" fill="#191919" text-anchor="start">0.42</text>
 <text x="180" y="179" font-size="12" fill="#191919" text-anchor="end">linear_algebra</text>
-<path d="M190 148 h2.25 q2.25 0 2.25 2.25 v11.5 q0 2.25 -2.25 2.25 h-2.25 z" fill="#257de0"/>
-<text x="200.5" y="160" font-size="11" fill="#191919" text-anchor="start">0.05</text>
-<path d="M190 166 h4.1 q4 0 4 4 v8 q0 4 -4 4 h-4.1 z" fill="#f47230"/>
-<text x="204.1" y="178" font-size="11" fill="#191919" text-anchor="start">0.09</text>
-<path d="M190 184 h3.6 q3.6 0 3.6 3.6 v8.8 q0 3.6 -3.6 3.6 h-3.6 z" fill="#00b894"/>
-<text x="203.2" y="196" font-size="11" fill="#191919" text-anchor="start">0.08</text>
+<path d="M190 148 h2.2095 q2.2095 0 2.2095 2.2095 v11.581 q0 2.2095 -2.2095 2.2095 h-2.2095 z" fill="#257de0"/>
+<text x="200.419" y="160" font-size="11" fill="#191919" text-anchor="start">0.05</text>
+<path d="M190 166 h3.249 q3.249 0 3.249 3.249 v9.502 q0 3.249 -3.249 3.249 h-3.249 z" fill="#f47230"/>
+<text x="202.498" y="178" font-size="11" fill="#191919" text-anchor="start">0.07</text>
+<path d="M190 184 h3.5865 q3.5865 0 3.5865 3.5865 v8.827 q0 3.5865 -3.5865 3.5865 h-3.5865 z" fill="#00b894"/>
+<text x="203.173" y="196" font-size="11" fill="#191919" text-anchor="start">0.08</text>
 <text x="180" y="253" font-size="12" fill="#191919" text-anchor="end">fourier</text>
-<path d="M190 222 h3.15 q3.15 0 3.15 3.15 v9.7 q0 3.15 -3.15 3.15 h-3.15 z" fill="#257de0"/>
-<text x="202.3" y="234" font-size="11" fill="#191919" text-anchor="start">0.07</text>
-<path d="M190 240 h1.8 q1.8 0 1.8 1.8 v12.4 q0 1.8 -1.8 1.8 h-1.8 z" fill="#f47230"/>
-<text x="199.6" y="252" font-size="11" fill="#191919" text-anchor="start">0.04</text>
-<path d="M190 258 h9.5 q4 0 4 4 v8 q0 4 -4 4 h-9.5 z" fill="#00b894"/>
-<text x="209.5" y="270" font-size="11" fill="#191919" text-anchor="start">0.15</text>
+<path d="M190 222 h1.8405 q1.8405 0 1.8405 1.8405 v12.319 q0 1.8405 -1.8405 1.8405 h-1.8405 z" fill="#257de0"/>
+<text x="199.681" y="234" font-size="11" fill="#191919" text-anchor="start">0.04</text>
+<path d="M190 240 h1.8225 q1.8225 0 1.8225 1.8225 v12.355 q0 1.8225 -1.8225 1.8225 h-1.8225 z" fill="#f47230"/>
+<text x="199.645" y="252" font-size="11" fill="#191919" text-anchor="start">0.04</text>
+<path d="M190 258 h9.896 q4 0 4 4 v8 q0 4 -4 4 h-9.896 z" fill="#00b894"/>
+<text x="209.896" y="270" font-size="11" fill="#191919" text-anchor="start">0.15</text>
 <text x="180" y="327" font-size="12" fill="#191919" text-anchor="end">convolution_gradients</text>
-<path d="M190 296 h68 q4 0 4 4 v8 q0 4 -4 4 h-68 z" fill="#257de0"/>
-<text x="268" y="308" font-size="11" fill="#191919" text-anchor="start">0.80</text>
-<path d="M190 314 h59.9 q4 0 4 4 v8 q0 4 -4 4 h-59.9 z" fill="#f47230"/>
-<text x="259.9" y="326" font-size="11" fill="#191919" text-anchor="start">0.71</text>
-<path d="M190 332 h290.3 q4 0 4 4 v8 q0 4 -4 4 h-290.3 z" fill="#00b894"/>
-<text x="490.3" y="344" font-size="11" fill="#191919" text-anchor="start">3.27</text>
+<path d="M190 296 h50.99 q4 0 4 4 v8 q0 4 -4 4 h-50.99 z" fill="#257de0"/>
+<text x="250.99" y="308" font-size="11" fill="#191919" text-anchor="start">0.61</text>
+<path d="M190 314 h61.16 q4 0 4 4 v8 q0 4 -4 4 h-61.16 z" fill="#f47230"/>
+<text x="261.16" y="326" font-size="11" fill="#191919" text-anchor="start">0.72</text>
+<path d="M190 332 h293.927 q4 0 4 4 v8 q0 4 -4 4 h-293.927 z" fill="#00b894"/>
+<text x="493.927" y="344" font-size="11" fill="#191919" text-anchor="start">3.31</text>
 <text x="180" y="401" font-size="12" fill="#191919" text-anchor="end">compiled_xla</text>
-<path d="M190 370 h13.1 q4 0 4 4 v8 q0 4 -4 4 h-13.1 z" fill="#257de0"/>
-<text x="213.1" y="382" font-size="11" fill="#191919" text-anchor="start">0.19</text>
-<path d="M190 388 h14 q4 0 4 4 v8 q0 4 -4 4 h-14 z" fill="#f47230"/>
-<text x="214" y="400" font-size="11" fill="#191919" text-anchor="start">0.20</text>
-<path d="M190 406 h34.7 q4 0 4 4 v8 q0 4 -4 4 h-34.7 z" fill="#00b894"/>
-<text x="234.7" y="418" font-size="11" fill="#191919" text-anchor="start">0.43</text>
+<path d="M190 370 h11.903 q4 0 4 4 v8 q0 4 -4 4 h-11.903 z" fill="#257de0"/>
+<text x="211.903" y="382" font-size="11" fill="#191919" text-anchor="start">0.18</text>
+<path d="M190 388 h14.351 q4 0 4 4 v8 q0 4 -4 4 h-14.351 z" fill="#f47230"/>
+<text x="214.351" y="400" font-size="11" fill="#191919" text-anchor="start">0.20</text>
+<path d="M190 406 h35.708 q4 0 4 4 v8 q0 4 -4 4 h-35.708 z" fill="#00b894"/>
+<text x="235.708" y="418" font-size="11" fill="#191919" text-anchor="start">0.44</text>
 <text x="180" y="475" font-size="12" fill="#191919" text-anchor="end">train_keras</text>
-<path d="M190 444 h196.7 q4 0 4 4 v8 q0 4 -4 4 h-196.7 z" fill="#257de0"/>
-<text x="396.7" y="456" font-size="11" fill="#191919" text-anchor="start">2.23</text>
-<path d="M190 462 h211.1 q4 0 4 4 v8 q0 4 -4 4 h-211.1 z" fill="#f47230"/>
-<text x="411.1" y="474" font-size="11" fill="#191919" text-anchor="start">2.39</text>
-<path d="M190 480 h500 q4 0 4 4 v8 q0 4 -4 4 h-500 z" fill="#00b894"/>
-<text x="700" y="492" font-size="11" fill="#191919" text-anchor="start">5.60</text>
+<path d="M190 444 h189.941 q4 0 4 4 v8 q0 4 -4 4 h-189.941 z" fill="#257de0"/>
+<text x="389.941" y="456" font-size="11" fill="#191919" text-anchor="start">2.15</text>
+<path d="M190 462 h210.047 q4 0 4 4 v8 q0 4 -4 4 h-210.047 z" fill="#f47230"/>
+<text x="410.047" y="474" font-size="11" fill="#191919" text-anchor="start">2.38</text>
+<path d="M190 480 h516.353 q4 0 4 4 v8 q0 4 -4 4 h-516.353 z" fill="#00b894"/>
+<text x="716.353" y="492" font-size="11" fill="#191919" text-anchor="start">5.78</text>
 <text x="180" y="549" font-size="12" fill="#191919" text-anchor="end">recurrent</text>
-<path d="M190 518 h15.8 q4 0 4 4 v8 q0 4 -4 4 h-15.8 z" fill="#257de0"/>
-<text x="215.8" y="530" font-size="11" fill="#191919" text-anchor="start">0.22</text>
-<path d="M190 536 h15.8 q4 0 4 4 v8 q0 4 -4 4 h-15.8 z" fill="#f47230"/>
-<text x="215.8" y="548" font-size="11" fill="#191919" text-anchor="start">0.22</text>
-<path d="M190 554 h19.4 q4 0 4 4 v8 q0 4 -4 4 h-19.4 z" fill="#00b894"/>
-<text x="219.4" y="566" font-size="11" fill="#191919" text-anchor="start">0.26</text></svg>
+<path d="M190 518 h13.856 q4 0 4 4 v8 q0 4 -4 4 h-13.856 z" fill="#257de0"/>
+<text x="213.856" y="530" font-size="11" fill="#191919" text-anchor="start">0.20</text>
+<path d="M190 536 h15.35 q4 0 4 4 v8 q0 4 -4 4 h-15.35 z" fill="#f47230"/>
+<text x="215.35" y="548" font-size="11" fill="#191919" text-anchor="start">0.21</text>
+<path d="M190 554 h17.888 q4 0 4 4 v8 q0 4 -4 4 h-17.888 z" fill="#00b894"/>
+<text x="217.888" y="566" font-size="11" fill="#191919" text-anchor="start">0.24</text></svg>

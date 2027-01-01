@@ -118,7 +118,7 @@ def main():
              for p, _, _ in PATHS[1:4] for m in ('h2d_pinned', 'd2h_pinned')], 'GB/s', range(0, 8), '%.2f', left=240)
     programs = read('frameworks-v100.csv')
     for framework, ticks in (('PyTorch', range(0, 6)), ('TensorFlow', range(0, 8))):
-        chosen = [r for r in programs if r['framework'] == framework and float(r['native']) >= 0.04]
+        chosen = [r for r in programs if r['framework'] == framework and float(r['native']) >= 0.03]
         number = lambda v: float(v) if v else None
         grouped(framework.lower() + '.svg', framework + ' programs', [r['program'] for r in chosen],
                 [('Native', BLUE), ('InfiniBand RDMA', ORANGE), ('Gigabit Ethernet', AQUA)],

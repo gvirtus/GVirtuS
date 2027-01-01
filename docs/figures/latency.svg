@@ -17,27 +17,27 @@
 <text x="820" y="368" font-size="11" fill="#666666" text-anchor="middle">250</text>
 <text x="820" y="384" font-size="11" fill="#666666" text-anchor="end">microseconds</text>
 <text x="180" y="96" font-size="12" fill="#191919" text-anchor="end">Native</text>
-<path d="M190 74 h12.7328 q4 0 4 4 v8 q0 4 -4 4 h-12.7328 z" fill="#257de0"/>
-<text x="212.733" y="86" font-size="11" fill="#191919" text-anchor="start">7</text>
-<path d="M190 92 h13.7862 q4 0 4 4 v8 q0 4 -4 4 h-13.7862 z" fill="#f47230"/>
-<text x="213.786" y="104" font-size="11" fill="#191919" text-anchor="start">7</text>
+<path d="M190 74 h12.3825 q4 0 4 4 v8 q0 4 -4 4 h-12.3825 z" fill="#257de0"/>
+<text x="212.383" y="86" font-size="11" fill="#191919" text-anchor="start">7</text>
+<path d="M190 92 h12.8563 q4 0 4 4 v8 q0 4 -4 4 h-12.8563 z" fill="#f47230"/>
+<text x="212.856" y="104" font-size="11" fill="#191919" text-anchor="start">7</text>
 <text x="180" y="152" font-size="12" fill="#191919" text-anchor="end">Same machine</text>
-<path d="M190 130 h55.3813 q4 0 4 4 v8 q0 4 -4 4 h-55.3813 z" fill="#257de0"/>
-<text x="255.381" y="142" font-size="11" fill="#191919" text-anchor="start">24</text>
-<path d="M190 148 h55.0537 q4 0 4 4 v8 q0 4 -4 4 h-55.0537 z" fill="#f47230"/>
-<text x="255.054" y="160" font-size="11" fill="#191919" text-anchor="start">23</text>
+<path d="M190 130 h51.9188 q4 0 4 4 v8 q0 4 -4 4 h-51.9188 z" fill="#257de0"/>
+<text x="251.919" y="142" font-size="11" fill="#191919" text-anchor="start">22</text>
+<path d="M190 148 h51.435 q4 0 4 4 v8 q0 4 -4 4 h-51.435 z" fill="#f47230"/>
+<text x="251.435" y="160" font-size="11" fill="#191919" text-anchor="start">22</text>
 <text x="180" y="208" font-size="12" fill="#191919" text-anchor="end">InfiniBand RDMA</text>
-<path d="M190 186 h25.1488 q4 0 4 4 v8 q0 4 -4 4 h-25.1488 z" fill="#257de0"/>
-<text x="225.149" y="198" font-size="11" fill="#191919" text-anchor="start">12</text>
-<path d="M190 204 h23.4504 q4 0 4 4 v8 q0 4 -4 4 h-23.4504 z" fill="#f47230"/>
-<text x="223.45" y="216" font-size="11" fill="#191919" text-anchor="start">11</text>
+<path d="M190 186 h26.4643 q4 0 4 4 v8 q0 4 -4 4 h-26.4643 z" fill="#257de0"/>
+<text x="226.464" y="198" font-size="11" fill="#191919" text-anchor="start">12</text>
+<path d="M190 204 h24.3601 q4 0 4 4 v8 q0 4 -4 4 h-24.3601 z" fill="#f47230"/>
+<text x="224.36" y="216" font-size="11" fill="#191919" text-anchor="start">11</text>
 <text x="180" y="264" font-size="12" fill="#191919" text-anchor="end">TCP over InfiniBand</text>
-<path d="M190 242 h76.771 q4 0 4 4 v8 q0 4 -4 4 h-76.771 z" fill="#257de0"/>
-<text x="276.771" y="254" font-size="11" fill="#191919" text-anchor="start">32</text>
-<path d="M190 260 h161.355 q4 0 4 4 v8 q0 4 -4 4 h-161.355 z" fill="#f47230"/>
-<text x="361.355" y="272" font-size="11" fill="#191919" text-anchor="start">66</text>
+<path d="M190 242 h69.337 q4 0 4 4 v8 q0 4 -4 4 h-69.337 z" fill="#257de0"/>
+<text x="269.337" y="254" font-size="11" fill="#191919" text-anchor="start">29</text>
+<path d="M190 260 h94.9176 q4 0 4 4 v8 q0 4 -4 4 h-94.9176 z" fill="#f47230"/>
+<text x="294.918" y="272" font-size="11" fill="#191919" text-anchor="start">39</text>
 <text x="180" y="320" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet</text>
-<path d="M190 298 h309.296 q4 0 4 4 v8 q0 4 -4 4 h-309.296 z" fill="#257de0"/>
-<text x="509.296" y="310" font-size="11" fill="#191919" text-anchor="start">124</text>
-<path d="M190 316 h517.103 q4 0 4 4 v8 q0 4 -4 4 h-517.103 z" fill="#f47230"/>
-<text x="717.103" y="328" font-size="11" fill="#191919" text-anchor="start">207</text></svg>
+<path d="M190 298 h313.447 q4 0 4 4 v8 q0 4 -4 4 h-313.447 z" fill="#257de0"/>
+<text x="513.447" y="310" font-size="11" fill="#191919" text-anchor="start">126</text>
+<path d="M190 316 h534.416 q4 0 4 4 v8 q0 4 -4 4 h-534.416 z" fill="#f47230"/>
+<text x="734.416" y="328" font-size="11" fill="#191919" text-anchor="start">214</text></svg>

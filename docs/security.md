@@ -64,8 +64,8 @@ is found), `ON` or `OFF`.
 ## What it costs
 
 Authentication has no measurable cost after the connection. Encryption adds 2 to
-5 µs to a round trip on fast networks and 20 µs on the Ethernet measured, and limits large copies to what one processor core can
-encrypt: 1.6 to 3.1 GB/s on the machines of the [evaluation](evaluation.md#security).
+5 µs to a round trip on fast networks and 20 to 50 µs on the Ethernet measured, and
+limits large copies to what one processor core can encrypt: 1.6 to 3.2 GB/s on the machines of the [evaluation](evaluation.md#security).
 
 ## What it does not do
 
