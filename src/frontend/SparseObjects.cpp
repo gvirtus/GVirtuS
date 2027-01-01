@@ -194,6 +194,10 @@ Use::Use(std::initializer_list<Operand> operands) {
 void Use::Add(const std::shared_ptr<Object> &object, bool written) {
     for (const auto &link : object->links) Add(link.object, link.written);
     if (!owns(*object)) return;
+    if (!graph_memory::NoCapture()) {
+        mRefused = true;
+        return;
+    }
     for (const Array &array : object->arrays)
         if (array.owned && !upload(array.device, array.host, array.Size())) failed("sent");
     mUsed.push_back({object, written});
@@ -300,6 +304,7 @@ void NeedWork(const char *family, std::int64_t size) {
 
 void *Work(void *pointer, const char *family, const void *handle, const void *state, bool first) {
     if (pointer == nullptr || AddressSpace::Find(pointer)) return pointer;
+    if (!graph_memory::NoCapture()) return pointer;  // refused: a graph would use the area after it is released
     Areas &all = work();
     std::lock_guard<std::mutex> lock(all.mutex);
     const auto found =
@@ -359,7 +364,8 @@ void OriginalWork(void *result, size_t size) {
     const void *address;
     memcpy(&address, result, sizeof(address));
     AddressSpace::Range range;
-    if (address == nullptr || AddressSpace::Find(address) || !AddressSpace::FindRemote(address, &range)) return;
+    // An address of the backend: that it could also be one of the client, for something else, means nothing.
+    if (address == nullptr || !AddressSpace::FindRemote(address, &range)) return;
     address = reinterpret_cast<const void *>(range.base + (reinterpret_cast<std::uintptr_t>(address) - range.remote));
     memcpy(result, &address, sizeof(address));
 }

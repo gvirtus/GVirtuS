@@ -80,6 +80,26 @@ ROUTINE(gvirtusGraphDnn) {
     return a.Finish(CUDNN_STATUS_NOT_SUPPORTED);
 }
 
+/** With some arrays that the client keeps, and that the pack names only for this execution. */
+ROUTINE(gvirtusFusedExecute) {
+    Arguments a(input);
+    const auto handle = a.Value<cudnnHandle_t>();
+    const auto plan = a.Value<cudnnFusedOpsPlan_t>();
+    const auto pack = a.Value<cudnnFusedOpsVariantParamPack_t>();
+    const auto count = a.Value<std::uint64_t>();
+    cudnnStatus_t status = CUDNN_STATUS_SUCCESS;
+    std::vector<cudnnFusedOpsVariantParamLabel_t> labels;
+    for (std::uint64_t i = 0; i < count; i++) {  // each one needs input: no limit
+        labels.push_back(static_cast<cudnnFusedOpsVariantParamLabel_t>(a.Value<int>()));
+        void *array = a.Pointer<void *>();
+        if (status == CUDNN_STATUS_SUCCESS)
+            status = cudnnSetFusedOpsVariantParamPackAttribute(pack, labels.back(), array);
+    }
+    if (status == CUDNN_STATUS_SUCCESS) status = cudnnFusedOpsExecute(handle, plan, pack);
+    for (const auto label : labels) cudnnSetFusedOpsVariantParamPackAttribute(pack, label, nullptr);
+    return a.Finish(status);
+}
+
 #ifdef GVIRTUS_HAS_cudnnGnnAggSimpleForward
 template <class Operation>
 std::shared_ptr<Result> aggregate(Buffer &input, Operation operation) {
@@ -106,6 +126,7 @@ void gvirtus_register_overrides(TableHandler::Table &table) {
     table["gvirtusListenDnn"] = gvirtusListenDnn;
     table["gvirtusDnnMask"] = gvirtusDnnMask;
     table["gvirtusGraphDnn"] = gvirtusGraphDnn;
+    table["gvirtusFusedExecute"] = gvirtusFusedExecute;
 #ifdef GVIRTUS_HAS_cudnnGnnAggSimpleForward
     table["gvirtusAggregateForward"] = gvirtusAggregateForward;
     table["gvirtusAggregateBackward"] = gvirtusAggregateBackward;

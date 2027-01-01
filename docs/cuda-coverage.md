@@ -15,7 +15,7 @@ build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 
 | Driver (`libcuda`) | 656 | 453 | 158 | 45 | 3 |
 | cuBLAS | 742 | 731 | 4 | 7 | 0 |
 | cuBLASLt | 177 | 22 | 22 | 133 | 0 |
-| cuDNN 9 | 222 | 205 | 13 | 4 | 0 |
+| cuDNN 9 | 222 | 200 | 18 | 4 | 0 |
 | cuFFT | 59 | 46 | 11 | 2 | 0 |
 | cuRAND | 27 | 23 | 4 | 0 | 0 |
 | cuSOLVER | 910 | 579 | 2 | 329 | 5 |
@@ -24,7 +24,7 @@ build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 
 | nvJPEG | 78 | 66 | 12 | 0 | 0 |
 | NVML | 376 | 353 | 20 | 3 | 0 |
 | NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 4 |
-| **Total** | 18 002 | 15 743 | 366 | 1 893 | 14 |
+| **Total** | 18 002 | 15 738 | 371 | 1 893 | 14 |
 
 *Generated* and *by hand* functions are forwarded. *Undeclared* functions are
 exported by the NVIDIA library but absent from the headers GVirtuS reads: private
@@ -69,18 +69,18 @@ These limits remain:
   rows of the chroma plane that the image does not have;
 * a list in *device* memory that contains addresses of ordinary memory of the program
   cannot be translated, because the client does not see it;
-* cuDNN refuses ordinary memory in the parameters of a fused operation
-  (`cudnnSetFusedOpsVariantParamPackAttribute`), in the tensors of an operation added to a
-  graph of CUDA, which runs later, and where the size of a tensor is given for one
-  execution only, or is not known. Numbers that the library reads on the host
-  (`CUDNN_ATTR_TENSOR_IS_BY_VALUE`) have none of these limits;
+* cuDNN refuses ordinary memory where the size of a tensor is given for one execution only,
+  or is not known. Numbers that the library reads on the host
+  (`CUDNN_ATTR_TENSOR_IS_BY_VALUE`) do not have this limit;
+* while a stream is being captured, only cuDNN accepts ordinary memory, and not in the states
+  of a dropout descriptor. The functions of the other libraries refuse it, and the capture
+  remains valid. Copies and memory operations of the runtime and of the driver accept it;
 * cuBLASLt refuses ordinary memory for matrices described by a list of addresses or in two
-  planes, for types smaller than a byte, for more than one scale factor for each matrix, and
-  for the auxiliary matrix of an epilogue unless the result is stored by columns, and for the
+  planes, for types smaller than a byte, for more than one scale factor for each matrix, for
+  the auxiliary matrix of an epilogue unless the result is stored by columns, and for the
   numbers of bits that the emulation of double precision reports.
 
-Every refusal prints a warning and returns an error. Of these cases, the tests cover pinned
-memory in fused operations and in graphs of CUDA, and it works.
+Every refusal prints a warning and returns an error.
 
 ### What is tested
 
@@ -134,7 +134,7 @@ the native execution.
 
 | Feature | Limit |
 | --- | --- |
-| Host memory in graphs, of the runtime and of the driver | it is exchanged at each launch, and the program waits for the end of a graph that uses it. Parts that overlap without one containing the other, one of them written by the graph, can be refused at launch |
+| Host memory in graphs, of the runtime, of the driver and of cuDNN | it is exchanged at each launch, and the program waits for the end of a graph that uses it. Parts that overlap without one containing the other, one of them written by the graph, can be refused at launch |
 | Callbacks of the loggers of cuBLAS, cuBLASLt, cuSPARSE and cuDNN | they are called before the function that causes the message returns, as natively, but by another thread of the program. With a listener every call waits for its answer, so programs are slower |
 | Log files of the same libraries | written by the client. The message of cuBLASLt and cuSPARSE on the opening of a file names `LoggerSetFile`, also when the program called `LoggerOpenFile` |
 | CPU routine of cuBLASXt (`cublasXtSetCpuRoutine`) | only for `gemm`, the only operation the library itself accepts. It receives its part of the matrices without gaps, so the leading dimensions are smaller. Each process can register 16 of them |

@@ -7,6 +7,8 @@
 #include <gvirtus/frontend/SparseObjects.h>
 
 namespace gvirtus::frontend::dnn {
+/** The stream of a handle, see Call::On(). */
+const void *StreamOf(const void *handle);
 /** `n` numbers of this type. */
 Extent Numbers(std::int64_t n, cudnnDataType_t type);
 /** In bytes; negative if unknown. */

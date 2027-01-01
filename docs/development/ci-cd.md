@@ -32,6 +32,7 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/process_numbers.py` | a program finds itself among the processes that NVML lists |
 | `tests/acceptance/graph_host_memory.cpp` | graphs that read and write host memory, captured and built, through both interfaces |
 | `tests/acceptance/sparse_host_memory.cpp` | a solver with all its arrays in host memory, changed by the program between two uses of the same cuSPARSE objects |
+| `tests/acceptance/cudnn_host_memory.cpp` | fused operations, graphs and captured functions of cuDNN with every array in host memory |
 | `tests/acceptance/host_callbacks.cpp` | functions, files and memory of the program that libraries use: loggers, CPU routines, allocators, results of NPP |
 | `tests/acceptance/shared_memory_io.cu` | files and sockets on memory shared with the GPU |
 | `tests/acceptance/frontend_only/portable_client.c` | clients without toolkit: ARM64, macOS |

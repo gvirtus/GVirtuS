@@ -238,6 +238,7 @@ class Pointed {
         const void *read = &mRead, *written = &mWritten;
         mRead.Bind(&read);
         mWritten.Bind(&written);
+        if (!graph_memory::NoCapture()) mRefused = true;  // a graph would use the copies after they are released
         if (!mRefused) mUse = std::make_unique<sparse::Use>(
                 std::initializer_list<sparse::Use::Operand>{{read, false}, {written, true}});
     }

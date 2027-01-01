@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <map>
 #include <mutex>
 #include <unordered_map>
 
@@ -37,6 +38,7 @@ OVERRIDE(cudnnStatus_t, cudnnCTCLoss, cudnnHandle_t handle, const cudnnTensorDes
     size_t batch, count;
     if (!extents(probsDesc, labelLengths, batch, count)) return CUDNN_STATUS_BAD_PARAM;
     Call call("cudnnCTCLoss");
+    call.On(handle, dnn::StreamOf);
     call.Value(handle);
     call.Value(probsDesc);
     if (!call.Placed(probs)) call.Array(probs, dnn::Tensor(probsDesc));
@@ -116,6 +118,12 @@ Transformation transformation(cudnnSpatialTransformerDescriptor_t descriptor) {
 }  // namespace
 
 namespace gvirtus::frontend::dnn {
+const void *StreamOf(const void *handle) {
+    cudaStream_t stream = nullptr;
+    cudnnGetStream(static_cast<cudnnHandle_t>(const_cast<void *>(handle)), &stream);
+    return stream;
+}
+
 Extent Numbers(std::int64_t n, cudnnDataType_t type) {
     const size_t size = size_of(type);
     return size == 0 ? unknown() : Line(n, size);
@@ -209,16 +217,82 @@ bool is_descriptor(cudnnFusedOpsConstParamLabel_t label) {
     }
 }
 constexpr int kFirstNumber = 100;  // among the labels of the variant parameters
+
+/** The constant parameter that describes the array with this label; negative if none does. */
+int describes(int label) {
+    switch (label) {
+        case CUDNN_PTR_XDATA: return CUDNN_PARAM_XDESC;
+        case CUDNN_PTR_BN_EQSCALE: case CUDNN_PTR_BN_EQBIAS: return CUDNN_PARAM_BN_EQSCALEBIAS_DESC;
+        case CUDNN_PTR_WDATA: return CUDNN_PARAM_WDESC;
+        case CUDNN_PTR_DWDATA: return CUDNN_PARAM_DWDESC;
+        case CUDNN_PTR_YDATA: return CUDNN_PARAM_YDESC;
+        case CUDNN_PTR_DYDATA: return CUDNN_PARAM_DYDESC;
+        case CUDNN_PTR_YSUM: case CUDNN_PTR_YSQSUM: return CUDNN_PARAM_YSTATS_DESC;
+        case CUDNN_PTR_BN_SCALE: case CUDNN_PTR_BN_BIAS: case CUDNN_PTR_BN_SAVED_MEAN: case CUDNN_PTR_BN_SAVED_INVSTD:
+        case CUDNN_PTR_BN_RUNNING_MEAN: case CUDNN_PTR_BN_RUNNING_VAR: case CUDNN_PTR_BN_DSCALE:
+        case CUDNN_PTR_BN_DBIAS: return CUDNN_PARAM_BN_SCALEBIAS_MEANVAR_DESC;
+        case CUDNN_PTR_ZDATA: return CUDNN_PARAM_ZDESC;
+        case CUDNN_PTR_BN_Z_EQSCALE: case CUDNN_PTR_BN_Z_EQBIAS: return CUDNN_PARAM_BN_Z_EQSCALEBIAS_DESC;
+        case CUDNN_PTR_ACTIVATION_BITMASK: return CUDNN_PARAM_ACTIVATION_BITMASK_DESC;
+        case CUDNN_PTR_DXDATA: return CUDNN_PARAM_DXDESC;
+        case CUDNN_PTR_DZDATA: return CUDNN_PARAM_DZDESC;
+        default: return -1;
+    }
+}
+
+/** What a plan, or the pack of constants it is made from, tells of the arrays: the library copies the descriptors. */
+struct Sizes {
+    std::map<int, Extent> arrays;  // by constant parameter
+    std::int64_t workspace = -1;
+};
+std::mutex fused_mutex;
+std::unordered_map<const void *, Sizes> fused_sizes;                   // of packs of constants, and of plans
+std::unordered_map<const void *, std::map<int, void *>> fused_arrays;  // of packs of variants: those in host memory
+
+cudnnStatus_t destroy_fused(const char *routine, const void *object) {
+    {
+        std::lock_guard<std::mutex> lock(fused_mutex);
+        fused_sizes.erase(object);
+        fused_arrays.erase(object);
+    }
+    Call call(routine);
+    call.Value(object);
+    call.Invoke();
+    return static_cast<cudnnStatus_t>(call.Status(kErrors));
+}
 }  // namespace
+
+OVERRIDE(cudnnStatus_t, cudnnDestroyFusedOpsConstParamPack, cudnnFusedOpsConstParamPack_t pack) {
+    return destroy_fused("cudnnDestroyFusedOpsConstParamPack", pack);
+}
+OVERRIDE(cudnnStatus_t, cudnnDestroyFusedOpsVariantParamPack, cudnnFusedOpsVariantParamPack_t pack) {
+    return destroy_fused("cudnnDestroyFusedOpsVariantParamPack", pack);
+}
+OVERRIDE(cudnnStatus_t, cudnnDestroyFusedOpsPlan, cudnnFusedOpsPlan_t plan) {
+    return destroy_fused("cudnnDestroyFusedOpsPlan", plan);
+}
 
 OVERRIDE(cudnnStatus_t, cudnnSetFusedOpsConstParamPackAttribute, cudnnFusedOpsConstParamPack_t pack,
          cudnnFusedOpsConstParamLabel_t label, const void *param) {
+    Extent extent = unknown();
+    const bool filter = label == CUDNN_PARAM_WDESC || label == CUDNN_PARAM_DWDESC;
+    const bool array = is_descriptor(label) && label != CUDNN_PARAM_ACTIVATION_DESC && label != CUDNN_PARAM_CONV_DESC;
+    if (array && param != nullptr) {
+        void *const descriptor = const_cast<void *>(param);
+        extent = filter ? dnn::Filter(static_cast<cudnnFilterDescriptor_t>(descriptor))
+                        : dnn::Tensor(static_cast<cudnnTensorDescriptor_t>(descriptor));
+    }
     Call call("cudnnSetFusedOpsConstParamPackAttribute");
     call.Value(pack);
     call.Value(label);
     if (is_descriptor(label)) call.Opaque(param); else call.In(param, sizeof(int));
     call.Invoke();
-    return static_cast<cudnnStatus_t>(call.Status(kErrors));
+    const auto status = static_cast<cudnnStatus_t>(call.Status(kErrors));
+    if (array && status == CUDNN_STATUS_SUCCESS) {
+        std::lock_guard<std::mutex> lock(fused_mutex);
+        fused_sizes[pack].arrays[label] = extent;
+    }
+    return status;
 }
 
 OVERRIDE(cudnnStatus_t, cudnnGetFusedOpsConstParamPackAttribute, const cudnnFusedOpsConstParamPack_t pack,
@@ -232,15 +306,43 @@ OVERRIDE(cudnnStatus_t, cudnnGetFusedOpsConstParamPackAttribute, const cudnnFuse
     return static_cast<cudnnStatus_t>(call.Status(kErrors));
 }
 
+OVERRIDE(cudnnStatus_t, cudnnMakeFusedOpsPlan, cudnnHandle_t handle, cudnnFusedOpsPlan_t plan,
+         const cudnnFusedOpsConstParamPack_t pack, size_t *size) {
+    Call call("cudnnMakeFusedOpsPlan");
+    call.Value(handle);
+    call.Value(plan);
+    call.Value(pack);
+    call.InOut(size, sizeof(*size));
+    call.Invoke();
+    const auto status = static_cast<cudnnStatus_t>(call.Status(kErrors));
+    if (status != CUDNN_STATUS_SUCCESS) return status;
+    std::lock_guard<std::mutex> lock(fused_mutex);
+    Sizes sizes = fused_sizes[pack];
+    if (size != nullptr) sizes.workspace = static_cast<std::int64_t>(*size);
+    fused_sizes[plan] = std::move(sizes);
+    return status;
+}
+
+/** Arrays in host memory stay in the client, which sends them when the operation is executed. */
 OVERRIDE(cudnnStatus_t, cudnnSetFusedOpsVariantParamPackAttribute, cudnnFusedOpsVariantParamPack_t pack,
          cudnnFusedOpsVariantParamLabel_t label, void *param) {
+    const bool address = static_cast<int>(label) < kFirstNumber;
+    const bool ours = address && param != nullptr && !AddressSpace::Find(param);
     Call call("cudnnSetFusedOpsVariantParamPackAttribute");
     call.Value(pack);
     call.Value(label);
-    const bool address = static_cast<int>(label) < kFirstNumber;
-    if (address) call.Unbounded(param, "host memory in a fused operation"); else call.InOut(param, 8);
+    if (address) call.Opaque(ours ? nullptr : param); else call.InOut(param, 8);
     call.Invoke();
-    return static_cast<cudnnStatus_t>(call.Status(kErrors));
+    const auto status = static_cast<cudnnStatus_t>(call.Status(kErrors));
+    if (status != CUDNN_STATUS_SUCCESS || !address) return status;
+    std::lock_guard<std::mutex> lock(fused_mutex);
+    if (ours) {
+        fused_arrays[pack][label] = param;
+        return status;
+    }
+    const auto found = fused_arrays.find(pack);
+    if (found != fused_arrays.end()) found->second.erase(label);
+    return status;
 }
 
 OVERRIDE(cudnnStatus_t, cudnnGetFusedOpsVariantParamPackAttribute, const cudnnFusedOpsVariantParamPack_t pack,
@@ -250,7 +352,45 @@ OVERRIDE(cudnnStatus_t, cudnnGetFusedOpsVariantParamPackAttribute, const cudnnFu
     call.Value(label);
     call.InOut(param, 8);  // an address or a number
     call.Invoke();
-    if (static_cast<int>(label) < kFirstNumber) sparse::OriginalWork(param, sizeof(void *));
+    const auto status = static_cast<cudnnStatus_t>(call.Status(kErrors));
+    if (static_cast<int>(label) >= kFirstNumber || param == nullptr || status != CUDNN_STATUS_SUCCESS) return status;
+    sparse::OriginalWork(param, sizeof(void *));
+    std::lock_guard<std::mutex> lock(fused_mutex);
+    const auto found = fused_arrays.find(pack);
+    if (found == fused_arrays.end()) return status;
+    const auto array = found->second.find(label);
+    if (array != found->second.end()) memcpy(param, &array->second, sizeof(void *));
+    return status;
+}
+
+OVERRIDE(cudnnStatus_t, cudnnFusedOpsExecute, cudnnHandle_t handle, const cudnnFusedOpsPlan_t plan,
+         cudnnFusedOpsVariantParamPack_t pack) {
+    std::map<int, void *> arrays;
+    Sizes sizes;
+    {
+        std::lock_guard<std::mutex> lock(fused_mutex);
+        const auto found = fused_arrays.find(pack);
+        if (found != fused_arrays.end()) arrays = found->second;
+        if (!arrays.empty()) sizes = fused_sizes[plan];
+    }
+    Call call(arrays.empty() ? "cudnnFusedOpsExecute" : "gvirtusFusedExecute", "cudnnFusedOpsExecute");
+    call.On(handle, dnn::StreamOf);
+    call.Value(handle);
+    call.Value(plan);
+    call.Value(pack);
+    if (!arrays.empty()) call.Value<std::uint64_t>(arrays.size());
+    for (const auto &array : arrays) {
+        call.Value<int>(array.first);
+        if (call.Placed(array.second)) continue;  // it was not when the program named it
+        if (array.first == CUDNN_PTR_WORKSPACE) {
+            call.WorkArea(sizes.workspace);
+            continue;
+        }
+        const auto extent = sizes.arrays.find(describes(array.first));
+        // Most are only read, which ones depends on the operation.
+        call.Touched(array.second, extent == sizes.arrays.end() ? unknown() : extent->second);
+    }
+    call.Invoke();
     return static_cast<cudnnStatus_t>(call.Status(kErrors));
 }
 
@@ -342,6 +482,7 @@ template <class T>
 void features(Call &call, T *pointer, std::int64_t rows, std::int64_t columns, cudnnDataType_t type) {
     if (!call.Placed(pointer)) call.Array(pointer, dnn::Numbers(rows * columns, type));
 }
+const void *itself(const void *stream) { return stream; }
 }  // namespace
 
 OVERRIDE(cudnnStatus_t, cudnnGnnAggSimpleForward, cudaStream_t stream, const cudnnGnnCscGraph_t *graph,
@@ -351,6 +492,7 @@ OVERRIDE(cudnnStatus_t, cudnnGnnAggSimpleForward, cudaStream_t stream, const cud
     const cudnnGnnCscGraph_t g = graph == nullptr ? cudnnGnnCscGraph_t{} : *graph;
     const auto aggregated = Long(nodeFeatDim) + edgeFeatDim;
     Call call("gvirtusAggregateForward", "cudnnGnnAggSimpleForward");
+    call.On(stream, itself);
     call.Value(stream);
     send(call, graph);
     features(call, nodeFeatures, g.nSrcNodes, nodeFeatDim, dataType);
@@ -374,6 +516,7 @@ OVERRIDE(cudnnStatus_t, cudnnGnnAggSimpleBackward, cudaStream_t stream, const cu
     const cudnnGnnCscGraph_t g = graph == nullptr ? cudnnGnnCscGraph_t{} : *graph;
     const auto aggregated = Long(nodeFeatDim) + edgeFeatDim;
     Call call("gvirtusAggregateBackward", "cudnnGnnAggSimpleBackward");
+    call.On(stream, itself);
     call.Value(stream);
     send(call, graph);
     features(call, gradOutput, g.nDstNodes, aggregated + concatFeatDim, dataType);

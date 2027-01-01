@@ -157,7 +157,19 @@ cuBLASLt live in the client, which remembers the answers. Three cases need more:
   of each is in the graph. The client remembers the tensors that the program describes. If
   the list contains ordinary memory, the server builds another list for that execution. cuDNN
   does not say which tensors it writes: the client compares them with what it sent, and
-  touches only those that changed.
+  touches only those that changed. The packs of parameters of fused operations are treated in
+  the same way: the client keeps the addresses of ordinary memory, and the sizes of the
+  descriptors that the library copies into a plan.
+
+A function called on a stream that is being captured does not run: it becomes a part of a
+graph, which runs later and more than once. So does an operation of cuDNN that the program
+adds to a graph. A copy for the time of the call would be useless, and to wait for the device
+would invalidate the capture. The arrays then use the mechanism of the copies recorded in a
+graph (`GraphMemory`): each has a counterpart in the pinned memory of the server, updated
+before each launch and read back after it, and a work area has one in device memory. Before
+it does this, the client asks the server whether the stream of the cuDNN handle is the one
+captured; if it is not, the function runs at once, and the client waits for that stream only.
+Without a capture in progress, the cost is the test of a counter.
 
 ## Sessions
 

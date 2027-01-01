@@ -20,12 +20,14 @@ struct Block {
     size_t size = 0;
     std::uintptr_t first = 0, last = 0;  // what has been asked for, in one piece
     char *address = nullptr;
+    bool device = false;  // a work area, whose content is never exchanged
     ~Block();
 };
 struct Link {
     void *host = nullptr;
     size_t size = 0;
     bool written = false;  // by the graph
+    bool unsure = false;   // perhaps not: it is left alone if its content is still the same
     std::shared_ptr<Block> block;
 
     char *Address() const { return block->address + (reinterpret_cast<std::uintptr_t>(host) - block->host); }
@@ -41,8 +43,13 @@ using Links = std::vector<std::shared_ptr<Link>>;
  */
 void *Make(const void *pointer, size_t size, bool written, Links &links, int &error);
 
+/** The same for a work area: memory of the device, one for all those that are at the same address of the program. */
+void *MakeWork(const void *pointer, size_t size, Links &links, int &error);
+
 /** The node of a graph now uses these. Without a graph, the one that is known to own the node. */
 void Attach(const void *graph, const void *node, Links links);
+/** These too, for a key that stands for more than one node. */
+void AttachMore(const void *graph, const void *key, Links links);
 /** The same for the instance of a node in an executable graph. */
 void AttachExecutable(const void *graph, const void *node, Links links);
 /** `body` belongs to a conditional node of `graph`, and runs with it. */

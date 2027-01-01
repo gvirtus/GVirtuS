@@ -372,12 +372,12 @@ matrices, factors on the device, batches, and matrices stored in tiles.
 | CUDA, GPU | Memory | Functions | Equal | Different | Refused by GVirtuS | Not deterministic | Same error | Fails natively | Not exported |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 12.0, RTX 4080 SUPER | pinned | 14 554 | 14 272 | 0 | 0 | 54 | 139 | 5 | 84 |
-| 12.0, RTX 4080 SUPER | ordinary | 14 554 | 14 376 | 8 | 8 | 67 | 6 | 5 | 84 |
+| 12.0, RTX 4080 SUPER | ordinary | 14 554 | 14 378 | 8 | 6 | 67 | 6 | 5 | 84 |
 | 12.8, Tesla V100 | pinned | 14 611 | 14 324 | 0 | 1 | 52 | 171 | 12 | 51 |
 | 13.2, RTX 4080 SUPER | pinned | 10 285 | 8 429 | 0 | 0 | 36 | 86 | 15 | 1 719 |
-| 13.2, RTX 4080 SUPER | ordinary | 10 285 | 8 481 | 0 | 7 | 43 | 20 | 15 | 1 719 |
+| 13.2, RTX 4080 SUPER | ordinary | 10 285 | 8 483 | 0 | 5 | 43 | 20 | 15 | 1 719 |
 | 13.5, RTX PRO 6000 | pinned | 9 896 | 8 487 | 0 | 0 | 41 | 110 | 10 | 1 248 |
-| 13.5, RTX PRO 6000 | ordinary | 9 896 | 8 530 | 6 | 19 | 42 | 41 | 10 | 1 248 |
+| 13.5, RTX PRO 6000 | ordinary | 9 896 | 8 532 | 6 | 17 | 42 | 41 | 10 | 1 248 |
 
 The numbers for each library are in [data/host-memory.csv](data/host-memory.csv). The
 eight different results of CUDA 12.0 are of `nppiHistogramEven_8u_*`, with and without
@@ -385,9 +385,9 @@ context. The histogram is equal: NPP also increments up to three elements after 
 end. Through GVirtuS these fall in the copy, and the memory of the program stays as it
 was. Later versions do not do it. Most of the refused calls are natively errors too: the
 arguments of the test are rejected, so the size of the work area is unknown. So is the one of
-the V100, already in the previous table. The others are `cusparseBsrSetStridedBatch`, the two
-functions that add an operation of cuDNN to a graph of CUDA, and ten conversions of images new
-in CUDA 13.5, explained in [coverage](cuda-coverage.md#arrays-for-the-kernels-in-host-memory).
+the V100, already in the previous table. The others are `cusparseBsrSetStridedBatch` and ten
+conversions of images new in CUDA 13.5, explained in
+[coverage](cuda-coverage.md#arrays-for-the-kernels-in-host-memory).
 Most of the calls with the same error in pinned memory are look-up tables of NPP, which accept
 device memory only.
 
@@ -440,6 +440,21 @@ conjugate gradient method, with every array in ordinary memory and the vectors u
 processor, then changes the matrix, and ends with triangular solutions. The output is the
 native one with CUDA 12.0, 13.2 and 13.5, in ordinary and in pinned memory, and with
 CUDA 12.8 on the V100 in pinned memory.
+
+`tests/acceptance/cudnn_host_memory.cpp` does the same for what cuDNN uses after the call that
+names it: fused operations, whose pack keeps addresses; a product added to a graph of CUDA,
+launched with other values, and then updated with other matrices; and a convolution followed by
+a normalization, an activation, a pooling and a fused operation on a stream that is being
+captured, in the relaxed and in the global mode. The output is the native one with CUDA 12.0
+and 13.2 in ordinary and in pinned memory, with CUDA 13.5 in ordinary memory, and with CUDA 12.8
+on the V100 in pinned memory. It found three errors, two of which did not depend on cuDNN:
+
+* pinned memory used for the first time during a capture in the global mode, the default one,
+  invalidated the capture, because its counterpart was allocated then;
+* so did the program when it read pinned memory during such a capture, because the client waited
+  for the device;
+* functions that return an address of pinned memory given before, such as
+  `cudnnGetFusedOpsVariantParamPackAttribute`, returned the one of the server.
 
 To see whether an object of a library keeps the address of an array after the call, when the
 copy no longer exists, the tests in ordinary memory were repeated with CUDA 13.5 and a server

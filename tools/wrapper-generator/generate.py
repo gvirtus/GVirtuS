@@ -525,7 +525,13 @@ class Generator:
         steps = self.steps(f)
         lines = ['extern "C" %s %s(%s) {' % (ret, name, self.signature(f))] + ['  ' + x for x in steps.before]
         lines += ['  Call::NeedSymbol(%s);' % x[len('call.Symbol('):-2] for x in plans if x.startswith('call.Symbol(')]
-        lines += ['  Call call("%s");' % name] + ['  ' + x for x in plans]
+        lines.append('  Call call("%s");' % name)
+        if any(x.startswith('sparse::Use use') for x in steps.before):
+            lines.append('  use.Check(call);')
+        owner = next((p.name for p in f.params if p.type.split()[-1] == 'cudnnHandle_t'), None)
+        if owner and any('call.Array' in x or 'call.WorkArea' in x for x in plans):
+            lines.append('  call.On(%s, dnn::StreamOf);' % owner)
+        lines += ['  ' + x for x in plans]
         # A function that returns its result, as those of the first cuBLAS do, has to wait for it.
         flags = R.one_way(self.library, name) and (ret == 'void' or self.is_status(f))
         condition = flags and self.library == 'cublas' and R.one_way_condition([p.name for p in f.params])

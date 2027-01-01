@@ -93,15 +93,10 @@ Extent extent(const Node &tensor) {
     return numbers_of(tensor, (last + 1) * tensor.Number(CUDNN_ATTR_TENSOR_VECTOR_COUNT, 1));
 }
 
-/** A tensor of the program. The library does not say here which ones it writes: the others are left alone. */
-struct Borrowed {
-    void *host;
-    std::vector<char> content;
-};
-
 /**
- * With a list that the backend builds for this call only. The numbers go with the request, and the tensors have a copy
- * on the device.
+ * With a list that the backend builds for this call only. The numbers go with the request. The tensors have a copy on
+ * the device or, if a graph of CUDA uses them later, one that is exchanged each time the graph is launched. The library
+ * does not say which ones it writes: those that do not change are left alone.
  */
 cudnnStatus_t run(Operation operation, cudnnHandle_t handle, cudnnBackendDescriptor_t plan,
                   const std::shared_ptr<Node> &list, cudaGraph_t graph) {
@@ -118,12 +113,13 @@ cudnnStatus_t run(Operation operation, cudnnHandle_t handle, cudnnBackendDescrip
     const auto area = attributes[CUDNN_ATTR_VARIANT_PACK_WORKSPACE].Numbers();
     attributes.erase(CUDNN_ATTR_VARIANT_PACK_DATA_POINTERS);
     attributes.erase(CUDNN_ATTR_VARIANT_PACK_WORKSPACE);
-    // Not with sizes for this execution only, nor if a graph uses the tensors later.
-    const bool measurable = operation == kExecute && attributes.lower_bound(1010) == attributes.end();
-    std::vector<Borrowed> borrowed;
-    borrowed.reserve(addresses.size());
+    const bool measurable = attributes.lower_bound(1010) == attributes.end();  // no sizes for this execution only
+    bool waits = false;
+    graph_memory::Links links;
+    int error = 0;
 
     Call call("gvirtusGraphDnn", kFunctions[operation]);
+    call.On(handle, dnn::StreamOf);
     call.Value<int>(operation);
     call.Value(handle);
     call.Value(plan);
@@ -156,23 +152,34 @@ cudnnStatus_t run(Operation operation, cudnnHandle_t handle, cudnnBackendDescrip
             call.Refuse("host memory for a tensor of a graph");
             continue;
         }
-        const char *content = static_cast<const char *>(pointer);
-        borrowed.push_back({pointer, std::vector<char>(content, content + e.Span())});
-        call.Array(static_cast<void *>(borrowed.back().content.data()), e);
+        if (operation == kExecute) {
+            call.Touched(pointer, e);
+            waits = true;
+            continue;
+        }
+        void *const copy = graph_memory::Make(pointer, e.Span(), true, links, error);
+        if (error == 0 && !links.empty()) links.back()->unsure = true;
+        call.Remote(reinterpret_cast<std::uint64_t>(copy));
     }
     void *const workspace = area.empty() ? nullptr : reinterpret_cast<void *>(area[0]);
     if (!call.Placed(workspace)) {
         std::int64_t size = -1, count = 0;
         const bool known = cudnnBackendGetAttribute(plan, CUDNN_ATTR_EXECUTION_PLAN_WORKSPACE_SIZE, CUDNN_TYPE_INT64, 1,
                                                     &count, &size) == CUDNN_STATUS_SUCCESS;
-        call.WorkArea(known && operation == kExecute ? size : -1);
+        if (operation == kExecute || !known)
+            call.WorkArea(known ? size : -1);
+        else
+            call.Remote(reinterpret_cast<std::uint64_t>(graph_memory::MakeWork(workspace, size, links, error)));
     }
-    if (borrowed.empty() && operation == kExecute) call.Post(); else call.Invoke();
+    if (error != 0) call.Refuse("host memory for a graph");
+    if (!waits && operation == kExecute) call.Post(); else call.Invoke();
     const auto status = static_cast<cudnnStatus_t>(call.Status(kErrors));
-    if (status != CUDNN_STATUS_SUCCESS) return status;
-    for (const Borrowed &tensor : borrowed)
-        if (memcmp(tensor.host, tensor.content.data(), tensor.content.size()) != 0)
-            memcpy(tensor.host, tensor.content.data(), tensor.content.size());
+    if (status != CUDNN_STATUS_SUCCESS || operation == kExecute) return status;
+    // The same plan can be added more than once; an update gives new addresses to what it added.
+    if (operation == kPopulate)
+        graph_memory::AttachMore(graph, plan, std::move(links));
+    else
+        graph_memory::Attach(graph, plan, std::move(links));
     return status;
 }
 
@@ -297,6 +304,8 @@ OVERRIDE(cudnnStatus_t, cudnnBackendUpdateCudaGraph, cudnnHandle_t handle, cudnn
     call.Value(list);
     call.Value(graph);
     call.Invoke();
-    return static_cast<cudnnStatus_t>(call.Status(kErrors));
+    const auto status = static_cast<cudnnStatus_t>(call.Status(kErrors));
+    if (status == CUDNN_STATUS_SUCCESS) graph_memory::Attach(graph, plan, {});  // no host memory any more
+    return status;
 }
 #endif

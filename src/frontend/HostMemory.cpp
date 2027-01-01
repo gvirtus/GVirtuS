@@ -73,7 +73,9 @@ bool pull(void *host, const void *remote, size_t size, bool wait) {
     input.Add<std::uint64_t>(reinterpret_cast<std::uint64_t>(remote));
     input.Add<std::uint64_t>(size);
     // Inside a host function the device is waiting for this process.
-    return exchange(wait && !Frontend::Unordered() ? "gvirtusHostRead" : "gvirtusHostReadNow", input, {}, host, size);
+    // To wait for the device invalidates the capture of a stream: nor could the program be waiting for a result then.
+    wait = wait && !Frontend::Unordered() && gvirtus::frontend::graph_memory::NoCapture();
+    return exchange(wait ? "gvirtusHostRead" : "gvirtusHostReadNow", input, {}, host, size);
 }
 
 int release(const void *pointer) {
@@ -147,10 +149,11 @@ int host_memory::DevicePointer(void **device, void *host) {
     if (range.remote == 0) {
         EnableCoherence();
         void *remote = nullptr;
-        Call call("cudaHostAlloc");
+        // The program allocated it before, perhaps not during the capture of a stream as now: cudaHostAlloc would
+        // invalidate the capture.
+        Call call("gvirtusHostLink");
         call.InOut(&remote, sizeof(remote));
-        call.Value<size_t>(range.size);
-        call.Value<unsigned>(kMapped);
+        call.Value<std::uint64_t>(range.size);
         call.Invoke();
         const int error = call.Status(kErrors);
         if (error != kSuccess) return error;

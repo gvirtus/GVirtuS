@@ -6,6 +6,7 @@
 #include <gvirtus/common/Wire.h>
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
+#include <gvirtus/frontend/GraphMemory.h>
 
 #include <cstring>
 #include <functional>
@@ -114,6 +115,15 @@ class Call {
   bool Placed(const void *pointer);
   void Array(const void *pointer, const Extent &extent) { Stage(pointer, nullptr, extent); }
   void Array(void *pointer, const Extent &extent) { Stage(pointer, pointer, extent); }
+  /** One that the function may only read: it is left alone if its content is still the same. */
+  void Touched(void *pointer, const Extent &extent) { Stage(pointer, pointer, extent, true); }
+  /**
+   * The stream on which the function works, told by `stream` if it is needed. While a stream is being captured the
+   * device cannot be awaited, and a captured function runs later, more than once: its arrays are then exchanged at
+   * each launch, as those of the other nodes of the graph. Without this, arrays are refused during a capture.
+   */
+  using StreamOf = const void *(*)(const void *handle);
+  void On(const void *handle, StreamOf stream) { mHandle = handle, mStreamOf = stream; }
   /** The same, for a list of arrays, wherever it is. `extent` gives the one of each. */
   template <class T, class Each>
   void ArrayList(T *const *arrays, std::int64_t count, Each extent) {
@@ -132,6 +142,7 @@ class Call {
   template <class T, class Each>
   void Structures(T *list, std::int64_t count, bool result, Each each) {
     if (!OnHost(list)) return Opaque(list);
+    if (!graph_memory::NoCapture()) return Refuse(kCapturing);
     if (count < 0) count = 0;
     using Plain = typename std::remove_cv<T>::type;
     const size_t size = count * sizeof(T);
@@ -406,6 +417,7 @@ class Call {
   template <class T, class Each>
   void SendList(T *const *arrays, std::int64_t count, Each extent, bool for_kernel) {
     if (count < 0) count = 0;
+    if (for_kernel && !graph_memory::NoCapture()) return Refuse(kCapturing);
     Tag(common::PointerTag::StagedList);
     Value<std::uint32_t>(for_kernel);
     Value<std::uint64_t>(count);
@@ -424,6 +436,7 @@ class Call {
     const char *source = nullptr;
     bool text = false;  // only valid up to its end
     size_t stride = 0, blocks = 1;
+    bool unsure = false;  // perhaps only read
   };
 
   /** Buffer for a request; preparing one may require others in the meantime. */
@@ -432,7 +445,10 @@ class Call {
   bool Exchange();
   void Tag(common::PointerTag tag) { Value(tag); }
   bool Direct(const void *pointer);
-  void Stage(const void *source, void *destination, Extent extent);
+  void Stage(const void *source, void *destination, Extent extent, bool unsure = false);
+  /** The same during a capture; without an address of the program, a work area. */
+  void Share(const void *source, std::int64_t start, size_t size, bool written, bool unsure);
+  static constexpr const char *kCapturing = "host memory during the capture of a stream";
   static constexpr size_t kDirectTransfer = 64 * 1024;
   static constexpr size_t kStringReserve = 1024;
   void AppendContent(const void *pointer, size_t size);
@@ -457,6 +473,13 @@ class Call {
     size_t size;
   };
   std::vector<Staged> mResults;
+  const void *mHandle = nullptr;
+  StreamOf mStreamOf = nullptr;
+  const void *mStream = nullptr;
+  enum { kNotAsked, kNotCaptured, kCaptured } mCapture = kNotAsked;
+  unsigned long long mCaptureId = 0;
+  graph_memory::Links mShared;  // of a function that runs now, although another stream is being captured
+  const void *mUnplaced = nullptr;  // the last address that Placed() refused
   std::uint64_t mResultSize = 0;
   bool mRefused = false;
   bool mDone = false;

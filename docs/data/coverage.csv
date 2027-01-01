@@ -3,7 +3,7 @@ cuda,library,exported,generated,handwritten,undocumented,restricted
 12.0,cublasLt,234,22,22,190,0
 12.0,cuda,712,488,173,51,3
 12.0,cudart,392,261,99,32,2
-12.0,cudnn,224,205,15,4,0
+12.0,cudnn,224,200,20,4,0
 12.0,cufft,58,43,10,5,0
 12.0,curand,27,23,4,0,0
 12.0,cusolver,939,571,2,366,5
@@ -26,7 +26,7 @@ cuda,library,exported,generated,handwritten,undocumented,restricted
 12.8,cublasLt,177,22,22,133,0
 12.8,cuda,656,453,158,45,3
 12.8,cudart,435,287,116,32,2
-12.8,cudnn,222,205,13,4,0
+12.8,cudnn,222,200,18,4,0
 12.8,cufft,59,46,11,2,0
 12.8,curand,27,23,4,0,0
 12.8,cusolver,910,579,2,329,5
@@ -49,7 +49,7 @@ cuda,library,exported,generated,handwritten,undocumented,restricted
 13.2,cublasLt,186,25,26,135,1
 13.2,cuda,712,488,173,51,3
 13.2,cudart,452,305,119,28,2
-13.2,cudnn,224,205,15,4,0
+13.2,cudnn,224,200,20,4,0
 13.2,cufft,74,45,11,18,0
 13.2,curand,27,23,4,0,0
 13.2,cusolver,848,585,2,261,5
@@ -72,7 +72,7 @@ cuda,library,exported,generated,handwritten,undocumented,restricted
 13.5,cublasLt,222,27,26,169,1
 13.5,cuda,740,505,180,55,3
 13.5,cudart,458,306,121,31,2
-13.5,cudnn,239,218,17,4,0
+13.5,cudnn,239,213,22,4,0
 13.5,cufft,75,45,11,19,0
 13.5,curand,27,23,4,0,0
 13.5,cusolver,860,593,2,265,5

@@ -88,8 +88,13 @@ class Use {
     /** The results must be there when the call returns. */
     bool Waits() const { return !mUsed.empty(); }
     void Fetch();
+    /** The copies of an object cannot be exchanged while a stream is being captured. */
+    void Check(Call &call) const {
+        if (mRefused) call.Refuse("an object with arrays in host memory, during the capture of a stream,");
+    }
 
  private:
+    bool mRefused = false;
     void Add(const std::shared_ptr<Object> &object, bool written);
     std::vector<Object::Link> mUsed;
 };
@@ -115,7 +120,7 @@ void Destroy(const void *handle);
 void NeedWork(const char *family, std::int64_t size);
 void *Work(void *pointer, const char *family, const void *handle, const void *state, bool first);
 void Prepared(const void *pointer, const void *state);
-/** The address of an area in a result, as the program knows it. */
+/** The address of an area, or of pinned memory, in a result of the backend: as the program knows it. */
 void OriginalWork(void *result, size_t size);
 /** When the library is closed. */
 void ForgetWork(const void *handle);

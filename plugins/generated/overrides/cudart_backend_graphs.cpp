@@ -175,6 +175,27 @@ ROUTINE(gvirtusHostLink) {
     return a.Finish(error);
 }
 
+/** Memory of the device that graphs use as a work area. Streams can be in a capture, which is not to be disturbed. */
+ROUTINE(gvirtusWorkLink) {
+    Arguments a(input);
+    void **pointer = a.Pointer<void **>();
+    const auto size = a.Value<std::uint64_t>();
+    cudaStreamCaptureMode mode = cudaStreamCaptureModeRelaxed;
+    cudaThreadExchangeStreamCaptureMode(&mode);
+    const cudaError_t error = cudaMalloc(pointer, size > 0 ? size : 1);
+    cudaThreadExchangeStreamCaptureMode(&mode);
+    return a.Finish(error);
+}
+ROUTINE(gvirtusWorkUnlink) {
+    Arguments a(input);
+    void *pointer = a.Pointer<void *>();
+    cudaStreamCaptureMode mode = cudaStreamCaptureModeRelaxed;
+    cudaThreadExchangeStreamCaptureMode(&mode);
+    const cudaError_t error = cudaFree(pointer);
+    cudaThreadExchangeStreamCaptureMode(&mode);
+    return a.Finish(error);
+}
+
 ROUTINE(gvirtusHostPoke) {
     Arguments a(input);
     auto *target = reinterpret_cast<void *>(a.Value<std::uint64_t>());
@@ -653,6 +674,8 @@ void register_graphs(TableHandler::Table &table) {
     table["gvirtusRecapture"] = gvirtusRecapture;
 #endif
     table["gvirtusHostLink"] = gvirtusHostLink;
+    table["gvirtusWorkLink"] = gvirtusWorkLink;
+    table["gvirtusWorkUnlink"] = gvirtusWorkUnlink;
     table["gvirtusHostPoke"] = gvirtusHostPoke;
     table["gvirtusHostPeek"] = gvirtusHostPeek;
     table["gvirtusHostResults"] = gvirtusHostResults;

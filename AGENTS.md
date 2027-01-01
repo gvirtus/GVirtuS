@@ -51,9 +51,10 @@ overrides is not finished until these pass:
   rules or the encoding of arguments. A new function, except of NPP, usually needs a
   sequence in `sequences.py`, or in `cudart.flows` and `cuda.flows`. Never let a test
   change the state of a GPU through NVML, or checkpoint a process;
-* `graph_host_memory.cpp`, `host_callbacks.cpp` and `sparse_host_memory.cpp` of
-  `tests/acceptance`, if you touched graphs, functions of the program that the server runs,
-  or the objects of cuSPARSE: the output must be the native one;
+* `graph_host_memory.cpp`, `host_callbacks.cpp`, `sparse_host_memory.cpp` and
+  `cudnn_host_memory.cpp` of `tests/acceptance`, if you touched graphs, functions of the
+  program that the server runs, host memory, or the objects of cuSPARSE and cuDNN: the output
+  must be the native one;
 * `tests/benchmarks/overhead.cu`, if performance may change.
 
 Report what you ran and what you did not. "It compiles" is not a test result.
@@ -89,6 +90,10 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   system call on a protected page fails with `EFAULT`; it does not fault. The usual
   ones are replaced in `SystemCalls.cpp`; the client itself must not use those names
   while it holds an order number (deadlock), hence `recvfrom` in the communicator.
+* **A capture of a stream is fragile.** While one is in progress (`graph_memory::NoCapture()`
+  is false) the server must not allocate without `cudaThreadExchangeStreamCaptureMode`, nor
+  wait for the device: the capture of the program would fail. An array for a captured function
+  is a `Link`, exchanged at each launch: see `Call::On`.
 * **Signal handler and page faults**: no allocation, no locks that the interrupted
   code could hold.
 * **State shared by the server and its plugins must be defined in one library.** A

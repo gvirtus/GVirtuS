@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cstring>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <set>
@@ -70,11 +72,12 @@ void surround(const std::function<void()> &run) {
 
 Block::~Block() {
     if (address == nullptr) return;
-    Call call("cudaFreeHost");
+    Call call(device ? "gvirtusWorkUnlink" : "cudaFreeHost");
     call.Remote(reinterpret_cast<std::uint64_t>(address));
     call.Invoke();
 }
 void Link::Push() const {
+    if (size == 0) return;
     Call call("gvirtusHostPoke");
     call.Value(reinterpret_cast<std::uint64_t>(Address()));
     call.Value<std::uint64_t>(size);
@@ -82,12 +85,14 @@ void Link::Push() const {
     call.Invoke();
 }
 void Link::Pull() const {
-    if (!written) return;
+    if (!written || size == 0) return;
+    std::vector<char> received(unsure ? size : 0);
     Call call("gvirtusHostPeek");
     call.Value(reinterpret_cast<std::uint64_t>(Address()));
     call.Value<std::uint64_t>(size);
-    call.Out(host, size);
-    call.Invoke();
+    call.Out(unsure ? received.data() : host, size);
+    // Memory that was only read could be protected against writes.
+    if (call.Invoke() && unsure && memcmp(host, received.data(), size) != 0) memcpy(host, received.data(), size);
 }
 
 void *Make(const void *pointer, size_t size, bool written, Links &links, int &error) {
@@ -133,6 +138,31 @@ void *Make(const void *pointer, size_t size, bool written, Links &links, int &er
     return entry->Address();
 }
 
+void *MakeWork(const void *pointer, size_t size, Links &links, int &error) {
+    if (error != 0 || pointer == nullptr) return nullptr;
+    static auto *mutex = new std::mutex();
+    static auto *areas = new std::map<const void *, std::weak_ptr<Block>>();
+    std::lock_guard<std::mutex> lock(*mutex);
+    auto entry = std::make_shared<Link>();  // of no size: there is nothing to exchange
+    for (auto it = areas->begin(); it != areas->end();) it = it->second.expired() ? areas->erase(it) : std::next(it);
+    const auto found = areas->find(pointer);
+    if (found != areas->end()) entry->block = found->second.lock();
+    if (entry->block == nullptr || entry->block->size < size) {
+        entry->block = std::make_shared<Block>();
+        entry->block->device = true;
+        entry->block->size = size;
+        Call call("gvirtusWorkLink");
+        call.InOut(&entry->block->address, sizeof(void *));
+        call.Value<std::uint64_t>(size);
+        call.Invoke();
+        error = call.Status(kErrors);
+        if (error != 0) return nullptr;
+        (*areas)[pointer] = entry->block;
+    }
+    links.push_back(entry);
+    return entry->block->address;
+}
+
 void Attach(const void *graph, const void *node, Links links) {
     Links released;  // destroyed without the lock
     std::lock_guard<std::mutex> lock(records().mutex);
@@ -149,6 +179,11 @@ void Attach(const void *graph, const void *node, Links links) {
         nodes.erase(it);
     }
     if (!links.empty()) nodes[node] = std::move(links);
+}
+void AttachMore(const void *graph, const void *key, Links links) {
+    std::lock_guard<std::mutex> lock(records().mutex);
+    auto &all = records().graphs[graph][key];
+    all.insert(all.end(), links.begin(), links.end());
 }
 void AttachExecutable(const void *graph, const void *node, Links links) {
     std::lock_guard<std::mutex> lock(records().mutex);

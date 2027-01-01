@@ -71,7 +71,10 @@ bool Call::Direct(const void *pointer) {
 }
 
 bool Call::Placed(const void *pointer) {
-    if (pointer != nullptr && !AddressSpace::Find(pointer)) return false;
+    if (pointer != nullptr && !AddressSpace::Find(pointer)) {
+        mUnplaced = pointer;
+        return false;
+    }
     Opaque(pointer);
     return true;
 }
@@ -88,11 +91,36 @@ bool Call::PlacedList(const void *const *arrays, std::int64_t count) {
     return true;
 }
 
-void Call::Stage(const void *source, void *destination, Extent e) {
+void Call::Share(const void *source, std::int64_t start, size_t size, bool written, bool unsure) {
+    if (mRefused) return;
+    if (mStreamOf == nullptr) return Refuse(kCapturing);
+    if (mCapture == kNotAsked) {
+        mStream = mStreamOf(mHandle);
+        mCapture = graph_memory::Capturing(false, mStream, mCaptureId) ? kCaptured : kNotCaptured;
+    }
+    graph_memory::Links links;
+    int error = 0;
+    void *address = source == nullptr ? graph_memory::MakeWork(mUnplaced, size, links, error)
+                                      : graph_memory::Make(source, size, written, links, error);
+    if (error != 0) return Refuse(kCapturing);
+    for (const auto &link : links) {
+        link->unsure = unsure;
+        if (mCapture == kNotCaptured) link->Push();
+    }
+    if (mCapture == kCaptured)
+        graph_memory::Keep(mCaptureId, links);
+    else
+        mShared.insert(mShared.end(), links.begin(), links.end());
+    Remote(reinterpret_cast<std::uintptr_t>(address) - static_cast<std::uintptr_t>(start));
+}
+
+void Call::Stage(const void *source, void *destination, Extent e, bool unsure) {
     if (!e.known) return Refuse("host memory of unknown size");
     if (e.rows > 1 && e.pitch == e.width) e.width *= e.rows, e.rows = 1;
     if (e.blocks > 1 && e.rows == 1 && e.stride == e.width) e.width *= e.blocks, e.blocks = 1;
     const size_t size = e.Span();
+    if (!graph_memory::NoCapture())
+        return Share(static_cast<const char *>(source) + e.start, e.start, size, destination != nullptr, unsure);
     Tag(common::PointerTag::Staged);
     Value<std::uint64_t>(size);
     Value<std::uint32_t>(common::kStagedSent | (destination != nullptr ? common::kStagedReturned : 0));
@@ -100,11 +128,12 @@ void Call::Stage(const void *source, void *destination, Extent e) {
     AppendContent(static_cast<const char *>(source) + e.start, size);
     if (destination == nullptr) return;
     ExpectResult(static_cast<char *>(destination) + e.start, size, e.width, size == 0 ? 0 : e.rows, e.pitch);
-    mPending.back().stride = e.stride, mPending.back().blocks = e.blocks;
+    mPending.back().stride = e.stride, mPending.back().blocks = e.blocks, mPending.back().unsure = unsure;
 }
 
 void Call::WorkArea(std::int64_t size) {
     if (size < 0) return Refuse("a work area of unknown size in host memory");
+    if (!graph_memory::NoCapture()) return Share(nullptr, 0, size, false, false);
     Tag(common::PointerTag::Staged);
     Value<std::uint64_t>(size);
     Value<std::uint32_t>(0);
@@ -264,7 +293,7 @@ void Call::Post() {
     // Another process that shares memory or events with this one learns by other
     // means that a call returned: the call must have been executed by then.
     const bool visible = shares_with_processes && strstr(mRoutine, "aunch") == nullptr;
-    if (!mPending.empty() || visible || synchronous()) {
+    if (!mPending.empty() || !mShared.empty() || visible || synchronous()) {
         Invoke();
         return;
     }
@@ -294,6 +323,12 @@ bool Call::Invoke() {
     if (!shares_with_processes && (strstr(mRoutine, "Ipc") != nullptr || strstr(mRoutine, "portHandle") != nullptr))
         shares_with_processes = true;
     if (!Exchange()) return false;
+    if (!mShared.empty() && mFrontend->GetExitCode() == 0) {
+        Call wait("cudaStreamSynchronize");
+        wait.Value(mStream);
+        if (!wait.Invoke() || wait.Status({801, 999, 999}) != 0) return false;
+        for (const auto &link : mShared) link->Pull();
+    }
     // Calls after which the program may look at what the device wrote.
     static const char *const waits[] = {"Synchronize", "Query", "cpy", "Wait"};
     for (const char *name : waits)
@@ -319,7 +354,7 @@ bool Call::Exchange() {
 
     // The positive codes of NPP are warnings: the results are there.
     const bool failed = code != 0 && !(code > 0 && strncmp(mRoutine, "npp", 3) == 0);
-    if (!failed && mPending.size() == 1 && mPending[0].count == nullptr && payload >= kDirectTransfer &&
+    if (!failed && mPending.size() == 1 && !mPending[0].unsure && mPending[0].count == nullptr && payload >= kDirectTransfer &&
         mPending[0].rows == 1 && mPending[0].blocks == 1 &&
         mPending[0].size + padding(mPending[0].size) >= payload && mPending[0].size <= payload &&
         !ManagedMemory::Overlaps(mPending[0].destination, mPending[0].size)) {
@@ -348,6 +383,7 @@ bool Call::Exchange() {
                 memcpy(pending.destination, source, std::min(strnlen(source, pending.size) + 1, pending.size));
                 continue;
             }
+            if (pending.unsure && memcmp(pending.destination, source, pending.size) == 0) continue;
             for (size_t block = 0; block < pending.blocks; block++)
                 for (size_t row = 0; row < pending.rows; row++) {
                     const size_t offset = block * pending.stride + row * pending.pitch;
