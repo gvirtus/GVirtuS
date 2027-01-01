@@ -1,12 +1,15 @@
 /** Functions whose arguments depend on the content of others. */
-#include <cudnn.h>
-#include <gvirtus/frontend/Call.h>
+#include <cudnn_declared.h>
 #include <gvirtus/frontend/HostFunctions.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <mutex>
+#include <unordered_map>
 
-using gvirtus::frontend::Call;
+#include "cudnn_client.h"
+
+using namespace gvirtus::frontend;
 
 #define OVERRIDE(type, name, ...) extern "C" type name(__VA_ARGS__)
 
@@ -36,16 +39,16 @@ OVERRIDE(cudnnStatus_t, cudnnCTCLoss, cudnnHandle_t handle, const cudnnTensorDes
     Call call("cudnnCTCLoss");
     call.Value(handle);
     call.Value(probsDesc);
-    call.Opaque(probs);
+    if (!call.Placed(probs)) call.Array(probs, dnn::Tensor(probsDesc));
     call.In(labels, count * sizeof(int));
     call.In(labelLengths, batch * sizeof(int));
     call.In(inputLengths, batch * sizeof(int));
-    call.Opaque(costs);
+    if (!call.Placed(costs)) call.Array(costs, dnn::Costs(probsDesc));
     call.Value(gradientsDesc);
-    call.Opaque(gradients);
+    if (!call.Placed(gradients)) call.Array(gradients, dnn::Tensor(gradientsDesc));
     call.Value(algo);
     call.Value(desc);
-    call.Opaque(workspace);
+    if (!call.Placed(workspace)) call.WorkArea(size);
     call.Value(size);
     call.Invoke();
     return static_cast<cudnnStatus_t>(call.Status(kErrors));
@@ -68,6 +71,132 @@ OVERRIDE(cudnnStatus_t, cudnnGetCTCLossWorkspaceSize, cudnnHandle_t handle, cons
     call.Invoke();
     return static_cast<cudnnStatus_t>(call.Status(kErrors));
 }
+
+// Sizes of the arrays.
+namespace {
+/** Zero if an element does not take a whole number of bytes, or is not known. */
+size_t size_of(cudnnDataType_t type) {
+    switch (static_cast<int>(type)) {
+        case CUDNN_DATA_DOUBLE: case CUDNN_DATA_INT64: return 8;
+        case CUDNN_DATA_FLOAT: case CUDNN_DATA_INT32: return 4;
+        case CUDNN_DATA_HALF: case CUDNN_DATA_BFLOAT16: return 2;
+        case CUDNN_DATA_INT8: case CUDNN_DATA_UINT8: return 1;
+        default: return 0;
+    }
+}
+Extent unknown() { return Line(kUnknown, 1); }
+
+struct Shape {
+    cudnnDataType_t type = CUDNN_DATA_FLOAT;
+    int dimensions = 0, sizes[CUDNN_DIM_MAX] = {};
+};
+bool shape(cudnnTensorDescriptor_t descriptor, Shape &s) {
+    int strides[CUDNN_DIM_MAX] = {};
+    return descriptor != nullptr &&
+           cudnnGetTensorNdDescriptor(descriptor, CUDNN_DIM_MAX, &s.type, &s.dimensions, s.sizes,
+                                      strides) == CUDNN_STATUS_SUCCESS;
+}
+bool shape(cudnnFilterDescriptor_t descriptor, Shape &s) {
+    cudnnTensorFormat_t format;
+    return descriptor != nullptr &&
+           cudnnGetFilterNdDescriptor(descriptor, CUDNN_DIM_MAX, &s.type, &format, &s.dimensions,
+                                      s.sizes) == CUDNN_STATUS_SUCCESS;
+}
+
+struct Transformation {
+    Extent theta = unknown(), grid = unknown();
+};
+std::mutex transformation_mutex;
+std::unordered_map<cudnnSpatialTransformerDescriptor_t, Transformation> transformations;
+Transformation transformation(cudnnSpatialTransformerDescriptor_t descriptor) {
+    std::lock_guard<std::mutex> lock(transformation_mutex);
+    const auto found = transformations.find(descriptor);
+    return found == transformations.end() ? Transformation{} : found->second;
+}
+}  // namespace
+
+namespace gvirtus::frontend::dnn {
+Extent Numbers(std::int64_t n, cudnnDataType_t type) {
+    const size_t size = size_of(type);
+    return size == 0 ? unknown() : Line(n, size);
+}
+
+Extent Tensor(cudnnTensorDescriptor_t descriptor) {
+    size_t size = 0;
+    const bool known = descriptor != nullptr && cudnnGetTensorSizeInBytes(descriptor, &size) == CUDNN_STATUS_SUCCESS;
+    return known ? Line(size, 1) : unknown();
+}
+
+Extent Filter(cudnnFilterDescriptor_t descriptor) {
+    size_t size = 0;
+    const bool known = descriptor != nullptr && cudnnGetFilterSizeInBytes(descriptor, &size) == CUDNN_STATUS_SUCCESS;
+    return known ? Line(size, 1) : unknown();
+}
+
+Extent Sequences(cudnnRNNDataDescriptor_t descriptor) {
+    const int sequences = static_cast<int>(Call::FactorsOf(descriptor).count);  // as the program declared them
+    std::vector<int> lengths(std::max(sequences, 1));
+    cudnnDataType_t type;
+    cudnnRNNDataLayout_t layout;
+    int longest = 0, batch = 0, width = 0;
+    double fill = 0;
+    if (sequences <= 0 || cudnnGetRNNDataDescriptor(descriptor, &type, &layout, &longest, &batch, &width, sequences,
+                                                    lengths.data(), &fill) != CUDNN_STATUS_SUCCESS)
+        return unknown();
+    const std::int64_t steps =
+        layout == CUDNN_RNN_DATA_LAYOUT_SEQ_MAJOR_PACKED ? Total(lengths.data(), sequences) : Long(longest) * batch;
+    return steps == kUnknown ? unknown() : Numbers(steps * width, type);
+}
+
+Extent Sequences(cudnnSeqDataDescriptor_t descriptor) {
+    std::vector<int> lengths(std::max<size_t>(Call::FactorsOf(descriptor).count, 1));
+    cudnnDataType_t type;
+    int dimensions = 0, sizes[CUDNN_SEQDATA_DIM_COUNT] = {};
+    cudnnSeqDataAxis_t axes[CUDNN_SEQDATA_DIM_COUNT] = {};
+    size_t found = 0;
+    double fill = 0;
+    if (descriptor == nullptr ||
+        cudnnGetSeqDataDescriptor(descriptor, &type, &dimensions, CUDNN_SEQDATA_DIM_COUNT, sizes, axes, &found,
+                                  lengths.size(), lengths.data(), &fill) != CUDNN_STATUS_SUCCESS)
+        return unknown();
+    std::int64_t numbers = 1;
+    for (int i = 0; i < std::min<int>(dimensions, CUDNN_SEQDATA_DIM_COUNT); i++) numbers *= sizes[i];
+    return Numbers(numbers, type);
+}
+
+Extent Columns(cudnnTensorDescriptor_t image, cudnnFilterDescriptor_t filter,
+               cudnnConvolutionDescriptor_t convolution) {
+    Shape x, w;
+    int y[CUDNN_DIM_MAX] = {};
+    if (!shape(image, x) || !shape(filter, w) || x.dimensions != 4 || w.dimensions != 4 ||
+        cudnnGetConvolutionNdForwardOutputDim(convolution, image, filter, 4, y) != CUDNN_STATUS_SUCCESS)
+        return unknown();
+    return Numbers(Long(x.sizes[0]) * y[2] * y[3] * x.sizes[1] * w.sizes[2] * w.sizes[3], x.type);
+}
+
+Extent Bias(cudnnFilterDescriptor_t filter) {
+    Shape w;
+    return shape(filter, w) ? Line(w.sizes[0], sizeof(float)) : unknown();
+}
+
+Extent Costs(cudnnTensorDescriptor_t probabilities) {
+    Shape p;
+    return shape(probabilities, p) && p.dimensions > 1 ? Numbers(p.sizes[1], p.type) : unknown();
+}
+
+void Transformer(cudnnSpatialTransformerDescriptor_t descriptor, cudnnDataType_t type, int dimensions,
+                 const int *sizes) {
+    Transformation t;
+    if (dimensions == 4) {  // for each image a matrix 2x3, and for each point of the result its two coordinates
+        t.theta = Numbers(Long(sizes[0]) * 2 * 3, type);
+        t.grid = Numbers(Long(sizes[0]) * sizes[2] * sizes[3] * 2, type);
+    }
+    std::lock_guard<std::mutex> lock(transformation_mutex);
+    transformations[descriptor] = t;
+}
+Extent Theta(cudnnSpatialTransformerDescriptor_t descriptor) { return transformation(descriptor).theta; }
+Extent Coordinates(cudnnSpatialTransformerDescriptor_t descriptor) { return transformation(descriptor).grid; }
+}  // namespace gvirtus::frontend::dnn
 
 // Fused operations. A parameter is a descriptor, a device address or a number in
 // host memory, according to its label.
@@ -108,7 +237,8 @@ OVERRIDE(cudnnStatus_t, cudnnSetFusedOpsVariantParamPackAttribute, cudnnFusedOps
     Call call("cudnnSetFusedOpsVariantParamPackAttribute");
     call.Value(pack);
     call.Value(label);
-    if (static_cast<int>(label) < kFirstNumber) call.Opaque(param); else call.InOut(param, 8);
+    const bool address = static_cast<int>(label) < kFirstNumber;
+    if (address) call.Unbounded(param, "host memory in a fused operation"); else call.InOut(param, 8);
     call.Invoke();
     return static_cast<cudnnStatus_t>(call.Status(kErrors));
 }
@@ -120,6 +250,7 @@ OVERRIDE(cudnnStatus_t, cudnnGetFusedOpsVariantParamPackAttribute, const cudnnFu
     call.Value(label);
     call.InOut(param, 8);  // an address or a number
     call.Invoke();
+    if (static_cast<int>(label) < kFirstNumber) sparse::OriginalWork(param, sizeof(void *));
     return static_cast<cudnnStatus_t>(call.Status(kErrors));
 }
 
@@ -142,7 +273,8 @@ OVERRIDE(cudnnStatus_t, cudnnGetRNNDataDescriptor, cudnnRNNDataDescriptor_t desc
     const auto status = static_cast<cudnnStatus_t>(call.Status(kErrors));
     if (status != CUDNN_STATUS_SUCCESS) return status;
     if (type != nullptr) *type = actual;
-    if (paddingFill != nullptr) memcpy(paddingFill, fill, actual == CUDNN_DATA_DOUBLE ? 8 : actual == CUDNN_DATA_HALF ? 2 : 4);
+    if (paddingFill != nullptr)
+        memcpy(paddingFill, fill, actual == CUDNN_DATA_DOUBLE ? 8 : actual == CUDNN_DATA_HALF ? 2 : 4);
     return status;
 }
 
@@ -195,3 +327,66 @@ OVERRIDE(cudnnStatus_t, cudnnGetCallback, unsigned *mask, void **data, cudnnCall
     *function = report.function;
     return status;
 }
+
+#ifdef GVIRTUS_HAS_cudnnGnnAggSimpleForward
+// The graph is a structure in host memory, with the addresses of arrays for the kernels.
+namespace {
+void send(Call &call, const cudnnGnnCscGraph_t *graph) {
+    const cudnnGnnCscGraph_t g = graph == nullptr ? cudnnGnnCscGraph_t{} : *graph;
+    call.In(graph, sizeof(*graph));
+    if (!call.Placed(g.cscOffsets)) call.Array(g.cscOffsets, dnn::Numbers(g.nDstNodes + 1, g.idxType));
+    for (const void *array : {g.cscIndices, g.mapCscToCoo, g.mapRevToCoo})
+        if (!call.Placed(array)) call.Array(array, dnn::Numbers(g.nIndices, g.idxType));
+}
+template <class T>
+void features(Call &call, T *pointer, std::int64_t rows, std::int64_t columns, cudnnDataType_t type) {
+    if (!call.Placed(pointer)) call.Array(pointer, dnn::Numbers(rows * columns, type));
+}
+}  // namespace
+
+OVERRIDE(cudnnStatus_t, cudnnGnnAggSimpleForward, cudaStream_t stream, const cudnnGnnCscGraph_t *graph,
+         const void *nodeFeatures, const void *edgeFeatures, const void *concatFeatures,
+         void *output, void *outPositions,
+         int nodeFeatDim, int edgeFeatDim, int concatFeatDim, cudnnDataType_t dataType, cudnnGnnAggOp_t aggOp) {
+    const cudnnGnnCscGraph_t g = graph == nullptr ? cudnnGnnCscGraph_t{} : *graph;
+    const auto aggregated = Long(nodeFeatDim) + edgeFeatDim;
+    Call call("gvirtusAggregateForward", "cudnnGnnAggSimpleForward");
+    call.Value(stream);
+    send(call, graph);
+    features(call, nodeFeatures, g.nSrcNodes, nodeFeatDim, dataType);
+    features(call, edgeFeatures, g.nIndices, edgeFeatDim, dataType);
+    features(call, concatFeatures, g.nDstNodes, concatFeatDim, dataType);
+    features(call, output, g.nDstNodes, aggregated + concatFeatDim, dataType);
+    features(call, outPositions, g.nDstNodes, aggregated, g.idxType);
+    call.Value(nodeFeatDim);
+    call.Value(edgeFeatDim);
+    call.Value(concatFeatDim);
+    call.Value(dataType);
+    call.Value(aggOp);
+    call.Invoke();
+    return static_cast<cudnnStatus_t>(call.Status(kErrors));
+}
+
+OVERRIDE(cudnnStatus_t, cudnnGnnAggSimpleBackward, cudaStream_t stream, const cudnnGnnCscGraph_t *graph,
+         const void *gradOutput, const void *outPositions, void *gradNodeFeatures,
+         void *gradEdgeFeatures, void *gradConcatFeatures,
+         int nodeFeatDim, int edgeFeatDim, int concatFeatDim, cudnnDataType_t dataType, cudnnGnnAggOp_t aggOp) {
+    const cudnnGnnCscGraph_t g = graph == nullptr ? cudnnGnnCscGraph_t{} : *graph;
+    const auto aggregated = Long(nodeFeatDim) + edgeFeatDim;
+    Call call("gvirtusAggregateBackward", "cudnnGnnAggSimpleBackward");
+    call.Value(stream);
+    send(call, graph);
+    features(call, gradOutput, g.nDstNodes, aggregated + concatFeatDim, dataType);
+    features(call, outPositions, g.nDstNodes, aggregated, g.idxType);
+    features(call, gradNodeFeatures, g.nSrcNodes, nodeFeatDim, dataType);
+    features(call, gradEdgeFeatures, g.nIndices, edgeFeatDim, dataType);
+    features(call, gradConcatFeatures, g.nDstNodes, concatFeatDim, dataType);
+    call.Value(nodeFeatDim);
+    call.Value(edgeFeatDim);
+    call.Value(concatFeatDim);
+    call.Value(dataType);
+    call.Value(aggOp);
+    call.Invoke();
+    return static_cast<cudnnStatus_t>(call.Status(kErrors));
+}
+#endif

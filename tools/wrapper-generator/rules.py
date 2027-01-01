@@ -32,6 +32,9 @@ ERRORS = {
 # Structures that are numbers.
 NUMBERS = r'cu(Float|Double)?Complex|__half|__nv_bfloat16|float2|double2'
 
+# What the clients of a library need besides Call.h.
+CLIENT_HEADERS = {'cusparse': ['<gvirtus/frontend/SparseObjects.h>'], 'cudnn': ['"cudnn_client.h"']}
+
 # Libraries whose non-const pointers usually are arrays.
 ARRAY_LIBRARIES = {'cublas', 'cublasLt', 'cufft', 'curand', 'cusolver', 'cusolverMg', 'cusparse', 'nvjpeg', 'npp'}
 
@@ -80,6 +83,9 @@ LT_DESCRIPTORS = r'cublasLt(MatrixLayout|MatmulDesc|MatrixTransformDesc|MatmulPr
 # parameter of the function with one of these names, {channels} by the number of
 # channels in the name of an NPP function.
 PLACEHOLDERS = {
+    'filter': ['wDesc', 'filterDesc', 'dwDesc'],
+    'work': ['workSpaceSizeInBytes', 'workspaceSizeInBytes', 'workSpaceSize'],
+    'reserve': ['reserveSpaceSizeInBytes', 'reserveSpaceSize'],
     'rows': ['m', 'n', 'rows', 'mb', 'rowsA'],
     'cols': ['n', 'm'],
     'nnz': ['nnz', 'nnzA', 'nnzb'],
@@ -243,6 +249,7 @@ RULES = {
     'cublasLt': [
         (r'.*SetAttribute', r'value|buf', 'In({p}, sizeInBytes)'),
         (r'.*GetAttribute', r'value|buf', 'Out({p}, sizeInBytes)'),
+        (r'cublasLtGroupedMatrixLayout\w+', r'(rows|cols|ld)_array', 'Unbounded({p}, "host memory in a layout")'),
         (r'.*', r'alpha|beta', 'Scalar({p})'),
         (r'.*GetHeuristic(ForStream)?', r'heuristicResultsArray', COUNTED % ('requestedAlgoCount', 'returnAlgoCount')),
         (r'.*GetIds', r'algoIdsArray', COUNTED % ('requestedAlgoCount', 'returnAlgoCount')),
@@ -417,6 +424,7 @@ AFTER = {
         (r'cudnnSetAttnDescriptor', 'Call::FactorsOf({0}).count = {16}'),
         (r'cudnnSetRNNDataDescriptor', 'Call::FactorsOf({0}).count = {4} > 0 ? {4} : 0'),
         (r'cudnnSetSeqDataDescriptor', 'Call::FactorsOf({0}).count = {5}'),
+        (r'cudnnSetSpatialTransformerNdDescriptor', 'dnn::Transformer({0}, {2}, {3}, {4})'),
     ],
     'cufft': [
         (r'cufftCreate', 'gvirtus_fft_devices(*{0}, 1)'),

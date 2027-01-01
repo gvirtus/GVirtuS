@@ -1,36 +1,43 @@
 cuda,library,gpu,memory,functions,differs,refused,same,same_nothing_written,status_only,not_deterministic,same_error,crashes_natively,not_exported
 12.0,cublas,GeForce RTX 4080 SUPER,pinned,729,0,0,676,53,0,0,0,0,0
+12.0,cublasLt,GeForce RTX 4080 SUPER,pinned,44,0,0,21,23,0,0,0,0,0
 12.0,cudnn,GeForce RTX 4080 SUPER,pinned,220,0,0,115,97,0,6,2,0,0
 12.0,cusolver,GeForce RTX 4080 SUPER,pinned,598,0,0,484,108,0,0,0,0,6
 12.0,cusparse,GeForce RTX 4080 SUPER,pinned,454,0,0,290,122,0,0,2,1,39
 12.0,npp,GeForce RTX 4080 SUPER,pinned,12509,0,0,12236,47,0,48,135,4,39
 12.0,cublas,GeForce RTX 4080 SUPER,pageable,729,0,0,676,53,0,0,0,0,0
-12.0,cudnn,GeForce RTX 4080 SUPER,pageable,220,0,0,115,97,0,6,2,0,0
+12.0,cublasLt,GeForce RTX 4080 SUPER,pageable,44,0,0,21,23,0,0,0,0,0
+12.0,cudnn,GeForce RTX 4080 SUPER,pageable,220,0,2,115,95,0,6,2,0,0
 12.0,cusolver,GeForce RTX 4080 SUPER,pageable,598,0,0,484,108,0,0,0,0,6
 12.0,cusparse,GeForce RTX 4080 SUPER,pageable,454,0,2,283,122,0,6,1,1,39
 12.0,npp,GeForce RTX 4080 SUPER,pageable,12509,8,4,12349,47,0,55,3,4,39
 12.8,cublas,Tesla V100,pinned,735,0,0,682,53,0,0,0,0,0
-12.8,cudnn,Tesla V100,pinned,218,0,0,115,95,0,6,2,0,0
+12.8,cublasLt,Tesla V100,pinned,45,0,0,21,23,0,0,0,0,1
+12.8,cudnn,Tesla V100,pinned,218,0,1,114,95,0,6,2,0,0
 12.8,cusolver,Tesla V100,pinned,606,0,0,457,106,0,0,32,5,6
 12.8,cusparse,Tesla V100,pinned,460,0,0,290,130,0,0,2,1,37
 12.8,npp,Tesla V100,pinned,12547,0,0,12306,47,0,46,135,6,7
 13.2,cublas,GeForce RTX 4080 SUPER,pinned,747,0,0,688,59,0,0,0,0,0
+13.2,cublasLt,GeForce RTX 4080 SUPER,pinned,52,0,0,23,27,0,1,0,0,1
 13.2,cudnn,GeForce RTX 4080 SUPER,pinned,220,0,0,115,97,0,6,2,0,0
 13.2,cusolver,GeForce RTX 4080 SUPER,pinned,612,0,0,486,114,0,0,2,4,6
 13.2,cusparse,GeForce RTX 4080 SUPER,pinned,467,0,0,290,130,0,0,5,5,37
 13.2,npp,GeForce RTX 4080 SUPER,pinned,8187,0,0,6377,23,0,29,77,6,1675
 13.2,cublas,GeForce RTX 4080 SUPER,pageable,747,0,0,688,59,0,0,0,0,0
-13.2,cudnn,GeForce RTX 4080 SUPER,pageable,220,0,0,115,97,0,6,2,0,0
+13.2,cublasLt,GeForce RTX 4080 SUPER,pageable,52,0,0,23,27,0,1,0,0,1
+13.2,cudnn,GeForce RTX 4080 SUPER,pageable,220,0,2,115,95,0,6,2,0,0
 13.2,cusolver,GeForce RTX 4080 SUPER,pageable,612,0,0,486,114,0,0,2,4,6
 13.2,cusparse,GeForce RTX 4080 SUPER,pageable,467,0,3,283,129,0,6,4,5,37
 13.2,npp,GeForce RTX 4080 SUPER,pageable,8187,0,2,6439,23,0,30,12,6,1675
 13.5,cublas,RTX PRO 6000 Blackwell,pinned,747,0,0,688,59,0,0,0,0,0
+13.5,cublasLt,RTX PRO 6000 Blackwell,pinned,54,0,0,19,26,0,7,1,0,1
 13.5,cudnn,RTX PRO 6000 Blackwell,pinned,235,0,0,129,98,0,6,2,0,0
 13.5,cusolver,RTX PRO 6000 Blackwell,pinned,620,0,0,498,116,0,0,0,0,6
 13.5,cusparse,RTX PRO 6000 Blackwell,pinned,487,0,0,298,141,0,0,7,4,37
 13.5,npp,RTX PRO 6000 Blackwell,pinned,7753,0,0,6392,23,0,28,100,6,1204
 13.5,cublas,RTX PRO 6000 Blackwell,pageable,747,0,0,688,59,0,0,0,0,0
-13.5,cudnn,RTX PRO 6000 Blackwell,pageable,235,0,0,129,98,0,6,2,0,0
+13.5,cublasLt,RTX PRO 6000 Blackwell,pageable,54,0,0,19,26,0,7,1,0,1
+13.5,cudnn,RTX PRO 6000 Blackwell,pageable,235,0,2,129,96,0,6,2,0,0
 13.5,cusolver,RTX PRO 6000 Blackwell,pageable,620,0,0,498,116,0,0,0,0,6
 13.5,cusparse,RTX PRO 6000 Blackwell,pageable,487,5,5,293,139,0,0,4,4,37
 13.5,npp,RTX PRO 6000 Blackwell,pageable,7753,1,12,6444,23,0,29,34,6,1204

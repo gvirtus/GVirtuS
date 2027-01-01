@@ -274,7 +274,7 @@ CUSPARSE = [
 ]
 
 # ---------------------------------------------------------------------------------------------------------------------
-# cuDNN: the lengths of the sequences, one for each of those that the descriptor of the data declares
+# cuDNN: the descriptors tell how long the tensors are, see cudnn_client.h
 # ---------------------------------------------------------------------------------------------------------------------
 _MINIBATCH = ('[&] { cudnnDataType_t type; int found = 0, sizes[8] = {}, strides[8] = {}; return cudnnGetTensorNdDescriptor('
               'probsDesc, 8, &type, &found, sizes, strides) == CUDNN_STATUS_SUCCESS ? Long(sizes[1]) : kUnknown; }()')
@@ -284,7 +284,91 @@ def declared(descriptor):
     return array(line('Call::FactorsOf(%s).count ? Call::FactorsOf(%s).count : kUnknown' % (descriptor, descriptor)))
 
 
+def tensor(descriptor):
+    return array('dnn::Tensor(%s)' % descriptor)
+
+
+def sequences(descriptor):
+    return array('dnn::Sequences(%s)' % descriptor)
+
+
+def _tensors(functions, **descriptors):
+    """{descriptor: names of the arrays}, and with the suffix "Data" that some functions use."""
+    return [(functions, '(%s)(Data)?' % names, tensor(d)) for d, names in descriptors.items()]
+
+
+def _causal(functions, arrays):
+    return [(functions, names, array('dnn::Numbers(%s, %s)' % (n, t))) for names, n, t in arrays]
+
+
+_IMAGE = 'Long(batch) * dim * seqLen'
+_RNN, _ATTENTION = r'cudnnRNN(Forward|Backward\w+)', r'cudnnMultiHeadAttn(Forward|Backward\w+)'
+
 CUDNN = [
+    # What the library prepares for the other direction goes back to the program; the work areas do not.
+    (r'cudnn\w+', r'work[sS]pace', 'WorkArea({work})'),
+    (r'cudnn\w+', r'reserveSpace', array('Line({reserve}, 1)')),
+    (r'cudnnGetRNNWeightParams', r'weightSpace', 'Remote(reinterpret_cast<std::uintptr_t>({p}))'),  # only to add to it
+    (r'cudnnGetMultiHeadAttnWeights', r'weights', 'Remote(reinterpret_cast<std::uintptr_t>({p}))'),
+    # Recurrent networks and attention.
+    (_RNN, r'd?x', sequences('xDesc')),
+    (_RNN, r'd?y', sequences('yDesc')),
+    (_RNN, r'd?h[xy]', tensor('hDesc')),
+    (_RNN, r'd?c[xy]', tensor('cDesc')),
+    (_RNN, r'd?weightSpace', array('Line(weightSpaceSize, 1)')),
+    (_ATTENTION, r'd?weights', array('Line(weightSizeInBytes, 1)')),
+    (r'cudnnMultiHeadAttnForward', r'queries|residuals', sequences('qDesc')),
+    (r'cudnnMultiHeadAttnForward', r'keys', sequences('kDesc')),
+    (r'cudnnMultiHeadAttnForward', r'values', sequences('vDesc')),
+    (r'cudnnMultiHeadAttnForward', r'out', sequences('oDesc')),
+    (r'cudnnMultiHeadAttnBackwardData', r'dout', sequences('doDesc')),
+    (r'cudnnMultiHeadAttnBackwardData', r'd?queries', sequences('dqDesc')),
+    (r'cudnnMultiHeadAttnBackwardData', r'd?keys', sequences('dkDesc')),
+    (r'cudnnMultiHeadAttnBackwardData', r'd?values', sequences('dvDesc')),
+    (r'cudnnMultiHeadAttnBackwardWeights', r'dout', sequences('doDesc')),
+    (r'cudnnMultiHeadAttnBackwardWeights', r'queries', sequences('qDesc')),
+    (r'cudnnMultiHeadAttnBackwardWeights', r'keys', sequences('kDesc')),
+    (r'cudnnMultiHeadAttnBackwardWeights', r'values', sequences('vDesc')),
+    (r'cudnnCTCLoss_v8', r'probs', tensor('probsDesc')),
+    (r'cudnnCTCLoss_v8', r'gradients', tensor('gradientsDesc')),
+    (r'cudnnCTCLoss_v8', r'costs', array('dnn::Costs(probsDesc)')),
+    # Convolutions.
+    (r'cudnnTransformFilter', r'srcData', array('dnn::Filter(srcDesc)')),
+    (r'cudnnTransformFilter', r'destData', array('dnn::Filter(destDesc)')),
+    (r'cudnnReorderFilterAndBias', r'(reorderedF|f)ilterData', array('dnn::Filter(filterDesc)')),
+    (r'cudnnReorderFilterAndBias', r'(reorderedB|b)iasData', array('dnn::Bias(filterDesc)')),
+    (r'cudnnIm2Col', r'colBuffer', array('dnn::Columns(xDesc, wDesc, convDesc)')),
+    (r'cudnn(?!Get)\w+', r'w', array('dnn::Filter({filter})')),
+    (r'cudnn(?!Get)\w+', r'dw', array('dnn::Filter({filter})')),
+    (r'cudnnFindConvolutionBackwardFilterAlgorithmEx', r'y', tensor('dyDesc')),
+    # Normalizations.
+    *_tensors(r'cudnnBatchNormalizationBackward\w*', dBnScaleBiasDesc=r'd?[bB]n(Scale|Bias)(Result)?|saved\w+'),
+    *_tensors(r'cudnnBatchNormalization\w+', bnScaleBiasMeanVarDesc=r'bn(Scale|Bias)|estimated\w+|result\w+'),
+    *_tensors(r'cudnnNormalizationBackward', dNormScaleBiasDesc=r'(n|dN)orm(Scale|Bias)', normMeanVarDesc=r'saved\w+'),
+    *_tensors(r'cudnnNormalization\w+', normScaleBiasDesc=r'norm(Scale|Bias)',
+              normMeanVarDesc=r'estimated\w+|running\w+|result\w+'),
+    *_tensors(r'cudnnDivisiveNormalizationForward', xDesc='x|means|temp2?', yDesc='y'),
+    *_tensors(r'cudnnDivisiveNormalizationBackward', xDesc='x|means|temp2?|dy', dXdMeansDesc='dx|dMeans'),
+    # Spatial transformations.
+    (r'cudnnSpatialTf\w+', r'd?theta', array('dnn::Theta(stDesc)')),
+    (r'cudnnSpatialTf\w+', r'd?grid', array('dnn::Coordinates(stDesc)')),
+    (r'cudnnReduceTensor', r'indices', array('Line(indicesSizeInBytes, 1)')),
+    *_tensors(r'cudnnDropoutForward', xdesc='x', ydesc='y'),
+    *_tensors(r'cudnnDropoutBackward', dydesc='dy', dxdesc='dx'),
+    # Convolutions of sequences.
+    *_causal(r'cudnnB2BCausalConv1d\w+', [(r'd?x', _IMAGE + ' * 3', 'dataType'), (r'y|yGated|dy', _IMAGE, 'dataType'),
+                                          (r'weightsProj', 'Long(dim) * 3 * kernelSizeProj', 'dataType'),
+                                          (r'weightsMixer', 'Long(dim) * kernelSizeMixer', 'dataType'),
+                                          (r'skipBias', 'dim', 'dataType'),
+                                          (r'dweightsProj', 'Long(dim) * 3 * kernelSizeProj', 'dwDataType'),
+                                          (r'dweightsMixer', 'Long(dim) * kernelSizeMixer', 'dwDataType'),
+                                          (r'dskipBias', 'dim', 'dwDataType')]),
+    *_causal(r'cudnn\w*CausalConv1d\w+', [(r'd?[xy]', _IMAGE, 'dataType'), (r'weight', 'Long(dim) * kernelSize', 'dataType'),
+                                          (r'bias', 'dim', 'dataType')]),
+    *_causal(r'cudnn\w*FFTCausalConv1d\w+', [(r'dweight', 'Long(dim) * kernelSize', 'dataType')]),
+    *_causal(r'cudnn\w*CausalConv1d\w+', [(r'dweight', 'Long(dim) * kernelSize', 'dwDataType'), (r'dbias', 'dim', 'dwDataType')]),
+    # In the others the descriptor has the name of the tensor: "x" or "xData", and "xDesc".
+    (r'cudnn\w+', r'(A|B|C|x|y|z|bias|db|dx|dy|dz|srcData|destData)(Data)?', '{tensor}'),
     (r'cudnnRNN\w+', r'devSeqLengths', declared('xDesc')),
     (r'cudnnMultiHeadAttnForward', r'devSeqLengthsQO', declared('qDesc')),
     (r'cudnnMultiHeadAttnForward', r'devSeqLengthsKV', declared('kDesc')),

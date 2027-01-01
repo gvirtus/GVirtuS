@@ -143,6 +143,22 @@ the largest size that the library gave for that operation, and stays at the same
 from the analysis to the last use. A program whose arrays are on the device pays one test
 of a counter for each call.
 
+cuDNN and cuBLASLt describe a tensor or a matrix with an object, so the client has to
+know what it contains. It asks the library on the server, and only when it meets ordinary
+memory: programs whose tensors are on the device do not pay for it. Descriptors of
+cuBLASLt live in the client, which remembers the answers. Three cases need more:
+
+* the description of a product of cuBLASLt can contain addresses, such as the one of a
+  bias. `cublasLtMatmul` then sends a copy of the description with the addresses of copies
+  on the device, and brings back those that the product writes;
+* the factors of a product can be numbers of the host or arrays of the device, depending on
+  an attribute. The client reads it once a program has used the second form;
+* an operation of cuDNN described as a graph receives a list of addresses, and the meaning
+  of each is in the graph. The client remembers the tensors that the program describes. If
+  the list contains ordinary memory, the server builds another list for that execution. cuDNN
+  does not say which tensors it writes: the client compares them with what it sent, and
+  touches only those that changed.
+
 ## Sessions
 
 The first request of a connection is `gvirtusSession`, with a random 128-bit

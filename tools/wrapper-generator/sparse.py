@@ -194,3 +194,32 @@ def steps(f):
     if name == 'cusparseSpMVDescrGetParam':
         s.after.append('if (param == CUSPARSE_PARAM_BUFFER) sparse::OriginalWork(data, dataSize);')
     return s
+
+
+def dropout(f):
+    """The states of the generator of cuDNN belong to an object too, and every operation changes them."""
+    s = Steps()
+    names = [q.name for q in f.params]
+    kinds = _kinds(f)
+    if re.fullmatch(r'cudnn(Set|Restore)DropoutDescriptor', f.name):
+        s.before += ['sparse::New object(0, 0, nullptr);', 'states = object.Add(states, Line(stateSizeInBytes, 1), 1);',
+                     'object.Bind(&dropoutDesc);', 'sparse::Use use{{dropoutDesc, true}};']
+        s.plans['states'] = 'call.Unbounded(states, "host memory of states");'
+    elif f.name == 'cudnnGetDropoutDescriptor':
+        s.after.append('sparse::Original(dropoutDesc, states, sizeof(*states));')
+        return s
+    elif re.fullmatch(r'cudnnDestroy(Dropout|RNN|Attn)Descriptor', f.name):
+        s.after.append('sparse::Destroy(%s);' % names[0])
+        return s
+    elif re.fullmatch(r'cudnnSet(RNN|Attn)Descriptor\w*', f.name):
+        s.after.append('sparse::Link(%s, {%s});' % (names[0], ', '.join(
+            '{%s, true}' % n for n, k in kinds.items() if k == 'cudnnDropoutDescriptor_t')))
+        return s
+    elif re.fullmatch(r'cudnn(DropoutForward|RNNForward|RNNBackward\w+|MultiHeadAttn\w+)', f.name):
+        owner = next(n for n, k in kinds.items() if re.fullmatch(r'cudnn(Dropout|RNN|Attn)Descriptor_t', k))
+        s.before.append('sparse::Use use{{%s, true}};' % owner)
+    else:
+        return s
+    s.waits = 'use.Waits()'
+    s.after.append('use.Fetch();')
+    return s

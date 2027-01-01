@@ -476,6 +476,12 @@ class Generator:
             if found is None:
                 return None
             text = text.replace('{dims}', found)
+        if '{tensor}' in text:  # its descriptor has the same name
+            found = re.sub('Data$', '', p.name) + 'Desc'
+            found = found[0].lower() + found[1:]
+            if found not in names:
+                return None
+            text = text.replace('{tensor}', 'Array(%s, dnn::Tensor(%s))' % (p.name, found))
         if '{size}' in text:  # in/out element count of the same function
             found = next((q.name for q in reversed(f.params) if q.tokens[-1:] == ['*'] and 'size_t' in q.tokens), None)
             if found is None:
@@ -557,7 +563,7 @@ class Generator:
         return '\n'.join(lines + ['}'])
 
     def steps(self, f):
-        return sparse.steps(f) if self.library == 'cusparse' else sparse.Steps()
+        return {'cusparse': sparse.steps, 'cudnn': sparse.dropout}.get(self.library, lambda f: sparse.Steps())(f)
 
     def is_status(self, f):
         return f.ret[-1] in R.STATUS_TYPES
@@ -718,8 +724,8 @@ def main():
     wanted = []
     for i in range(R.CHUNKS):
         body = '\n\n'.join(fronts[i * CHUNK:(i + 1) * CHUNK] if i < n else [])
-        text = note + '#include <gvirtus/frontend/%s.h>\n' % ('SparseObjects' if args.library == 'cusparse' else 'Call') + \
-            includes + '\n'.join(alias) + \
+        text = note + '#include <gvirtus/frontend/Call.h>\n' + includes + \
+            ''.join('#include %s\n' % h for h in R.CLIENT_HEADERS.get(args.library, [])) + '\n'.join(alias) + \
             '\nusing gvirtus::frontend::Call;\nusing namespace gvirtus::frontend;\nnamespace {\n[[maybe_unused]] constexpr gvirtus::frontend::ErrorCodes ' \
             'kErrors{%d, %d, %d};\n}\n' % self_errors(g) + body + '\n'
         if i >= n:

@@ -223,7 +223,7 @@ counted as not deterministic.
 | 12.8, Tesla V100 | NVML | 350 | 100 | 56 | 0 | 0 | 1 | 172 | 16 | 0 | 5 |
 | 12.8, Tesla V100 | cuBLAS | 735 | 735 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuBLASLt | 45 | 44 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| 12.8, Tesla V100 | cuDNN | 218 | 210 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
+| 12.8, Tesla V100 | cuDNN | 218 | 209 | 0 | 0 | 1 | 6 | 2 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuFFT | 55 | 50 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 12.8, Tesla V100 | cuRAND | 29 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 |
 | 12.8, Tesla V100 | cuSOLVER | 606 | 563 | 0 | 0 | 0 | 0 | 32 | 5 | 6 | 0 |
@@ -248,7 +248,7 @@ counted as not deterministic.
 | 13.5, RTX PRO 6000 | NVML | 413 | 118 | 60 | 0 | 2 | 2 | 207 | 19 | 0 | 5 |
 | 13.5, RTX PRO 6000 | cuBLAS | 747 | 747 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuBLASLt | 54 | 45 | 0 | 0 | 0 | 7 | 1 | 0 | 1 | 0 |
-| 13.5, RTX PRO 6000 | cuDNN | 235 | 221 | 0 | 0 | 0 | 12 | 2 | 0 | 0 | 0 |
+| 13.5, RTX PRO 6000 | cuDNN | 235 | 227 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuFFT | 56 | 51 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 13.5, RTX PRO 6000 | cuRAND | 29 | 27 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | 13.5, RTX PRO 6000 | cuSOLVER | 620 | 614 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
@@ -256,9 +256,11 @@ counted as not deterministic.
 | 13.5, RTX PRO 6000 | NPP | 7 753 | 6 482 | 0 | 0 | 0 | 25 | 36 | 6 | 1 204 | 0 |
 | 13.5, RTX PRO 6000 | nvJPEG | 81 | 75 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
 
-The numbers are in [data/functions.csv](data/functions.csv). No difference is left, and
-all the rows were measured with the same version of GVirtuS. *Not called* are functions
-of NVML that would change the whole machine. How those that need objects a test cannot
+The numbers are in [data/functions.csv](data/functions.csv). No difference is left. The rows
+of cuBLASLt, cuDNN and cuSPARSE were measured again after the last change to their rules, the
+others with earlier versions. The refused call of the V100 is a graph of cuDNN with a
+number in host memory for which the library has no kernel on that GPU: it fails natively too.
+*Not called* are functions of NVML that would change the whole machine. How those that need objects a test cannot
 have were called is explained [below](#functions-without-their-objects).
 The first executions found these errors, now corrected:
 
@@ -361,36 +363,42 @@ device address: in pageable memory the kernel failed.
 The same tests were executed again with every array that a kernel uses, and whose size the
 generator knows, in memory of the program: pinned, and ordinary where the GPU can reach it
 natively, which excludes the V100. This includes the images of NPP, the descriptors of its
-batches, and the arrays and work areas of the generic interface of cuSPARSE. The tensors of
-cuDNN and the matrices of cuBLASLt stay in device memory, for the reason given in
-[coverage](cuda-coverage.md#arrays-for-the-kernels-in-host-memory).
+batches, the arrays and work areas of the generic interface of cuSPARSE, the tensors, work
+areas and states of cuDNN, and the matrices of cuBLASLt with the arrays that the description
+of a product points to. Sequences were added for cases that the others did not reach: tensors
+with gaps, packed sequences, dropout between layers, a number in a graph, bias and auxiliary
+matrices, factors on the device, batches, and matrices stored in tiles.
 
 | CUDA, GPU | Memory | Functions | Equal | Different | Refused by GVirtuS | Not deterministic | Same error | Fails natively | Not exported |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 12.0, RTX 4080 SUPER | pinned | 14 510 | 14 228 | 0 | 0 | 54 | 139 | 5 | 84 |
-| 12.0, RTX 4080 SUPER | ordinary | 14 510 | 14 334 | 8 | 6 | 67 | 6 | 5 | 84 |
-| 12.8, Tesla V100 | pinned | 14 566 | 14 281 | 0 | 0 | 52 | 171 | 12 | 50 |
-| 13.2, RTX 4080 SUPER | pinned | 10 233 | 8 379 | 0 | 0 | 35 | 86 | 15 | 1 718 |
-| 13.2, RTX 4080 SUPER | ordinary | 10 233 | 8 433 | 0 | 5 | 42 | 20 | 15 | 1 718 |
-| 13.5, RTX PRO 6000 | pinned | 9 842 | 8 442 | 0 | 0 | 34 | 109 | 10 | 1 247 |
-| 13.5, RTX PRO 6000 | ordinary | 9 842 | 8 487 | 6 | 17 | 35 | 40 | 10 | 1 247 |
+| 12.0, RTX 4080 SUPER | pinned | 14 554 | 14 272 | 0 | 0 | 54 | 139 | 5 | 84 |
+| 12.0, RTX 4080 SUPER | ordinary | 14 554 | 14 376 | 8 | 8 | 67 | 6 | 5 | 84 |
+| 12.8, Tesla V100 | pinned | 14 611 | 14 324 | 0 | 1 | 52 | 171 | 12 | 51 |
+| 13.2, RTX 4080 SUPER | pinned | 10 285 | 8 429 | 0 | 0 | 36 | 86 | 15 | 1 719 |
+| 13.2, RTX 4080 SUPER | ordinary | 10 285 | 8 481 | 0 | 7 | 43 | 20 | 15 | 1 719 |
+| 13.5, RTX PRO 6000 | pinned | 9 896 | 8 487 | 0 | 0 | 41 | 110 | 10 | 1 248 |
+| 13.5, RTX PRO 6000 | ordinary | 9 896 | 8 530 | 6 | 19 | 42 | 41 | 10 | 1 248 |
 
 The numbers for each library are in [data/host-memory.csv](data/host-memory.csv). The
 eight different results of CUDA 12.0 are of `nppiHistogramEven_8u_*`, with and without
 context. The histogram is equal: NPP also increments up to three elements after its
 end. Through GVirtuS these fall in the copy, and the memory of the program stays as it
 was. Later versions do not do it. Most of the refused calls are natively errors too: the
-arguments of the test are rejected, so the size of the work area is unknown. The others are
-`cusparseBsrSetStridedBatch` and ten conversions of images new in CUDA 13.5, explained in
-[coverage](cuda-coverage.md#arrays-for-the-kernels-in-host-memory). Most of the calls with
-the same error in pinned memory are look-up tables of NPP, which accept device memory only.
+arguments of the test are rejected, so the size of the work area is unknown. So is the one of
+the V100, already in the previous table. The others are `cusparseBsrSetStridedBatch`, the two
+functions that add an operation of cuDNN to a graph of CUDA, and ten conversions of images new
+in CUDA 13.5, explained in [coverage](cuda-coverage.md#arrays-for-the-kernels-in-host-memory).
+Most of the calls with the same error in pinned memory are look-up tables of NPP, which accept
+device memory only.
 
 These executions found errors of earlier versions, now corrected:
 
 * an array of complex or half-precision numbers in ordinary host memory was taken for one
   number, and so were the right-hand side of some sparse solvers and the `info` of batched
   routines. The results were wrong, without a warning;
-* pinned memory that no call had used before was refused.
+* pinned memory that no call had used before was refused;
+* a number that a graph of cuDNN reads on the host was forwarded as an address, which means
+  nothing to the server.
 
 They also showed that `nppiMorphCloseBorder_8u` and `nppiMorphOpenBorder_8u` read their work
 area before writing it, and beyond the size that NPP asks for: the output of the native

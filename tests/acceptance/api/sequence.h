@@ -294,6 +294,11 @@ class Env {
             if (c.second.used) c.second.held = true;
         return mine;
     }
+    /** For what GVirtuS refuses in the other memory of the host. */
+    template <class P>
+    P Pinned(P address) {
+        return place() == api::Pinned ? Hold(address) : address;
+    }
     void* Work() { return work; }
     void* HostWork() { return host_work; }
     void** WorkList() {

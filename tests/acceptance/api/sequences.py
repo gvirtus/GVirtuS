@@ -78,9 +78,11 @@ class Sequences:
         arguments = [self.argument(header, f, p, i, T, flow) for i, p in enumerate(f.params)]
         # The arrays for the kernels, see API_MEMORY in runtime.h: the generator knows which ones they are.
         plan = G.Generator(self.short, header, []).plan
-        # Those of cuSPARSE that it does not copy for one call only belong to an object, or are work areas.
+        # Those of cuSPARSE that it does not copy for one call only belong to an object, or are work areas. Some
+        # functions are written by hand.
         def mine(a, p):
-            way = 'Mine' if re.search(FOR_KERNELS, plan(f, p)) else \
+            by_hand = any(re.fullmatch(fn, f.name) and re.fullmatch(pn, p.name) for fn, pn in self.BY_HAND)
+            way = 'Mine' if by_hand or re.search(FOR_KERNELS, plan(f, p)) else \
                 'Hold' if self.short == 'cusparse' and plan(f, p).startswith('call.Unbounded(%s' % p.name) else None
             return a if a == 'nullptr' or not way else 'e.%s((%s%s)%s)' % (way, ' '.join(p.tokens), ' *' if p.dims else '', a)
         arguments = [mine(a, p) for a, p in zip(arguments, f.params)]
@@ -468,6 +470,7 @@ class Cublas(Sequences):
 
 class Named(Sequences):
     """In the texts, {p} is the name of the parameter and {h} takes the address of an object if the function wants it."""
+    BY_HAND = []  # (functions, arrays for the kernels) that the generator does not know
 
     def argument(self, header, f, p, i, T, flow):
         own = {'{h}': '&' if '*' in p.tokens else '', '{p}': p.name,
@@ -489,6 +492,8 @@ class Named(Sequences):
 class Cudnn(Named):
     """Objects are described in cudnn_values.h: images of 2x4x4x4 numbers, filters of 3x3, sequences of 4 steps."""
     headers, prefix, short, support, link = ['cudnn.h'], r'cudnn\w+', 'cudnn', 'cudnn_values.h', ['cudnn']
+    BY_HAND = [(r'cudnnCTCLoss', r'probs|costs|gradients|workspace'), (r'cudnn(Set|Restore)DropoutDescriptor', r'states'),
+               (r'cudnnGnn\w+', r'\w*Features|output|outPositions|gradOutput')]
     OBJECTS = r'cudnn(\w*Descriptor|Handle|FusedOps\w+Pack|FusedOpsPlan)_t|cudaGraph_t'
     ENUMS = {'cudnnBatchNormMode_t': 'CUDNN_BATCHNORM_SPATIAL', 'cudnnNormMode_t': 'CUDNN_NORM_PER_CHANNEL', 'cudnnNormAlgo_t': 'CUDNN_NORM_ALGO_PERSIST',
              'cudnnSoftmaxMode_t': 'CUDNN_SOFTMAX_MODE_CHANNEL', 'cudnnFusedOps_t': 'api::kFused', 'cudnnRNNMode_t': 'CUDNN_LSTM',
@@ -523,7 +528,7 @@ class Cudnn(Named):
         (r'cudnnMultiHead\w+', r'devSeq\w+', 'e.Device<int>("lengths", api::Constant, 4)'), (r'cudnnMultiHead\w+', 'residuals', 'nullptr'),
         (r'cudnnRNN\w+', r'devSeqLengths', 'nullptr'), (r'\w*', r'perfResults', 'e.Host<{t}>("performance", api::Junk)'), (r'\w*', r'arrayOfElements', 'e.Host<int64_t>("elements", api::Constant, 5)'),
         # work areas are large, and what they hold is not a result
-        (r'\w*', r'work[sS]pace', 'e.Work()'), (r'\w*', r'reserveSpace', '(char *)e.Work() + (16 << 20)'), (r'cudnn(Set|Restore)Dropout\w+', r'states', '(char *)e.Work() + api::kStates'),
+        (r'\w*', r'work[sS]pace', 'e.Work()'), (r'\w*', r'reserveSpace', '(char *)e.Work() + (32 << 20)'), (r'cudnn(Set|Restore)Dropout\w+', r'states', '(char *)e.Work() + api::kStates'),
         (r'cudnnAddTensor|cudnnOpTensor|cudnnScaleTensor|cudnnTransform\w+', r'alpha\d?', ONE % ('alpha', '2')), (r'cudnnAddTensor|cudnnOpTensor|cudnnTransform\w+', r'beta', ONE % ('beta', '3')),
         (r'cudnnConvolutionBias\w+', r'alpha2', ONE % ('alpha2', '0.5')), (r'\w*', r'alpha\w*', ONE % ('one', '1')), (r'\w*', r'beta\w*', ONE % ('zero', '0')),
         (r'\w*', r'valuePtr', ONE % ('value', '1.5')), (r'cudnnSet\w+', r'paddingFill', ONE % ('zero', '0')), (r'cudnnGet\w+', r'paddingFill', ONE % ('fill', '9')),
@@ -535,7 +540,7 @@ class Cudnn(Named):
         (r'cudnn\w*Conv1d\w*', 'batch', '2'), (r'cudnn\w*Conv1d\w*', 'dim', '4'), (r'cudnn\w*Conv1d\w*', 'seqLen', '128'),
         (r'cudnn\w*Conv1d\w*', 'kernelSize(Proj)?', '3'), (r'cudnn\w*Conv1d\w*', 'kernelSizeMixer', '8'),
         (r'cudnnMultiHead\w+', r'(weight|workSpace|reserveSpace)SizeInBytes', '*e.Host<size_t>("{p}", api::Junk)'),
-        (r'\w*', r'[wW]orkspaceSizeInBytes|workSpaceSizeInBytes|workSpaceSize', '16 << 20'), (r'\w*', r'reserveSpaceSize(InBytes)?', '8 << 20'), (r'\w*', r'weight\w*Size(InBytes)?|max_size', '16384'),
+        (r'\w*', r'[wW]orkspaceSizeInBytes|workSpaceSizeInBytes|workSpaceSize', '32 << 20'), (r'\w*', r'reserveSpaceSize(InBytes)?', '8 << 20'), (r'\w*', r'weight\w*Size(InBytes)?|max_size', '16384'),
         (r'\w*Dropout\w+', 'stateSizeInBytes', 'api::kStatesSize'), (r'\w*', 'indicesSizeInBytes', '16384'), (r'\w*', r'dropout', '0.5'), (r'\w*', r'seed', '11'),
         (r'cudnn\w*Norm\w+', 'groupCnt', '1'), (r'\w*', r'epsilon', '1e-3'), (r'\w*', r'exponentialAverageFactor', '0.25'), (r'\w*', r'requestedAlgoCount', '4'),
         (r'cudnnSetFilter4d\w+', r'h|w', '3'), (r'cudnnSetTensor4dDescriptor\w*', r'n', '2'), (r'cudnnSet(Filter|Tensor)4d\w+', r'[kchw]|hStride', '4'),
@@ -582,6 +587,14 @@ class Cudnn(Named):
         ('lstm-padded', 'GetRNNTempSpaceSizes RNNForward RNNBackwardData_v8 RNNBackwardWeights_v8',
          [('rnnDesc', 'e.Object<cudnnRNNDescriptor_t>("padded", api::make<{T}>)'), ('devSeqLengths', 'e.Given<int32_t>("lengths", {4, 3}, true)'),
           ('xDesc|yDesc', 'e.Object<cudnnRNNDataDescriptor_t>("paddedData", api::make<{T}>)')]),
+        ('lstm-packed', 'GetRNNTempSpaceSizes RNNForward RNNBackwardData_v8 RNNBackwardWeights_v8',
+         [('xDesc|yDesc', 'e.Object<cudnnRNNDataDescriptor_t>("packedData", api::make<{T}>)')]),
+        ('lstm-dropout', 'GetRNNTempSpaceSizes RNNForward RNNBackwardData_v8 RNNBackwardWeights_v8',
+         [('rnnDesc', 'e.Object<cudnnRNNDescriptor_t>("dropping", api::make<{T}>)'), ('[hc]Desc', TENSOR % 'states')]),
+        ('spread', 'ScaleTensor ActivationForward ActivationBackward AddTensor', [(r'\w*Desc(?<!activationDesc)', TENSOR % 'spread')]),
+        ('scaled', 'BackendExecute', [('executionPlan', 'e.Object<cudnnBackendDescriptor_t>("scaledPlan", api::make<{T}>)'),
+                                      ('variantPack', 'e.Object<cudnnBackendDescriptor_t>("scaledPack", api::make<{T}>)')]),
+        ('residual', 'GetMultiHeadAttnBuffers MultiHeadAttnForward', [('residuals', 'e.Device<float>("residuals", api::Vector)')]),
         ('sequences', 'CreateSeqDataDescriptor SetSeqDataDescriptor GetSeqDataDescriptor DestroySeqDataDescriptor'),
         ('attention', 'CreateAttnDescriptor SetAttnDescriptor GetAttnDescriptor DestroyAttnDescriptor'),
         ('attending', 'GetMultiHeadAttnBuffers GetMultiHeadAttnWeights MultiHeadAttnForward MultiHeadAttnBackwardData MultiHeadAttnBackwardWeights'),
@@ -593,7 +606,7 @@ class Cudnn(Named):
         ('fusedPlan', 'CreateFusedOpsPlan MakeFusedOpsPlan FusedOpsExecute DestroyFusedOpsPlan'),
         ('fusedConstants', 'CreateFusedOpsConstParamPack SetFusedOpsConstParamPackAttribute GetFusedOpsConstParamPackAttribute DestroyFusedOpsConstParamPack',
          [('paramLabel', 'CUDNN_PARAM_BN_MODE'), ('param', 'e.Host<int>("param", api::Constant, 1)')]),
-        ('fusedVariants', 'CreateFusedOpsVariantParamPack SetFusedOpsVariantParamPackAttribute@ptr=e.Device<float>("ptr",~api::Vector) '
+        ('fusedVariants', 'CreateFusedOpsVariantParamPack SetFusedOpsVariantParamPackAttribute@ptr=e.Pinned(e.Device<float>("ptr",~api::Vector)) '
          'GetFusedOpsVariantParamPackAttribute@ptr=&e.Object<void~*>("&ptr") DestroyFusedOpsVariantParamPack',
          [('paramLabel', 'CUDNN_PTR_BN_SCALE')]),
         ('backend', 'BackendCreateDescriptor BackendSetAttribute '
@@ -665,6 +678,7 @@ class Nvjpeg(Named):
 class CublasLt(Named):
     """Descriptors are kept by the client, and travel with every call that uses them."""
     headers, prefix, short, support, link = ['cublasLt.h'], r'cublasLt\w+', 'cublasLt', 'cublasLt_values.h', ['cublasLt']
+    BY_HAND = [(r'cublasLt(Matmul|MatrixTransform)', r'[ABCD]|alpha|beta|workspace')]
     OBJECTS = r'cublasLt(Handle|MatrixLayout|MatmulDesc|MatrixTransformDesc|MatmulPreference|EmulationDesc)_t'
     ALIAS = {'operationDesc': 'matmulDesc', 'computeDesc': 'matmulDesc'}
     ENUMS = {'cublasComputeType_t': 'CUBLAS_COMPUTE_32F', 'cublasLtMatrixLayoutAttribute_t': 'CUBLASLT_MATRIX_LAYOUT_LD',
@@ -685,6 +699,8 @@ class CublasLt(Named):
                (r'\w*TransformDescInit_internal', 'size', 'sizeof(cublasLtMatrixTransformDescOpaque_t)'), (r'\w*Emulation\w+', 'size', 'sizeof(cublasLtEmulationDescOpaque_t)'),
                (r'\w*', r'rows|cols|ld', '8'), (r'\w*', r'requestedAlgoCount|groupCount', '2'), (r'\w*', 'capacity', '50'), (r'\w*', 'workspaceSizeInBytes', '16 << 20')]
     KINDS = [(r'\w*', 'A', 'Dense'), (r'\w*', 'B|C', 'General')]
+    PRODUCT = 'e.Object<cublasLtMatmulDesc_t>("%s", api::make<{T}>)'
+    LAYOUT = 'e.Object<cublasLtMatrixLayout_t>("%s", api::make<{T}>)'
     FLOWS = [
         ('handle', 'Create Destroy', [('lightHandle', '{h}e.Object<cublasLtHandle_t>("own")')]),
         ('layout', 'MatrixLayoutCreate MatrixLayoutSetAttribute MatrixLayoutGetAttribute MatrixLayoutDestroy'), ('grouped', 'GroupedMatrixLayoutCreate MatrixLayoutDestroy'),
@@ -694,6 +710,20 @@ class CublasLt(Named):
         ('emulation', 'EmulationDescCreate EmulationDescSetAttribute EmulationDescGetAttribute EmulationDescDestroy'), ('cache', 'HeuristicsCacheSetCapacity HeuristicsCacheGetCapacity'),
         ('matmul', 'Matmul'), ('chosen', 'MatmulAlgoGetHeuristic MatmulAlgoCheck MatmulAlgoCapGetAttribute MatmulAlgoConfigGetAttribute MatmulAlgoConfigSetAttribute Matmul', [('algo', 'api::proposed(e)')]),
         ('listed', 'MatmulAlgoGetIds MatmulAlgoInit@algoId=*e.Host<int>("algoIdsArray",~api::Junk) MatmulAlgoCheck'),
+        # What the description of a product points to, and more matrices.
+        ('biased', 'Matmul', [('computeDesc', PRODUCT % 'biased')]), ('gelu', 'Matmul', [('computeDesc', PRODUCT % 'gelu')]),
+        ('gradient', 'Matmul', [('computeDesc', PRODUCT % 'gradient')]), ('reluGradient', 'Matmul', [('computeDesc', PRODUCT % 'reluGradient')]),
+        ('byColumns', 'Matmul', [('computeDesc', PRODUCT % 'byColumns')]),
+        ('onDevice', 'Matmul', [('computeDesc', PRODUCT % 'onDevice'), ('alpha|beta', 'e.Device<{T}>("{p}", api::Vector)')]),
+        ('forEachRow', 'Matmul', [('computeDesc', PRODUCT % 'forEachRow'), ('[ABCD]desc', LAYOUT % 'bytes'), ('alpha', 'e.Device<{T}>("{p}", api::Vector)')]),
+        ('batch', 'Matmul', [('[ABCD]desc', LAYOUT % 'two')]),
+        ('batchBiased', 'Matmul', [('computeDesc', PRODUCT % 'twoBiased'), ('[ABCD]desc', LAYOUT % 'two')]),
+        ('tiles', 'MatrixTransform', [('B', 'nullptr'), ('beta', 'e.Host<{T}>("zero", api::Constant, 0)'),
+                  ('Bdesc', 'nullptr'), ('Adesc', LAYOUT % 'bytes'), ('Cdesc', LAYOUT % 'tiles')]),
+        ('fromTiles', 'MatrixTransform', [('B', 'nullptr'), ('beta', 'e.Host<{T}>("zero", api::Constant, 0)'),
+                  ('Bdesc', 'nullptr'), ('Adesc', LAYOUT % 'tiles'), ('Cdesc', LAYOUT % 'bytes')]),
+        ('transformOnDevice', 'MatrixTransform', [('transformDesc', 'e.Object<cublasLtMatrixTransformDesc_t>("onDevice", api::make<{T}>)'),
+                                                  ('alpha|beta', 'e.Device<{T}>("{p}", api::Vector)')]),
         ('transform', 'MatrixTransform', [('Bdesc', 'e.Object<cublasLtMatrixLayout_t>("rows", api::make<{T}>)')]),
     ]
 

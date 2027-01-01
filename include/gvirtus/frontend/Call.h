@@ -40,8 +40,9 @@ constexpr std::int64_t kUnknown = INT64_MIN;  // a count that could not be deter
  */
 class Call {
  public:
-  explicit Call(const char *routine)
-      : mRoutine(routine), mFrontend(Frontend::GetFrontend()), mInput(Acquire(mFrontend)) {
+  /** `function`: what the program called, if the backend has a routine of another name for it. */
+  explicit Call(const char *routine, const char *function = nullptr)
+      : mRoutine(routine), mFunction(function == nullptr ? routine : function), mFrontend(Frontend::GetFrontend()), mInput(Acquire(mFrontend)) {
     mInput->Add<std::uint64_t>(0);  // total size of the results, see Invoke()
   }
 
@@ -442,6 +443,7 @@ class Call {
   }
 
   const char *mRoutine;
+  const char *mFunction;
   Frontend *mFrontend;
   communicators::Buffer *mInput;
   size_t mShift = 0;  // bytes in mExternals

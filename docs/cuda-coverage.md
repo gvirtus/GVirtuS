@@ -14,8 +14,8 @@ build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 
 | Runtime (`libcudart`) | 435 | 287 | 116 | 32 | 2 |
 | Driver (`libcuda`) | 656 | 453 | 158 | 45 | 3 |
 | cuBLAS | 742 | 731 | 4 | 7 | 0 |
-| cuBLASLt | 177 | 26 | 18 | 133 | 0 |
-| cuDNN 9 | 222 | 209 | 9 | 4 | 0 |
+| cuBLASLt | 177 | 22 | 22 | 133 | 0 |
+| cuDNN 9 | 222 | 205 | 13 | 4 | 0 |
 | cuFFT | 59 | 46 | 11 | 2 | 0 |
 | cuRAND | 27 | 23 | 4 | 0 | 0 |
 | cuSOLVER | 910 | 579 | 2 | 329 | 5 |
@@ -24,7 +24,7 @@ build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 
 | nvJPEG | 78 | 66 | 12 | 0 | 0 |
 | NVML | 376 | 353 | 20 | 3 | 0 |
 | NPP (11 libraries) | 13 667 | 12 539 | 1 | 1 127 | 4 |
-| **Total** | 18 002 | 15 751 | 358 | 1 893 | 14 |
+| **Total** | 18 002 | 15 743 | 366 | 1 893 | 14 |
 
 *Generated* and *by hand* functions are forwarded. *Undeclared* functions are
 exported by the NVIDIA library but absent from the headers GVirtuS reads: private
@@ -40,6 +40,7 @@ supported" and name the parameter. What is left is:
   device; `cusolverRfBatchSolve`, for the size of whose work area we have no reliable source;
 * four functions of NPP on the contours of labels, whose lists have a length that only
   another result tells;
+* in CUDA 13, `cublasLtGroupedMatrixLayoutCreate`, whose lists of sizes the layout keeps;
 * external memory and semaphores, and `cuMemGetHandleForAddressRange`, which cannot work
   across a network for another reason, explained below.
 
@@ -52,13 +53,14 @@ client, so the array is copied to device memory for the time of the call, and ba
 kernel can write it; see [data flow](data-flow.md#arrays-for-the-kernels-in-host-memory).
 The extent comes from the other arguments, as the reference gives it: leading dimensions,
 increments, number of non-zeros, the size that the library itself asks for a work area.
+For cuDNN and cuBLASLt it is in the descriptors of the tensors and of the matrices.
 
 These limits remain:
 
 * the call waits for the kernel, and the array crosses the network twice. Device memory
   is faster, as it is natively;
-* the arrays of a cuSPARSE object are sent again before each call that uses it, because
-  the program can have changed them;
+* the arrays of a cuSPARSE object, and the states of a dropout descriptor of cuDNN, are
+  sent again before each call that uses them, because the program can have changed them;
 * the content of a work area is not returned;
 * a work area whose size the program never asked to the library is refused: for cuSPARSE
   the size has to come from the corresponding `_bufferSize` function. So are a batch of
@@ -67,11 +69,18 @@ These limits remain:
   rows of the chroma plane that the image does not have;
 * a list in *device* memory that contains addresses of ordinary memory of the program
   cannot be translated, because the client does not see it;
-* the tensors and the work areas of cuDNN, and the matrices of `cublasLtMatmul` and
-  `cublasLtMatrixTransform`, still are forwarded **as addresses without a check**. In
-  ordinary host memory the kernel fails on the server, or reads something else if the
-  server uses the same address. Pinned memory works. An earlier version of this page
-  named only NPP and cuSPARSE, which are now checked.
+* cuDNN refuses ordinary memory in the parameters of a fused operation
+  (`cudnnSetFusedOpsVariantParamPackAttribute`), in the tensors of an operation added to a
+  graph of CUDA, which runs later, and where the size of a tensor is given for one
+  execution only, or is not known. Numbers that the library reads on the host
+  (`CUDNN_ATTR_TENSOR_IS_BY_VALUE`) have none of these limits;
+* cuBLASLt refuses ordinary memory for matrices described by a list of addresses or in two
+  planes, for types smaller than a byte, for more than one scale factor for each matrix, and
+  for the auxiliary matrix of an epilogue unless the result is stored by columns, and for the
+  numbers of bits that the emulation of double precision reports.
+
+Every refusal prints a warning and returns an error. Of these cases, the tests cover pinned
+memory in fused operations and in graphs of CUDA, and it works.
 
 ### What is tested
 

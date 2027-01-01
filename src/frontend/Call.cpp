@@ -47,7 +47,7 @@ std::atomic<bool> shares_with_processes{false};
 
 void Call::Refuse(const char *reason) {
     mRefused = true;
-    Frontend::Warn(std::string(mRoutine) + ": " + reason + " cannot be forwarded, the call was not executed");
+    Frontend::Warn(std::string(mFunction) + ": " + reason + " cannot be forwarded, the call was not executed");
 }
 
 void Call::Missing(const char *routine) {

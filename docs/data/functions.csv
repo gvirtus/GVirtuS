@@ -16,7 +16,7 @@ cuda,library,gpu,functions,differs,refused,same,same_nothing_written,status_only
 12.8,nvml,Tesla V100,350,0,0,72,28,56,1,172,16,0,5
 12.8,cublas,Tesla V100,735,0,0,682,53,0,0,0,0,0,0
 12.8,cublasLt,Tesla V100,45,0,0,21,23,0,0,0,0,1,0
-12.8,cudnn,Tesla V100,218,0,0,115,95,0,6,2,0,0,0
+12.8,cudnn,Tesla V100,218,0,1,114,95,0,6,2,0,0,0
 12.8,cufft,Tesla V100,55,0,0,25,25,0,0,5,0,0,0
 12.8,curand,Tesla V100,29,0,0,15,11,0,0,1,0,2,0
 12.8,cusolver,Tesla V100,606,0,0,457,106,0,0,32,5,6,0
@@ -41,7 +41,7 @@ cuda,library,gpu,functions,differs,refused,same,same_nothing_written,status_only
 13.5,nvml,RTX PRO 6000 Blackwell,413,0,2,79,39,60,2,207,19,0,5
 13.5,cublas,RTX PRO 6000 Blackwell,747,0,0,688,59,0,0,0,0,0,0
 13.5,cublasLt,RTX PRO 6000 Blackwell,54,0,0,19,26,0,7,1,0,1,0
-13.5,cudnn,RTX PRO 6000 Blackwell,235,0,0,124,97,0,12,2,0,0,0
+13.5,cudnn,RTX PRO 6000 Blackwell,235,0,0,129,98,0,6,2,0,0,0
 13.5,cufft,RTX PRO 6000 Blackwell,56,0,0,24,27,0,0,5,0,0,0
 13.5,curand,RTX PRO 6000 Blackwell,29,0,0,16,11,0,0,0,0,2,0
 13.5,cusolver,RTX PRO 6000 Blackwell,620,0,0,498,116,0,0,0,0,6,0

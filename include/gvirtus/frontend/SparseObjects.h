@@ -18,12 +18,12 @@ namespace gvirtus::frontend::sparse {
 struct Array {
     const void *host = nullptr;    // as the program knows it
     const void *device = nullptr;  // as the library knows it
-    Extent extent;                 // without batches
+    Extent extent;                 // without the batches that are set later
     size_t element = 0;
     bool entries = false;                // one element for each non-zero, whose number may change
     bool owned = false;                  // `device` is a copy
     std::int64_t count = 1, stride = 0;  // of the batches, in elements
-    size_t Size() const { return Repeated(extent, stride, count, element).Span(); }
+    size_t Size() const { return count > 1 ? Repeated(extent, stride, count, element).Span() : extent.Span(); }
 };
 struct Object {
     std::vector<Array> arrays;

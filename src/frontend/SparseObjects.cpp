@@ -107,7 +107,7 @@ bool owns(const Object &object) {
 }
 
 void failed(const char *what) {
-    gvirtus::frontend::Frontend::Warn(std::string("cuSPARSE: arrays in host memory could not be ") + what);
+    gvirtus::frontend::Frontend::Warn(std::string("arrays in host memory could not be ") + what);
 }
 
 // Work areas

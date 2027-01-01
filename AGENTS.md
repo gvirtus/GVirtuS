@@ -19,9 +19,9 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
-| `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory of the objects of cuSPARSE: a copy on the device as long as the object |
-| `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects of cuSPARSE |
-| `plugins/generated/overrides` | what cannot be generated |
+| `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
+| `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
+| `plugins/generated/overrides` | what cannot be generated. `<library>_client.h`: what the generated client calls, such as the size of a tensor; `cudnn_frontend_graphs.cpp`: graphs of cuDNN |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
 | `include/gvirtus/protocol`, `transport` | experimental Protocol v2, not used at run time |
 
