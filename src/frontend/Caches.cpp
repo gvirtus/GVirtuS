@@ -41,7 +41,8 @@ bool ActivePrimaryContext(int device, unsigned *flags) {
 void RememberActivePrimaryContext(int device, unsigned flags) {
     if (device < 0 || device >= kDevices) return;
     const pid_t self = getpid();
-    if (primary_owner.exchange(self) != self) ForgetPrimaryContexts(), primary_owner = self;
+    // First what the parent knew: another thread may look as soon as the owner is this process.
+    if (primary_owner.load(std::memory_order_acquire) != self) ForgetPrimaryContexts(), primary_owner = self;
     primary[device].store((static_cast<std::uint64_t>(flags) << 1) | 1, std::memory_order_release);
 }
 

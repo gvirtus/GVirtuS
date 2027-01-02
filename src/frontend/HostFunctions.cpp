@@ -2,6 +2,7 @@
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Call.h>
 #include <gvirtus/frontend/HostFunctions.h>
+#include <gvirtus/frontend/Threads.h>
 
 #include <atomic>
 #include <cstdint>
@@ -83,7 +84,7 @@ void *publish(const HostFunction &function) {
     static std::once_flag once;
     std::call_once(once, [] {
         in_use = true;
-        std::thread(serve).detach();
+        StartHelperThread(serve);
     });
     auto *copy = new HostFunction(function);
     std::lock_guard<std::mutex> lock(mutex);

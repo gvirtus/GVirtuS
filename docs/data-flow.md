@@ -299,6 +299,25 @@ connections: when the last thread that used CUDA ends, its connection stays open
 device memory belongs to the process and not to the thread. The sequence is in
 [The communication protocol](protocol.md#opening-a-connection).
 
+## Threads and processes
+
+A program may call CUDA from any number of threads, made with pthreads, C++ or OpenMP, and from any number of
+processes, as with MPI. Each process has a session, and each thread a connection; the [order](protocol.md#order)
+between the threads is kept, so that barriers and locks mean what they mean natively. What the client does for
+threads:
+
+| The program | The client |
+| --- | --- |
+| ends a thread | releases its connection and buffers after the destructors of its `thread_local` objects and of `pthread_key_create`, which may still call CUDA. The blocks that the server used for its copies serve other threads |
+| calls `pthread_cancel` | the thread ends at the next point between two calls, never in the middle of a message |
+| blocks signals in all its threads | `SIGSEGV` and `SIGBUS` stay open, because page faults bring the content of shared memory. `pthread_sigmask` and `sigprocmask` succeed |
+| installs a handler for `SIGSEGV`, as MPI and UCX do | the handler is called for the faults that are not ours; `sigaction` returns the one of the program |
+| binds its threads to cores | the threads that the client adds for large copies use all the processors that the process had at the start, and their number depends on these |
+| calls `fork()` | the child can end with `exit()`. As natively, it cannot use the CUDA context of its parent |
+
+Signals are replaced by name, as `read` and `write` are: with a C library older than 2.34, a program that names
+`libpthread` before the CUDA runtime gets those of the system, unless it is started by `gvirtus-run`.
+
 ## When something fails
 
 The program must receive an error, soon, and the server must free what the client had.

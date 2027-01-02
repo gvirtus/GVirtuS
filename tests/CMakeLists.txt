@@ -45,6 +45,13 @@ if(NOT WIN32)
     target_compile_definitions(lanes-test PRIVATE GVIRTUS_TCP_NO_PLUGIN_FACTORY)
     target_link_libraries(lanes-test PRIVATE gvirtus-frontend Threads::Threads)
     add_test(NAME lanes COMMAND lanes-test)
+
+    add_executable(threads-test frontend/ThreadsTest.cpp)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")  # the functions of the C library that it replaces
+        target_sources(threads-test PRIVATE ${PROJECT_SOURCE_DIR}/src/frontend/SystemCalls.cpp)
+    endif()
+    target_link_libraries(threads-test PRIVATE gvirtus-frontend Threads::Threads ${CMAKE_DL_LIBS})
+    add_test(NAME threads COMMAND threads-test)
 endif()
 
 if(TARGET gvirtus-backend)
@@ -54,7 +61,7 @@ if(TARGET gvirtus-backend)
     target_include_directories(session-test PRIVATE
             ${PROJECT_SOURCE_DIR}/src/backend ${PROJECT_SOURCE_DIR}/src/communicators/tcp)
     target_compile_definitions(session-test PRIVATE GVIRTUS_TCP_NO_PLUGIN_FACTORY)
-    target_link_libraries(session-test PRIVATE gvirtus-communicators Threads::Threads)
+    target_link_libraries(session-test PRIVATE gvirtus-communicators ${LIBLOG4CPLUS} Threads::Threads)
     add_test(NAME session COMMAND session-test)
 endif()
 
@@ -69,7 +76,7 @@ add_custom_target(gvirtus-hardware-independent-tests DEPENDS
         pack-test
         tcp-communicator-test)
 if(TARGET shared-memory-test)
-    add_dependencies(gvirtus-hardware-independent-tests shared-memory-test lanes-test)
+    add_dependencies(gvirtus-hardware-independent-tests shared-memory-test lanes-test threads-test)
 endif()
 if(TARGET session-test)
     add_dependencies(gvirtus-hardware-independent-tests session-test)
@@ -83,4 +90,7 @@ endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_NM)
     add_test(NAME client-symbols
             COMMAND sh -c "! ${CMAKE_NM} -DC $<TARGET_FILE:gvirtus-frontend> | grep std::filesystem")
+    # Nor have a library that starts threads in the program.
+    add_test(NAME client-libraries
+            COMMAND sh -c "! ldd $<TARGET_FILE:gvirtus-frontend> | grep log4cplus")
 endif()

@@ -7,6 +7,7 @@
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
 #include <gvirtus/frontend/GraphMemory.h>
+#include <gvirtus/frontend/Threads.h>
 
 #include <cstring>
 #include <functional>
@@ -511,6 +512,10 @@ class Call {
     mResultSize += size + 16;  // alignment included
   }
 
+  const NotCancelled mWhole;  // the first: also while the connection is opened
+  /** Addresses of pinned memory, or of its copies, that this thread has sent: this call too, if the number changes. */
+  static unsigned &Translations();
+  const unsigned mTranslations = Translations();
   const char *mRoutine;
   const char *mFunction;
   Frontend *mFrontend;

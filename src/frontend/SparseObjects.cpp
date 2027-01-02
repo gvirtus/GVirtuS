@@ -1,4 +1,5 @@
 #include <gvirtus/frontend/SparseObjects.h>
+#include <gvirtus/frontend/Threads.h>
 
 #include <algorithm>
 #include <atomic>
@@ -104,7 +105,10 @@ Areas &work() {
     return *value;
 }
 /** Areas that the next call uses, if a stream is being captured. */
-thread_local gvirtus::frontend::graph_memory::Links next_areas;
+struct NextAreas;
+gvirtus::frontend::graph_memory::Links &next_areas() {
+    return gvirtus::frontend::ThreadOwned<NextAreas, gvirtus::frontend::graph_memory::Links>();
+}
 /** Programs that take a new area for each operation do not fill the device. */
 constexpr size_t kAreas = 16;
 }  // namespace
@@ -279,7 +283,7 @@ void NeedWork(const char *family, std::int64_t size) {
 void *Work(void *pointer, const char *family, const void *handle, const void *state, bool first) {
     if (pointer == nullptr || AddressSpace::Find(pointer)) return pointer;
     const auto use = [](const Area &area) {
-        if (!graph_memory::NoCapture()) next_areas.push_back(graph_memory::Use(area.block, nullptr, 0, false));
+        if (!graph_memory::NoCapture()) next_areas().push_back(graph_memory::Use(area.block, nullptr, 0, false));
         return area.Device();
     };
     Areas &all = work();
@@ -320,9 +324,9 @@ void *Work(void *pointer, const char *family, const void *handle, const void *st
 }
 
 void AttachWork(Call &call) {
-    if (next_areas.empty()) return;
-    call.Include(next_areas);
-    next_areas.clear();
+    if (next_areas().empty()) return;
+    call.Include(next_areas());
+    next_areas().clear();
 }
 
 void Prepared(const void *pointer, const void *state) {

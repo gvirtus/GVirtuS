@@ -32,6 +32,7 @@ constexpr unsigned kMapped = 2;  // cudaHostAllocMapped
 // being prepared or decoded, so they only use buffers of their own.
 bool exchange(const char *routine, const Buffer &input, const std::vector<Frontend::External> &externals,
               void *destination, size_t size, ManagedMemory::Store store = nullptr) {
+    const gvirtus::frontend::NotCancelled whole;
     Frontend *frontend = Frontend::GetFrontend();
     size_t payload = 0;
     const int previous = frontend->GetExitCode();  // of a call still being completed
@@ -143,6 +144,8 @@ int host_memory::Free(void *pointer) {
 
 int host_memory::Register(void *pointer, size_t size, unsigned flags) {
     if (pointer == nullptr || size == 0) return kInvalidValue;
+    static auto *mutex = new std::mutex();
+    std::lock_guard<std::mutex> lock(*mutex);  // of two threads with the same block, one is told
     if (AddressSpace::Find(pointer)) return kAlreadyRegistered;
     AddressSpace::Add(pointer, size, AddressSpace::Kind::PinnedHost, flags | kMapped | kRegistered);
     return kSuccess;
@@ -184,9 +187,10 @@ int host_memory::DevicePointer(void **device, void *host) {
         const int error = call.Status(kErrors);
         if (error != kSuccess) return error;
         range.remote = reinterpret_cast<std::uintptr_t>(remote);
-        AddressSpace::SetRemote(reinterpret_cast<void *>(range.base), remote);
-        AddressSpace::Add(remote, range.size, AddressSpace::Kind::Device);
+        AddressSpace::Add(remote, range.size, AddressSpace::Kind::Device, AddressSpace::kMirror);
         ManagedMemory::Attach(reinterpret_cast<void *>(range.base), remote, range.size, !(range.flags & kRegistered));
+        // The last: a thread that finds it launches its kernel, which must find the content there.
+        AddressSpace::SetRemote(reinterpret_cast<void *>(range.base), remote);
     }
     *device = reinterpret_cast<void *>(range.remote + (reinterpret_cast<std::uintptr_t>(host) - range.base));
     return kSuccess;

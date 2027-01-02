@@ -9,6 +9,8 @@ The GPU Virtualization Service (GVirtuS) presented in this work tries to fill th
 ![Architecture](docs/figures/architecture.svg)
 
 * **Unmodified programs**: CUDA applications, PyTorch and TensorFlow run on a GPU that is on another machine.
+* **Parallel programs**: pthreads, OpenMP and MPI, also together; see [MPI and
+  OpenMP](docs/deployment.md#mpi-and-openmp).
 * **Large language models**: [Ollama on a remote GPU](examples/ollama/README.md), measured against the processor and the native GPU, on a cluster, on workstations and from a Mac; and [a model of one billion parameters](examples/llm/README.md) trained and run with PyTorch, on one GPU and on several nodes.
 * **Scientific applications**: [CUDASW++, LAMMPS, GPU-BLAST and MCX](examples/applications/README.md), with the time, and a check that each result is the native one.
 * **All the CUDA libraries**: runtime, driver, NVML, cuBLAS, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP, nvJPEG. The wrappers are generated from the installed toolkit; tested with CUDA 12.0, 12.8, 13.2 and 13.5. See [what is covered, and what is not](docs/cuda-coverage.md).

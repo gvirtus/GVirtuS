@@ -22,6 +22,7 @@
 
 using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Frontend;
+using gvirtus::frontend::ThreadOwned;
 using gvirtus::frontend::ManagedMemory;
 using namespace gvirtus::cudart;
 
@@ -253,8 +254,13 @@ namespace {
 cudaError_t capture_info(bool per_thread, cudaStream_t stream, cudaStreamCaptureStatus *state, unsigned long long *id,
                          cudaGraph_t *graph, const cudaGraphNode_t **dependencies, const void **edges, size_t *count) {
     // The lists stay valid until the next call of this thread.
-    static thread_local std::vector<cudaGraphNode_t> nodes(64);
-    static thread_local std::vector<std::uint64_t> data(64);
+    struct Lists {
+        std::vector<cudaGraphNode_t> nodes{std::vector<cudaGraphNode_t>(64)};
+        std::vector<std::uint64_t> data{std::vector<std::uint64_t>(64)};
+    };
+    Lists &lists = ThreadOwned<Lists, Lists>();
+    auto &nodes = lists.nodes;
+    auto &data = lists.data;
     for (;;) {
         cudaStreamCaptureStatus s = cudaStreamCaptureStatusNone;
         unsigned long long i = 0;

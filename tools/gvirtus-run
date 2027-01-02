@@ -34,4 +34,11 @@ for name in cuda cudart cublasLt cublas cufft cusparse cusolver cudnn nvjpeg nvi
 done
 export LD_LIBRARY_PATH="$frontend:$home/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export LD_PRELOAD="$preload${LD_PRELOAD:+:$LD_PRELOAD}"
+# Memory that the GPU shares with the program is protected, and only the process that owns it can look at it. So MPI
+# must copy its messages, and neither let another process (XPMEM, CMA) read them in place, nor keep them registered with
+# a network adapter, which would send an old content. Choices of the user have the precedence.
+export UCX_RNDV_THRESH="${UCX_RNDV_THRESH-inf}" UCX_RCACHE_ENABLE="${UCX_RCACHE_ENABLE-n}"
+export OMPI_MCA_btl="${OMPI_MCA_btl-^uct,openib,ofi}"
+export OMPI_MCA_smsc="${OMPI_MCA_smsc-^xpmem,cma,knem}"
+export OMPI_MCA_btl_vader_single_copy_mechanism="${OMPI_MCA_btl_vader_single_copy_mechanism-none}"
 exec "$@"

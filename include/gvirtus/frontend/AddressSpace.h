@@ -1,5 +1,7 @@
 #pragma once
 
+#include <signal.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -22,6 +24,8 @@ class AddressSpace {
     std::uintptr_t remote;  ///< backend address of a host block, 0 if it has none
   };
 
+  /** For device memory: the copy of a block of pinned memory, that the program sees too. */
+  static constexpr unsigned kMirror = 1;
   static void Add(const void *base, size_t size, Kind kind, unsigned flags = 0);
   /**
    * Device memory that the backend has just allocated. False, and nothing is recorded, if this process uses some of
@@ -99,6 +103,12 @@ class ManagedMemory {
   };
   static void SetCallbacks(const Callbacks &callbacks);
   /**
+   * The program, or a library such as UCX, sets or asks its action for a signal, as with sigaction(). True if the
+   * signal is one of those that resolve page faults: the action is kept for the faults that have nothing to do with the
+   * GPU.
+   */
+  static bool Handler(int number, const struct sigaction *action, struct sigaction *old);
+  /**
    * Maps [address, address + size); false if the range is already in use. The
    * block may share its pages with others. `initialized` tells that the backend
    * holds a meaningful content.
@@ -122,6 +132,8 @@ class ManagedMemory {
    * fetched a page that it shares with this one, without the effects of the request.
    */
   static void Recall(unsigned long released);
+  /** Whether some memory is compared, as Attach() says: only ReceiveFromDevice() brings there what the device wrote. */
+  static bool Compares();
   /** Called after an operation that may have waited for the device. */
   static void ReceiveFromDevice();
   /** Threads of this library do not count as threads of the program. */

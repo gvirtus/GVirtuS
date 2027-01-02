@@ -19,6 +19,7 @@
 using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Call;
 using gvirtus::frontend::Frontend;
+using gvirtus::frontend::ThreadOwned;
 using gvirtus::frontend::host_functions::HostFunction;
 namespace host_functions = gvirtus::frontend::host_functions;
 namespace host_memory = gvirtus::frontend::host_memory;
@@ -309,8 +310,13 @@ CUresult end_capture(const char *routine, bool per_thread, CUstream stream, CUgr
 CUresult capture_info(bool per_thread, CUstream stream, CUstreamCaptureStatus *state, cuuint64_t *id, CUgraph *graph,
                       const CUgraphNode **dependencies, const void **edges, size_t *count) {
     // The lists stay valid until the next call of this thread. The part of the server for the runtime does it.
-    static thread_local std::vector<CUgraphNode> nodes(64);
-    static thread_local std::vector<std::uint64_t> data(64);
+    struct Lists {
+        std::vector<CUgraphNode> nodes{std::vector<CUgraphNode>(64)};
+        std::vector<std::uint64_t> data{std::vector<std::uint64_t>(64)};
+    };
+    Lists &lists = ThreadOwned<Lists, Lists>();
+    auto &nodes = lists.nodes;
+    auto &data = lists.data;
     for (;;) {
         CUstreamCaptureStatus s = CU_STREAM_CAPTURE_STATUS_NONE;
         unsigned long long i = 0;

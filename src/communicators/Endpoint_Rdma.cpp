@@ -43,7 +43,8 @@ gvirtus::communicators::Endpoint &gvirtus::communicators::Endpoint_Rdma::protoco
 gvirtus::communicators::Endpoint_Rdma &gvirtus::communicators::Endpoint_Rdma::address(const std::string &address) {
   // IPv4 literal or host name. Anything else is a configuration error and must
   // not silently leave the endpoint without an address.
-  static const std::regex pattern{R"(^[[:alnum:]]([[:alnum:]_.-]*[[:alnum:]])?$)"};
+  // Never destroyed: a program may connect during exit().
+  static const auto &pattern = *new std::regex(R"(^[[:alnum:]]([[:alnum:]_.-]*[[:alnum:]])?$)");
   if (address.size() > 255 || !std::regex_match(address, pattern))
     throw std::string("Endpoint_Rdma: invalid server_address '") + address + "'.";
   _address = address;
@@ -51,7 +52,7 @@ gvirtus::communicators::Endpoint_Rdma &gvirtus::communicators::Endpoint_Rdma::ad
 }
 
 gvirtus::communicators::Endpoint_Rdma &gvirtus::communicators::Endpoint_Rdma::port(const std::string &port) {
-  static const std::regex pattern{R"(^[0-9]{1,5}$)"};
+  static const auto &pattern = *new std::regex(R"(^[0-9]{1,5}$)");
   if (!std::regex_match(port, pattern) || std::stoi(port) < 1 || std::stoi(port) > 65535)
     throw std::string("Endpoint_Rdma: invalid port '") + port + "'.";
   _port = static_cast<std::uint16_t>(std::stoi(port));

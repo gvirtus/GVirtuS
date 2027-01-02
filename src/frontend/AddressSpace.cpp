@@ -1,5 +1,6 @@
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
+#include <gvirtus/frontend/Threads.h>
 
 #include <fcntl.h>
 #include <signal.h>
@@ -193,16 +194,43 @@ std::atomic<int> helper_threads{0};
 std::atomic<pid_t> helpers_of{0};  // a forked process does not have them
 std::atomic<int> pinned_in_use{0};  // pinned regions that the host can access
 ManagedMemory::Callbacks callbacks{};
-struct sigaction previous_segv, previous_bus;
+/** What the program wants for page faults that are not ours. Replaced as a whole, since a fault may come meanwhile. */
+struct Actions {
+    std::atomic<const struct sigaction *> current{nullptr};
+    std::atomic<unsigned> next{0};
+    struct sigaction values[64];  // no allocation: sigaction() may be called by a signal handler
+
+    void Set(const struct sigaction &action) {
+        struct sigaction &place = values[next++ % 64];
+        place = action;
+        current = &place;
+    }
+} previous_segv, previous_bus;
+Actions &actions(int number) { return number == SIGBUS ? previous_bus : previous_segv; }
+std::atomic<bool> handling{false};
+thread_local bool for_the_system = false;  // this thread changes the real action: see ManagedMemory::Handler()
+
+void set_action(int number, const struct sigaction &action, struct sigaction *old) {
+    for_the_system = true;
+    sigaction(number, &action, old);
+    for_the_system = false;
+}
 
 void chain(int number, siginfo_t *info, void *context) {
-    const struct sigaction &previous = number == SIGBUS ? previous_bus : previous_segv;
+    const struct sigaction previous = *actions(number).current;
+    if (previous.sa_flags & SA_RESETHAND) {
+        struct sigaction none {};
+        none.sa_handler = SIG_DFL;
+        actions(number).Set(none);
+    }
     if (previous.sa_flags & SA_SIGINFO) {
         previous.sa_sigaction(number, info, context);
     } else if (previous.sa_handler != SIG_DFL && previous.sa_handler != SIG_IGN) {
         previous.sa_handler(number);
     } else {
-        signal(number, SIG_DFL);  // the faulting instruction runs again and dies
+        struct sigaction none {};
+        none.sa_handler = SIG_DFL;
+        set_action(number, none, nullptr);  // the faulting instruction runs again and dies
     }
 }
 
@@ -471,6 +499,7 @@ void lend(Region &region, Clock::duration cost) {
 void on_fault(int number, siginfo_t *info, void *context) {
     const auto address = reinterpret_cast<std::uintptr_t>(info->si_addr);
     const int error = errno;
+    const gvirtus::frontend::NotCancelled whole;
     constexpr int kAttempts = 100;  // another thread may never stop giving work to the device
     unsigned long idle_since = 0;
     for (int attempt = 0;; attempt++) {
@@ -651,6 +680,14 @@ bool AddressSpace::IsDevice(const void *address) {
     return Find(address, &range) && range.kind != Kind::PinnedHost;
 }
 
+bool ManagedMemory::Handler(int number, const struct sigaction *action, struct sigaction *old) {
+    if (!handling || for_the_system || (number != SIGSEGV && number != SIGBUS)) return false;
+    const struct sigaction before = *actions(number).current;
+    if (action != nullptr) actions(number).Set(*action);
+    if (old != nullptr) *old = before;
+    return true;
+}
+
 void ManagedMemory::SetCallbacks(const Callbacks &value) {
     std::lock_guard<std::recursive_mutex> lock(regions_mutex());
     if (callbacks.pull == nullptr) {
@@ -659,8 +696,13 @@ void ManagedMemory::SetCallbacks(const Callbacks &value) {
         // SA_NODEFER: resolving the fault runs ordinary code.
         action.sa_flags = SA_SIGINFO | SA_NODEFER | SA_ONSTACK;
         sigemptyset(&action.sa_mask);
-        sigaction(SIGSEGV, &action, &previous_segv);
-        sigaction(SIGBUS, &action, &previous_bus);  // macOS reports protection faults this way
+        for (int number : {SIGSEGV, SIGBUS}) {  // macOS reports protection faults with the second
+            struct sigaction before {};
+            sigaction(number, nullptr, &before);
+            actions(number).Set(before);
+            set_action(number, action, nullptr);
+        }
+        handling = true;
         pthread_atfork(before_fork, after_fork_in_parent, after_fork_in_child);
     }
     callbacks = value;
@@ -884,7 +926,7 @@ void ManagedMemory::Attach(void *host, void *remote, size_t size, bool whole_pag
     accessible().insert(first);
     region_count++;
     static std::once_flag once;
-    std::call_once(once, [] { std::thread(renew_leases).detach(); });
+    std::call_once(once, [] { gvirtus::frontend::StartHelperThread(renew_leases); });
 }
 
 void ManagedMemory::Unmap(void *address) {
@@ -972,6 +1014,8 @@ void ManagedMemory::DeclareHelperThread() {
     helper_threads++;
     helpers_of = getpid();
 }
+
+bool ManagedMemory::Compares() { return compared_count > 0; }
 
 void ManagedMemory::ReceiveFromDevice() {
     if (compared_count == 0) return;
