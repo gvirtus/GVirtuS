@@ -72,6 +72,7 @@ void surround(const std::function<void()> &run) {
 
 Block::~Block() {
     if (address == nullptr) return;
+    const servers::Scope scope(server);
     if (visible) AddressSpace::Remove(address);
     Call call(device ? "gvirtusWorkUnlink" : "cudaFreeHost");
     call.Remote(reinterpret_cast<std::uint64_t>(address));
@@ -79,6 +80,7 @@ Block::~Block() {
 }
 void Link::Push() const {
     if (size == 0) return;
+    const servers::Scope scope(block->server);
     Call call(block->device ? "gvirtusWorkPoke" : "gvirtusHostPoke");
     call.Value(reinterpret_cast<std::uint64_t>(Address()));
     call.Value<std::uint64_t>(size);
@@ -87,6 +89,7 @@ void Link::Push() const {
 }
 void Link::Pull() const {
     if (!written || size == 0) return;
+    const servers::Scope scope(block->server);
     std::vector<char> received(unsure ? size : 0);
     Call call(block->device ? "gvirtusWorkPeek" : "gvirtusHostPeek");
     call.Value(reinterpret_cast<std::uint64_t>(Address()));
@@ -114,7 +117,8 @@ std::shared_ptr<Block> search(std::vector<std::weak_ptr<Block>> &list, std::uint
             list.pop_back();
             continue;
         }
-        if (first < block->last && last > block->first && first >= block->host && last <= block->host + block->size)
+        if (block->server == servers::Current() && first < block->last && last > block->first && first >= block->host &&
+            last <= block->host + block->size)
             return block;
         i++;
     }
@@ -211,7 +215,7 @@ void *MakeWork(const void *pointer, size_t size, Links &links, int &error) {
     for (auto it = areas->begin(); it != areas->end();) it = it->second.expired() ? areas->erase(it) : std::next(it);
     const auto found = areas->find(pointer);
     if (found != areas->end()) entry->block = found->second.lock();
-    if (entry->block == nullptr || entry->block->size < size) {
+    if (entry->block == nullptr || entry->block->size < size || entry->block->server != servers::Current()) {
         entry->block = std::make_shared<Block>();
         entry->block->device = true;
         entry->block->size = size;

@@ -16,9 +16,12 @@ the one of the native execution.** Speed comes second, coverage third.
 | `src/frontend`, `include/gvirtus/frontend` | client: `Call` encodes, `AddressSpace` tells device from host memory and keeps shared memory coherent, `Frontend` owns connections |
 | `src/backend`, `include/gvirtus/backend` | server: `Backend` listens, `Session` serves one client process, `Arguments` decodes |
 | `src/communicators` | TCP, RDMA, UCX, security (TLS 1.3) |
+| `include/gvirtus/backend/Devices.h`, `src/backend/Devices.cpp` | which GPUs a client sees: each, one bond, or those of other servers |
+| `include/gvirtus/frontend/Servers.h` | with several servers: the one where a call goes, decided from its arguments |
 | `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
 | `include/gvirtus/communicators/Pack.h` | lossless packing of the parts of large copies |
 | `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST, MCX and GROMACS: how to build them, measure them and check their results |
+| `examples/multigpu` | front-ends without a GPU, back-ends with several, MPI or not: features and scaling |
 | `examples/openacc` | miniWeather and POT3D, written with OpenACC: how to build them, run them and check their results |
 | `examples/ollama` | language models with Ollama on the processor, on a native GPU and through GVirtuS: scripts, measures, charts |
 | `examples/llm` | a language model of one billion parameters in PyTorch, trained and run natively and through GVirtuS |
@@ -76,6 +79,8 @@ overrides is not finished until these pass:
   `AddressSpace`, `SystemCalls`, `HostMemory` or `gvirtus-run`;
 * `protocol_faults.py`, on each transport you can, if you touched `Frontend`, `Lanes`, `Transfer`, `Session` or a
   communicator; its test `vanished` runs alone and takes three minutes;
+* `examples/multigpu/scripts/bench.sh features`, if you touched `Devices` or `Servers`, or how a call finds its server: with
+  GPUs of several machines too;
 * `tests/benchmarks/overhead.cu`, if performance may change, and `first_copy.cpp`, if the lanes or their ring changed: a
   benchmark that repeats its copies does not see what the first one costs.
 
@@ -114,6 +119,11 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   connection that nobody reads: its end is behind the data, and does not arrive while the buffers are full.
 * **An answer kept by the client must be forgotten by every call that can change it.** Add that call to the rules next
   to those that use `caches::Forget`. After `fork()` nothing that was kept is valid.
+* **With several servers, a call has one.** It is that of its arguments (`servers::Scope`, and the tables of the generator), or of
+  the selected device. An object that outlives a call must not keep the server of its thread: see `Call::Leave`. A new kind of
+  handle needs an entry in the tables, or its calls go to the wrong machine. An override does by itself what the tables do for the
+  generated functions: `Call::Device` for the number of a device, `servers::Pushed` and the like for the context. What needs two
+  servers is refused.
 * **Order is global in a process.** Do not send requests around `Frontend`: the order
   numbers would have holes, and the server would wait for ever.
 * **The thread that runs functions for the server is one.** While it runs a function,

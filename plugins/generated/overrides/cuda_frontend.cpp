@@ -225,6 +225,8 @@ CUresult pack(Call &call, const Layout *layout, void **params, void **extra) {
         char *destination = call.Bytes(layout->total);
         for (size_t i = 0; i < layout->sizes.size(); i++)
             memcpy(destination + layout->offsets[i], params[i], layout->sizes[i]);
+        if (!host_memory::Reachable(destination, layout->offsets, layout->sizes))
+            return call.Refuse("a kernel with memory of a GPU of another server"), CUDA_SUCCESS;
         host_memory::TranslateParameters(destination, layout->offsets, layout->sizes);
         return CUDA_SUCCESS;
     }
@@ -243,9 +245,11 @@ CUresult pack(Call &call, const Layout *layout, void **params, void **extra) {
         char *destination = call.Bytes(size);
         memcpy(destination, buffer, size);
         // Packed as the layout says: with it, the pointers among them can be told from the rest.
-        if (layout != nullptr && layout->total <= size)
+        if (layout != nullptr && layout->total <= size) {
+            if (!host_memory::Reachable(destination, layout->offsets, layout->sizes))
+                return call.Refuse("a kernel with memory of a GPU of another server"), CUDA_SUCCESS;
             host_memory::TranslateParameters(destination, layout->offsets, layout->sizes);
-        else
+        } else
             host_memory::TranslateParameters(destination, size);
     }
     return CUDA_SUCCESS;
@@ -257,13 +261,14 @@ CUresult launch(int mode, const CUlaunchConfig &config, CUfunction function, voi
         CUresult error;
         layout = layout_of(function, error);
         if (layout == nullptr) return error;
-    } else if (extra != nullptr && AddressSpace::HasPinned()) {
+    } else if (extra != nullptr && (AddressSpace::HasPinned() || servers::Several())) {
         CUresult error;
         layout = layout_of(function, error);  // only to find the pointers: without it none is replaced
     }
     Call call("gvirtusDriverLaunch");
     call.Value<int>(mode);
     call.Value(function);
+    call.Near(config.hStream);
     call.Value(config);
     call.In(config.attrs, config.numAttrs * sizeof(CUlaunchAttribute));
     const CUresult error = pack(call, layout.get(), params, extra);
@@ -283,6 +288,7 @@ CUresult kernel_node(int operation, CUgraphNode *node, void *graph, const CUgrap
         if (layout == nullptr) return error;
     }
     Call call("gvirtusDriverKernelNode");
+    if (operation != 0 && node != nullptr) call.Near(*node);
     call.Value<int>(operation);
     call.InOut(node, sizeof(*node));
     call.Value(graph);
@@ -359,6 +365,7 @@ CUresult host_node(int operation, CUgraphNode *node, void *graph, const CUgraphN
                    CUhostFn function, void *data) {
     if (function == nullptr) return CUDA_ERROR_INVALID_VALUE;
     Call call("gvirtusHostNode");
+    if (operation != 0 && node != nullptr) call.Near(*node);
     call.Value<int>(operation);
     call.InOut(node, sizeof(*node));
     call.Opaque(graph);
@@ -375,6 +382,7 @@ namespace {
 CUresult any_node(int operation, int edges, CUgraphNode *node, void *graph, const CUgraphNode *dependencies,
                   const void *edge_data, size_t count, CUgraphNodeParams *params) {
     if (params == nullptr || node == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    const servers::Scope scope(servers::Of(graph != nullptr ? graph : *node));
     CUgraphNodeParams p = *params;
     std::shared_ptr<const Layout> layout;
     std::vector<CUgraph> bodies;
@@ -443,12 +451,13 @@ CUresult any_node(int operation, int edges, CUgraphNode *node, void *graph, cons
             break;
     }
     if (error != CUDA_SUCCESS) return error;
+    if (p.type == CU_GRAPH_NODE_TYPE_MEM_ALLOC) p.alloc.poolProps.location = call.AtPlace(p.alloc.poolProps.location);
     call.InOut(&p, sizeof(p));
     if (p.type == CU_GRAPH_NODE_TYPE_KERNEL) {
         error = pack(call, layout.get(), p.kernel.kernelParams, p.kernel.extra);
         if (error != CUDA_SUCCESS) return error;
     } else if (p.type == CU_GRAPH_NODE_TYPE_MEM_ALLOC) {
-        call.In(p.alloc.accessDescs, p.alloc.accessDescCount * sizeof(*p.alloc.accessDescs));
+        call.Places(p.alloc.accessDescs, p.alloc.accessDescCount * sizeof(*p.alloc.accessDescs));
     } else if (p.type == CU_GRAPH_NODE_TYPE_BATCH_MEM_OP) {
         call.In(batch.data(), batch.size() * sizeof(batch[0]));
     }
@@ -586,6 +595,7 @@ OVERRIDE(CUresult, cuLaunchCooperativeKernelMultiDevice, CUDA_LAUNCH_PARAMS *lis
         const auto layout = layout_of(list[i].function, error);
         if (layout == nullptr) return error;
         if (list[i].kernelParams == nullptr && !layout->sizes.empty()) return CUDA_ERROR_INVALID_VALUE;
+        call.Near(list[i].hStream);
         call.Value(list[i]);
         call.In(layout->offsets.data(), layout->offsets.size() * sizeof(layout->offsets[0]));
         error = pack(call, layout.get(), list[i].kernelParams, nullptr);
@@ -611,7 +621,10 @@ OVERRIDE(CUresult, cuMemRangeGetAttributes, void **data, size_t *sizes, CUmem_ra
     call.Invoke();
     const CUresult error = status(call);
     const char *source = all.data();
-    for (size_t i = 0; error == CUDA_SUCCESS && i < count; source += sizes[i++]) memcpy(data[i], source, sizes[i]);
+    for (size_t i = 0; error == CUDA_SUCCESS && i < count; source += sizes[i++]) {
+        memcpy(data[i], source, sizes[i]);
+        servers::GlobalAttribute(data[i], sizes[i], static_cast<int>(attributes[i]));
+    }
     return error;
 }
 
@@ -657,7 +670,7 @@ OVERRIDE(CUresult, cuCtxSetCurrent, CUcontext context) {
     call.Invoke();
     const CUresult result = status(call);
     Frontend::ForgetCurrent();
-    if (result == CUDA_SUCCESS) Frontend::CurrentContext() = context;
+    if (result == CUDA_SUCCESS) servers::Follow(), Frontend::CurrentContext() = context;
     return result;
 }
 OVERRIDE(CUresult, cuCtxGetCurrent, CUcontext *context) {
@@ -696,6 +709,7 @@ OVERRIDE(CUresult, cuCtxPushCurrent_v2, CUcontext context) {
         covered.count--;
     }
     covered.contexts[covered.count++] = Frontend::CurrentContext();
+    servers::Pushed();
     Frontend::CurrentDevice() = -1;
     Frontend::CurrentContext() = context;
     return result;
@@ -712,6 +726,7 @@ OVERRIDE(CUresult, cuCtxPopCurrent_v2, CUcontext *context) {
     else
         call.Invoke();
     const CUresult result = status(call);
+    if (result == CUDA_SUCCESS) servers::Popped();
     if (!known) {
         Frontend::ForgetCurrent();
         return result;
@@ -725,7 +740,8 @@ OVERRIDE(CUresult, cuCtxPopCurrent_v2, CUcontext *context) {
 OVERRIDE(CUresult, cuCtxSetFlags, unsigned flags) {
     namespace caches = gvirtus::frontend::caches;
     void *const current = Frontend::CurrentContext();
-    const bool known = current != nullptr && current != Frontend::UnknownContext();
+    // Contexts of two servers can have the same value.
+    const bool known = current != nullptr && current != Frontend::UnknownContext() && !servers::Several();
     unsigned set = 0;
     if (known && caches::ContextFlags(current, &set) && set == flags) return CUDA_SUCCESS;
     const std::uint64_t moment = caches::Moment();
@@ -743,7 +759,7 @@ OVERRIDE(CUresult, cuDeviceGetAttribute, int *value, CUdevice_attribute attribut
     Call call("cuDeviceGetAttribute");
     call.InOut(value, sizeof(*value));
     call.Value(attribute);
-    call.Value(device);
+    call.Device(device);
     call.Invoke();
     const CUresult result = status(call);
     if (result != CUDA_SUCCESS || value == nullptr) return result;
@@ -761,7 +777,7 @@ OVERRIDE(CUresult, cuDevicePrimaryCtxGetState, CUdevice device, unsigned *flags,
         return CUDA_SUCCESS;
     }
     Call call("cuDevicePrimaryCtxGetState");
-    call.Value(device);
+    call.Device(device);
     call.InOut(flags, sizeof(*flags));
     call.InOut(active, sizeof(*active));
     call.Invoke();
@@ -823,7 +839,8 @@ namespace gvirtus::cuda {
 bool is_host(CUdeviceptr p) {
     AddressSpace::Range range;
     return !AddressSpace::Find(pointer_of(p), &range) ||
-           (range.kind == AddressSpace::Kind::PinnedHost && range.remote == 0);
+           (range.kind == AddressSpace::Kind::PinnedHost &&
+            (range.remote == 0 || (servers::Several() && range.server != servers::Current())));
 }
 }  // namespace gvirtus::cuda
 OVERRIDE(CUresult, cuMemAlloc_v2, CUdeviceptr *pointer, size_t size) {
@@ -861,11 +878,33 @@ OVERRIDE(CUresult, cuMemAllocManaged, CUdeviceptr *device, size_t size, unsigned
     return result(host_memory::AllocateManaged(reinterpret_cast<void **>(device), size, flags));
 }
 
+namespace {
+CUresult wait_for(CUstream stream, bool per_thread) {
+    Call wait(per_thread ? "cuStreamSynchronize_ptsz" : "cuStreamSynchronize");
+    wait.Value(stream);
+    wait.Invoke();
+    return settled(wait);
+}
+}  // namespace
 namespace gvirtus::cuda {
 CUresult copy(const char *unified, const char *down, const char *up, CUdeviceptr target, CUdeviceptr source,
               size_t size, bool async, CUstream stream) {
-    const bool host_target = is_host(target), host_source = is_host(source);
     const bool per_thread = strstr(unified, "_pt") != nullptr;
+    if (servers::Between(pointer_of(target), pointer_of(source))) {
+        if (async)
+            if (const CUresult error = wait_for(stream, per_thread); error != CUDA_SUCCESS) return error;
+        return static_cast<CUresult>(servers::Copy(pointer_of(target), pointer_of(source), {size, 1, 0, 0}, !async));
+    }
+    if (async && servers::ApartFromCopy(stream, pointer_of(target), pointer_of(source))) {
+        if (const CUresult error = wait_for(stream, per_thread); error != CUDA_SUCCESS) return error;
+        return per_thread
+                   ? copy("cuMemcpy_ptds", "cuMemcpyDtoH_v2_ptds", "cuMemcpyHtoD_v2_ptds", target, source, size, false,
+                          nullptr)
+                   : copy("cuMemcpy", "cuMemcpyDtoH_v2", "cuMemcpyHtoD_v2", target, source, size, false, nullptr);
+    }
+    const int owner = std::max(servers::OfAddress(pointer_of(target)), servers::OfAddress(pointer_of(source)));
+    const servers::Scope scope(owner >= 0 ? owner : servers::Of(stream));
+    const bool host_target = is_host(target), host_source = is_host(source);
     Recorded recorded(async && (host_target || host_source), per_thread, stream);
     if (recorded.active) {
         Call call(unified);
@@ -917,6 +956,13 @@ namespace {
 /** The direction is explicit: the device address may be unknown here, and must still be used as such. */
 CUresult one_way_copy(const char *routine, bool upload, bool per_thread, void *host, CUdeviceptr device, size_t size,
                       bool async, CUstream stream) {
+    if (async && servers::ApartFromCopy(stream, host, pointer_of(device))) {
+        if (const CUresult error = wait_for(stream, per_thread); error != CUDA_SUCCESS) return error;
+        const char *const now = upload ? (per_thread ? "cuMemcpyHtoD_v2_ptds" : "cuMemcpyHtoD_v2")
+                                       : (per_thread ? "cuMemcpyDtoH_v2_ptds" : "cuMemcpyDtoH_v2");
+        return one_way_copy(now, upload, per_thread, host, device, size, false, nullptr);
+    }
+    const servers::Scope scope(servers::Of(stream));
     Recorded recorded(async && is_host(reinterpret_cast<CUdeviceptr>(host)), per_thread, stream);
     if (recorded.active) {
         void *const copy = recorded.Address(host, size, !upload);
@@ -981,6 +1027,15 @@ CUDA_MEMCPY3D to_3d(const CUDA_MEMCPY2D &p) {
     q.WidthInBytes = p.WidthInBytes, q.Height = p.Height, q.Depth = 1;
     return q;
 }
+/** The fields that count depend on the types: the others may hold anything. */
+void near(Call &call, const CUDA_MEMCPY3D &p) {
+    if (p.srcMemoryType != CU_MEMORYTYPE_HOST)
+        call.Near(p.srcMemoryType == CU_MEMORYTYPE_ARRAY ? static_cast<const void *>(p.srcArray)
+                                                         : pointer_of(p.srcDevice));
+    if (p.dstMemoryType != CU_MEMORYTYPE_HOST)
+        call.Near(p.dstMemoryType == CU_MEMORYTYPE_ARRAY ? static_cast<const void *>(p.dstArray)
+                                                         : pointer_of(p.dstDevice));
+}
 
 }  // namespace
 namespace gvirtus::cuda {
@@ -995,6 +1050,25 @@ CUresult copy_3d(int mode, CUDA_MEMCPY3D p, CUstream stream) {
         p.dstHost = pointer_of(p.dstDevice);
     }
     const bool host_source = p.srcMemoryType == CU_MEMORYTYPE_HOST, host_target = p.dstMemoryType == CU_MEMORYTYPE_HOST;
+    const bool linear = !host_source && !host_target && p.srcMemoryType != CU_MEMORYTYPE_ARRAY &&
+                        p.dstMemoryType != CU_MEMORYTYPE_ARRAY;
+    if (linear && servers::Between(pointer_of(p.dstDevice), pointer_of(p.srcDevice))) {
+        const size_t to = p.dstPitch != 0 ? p.dstPitch : p.dstXInBytes + p.WidthInBytes;
+        const size_t from = p.srcPitch != 0 ? p.srcPitch : p.srcXInBytes + p.WidthInBytes;
+        const size_t to_slice = to * (p.dstHeight != 0 ? p.dstHeight : p.dstY + p.Height);
+        const size_t from_slice = from * (p.srcHeight != 0 ? p.srcHeight : p.srcY + p.Height);
+        if ((mode & 2) != 0) {
+            Call wait((mode & 1) != 0 ? "cuStreamSynchronize_ptsz" : "cuStreamSynchronize");
+            wait.Value(stream);
+            wait.Invoke();
+            if (const CUresult error = settled(wait); error != CUDA_SUCCESS) return error;
+        }
+        return static_cast<CUresult>(servers::Copy(
+            pointer_of(p.dstDevice + p.dstZ * to_slice + p.dstY * to + p.dstXInBytes),
+            pointer_of(p.srcDevice + p.srcZ * from_slice + p.srcY * from + p.srcXInBytes),
+            {p.WidthInBytes, p.Height, to, from}, p.Depth, to_slice, from_slice, (mode & 2) == 0));
+    }
+    const servers::Scope scope(servers::Of(stream));
     Recorded recorded((mode & 2) != 0 && (host_source || host_target), (mode & 1) != 0, stream);
     if (recorded.active) {
         const CUDA_MEMCPY3D q = graph_copy(p, recorded.links, recorded.error);
@@ -1003,6 +1077,7 @@ CUresult copy_3d(int mode, CUDA_MEMCPY3D p, CUstream stream) {
         Call call("gvirtusDriverCopy");
         call.Value<int>(mode);
         call.Value(stream);
+        near(call, p);
         call.Value(q);
         if (q.srcMemoryType == CU_MEMORYTYPE_HOST) call.Opaque(q.srcHost);
         if (q.dstMemoryType == CU_MEMORYTYPE_HOST) call.Opaque(q.dstHost);
@@ -1021,6 +1096,7 @@ CUresult copy_3d(int mode, CUDA_MEMCPY3D p, CUstream stream) {
     Call call("gvirtusDriverCopy");
     call.Value<int>(mode);
     call.Value(stream);
+    near(call, p);
     call.Value(p);
     if (host_source) {
         const char *start = static_cast<const char *>(original.srcHost) + original.srcZ * source_slice +
@@ -1065,6 +1141,15 @@ size_t constant_attribute(CUpointer_attribute attribute) {
         default: return 0;
     }
 }
+/** What a server says of itself, as the program knows it. To be called while the request exists. */
+void globally(void *data, CUpointer_attribute attribute) {
+    if (!servers::Several()) return;
+    void *context = nullptr;
+    if (attribute == CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL) servers::GlobalHere(static_cast<int *>(data));
+    if (attribute != CU_POINTER_ATTRIBUTE_CONTEXT) return;
+    memcpy(&context, data, sizeof(context));
+    servers::Own(context);
+}
 CUresult pointer_attribute(void *data, CUpointer_attribute attribute, CUdeviceptr p) {
     namespace caches = gvirtus::frontend::caches;
     AddressSpace::Range range{};
@@ -1083,6 +1168,7 @@ CUresult pointer_attribute(void *data, CUpointer_attribute attribute, CUdevicept
             call.Invoke();
             const CUresult result = status(call);
             if (result != CUDA_SUCCESS) return result;
+            globally(answer.bytes, attribute);
             for (size_t i = 0; i < size; i++)
                 if (attribute != CU_POINTER_ATTRIBUTE_IS_MANAGED || answer.bytes[i] != kUntouched)
                     answer.written |= 1u << i;
@@ -1097,7 +1183,9 @@ CUresult pointer_attribute(void *data, CUpointer_attribute attribute, CUdevicept
         call.Value(attribute);
         call.Value(p);
         call.Invoke();
-        return status(call);
+        const CUresult error = status(call);
+        if (error == CUDA_SUCCESS) globally(data, attribute);
+        return error;
     }
     // A host block of this process, unknown to the driver on the other side.
     switch (attribute) {

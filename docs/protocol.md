@@ -111,8 +111,9 @@ several can open together, as the lanes do.
 
 **4. Security**, if it is configured: see [below](#security).
 
-**5.** On the first connection of a session, the client now says which [addresses](#addresses-of-the-client) it uses,
-before any other request.
+**5.** On the first connection of a session, before any other request, the client asks which
+[other servers](#other-servers) there are, and then says which [addresses](#addresses-of-the-client) it uses. The first
+question is only for the server of its configuration.
 
 **6.** From now on the connection carries requests, or becomes a [lane](#lanes).
 
@@ -128,6 +129,22 @@ listens, accepts one client, becomes its session, and the server starts another 
 between, a client is refused and tries again, up to 100 times or 15 seconds. The session opens a port of its
 own, chosen by the system, for the further connections of its client, and refuses there any identifier but its own.
 
+### Other servers
+
+`gvirtusServers` is an ordinary two-way request without payload, with `order` and `after` equal to 0. It asks whether some
+devices of this client are [of other servers](deployment.md#gpus-of-several-machines). The reply is not aligned:
+
+| Type | Content |
+| --- | --- |
+| `u32` | number of the other servers, at most 31 |
+| for each, four strings | suite, protocol, address, port. A string is its length, the terminator included, twice as `u64`, and then its characters |
+| `u32` | number of devices, at most 1024 |
+| for each, `u32` and `u32` | its server, 0 for this one and 1 for the first of the list; its number there |
+
+Both numbers are zero if all devices are of this server. A server that does not know the request answers with an error, which
+means the same. Otherwise the client opens a session with each of the others, when it first needs one of its devices, as
+it did with the first: nothing in the protocol says that they belong together. Each session has its own order and its own errors.
+
 ### Addresses of the client
 
 `gvirtusAddresses` is an ordinary two-way request, with `order` and `after` equal to 0, sent after the handshake. It
@@ -141,7 +158,8 @@ not aligned, and does not begin with the size of the results:
 | 16 + 16 *i* | `u64` | the address after its last one |
 
 The reply has no payload. The client takes the intervals from its own map of the memory, adds 1 TiB on each side, and
-joins those that touch. Addresses below 2^42 are neither sent nor avoided, because the driver needs some of them. A
+joins those that touch. Addresses below 2^42 are neither sent nor avoided, because the driver needs some of them. With [several servers](#other-servers) each is also told to avoid the addresses left to the
+others, so that an address says whose it is: see [Data flow](data-flow.md#gpus-of-several-servers). A
 client that cannot read its map, as on macOS, or has more than 1024 intervals, does not send the request. A server
 that does not know it answers with an error, which the client ignores: the two then work without this protection.
 
@@ -264,7 +282,7 @@ A pointer is a tag, an aligned `u32`, followed by what the tag requires, each it
 or of the program. A `double *` of cuBLAS is `Opaque` if it points to device memory, and `In` if it is a number
 of the program. Any other tag ends the call with an error.
 
-The address of pinned memory of the program is replaced by that of its counterpart on the server. The address of
+The address of pinned memory of the program is that of its counterpart on the server too or, if the server has something else there, is replaced by it. The address of
 managed memory is the same on both sides.
 
 Tags 8 to 10 are for [arrays that a kernel needs](data-flow.md#arrays-for-the-kernels-in-host-memory) and the
@@ -472,7 +490,9 @@ form use a routine of GVirtuS, whose name starts with `gvirtus`. These belong to
 | Routine | Purpose |
 | --- | --- |
 | `gvirtusSession`, `gvirtusLane` | [open](#opening-a-connection) a connection |
-| `gvirtusAddresses` | first request of a session: the [addresses that the client uses](#addresses-of-the-client), to be avoided for device memory |
+| `gvirtusServers` | first request of a client: the [other servers](#other-servers) whose devices it sees |
+| `gvirtusAddresses` | before any request that uses CUDA: the [addresses that the client uses](#addresses-of-the-client), to be avoided for device memory |
+| `gvirtusSynchronizeOwner` | waits for all the work of the device that owns an address: before a copy between two servers |
 | `gvirtusLost` | tells that a one-way request [did not leave](#order) |
 | `gvirtusMemcpyUpload`, `gvirtusMemcpyDownload` | [large copies](#large-copies) |
 | `gvirtusHostLink` | makes on the server the counterpart of a block of pinned memory. The client sends the address that it would like, its own, or null; the reply has the one that was given |
@@ -532,6 +552,7 @@ says so (`Inheritable`), and provides `SessionListener`.
 | session request | 1024 bytes |
 | lanes | 16 |
 | intervals of addresses that a client sends | 1024 |
+| other servers, devices of a client | 31, 1024 |
 | part on a lane | 4 KiB to 16 MiB; the client uses 1 MiB |
 | blocks for a copy on the lanes | 16 to 64 MiB of pinned memory, at most 64 blocks |
 | blocks for a copy on one connection | 4, of 256 KiB to 2 MiB |
@@ -617,7 +638,7 @@ and sent them back: the content was the same. It is not part of the sources: it 
 ## Changing the protocol
 
 * A change of the format increases `kSessionVersion`. If the header itself changes, `magic` changes too. A new routine
-  that the other side can ignore does not: `gvirtusAddresses` was added to version 10.
+  that the other side can ignore does not: `gvirtusAddresses` and `gvirtusServers` were added to version 10.
 * `Call` and `Arguments` change together: both sides must read and write the same things in the same order.
 * A new length that arrives from the network is checked before it is used. `tests/backend/ArgumentsTest.cpp` has
   the malformed requests.

@@ -143,6 +143,7 @@ add_library(gvirtus-frontend SHARED
         src/frontend/HostFunctions.cpp
         src/frontend/HostMemory.cpp
         src/frontend/Lanes.cpp
+        src/frontend/Servers.cpp
         src/frontend/SparseObjects.cpp
         src/frontend/Threads.cpp)
 target_link_libraries(gvirtus-frontend gvirtus-communicators Threads::Threads)
@@ -153,6 +154,7 @@ gvirtus_install_target(gvirtus-frontend)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(gvirtus-backend
             src/backend/Backend.cpp
+            src/backend/Devices.cpp
             src/backend/main.cpp
             src/backend/Process.cpp
             src/backend/Property.cpp

@@ -2,6 +2,7 @@
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Call.h>
 #include <gvirtus/frontend/HostFunctions.h>
+#include <gvirtus/frontend/Servers.h>
 #include <gvirtus/frontend/Threads.h>
 
 #include <atomic>
@@ -31,7 +32,9 @@ bool known(std::uint64_t function) {
 
 thread_local std::uint64_t current = 0;  // the question that is being answered
 
-void serve() {
+/** Each server asks a thread of its own. */
+void serve(int server) {
+    const servers::Scope scope(server);
     Frontend::Unordered() = true;
     Event event{};
     for (;;) {
@@ -81,10 +84,11 @@ void serve() {
 
 std::atomic<bool> in_use{false};
 void *publish(const HostFunction &function) {
-    static std::once_flag once;
-    std::call_once(once, [] {
+    static std::once_flag once[servers::kLimit];
+    const int server = servers::Current();
+    std::call_once(once[server], [server] {
         in_use = true;
-        StartHelperThread(serve);
+        StartHelperThread([server] { serve(server); });
     });
     auto *copy = new HostFunction(function);
     std::lock_guard<std::mutex> lock(mutex);

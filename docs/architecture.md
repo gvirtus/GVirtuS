@@ -54,6 +54,12 @@ crashes, leaks or corrupts its device memory loses only its own context. Several
 sessions on the same GPU are what makes *multiplexing*: the driver schedules them
 exactly as it schedules several local programs.
 
+**Devices** (`src/backend/Devices.cpp`). Each GPU of the server can be a device of the client, or all of them can be one, and
+then each new session gets the least used. A server can also [expose the GPUs of others](deployment.md#gpus-of-several-machines).
+The client then has a session with each: `src/frontend/Servers.cpp` decides where a call goes, from its arguments.
+
+![A client with a session on each of three servers, the first of which told it about the others](figures/servers.svg)
+
 **Backend plugins.** They decode each call and execute it on the original library.
 
 ## Generated wrappers
@@ -105,11 +111,14 @@ memory, callbacks, arrays, large copies.
 | An array in host memory that a kernel needs is copied to the device for one call | kernels of the server cannot reach the client. The call waits for them, so that nothing keeps the address of the copy |
 | The arrays of a cuSPARSE object in host memory have a copy on the device as long as the object, or a graph that uses it, lives | the library keeps their addresses, and uses them in later calls. The copy is updated before each call that uses the object, and read back after those that write it. The states of a dropout descriptor of cuDNN are treated in the same way |
 | The size of a tensor in host memory is asked to the library, when it is needed | the formats of descriptors are private, and change with the version |
-| Pinned memory has another address for the device | the pages of the client are not those of the server; programs that ask for the address (`cudaHostGetDevicePointer`) work, those that assume it is the same are handled when the address is an argument of a call |
+| Pinned memory has the same address for the device, if the server has nothing there | a number given to a kernel can look like such an address: if nothing has to be replaced, [none is by mistake](data-flow.md). With several servers, one has the block, and the calls that give this address to the device go to it |
 | What the client keeps for a thread is released after the destructors of the program | a program may call CUDA there, and from functions given to `atexit()` |
 | The threads of the client take no signals, and use all the processors of the process | signals are for the program; OpenMP and MPI bind the thread that starts ours to one core |
 | The client has no library that starts threads of its own, such as one for logs | a child made by `fork()` has one thread: at its end it would wait for the others for ever |
 | Functions of the program run in a thread of the client | the server cannot call them; it waits for the end of those that the stream must wait for. Listeners of the log of the driver are told later than they would be natively; those of the libraries before the call returns. When the server needs an answer, as from an allocator, or when a graph is captured again and a node has changed, it waits for it, and gives up if the client is gone |
+| GPUs of other machines are reached by the client, not through the first server | no byte crosses two machines, and the first is not a bottleneck. The servers need not know each other |
+| A call goes to the server of its arguments | a stream, an event or an address says where it lives, also when another device is selected, as CUDA allows. If two arguments live on different servers the call is refused |
+| A bond chooses a GPU for a process, not for a call | the objects and the memory of a program live in one GPU: to move them between two calls would cost more than it gains, and would not be what CUDA does |
 | Host memory used by a graph has a copy on the server | a graph is recorded once and launched many times: the copy is updated before each launch, and read back after it |
 
 ## Source layout

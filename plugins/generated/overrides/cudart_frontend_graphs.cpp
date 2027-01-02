@@ -20,6 +20,9 @@
 #include "cudart_client.h"
 #include "gvirtus_recapture.h"
 
+// Declared only for programs that ask for the default stream of each thread.
+extern "C" decltype(cudaMemcpy2D) cudaMemcpy2D_ptds;
+
 using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Frontend;
 using gvirtus::frontend::ThreadOwned;
@@ -121,8 +124,19 @@ struct Recorded {
     void Keep() { graph_memory::Keep(id, links); }
 };
 
+cudaError_t copy_now(const char *routine, bool per_thread, void *target, const void *source, size_t count,
+                     cudaMemcpyKind kind);
 cudaError_t copy(const char *routine, bool per_thread, void *target, const void *source, size_t count,
                  cudaMemcpyKind kind, cudaStream_t stream) {
+    if (servers::Between(target, source)) {
+        if (const cudaError_t error = wait_stream(per_thread, stream); error != cudaSuccess) return error;
+        return report(servers::Copy(target, source, {count, 1, 0, 0}, false));
+    }
+    if (servers::ApartFromCopy(stream, target, source)) {
+        if (const cudaError_t error = wait_stream(per_thread, stream); error != cudaSuccess) return error;
+        return copy_now(per_thread ? "cudaMemcpy_ptds" : "cudaMemcpy", per_thread, target, source, count, kind);
+    }
+    const servers::Scope scope(servers::Of(stream));
     Recorded recorded(per_thread, stream, target, source);
     if (!recorded.active)
         if (const auto bulk = Call::Bulk(target, source, count, false, per_thread, true, stream)) return status(*bulk);
@@ -148,6 +162,16 @@ cudaError_t copy(const char *routine, bool per_thread, void *target, const void 
 cudaError_t copy_2d(const char *routine, bool per_thread, void *target, size_t target_pitch, const void *source,
                     size_t source_pitch, size_t width, size_t height, cudaMemcpyKind kind, cudaStream_t stream) {
     if (width == 0 || height == 0) return cudaSuccess;
+    if (servers::Between(target, source)) {
+        if (const cudaError_t error = wait_stream(per_thread, stream); error != cudaSuccess) return error;
+        return report(servers::Copy(target, source, {width, height, target_pitch, source_pitch}, false));
+    }
+    if (servers::ApartFromCopy(stream, target, source)) {
+        if (const cudaError_t error = wait_stream(per_thread, stream); error != cudaSuccess) return error;
+        return (per_thread ? cudaMemcpy2D_ptds : cudaMemcpy2D)(target, target_pitch, source, source_pitch, width,
+                                                               height, kind);
+    }
+    const servers::Scope scope(servers::Of(stream));
     Recorded recorded(per_thread, stream, target, source);
     const size_t source_size = source_pitch * (height - 1) + width;
     Call call(routine);
@@ -231,6 +255,7 @@ OVERRIDE(cudaError_t, cudaStreamEndCapture_ptsz, cudaStream_t stream, cudaGraph_
 namespace {
 cudaError_t copy_now(const char *routine, bool per_thread, void *target, const void *source, size_t count,
                      cudaMemcpyKind kind) {
+    if (servers::Between(target, source)) return report(servers::Copy(target, source, {count, 1, 0, 0}, true));
     if (const auto bulk = Call::Bulk(target, source, count, false, per_thread, false, nullptr)) return status(*bulk);
     Call call(routine);
     call.CopyTarget(target, count, count, 1, static_cast<int>(kind));
@@ -355,6 +380,7 @@ enum Operation { kAdd = 0, kSet = 1, kSetExecutable = 2 };
 void begin(Call &call, int operation, cudaGraphNode_t *node, const void *graph, const cudaGraphNode_t *dependencies,
            size_t count) {
     call.Value<int>(operation);
+    if (operation != kAdd && node != nullptr) call.Near(*node);
     call.InOut(node, sizeof(*node));
     call.Opaque(graph);
     call.In(dependencies, count * sizeof(*dependencies));
@@ -372,6 +398,7 @@ cudaError_t kernel_node(int operation, cudaGraphNode_t *node, void *graph, const
                         size_t count, const cudaKernelNodeParams *params) {
     if (params == nullptr || (params->kernelParams == nullptr && params->extra != nullptr))
         return report(cudaErrorInvalidValue);
+    const servers::Scope scope(servers::Of(graph != nullptr || node == nullptr ? graph : *node));
     const auto layout = layout_of(reinterpret_cast<const void *>(params->func));
     if (layout == nullptr) return report(cudaErrorInvalidDeviceFunction);
     Call call("gvirtusKernelNode");
@@ -384,6 +411,7 @@ cudaError_t kernel_node(int operation, cudaGraphNode_t *node, void *graph, const
 cudaError_t copy_node(int operation, cudaGraphNode_t *node, void *graph, const cudaGraphNode_t *dependencies,
                       size_t count, const cudaMemcpy3DParms *params) {
     if (params == nullptr) return report(cudaErrorInvalidValue);
+    const servers::Scope scope(servers::Of(graph != nullptr || node == nullptr ? graph : *node));
     Links links;
     cudaError_t error = cudaSuccess;
     const cudaMemcpy3DParms p =
@@ -401,10 +429,11 @@ cudaError_t copy_node(int operation, cudaGraphNode_t *node, void *graph, const c
 cudaError_t linear_node(int operation, int kind_of_copy, cudaGraphNode_t *node, void *graph,
                         const cudaGraphNode_t *dependencies, size_t count, void *target, const void *source, size_t size,
                         size_t offset, cudaMemcpyKind kind) {
+    const servers::Scope scope(servers::Of(graph != nullptr || node == nullptr ? graph : *node));
     Links links;
     cudaError_t error = cudaSuccess;
-    if (kind_of_copy == 1) Call::NeedSymbol(target);
-    if (kind_of_copy == 2) Call::NeedSymbol(source);
+    if (kind_of_copy == 1 && Call::SymbolHook() != nullptr) Call::SymbolHook()(target);
+    if (kind_of_copy == 2 && Call::SymbolHook() != nullptr) Call::SymbolHook()(source);
     if (kind_of_copy != 2) source = link(source, size, false, links, error);
     if (kind_of_copy != 1) target = link(target, size, true, links, error);
     if (error != cudaSuccess) return error;
@@ -517,8 +546,9 @@ OVERRIDE(cudaError_t, cudaGraphAddMemAllocNode, ADDED, cudaMemAllocNodeParams *p
     cudaMemAllocNodeParams result = *p;
     Call call("gvirtusAllocationNode");
     begin(call, kAdd, node, graph, dependencies, count);
+    result.poolProps.location = call.AtPlace(result.poolProps.location);
     call.InOut(&result, sizeof(result));
-    call.In(p->accessDescs, p->accessDescCount * sizeof(*p->accessDescs));
+    call.Places(p->accessDescs, p->accessDescCount * sizeof(*p->accessDescs));
     call.Invoke();
     const cudaError_t error = status(call);
     if (error == cudaSuccess) {
@@ -558,6 +588,7 @@ namespace {
 cudaError_t any_node(int operation, bool edges, cudaGraphNode_t *node, void *graph, const cudaGraphNode_t *dependencies,
                      const void *edge_data, size_t count, cudaGraphNodeParams *params) {
     if (params == nullptr) return report(cudaErrorInvalidValue);
+    const servers::Scope scope(servers::Of(graph != nullptr || node == nullptr ? graph : *node));
     cudaGraphNodeParams p = *params;
     Links links;
     cudaError_t error = cudaSuccess;
@@ -598,11 +629,12 @@ cudaError_t any_node(int operation, bool edges, cudaGraphNode_t *node, void *gra
             break;
     }
     if (error != cudaSuccess) return error;
+    if (p.type == cudaGraphNodeTypeMemAlloc) p.alloc.poolProps.location = call.AtPlace(p.alloc.poolProps.location);
     call.InOut(&p, sizeof(p));
     switch (p.type) {
         case cudaGraphNodeTypeKernel: pack(call, *layout, p.kernel.kernelParams); break;
         case cudaGraphNodeTypeMemAlloc:
-            call.In(p.alloc.accessDescs, p.alloc.accessDescCount * sizeof(*p.alloc.accessDescs));
+            call.Places(p.alloc.accessDescs, p.alloc.accessDescCount * sizeof(*p.alloc.accessDescs));
             break;
         case cudaGraphNodeTypeExtSemaphoreSignal:
             call.In(p.extSemSignal.extSemArray, p.extSemSignal.numExtSems * sizeof(*p.extSemSignal.extSemArray));
@@ -696,11 +728,13 @@ cudaError_t copy_batch(bool per_thread, void *const *targets, const void *const 
     if (failed != nullptr) *failed = static_cast<size_t>(-1);
     if (targets == nullptr || sources == nullptr || sizes == nullptr) return report(cudaErrorInvalidValue);
     bool local = false;
-    for (size_t i = 0; i < count; i++) local = local || is_host(targets[i]) || is_host(sources[i]);
+    for (size_t i = 0; i < count; i++)
+        local = local || is_host(targets[i]) || is_host(sources[i]) || servers::Between(targets[i], sources[i]);
     if (!local) {
         Call call("gvirtusCopyBatch");
         call.Value<int>(per_thread);
         call.Value<std::uint64_t>(count);
+        for (size_t i = 0; i < count; i++) call.Near(targets[i]), call.Near(sources[i]);
         call.In(targets, count * sizeof(*targets));
         call.In(sources, count * sizeof(*sources));
         call.In(sizes, count * sizeof(*sizes));
@@ -738,11 +772,15 @@ cudaError_t copy_3d_batch(bool per_thread, size_t count, cudaMemcpy3DBatchOp *li
         return q.type == cudaMemcpyOperandTypePointer && is_host(q.op.ptr.ptr);
     };
     bool local = false;
-    for (size_t i = 0; i < count; i++) local = local || outside(list[i].src) || outside(list[i].dst);
+    for (size_t i = 0; i < count; i++) local = local || outside(list[i].src) || outside(list[i].dst) ||
+                                             (list[i].src.type == cudaMemcpyOperandTypePointer &&
+                                              list[i].dst.type == cudaMemcpyOperandTypePointer &&
+                                              servers::Between(list[i].dst.op.ptr.ptr, list[i].src.op.ptr.ptr));
     if (!local) {
         Call call("gvirtusCopy3DBatch");
         call.Value<int>(per_thread);
         call.Value<std::uint64_t>(count);
+        call.Inside(list, count * sizeof(*list));
         call.In(list, count * sizeof(*list));
         call.InOut(failed, sizeof(*failed));
         call.Value(flags);
@@ -807,7 +845,7 @@ namespace {
 cudaError_t copy_with(bool per_thread, void *target, const void *source, size_t size, cudaMemcpyAttributes *attributes,
                       cudaStream_t stream) {
     if (attributes == nullptr) return report(cudaErrorInvalidValue);
-    if (is_host(target) || is_host(source))
+    if (is_host(target) || is_host(source) || servers::Between(target, source))
         return copy(per_thread ? "cudaMemcpyAsync_ptsz" : "cudaMemcpyAsync", per_thread, target, source, size,
                     cudaMemcpyDefault, stream);
     Call call(per_thread ? "cudaMemcpyWithAttributesAsync_ptsz" : "cudaMemcpyWithAttributesAsync");
@@ -1061,7 +1099,7 @@ OVERRIDE(cudaError_t, cudaDeviceRegisterAsyncNotification, int device, cudaAsync
     if (function == nullptr || handle == nullptr) return report(cudaErrorInvalidValue);
     Call call("gvirtusNotificationsListen");
     call.Value<int>(0);
-    call.Value<int>(device);
+    call.Device(device);
     call.Opaque(host_functions::Publish(notified, new Notified{function, data}));
     call.InOut(handle, sizeof(*handle));
     call.Invoke();
@@ -1092,6 +1130,7 @@ cudaError_t destroy(const char *routine, const void *graph) {
     return error;
 }
 cudaError_t launch(const char *routine, bool per_thread, cudaGraphExec_t exec, cudaStream_t stream) {
+    const servers::Scope scope(servers::Of(exec));
     return static_cast<cudaError_t>(graph_memory::Launch(
         exec,
         [&] {

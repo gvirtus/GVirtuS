@@ -1,0 +1,47 @@
+experiment,what,path,gpus,runs,median,min,max,unit
+copies,to_device_pinned,"ib each, 1 GPU",1,1,5.6800,5.6800,5.6800,GB/s
+copies,to_device_pageable,"ib each, 1 GPU",1,1,5.6250,5.6250,5.6250,GB/s
+copies,from_device_pinned,"ib each, 1 GPU",1,1,5.5030,5.5030,5.5030,GB/s
+copies,from_device_pageable,"ib each, 1 GPU",1,1,5.3850,5.3850,5.3850,GB/s
+copies,read_4_bytes,"ib each, 1 GPU",1,1,14.0590,14.0590,14.0590,us
+copies,launch_and_wait,"ib each, 1 GPU",1,1,13.8250,13.8250,13.8250,us
+copies,to_device_pinned,"ib each, 3 GPUs",3,1,5.9630,5.9630,5.9630,GB/s
+copies,to_device_pageable,"ib each, 3 GPUs",3,1,6.1530,6.1530,6.1530,GB/s
+copies,from_device_pinned,"ib each, 3 GPUs",3,1,6.2520,6.2520,6.2520,GB/s
+copies,from_device_pageable,"ib each, 3 GPUs",3,1,6.1600,6.1600,6.1600,GB/s
+copies,read_4_bytes,"ib each, 3 GPUs",3,1,12.8300,12.8300,12.8300,us
+copies,launch_and_wait,"ib each, 3 GPUs",3,1,11.8460,11.8460,11.8460,us
+copies,device_to_device,"ib each, 3 GPUs",3,1,11.1010,11.1010,11.1010,GB/s
+copies,to_device_pinned,"ib all, 5 GPUs",5,1,6.0110,6.0110,6.0110,GB/s
+copies,to_device_pageable,"ib all, 5 GPUs",5,1,6.2730,6.2730,6.2730,GB/s
+copies,from_device_pinned,"ib all, 5 GPUs",5,1,6.2090,6.2090,6.2090,GB/s
+copies,from_device_pageable,"ib all, 5 GPUs",5,1,5.9930,5.9930,5.9930,GB/s
+copies,read_4_bytes,"ib all, 5 GPUs",5,1,37.6180,37.6180,37.6180,us
+copies,launch_and_wait,"ib all, 5 GPUs",5,1,37.6220,37.6220,37.6220,us
+copies,device_to_device,"ib all, 5 GPUs",5,1,4.1360,4.1360,4.1360,GB/s
+copies,to_device_pinned,"ib bond, 3 GPUs, MPI",3,1,6.3150,6.3150,6.3150,GB/s
+copies,to_device_pageable,"ib bond, 3 GPUs, MPI",3,1,6.3260,6.3260,6.3260,GB/s
+copies,from_device_pinned,"ib bond, 3 GPUs, MPI",3,1,6.2040,6.2040,6.2040,GB/s
+copies,from_device_pageable,"ib bond, 3 GPUs, MPI",3,1,6.2170,6.2170,6.2170,GB/s
+copies,read_4_bytes,"ib bond, 3 GPUs, MPI",3,1,15.4640,15.4640,15.4640,us
+copies,launch_and_wait,"ib bond, 3 GPUs, MPI",3,1,14.3010,14.3010,14.3010,us
+all,jacobi 32768 x 200,ib all,1,3,5.1453,4.6291,5.6008,s
+all,jacobi 32768 x 200,ib all,2,3,3.0149,2.5121,3.0773,s
+all,jacobi 32768 x 200,ib all,3,3,1.7337,1.5754,2.3483,s
+all,jacobi 32768 x 200,ib all,4,3,1.3351,1.2367,1.8975,s
+all,jacobi 32768 x 200,ib all,5,3,1.2293,1.0992,1.3659,s
+all,nbody 524288 x 10,ib all,1,3,6.3493,6.2530,7.6115,s
+all,nbody 524288 x 10,ib all,2,3,3.5671,3.4568,3.7771,s
+all,nbody 524288 x 10,ib all,3,3,2.7552,2.5954,2.8288,s
+all,nbody 524288 x 10,ib all,4,3,1.6351,1.6318,2.3042,s
+all,nbody 524288 x 10,ib all,5,3,1.4759,1.4135,1.5571,s
+mpi,jacobi 32768 x 200,native,1,3,4.7564,4.6124,5.0079,s
+mpi,jacobi 32768 x 200,native,2,3,2.3504,2.3412,2.3572,s
+mpi,jacobi 32768 x 200,native,3,3,1.7121,1.5855,1.7280,s
+mpi,jacobi 32768 x 200,native,4,3,1.3485,1.2120,1.7841,s
+mpi,jacobi 32768 x 200,native,5,3,1.0030,0.9941,1.0052,s
+mpi,nbody 524288 x 10,native,1,3,6.7751,6.2056,6.8302,s
+mpi,nbody 524288 x 10,native,2,3,3.5721,3.3237,4.1794,s
+mpi,nbody 524288 x 10,native,3,3,2.7042,2.6217,3.0209,s
+mpi,nbody 524288 x 10,native,4,3,1.7081,1.6149,1.7160,s
+mpi,nbody 524288 x 10,native,5,3,1.4224,1.3789,1.4478,s

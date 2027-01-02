@@ -40,6 +40,7 @@ where they are not protected. N-body and training: difference from the native ti
 | **Clients** | Linux on x86-64 and ARM64, macOS; no GPU, driver or toolkit needed | Windows is not supported |
 | **Where** | other machines, Docker containers, KVM virtual machines | |
 | **Sharing** | many clients on one GPU, each in a process of its own | no quotas, no fairness beyond that of the driver |
+| **Several GPUs** | [each, all as one, or those of several machines](deployment.md#which-gpus-a-client-sees) as devices of one program | between machines, no kernel reads the memory of another GPU: [details](cuda-coverage.md#gpus-of-several-machines) |
 | **Networks** | TCP; InfiniBand and RoCE with RDMA; UCX | RoCE was not tested; no GPUDirect |
 | **Large copies** | overlap of network and bus, [parallel lanes](data-flow.md#parallel-copies), [packing](data-flow.md#packing) without loss between two computers | random numbers and text are not reduced |
 | **Security** | [authentication, or encryption with TLS 1.3](security.md), on every network | one key for all users |
@@ -321,6 +322,14 @@ long, and those that read many small results much more.
 Language models are measured apart, in the [example of Ollama](../examples/ollama/README.md): tokens per
 second on the processor, on the native GPU and through GVirtuS, on each system and from a Mac.
 
+## Several GPUs
+
+One program without MPI on a node without a GPU, with five Tesla V100 of three machines over InfiniBand, is 4.1 times (heat on a plate) and 3.7
+times (n-body) as fast as with one native GPU; with MPI, natively, 4.2 and 3.7. With the GPUs of one machine it takes 1 to 6% more than natively.
+Programs, tables and conditions are in [the example](../examples/multigpu/README.md#results).
+
+![Speed with one to five GPUs, natively and through GVirtuS](../examples/multigpu/figures/scaling.svg)
+
 ## Reliability
 
 A protocol is fast only if its results are right. `protocol_faults.py` runs these cases against a
@@ -367,6 +376,7 @@ the harmlessness of the probes was verified, not that they notice a node that di
 * GPUDirect: no system had the kernel module that it needs.
 * RoCE, and InfiniBand faster than 56 Gb/s.
 * A virtual machine with a bridged network.
+* More than five GPUs, and GPUs of several machines with UCX or encryption.
 * Several clients that compete for one GPU, except copies of [one program](../examples/applications/README.md#results).
 * OpenACC programs with several MPI processes, or on Ethernet.
 * Clients on ARM64 and macOS on a local network: they work, but reached the server through a public network,

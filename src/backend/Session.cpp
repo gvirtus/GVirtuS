@@ -408,15 +408,19 @@ bool Session::Welcome(std::shared_ptr<Communicator> &client, Stage stage) {
     reply_session(*client, port, stage == Stage::First);
     client = mSecurity.Protect(client, true, mId);
     connection->SetPatience(0);
+    if (stage == Stage::First) mSettled();
     {
         // Only now does it count: strangers must not keep alive a session whose client has gone.
-        std::lock_guard<std::mutex> lock(mMutex);
+        std::unique_lock<std::mutex> lock(mMutex);
+        // The client may be faster than the first connection. This ends: if that one fails, so does the process.
+        if (stage == Stage::First) mOpen = true;
+        mOpened.notify_all();
+        mOpened.wait(lock, [this] { return mOpen; });
         mStrangers.remove_if([&](const std::weak_ptr<Communicator> &c) { return c.expired() || c.lock() == connection; });
         mRoom.notify_all();
         mConnections.push_back(connection);
         mActive++;
     }
-    if (stage == Stage::First) mSettled();
     return true;
 }
 
@@ -487,6 +491,10 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
             if (routine == common::kAddressesRoutine) {
                 Avoid(*input);
                 result = std::make_shared<Result>(0, std::make_shared<Buffer>());
+            } else if (routine == common::kServersRoutine) {
+                auto reply = std::make_shared<Buffer>();
+                if (mDescribe) mDescribe(*reply);
+                result = std::make_shared<Result>(0, reply);
             } else if (handler == nullptr) {
                 LOG4CPLUS_ERROR(mLogger, "[Process " << getpid() << "] Unknown routine " << routine);
                 result = std::make_shared<Result>(common::kUnknownRoutine, std::make_shared<Buffer>());

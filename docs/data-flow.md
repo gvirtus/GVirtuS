@@ -83,6 +83,29 @@ data-parallel PyTorch, whose Gloo buffers take several GB of pinned memory, had 
 memory over device memory, and its processes ended with different weights;
 see [the example](../examples/llm/docs/README.md).
 
+### GPUs of several servers
+
+With [GPUs of several machines](deployment.md#gpus-of-several-machines) the client has a session with each server, opened when the
+program first uses one of its devices, and everything above holds for each of them separately. Each call goes to one server:
+
+1. that of its arguments: a device address, a stream, an event, a context, a plan, or a device number tell where they live;
+2. otherwise, as for `cudaMalloc`, that of the selected device.
+
+The client must therefore know of whom an address is. The addresses above 4 TiB are divided in as many parts as servers, and each is
+told to avoid those of the others, with the same request that keeps it away from the addresses of the client. Should two
+servers still give the same address, the allocation is treated as one that falls on memory of the client. Handles are
+recorded when they are created. Two servers can give the same value, since they are addresses of two processes: then the other
+arguments decide, and last the selected device.
+
+Kernels, modules and global variables are loaded on a server when they are first used there. A block of pinned memory can be copied
+to and from all GPUs; its counterpart for kernels is on one server.
+
+**Between two servers.** A copy from the GPU of one to that of another is a download and an upload at the same time: pieces of 1 MiB go from
+one connection to the other through 16 MiB of memory of the client. With RDMA it runs at 6.0 GB/s, as a copy from the memory of the client,
+[measured](../examples/multigpu/README.md#results). The program waits for it, also when it asked for an asynchronous one. A wait of a stream for
+an event of another server (`cudaStreamWaitEvent`) is likewise a wait of the program: the order is right, but the program goes on later. So is
+a copy between host and GPU for a stream of another server, which libraries of MPI do with the one stream that they keep.
+
 ### Large copies
 
 A copy of 256 KiB or more is split in blocks that travel through a ring of pinned

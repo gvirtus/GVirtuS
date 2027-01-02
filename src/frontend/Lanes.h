@@ -1,6 +1,7 @@
 /**
- * Large copies on several connections at once. A client process has one set of lanes, opened at the first copy that is
- * worth it, and a thread for each. A copy is cut in parts, and a lane takes the next one when it is free.
+ * Large copies on several connections at once. A client process has one set of lanes for each server, opened
+ * at the first copy that is worth it, and a thread for each. A copy is cut in parts, and a lane takes the next one when
+ * it is free.
  */
 #pragma once
 
@@ -14,8 +15,8 @@
 #include <vector>
 
 namespace gvirtus::frontend::lanes {
-/** Opens as many connections of this session, each of them a lane. Throws if one fails. */
-using Open = std::function<std::vector<std::shared_ptr<communicators::Communicator>>(unsigned)>;
+/** Opens as many connections of the session with a server, each of them a lane. Throws if one fails. */
+using Open = std::function<std::vector<std::shared_ptr<communicators::Communicator>>(int server, unsigned count)>;
 void Configure(Open open);
 /**
  * What the server accepts, 0 until it is known; what is best for this connection, the smallest copy worth it, and
@@ -23,9 +24,10 @@ void Configure(Open open);
  * time: they are opened when the copies worth it, the next one included, reach `before` bytes. Not waited for if the
  * user asked for a number of lanes.
  */
-void SetLimit(unsigned lanes, unsigned best = 4, size_t least = size_t{4} << 20, bool pack = false, size_t before = 0);
+void SetLimit(int server, unsigned lanes, unsigned best = 4, size_t least = size_t{4} << 20, bool pack = false,
+              size_t before = 0);
 
-/** The right to use the lanes for one copy. */
+/** The right to use the lanes of the current server for one copy. */
 class Turn {
  public:
   /** False if the copy is too small, the lanes are in use by another thread, or there are none. */

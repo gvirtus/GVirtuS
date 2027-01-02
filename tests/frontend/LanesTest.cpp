@@ -179,7 +179,7 @@ bool copy(size_t size, bool to_device, int blocks, unsigned seed, bool regular =
 
 int main() {
     alarm(100);
-    lanes::Configure(open_lanes);
+    lanes::Configure([](int, unsigned count) { return open_lanes(count); });
     constexpr size_t kMega = size_t{1} << 20;
 
     // Without a number from the user, the lanes wait for copies that repay the opening. In a process of its own, since
@@ -188,7 +188,7 @@ int main() {
         alarm(20);
         unsetenv("GVIRTUS_LANES");
         if (std::thread::hardware_concurrency() < 4) _exit(0);  // no lanes by default
-        lanes::SetLimit(16, 4, 4 * kMega, false, 20 * kMega);
+        lanes::SetLimit(0, 16, 4, 4 * kMega, false, 20 * kMega);
         if (copy(8 * kMega, true, 8, 1) || copy(kMega, true, 8, 1) || copy(8 * kMega, false, 8, 1)) _exit(1);
         if (opened != 0) _exit(2);
         _exit(copy(4 * kMega, true, 8, 1) && copy(4 * kMega, false, 8, 2) && opened >= 2 ? 0 : 3);
@@ -201,7 +201,7 @@ int main() {
 
     // Nothing is opened before the server says that it can, nor for a small copy.
     CHECK(!copy(8 * kMega, true, 8, 1));
-    lanes::SetLimit(16);
+    lanes::SetLimit(0, 16);
     CHECK(!copy(kMega, true, 8, 1));
     CHECK(opened == 0);
 
@@ -232,7 +232,7 @@ int main() {
     CHECK(opened == 4);
 
     // Packed, when the content allows it.
-    lanes::SetLimit(16, 4, 4 * kMega, true);
+    lanes::SetLimit(0, 16, 4, 4 * kMega, true);
     for (const size_t size : {4 * kMega, 21 * kMega + 5})
         for (const bool to_device : {true, false})
             for (const bool regular : {true, false}) CHECK(copy(size, to_device, 3, seed++, regular));

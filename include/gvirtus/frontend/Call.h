@@ -7,6 +7,7 @@
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
 #include <gvirtus/frontend/GraphMemory.h>
+#include <gvirtus/frontend/Servers.h>
 #include <gvirtus/frontend/Threads.h>
 
 #include <cstring>
@@ -51,14 +52,91 @@ class Call {
     mInput->Add<std::uint64_t>(0);  // total size of the results, see Invoke()
   }
 
-  ~Call() { Depth()--; }
+  ~Call() {
+    Leave();
+    Depth()--;
+  }
   Call(const Call &) = delete;
   Call &operator=(const Call &) = delete;
 
   template <class T>
   void Value(const T &value) {
     static_assert(std::is_trivially_copyable<T>::value, "cannot be sent by value");
+    if (servers::Several()) {
+      if constexpr (std::is_pointer<T>::value) Belongs(reinterpret_cast<const void *>(value));
+      // A device address; a count never is so large.
+      if constexpr (std::is_integral<T>::value && sizeof(T) == sizeof(void *))
+        BelongsAddress(reinterpret_cast<const void *>(static_cast<std::uintptr_t>(value)));
+    }
     memcpy(mInput->AppendAligned(sizeof(T), mShift), &value, sizeof(T));
+  }
+
+  // Programs whose devices belong to several servers, see Servers.h. The arguments tell to which one the request goes.
+  /** The number of a device: the server has its own numbers. */
+  void Device(int device) {
+    int number = device;
+    if (servers::Several()) OnDevice(device, number);
+    Value<int>(number);
+  }
+  /** The inverse, for a result. */
+  void DeviceResult(int *device) {
+    InOut(device, sizeof(*device));
+    if (servers::Several() && device != nullptr) mDevices.push_back(device);
+  }
+  /** A list of devices: a function that works on several needs them on one server. */
+  void DeviceList(const int *devices, size_t count);
+  void DeviceIndex(unsigned device) {
+    int number = static_cast<int>(device);
+    if (servers::Several()) OnDevice(number, number);
+    Value<unsigned>(static_cast<unsigned>(number));
+  }
+  /** What a handle, or an address, tells about the server of this call, though it is not one of its arguments. */
+  void Near(const void *value) {
+    if (servers::Several()) Belongs(value);
+  }
+  /** A place, if the type of structure says that it is a device. */
+  template <class T>
+  T AtPlace(T location) {
+    if (servers::Several() && static_cast<int>(location.type) == 1) OnDevice(location.id, location.id);
+    return location;
+  }
+  /** Places, or structures with one. */
+  template <class T>
+  void Places(const T *list, size_t size) {
+    if (!servers::Several() || list == nullptr || size % sizeof(T) != 0) return In(list, size);
+    std::vector<T> copy(list, list + size / sizeof(T));
+    for (T &item : copy) SetPlace(item, 0);
+    In(copy.data(), size);
+  }
+  /** The context of a function of NPP names the device. */
+  template <class T>
+  T OnItsDevice(T context) {
+    if (servers::Several()) OnDevice(context.nCudaDeviceId, context.nCudaDeviceId);
+    return context;
+  }
+  /** Plans of cuFFT are small numbers, the same on all the servers: the client adds the server. */
+  static constexpr int kPlanBits = 24;
+  void Plan(int plan) {
+      if (servers::Several())
+          Only(servers::Set{1} << (plan >> kPlanBits & (servers::kLimit - 1))), plan &= (1 << kPlanBits) - 1;
+      Value<int>(plan);
+  }
+  void PlanResult(int *plan) {
+    InOut(plan, sizeof(*plan));
+    if (servers::Several() && plan != nullptr) mPlans.push_back(plan);
+  }
+  /** A handle that is a number. */
+  void Object(unsigned long long object) {
+    if (servers::Several()) Belongs(reinterpret_cast<const void *>(static_cast<std::uintptr_t>(object)));
+    Value(object);
+  }
+  void ObjectResult(unsigned long long *object) {
+    InOut(object, sizeof(*object));
+    if (servers::Several()) mCreated.push_back({object, sizeof(*object)});
+  }
+  /** The addresses and the handles in a structure. */
+  void Inside(const void *structure, size_t size) {
+    if (servers::Several()) LookInside(structure, size);
   }
 
   /** A handle or a device address, never dereferenced here. */
@@ -68,6 +146,7 @@ class Call {
   }
   /** An address of the backend, not to be translated. */
   void Remote(std::uint64_t address) {
+    if (servers::Several()) Belongs(reinterpret_cast<const void *>(address));
     if (mAddress != nullptr) return static_cast<void>(*mAddress = address);
     Tag(common::PointerTag::Opaque);
     Value(address);
@@ -96,6 +175,13 @@ class Call {
   }
 
   void InOut(const void *pointer, size_t size) { In(pointer, size); }
+  /** Handles that the function may create. */
+  template <class T>
+  void InOut(T **handles, size_t size) {
+    InOut(static_cast<void *>(handles), size);
+    if constexpr (std::is_void<T>::value || std::is_same<T, char>::value) return;  // an address, or a text
+    if (servers::Several() && handles != nullptr) mCreated.push_back({handles, size});
+  }
 
   void Out(void *pointer, size_t size) {
     if (Direct(pointer)) return;
@@ -131,6 +217,7 @@ class Call {
    */
   using StreamOf = const void *(*)(const void *handle);
   void On(const void *handle, StreamOf stream, bool numbers_on_device = false) {
+    Near(handle);
     mHandle = handle, mStreamOf = stream, mNumbersOnDevice = numbers_on_device;
   }
   /** A number for the function or, as the pointer mode of the handle can say, for the kernel. */
@@ -288,10 +375,13 @@ class Call {
   }
 
   /** The address of a kernel stub or of a variable, a key for the backend. */
-  void Symbol(const void *pointer) { Opaque(pointer); }
+  void Symbol(const void *pointer) {
+    Opaque(pointer);
+    if (servers::Several()) mSymbols.push_back(pointer);  // loaded where the call goes, once it is known
+  }
   /** Makes the module of a symbol available; before the call that names it. */
   static void NeedSymbol(const void *pointer) {
-    if (SymbolHook() != nullptr && pointer != nullptr) SymbolHook()(pointer);
+    if (!servers::Several() && SymbolHook() != nullptr && pointer != nullptr) SymbolHook()(pointer);
   }
   static void (*&SymbolHook())(const void *);
 
@@ -480,6 +570,25 @@ class Call {
     bool unsure = false;  // perhaps only read
   };
 
+  // See Servers.h.
+  void Only(servers::Set set);
+  void Belongs(const void *value);
+  void BelongsAddress(const void *address);
+  void OnDevice(int device, int &number);
+  void LookInside(const void *structure, size_t size);
+  template <class T>
+  auto SetPlace(T &item, int) -> decltype(item.location, void()) {
+    item.location = AtPlace(item.location);
+  }
+  template <class T>
+  void SetPlace(T &item, long) {
+    item = AtPlace(item);
+  }
+  /** Settles on a server before the request leaves. False if it cannot. */
+  bool Choose();
+  /** What the server returned becomes what the program sees. */
+  void Adopt();
+
   /** Buffer for a request; preparing one may require others in the meantime. */
   static communicators::Buffer *Acquire(Frontend *frontend);
   static size_t &Depth();
@@ -487,6 +596,11 @@ class Call {
   void Tag(common::PointerTag tag) { Value(tag); }
   bool Direct(const void *pointer);
   /** The copy of Bulk(), once it is known which side is the host. */
+  /** The next requests of the thread are no longer for the server of this one. For a call that outlives who made it. */
+  void Leave() {
+    if (mRouted) servers::Leave(mOuter);
+    mRouted = false;
+  }
   static std::unique_ptr<Call> Transfer(const void *target, const void *source, size_t size, bool upload, bool driver,
                                         bool per_thread, bool async, const void *stream, bool lanes);
   void Stage(const void *source, void *destination, Extent extent, bool unsure = false);
@@ -540,6 +654,12 @@ class Call {
   unsigned long long mCaptureId = 0;
   graph_memory::Links mShared;  // of a function that runs now, although another stream is being captured
   const void *mUnplaced = nullptr;  // the last address that Placed() refused
+  servers::Set mServers = servers::kAll;  // that the arguments admit
+  int mOuter = -1;
+  bool mRouted = false;
+  std::vector<int *> mDevices, mPlans;
+  std::vector<const void *> mSymbols;
+  std::vector<std::pair<const void *, size_t>> mCreated;
   std::uint64_t mResultSize = 0;
   bool mRefused = false;
   bool mDone = false;

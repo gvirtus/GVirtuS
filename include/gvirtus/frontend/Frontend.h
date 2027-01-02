@@ -40,6 +40,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -75,7 +76,7 @@ class Frontend {
   virtual ~Frontend();
 
   /**
-   * Retrieves the single instance of the Frontend class.
+   * Retrieves the instance of the Frontend class of this thread, for the current server: see Servers.h.
    *
    * @param register_var
    *
@@ -130,9 +131,14 @@ class Frontend {
    * Sends a request without copying the external parts. With one_way there is no
    * reply; otherwise ReceiveHeader() must follow, then the payload is read either
    * with ReceivePayload() or piecewise from Stream(). False on failure.
+   * `content`: the end of the request, written by a function while it becomes available.
    */
+  struct Content {
+    size_t size;
+    std::function<void(communicators::Communicator &)> write;
+  };
   bool Send(const char *routine, const communicators::Buffer &input,
-            const std::vector<External> &externals, bool one_way);
+            const std::vector<External> &externals, bool one_way, const Content *content = nullptr);
   bool ReceiveHeader(const char *routine, size_t &payload);
   bool ReceivePayload(const char *routine, size_t payload);
   communicators::Communicator *Stream();
@@ -195,6 +201,7 @@ class Frontend {
    * setted at compile time.
    */
   void Init(communicators::Communicator *c);
+  static Frontend *New(int server);
   std::shared_ptr<common::LD_Lib<communicators::Communicator,
                                  std::shared_ptr<communicators::Endpoint>>>
       _communicator;
@@ -203,6 +210,7 @@ class Frontend {
   std::shared_ptr<communicators::Buffer> mpOutputBuffer;
   std::shared_ptr<communicators::Buffer> mpLaunchBuffer;
 
+  int mServer = 0;
   int mExitCode = -1;
   int mDeferred = 0;
   bool mpInitialized = false;

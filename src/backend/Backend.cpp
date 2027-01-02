@@ -16,6 +16,7 @@
 namespace fs = std::filesystem;
 
 using gvirtus::backend::Backend;
+using gvirtus::backend::Devices;
 
 namespace {
 /**
@@ -89,6 +90,13 @@ Backend::Backend(const std::string &file) {
         LOG4CPLUS_WARN(logger, "Connections are not authenticated: whoever reaches this server can run code on it. "
                                "See \"security\" in the configuration.");
 
+    // An error here must stop the server too: clients would see GPUs that they should not.
+    const int board = Devices::NewBoard();
+    for (int i = 0; i < _properties.endpoints(); i++) {
+        _properties.devices().at(i).Prepare(board);
+        LOG4CPLUS_INFO(logger, "Endpoint " << i << ": " << _properties.devices().at(i).Description());
+    }
+
     try {
         for (int i = 0; i < _properties.endpoints(); i++) {
             _children.push_back(
@@ -97,7 +105,7 @@ Backend::Backend(const std::string &file) {
                                     communicators::EndpointFactory::get_endpoint(file, i),
                                     _properties.secure()
                             ),
-                            _properties.plugins().at(i), security
+                            _properties.plugins().at(i), security, _properties.devices().at(i)
                     )
             );
         }

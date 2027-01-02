@@ -335,6 +335,21 @@ size_t element_size(cudaArray_const_t array) {
     return (d.x + d.y + d.z + d.w + 7) / 8;
 }
 
+/** Waits for the device of an address: what a copy that involves another server has to do first. */
+ROUTINE(gvirtusSynchronizeOwner) {
+    Arguments a(input);
+    const auto address = reinterpret_cast<CUdeviceptr>(a.Pointer<void *>());
+    CUcontext context = nullptr;
+    CUresult error = cuPointerGetAttribute(&context, CU_POINTER_ATTRIBUTE_CONTEXT, address);
+    if (error == CUDA_SUCCESS) error = cuCtxPushCurrent(context);
+    if (error == CUDA_SUCCESS) {
+        error = cuCtxSynchronize();
+        CUcontext ignored;
+        cuCtxPopCurrent(&ignored);
+    }
+    return a.Finish(static_cast<int>(error));
+}
+
 ROUTINE(gvirtusMemcpy3D) {
     Arguments a(input);
     const std::string routine = a.Pointer<const char *>();
@@ -434,6 +449,7 @@ void gvirtus_register_overrides(TableHandler::Table &table) {
     table["gvirtusHostRead"] = gvirtusHostRead;
     table["gvirtusHostReadNow"] = gvirtusHostReadNow;
     table["gvirtusMemcpy3D"] = gvirtusMemcpy3D;
+    table["gvirtusSynchronizeOwner"] = gvirtusSynchronizeOwner;
     table["cudaOccupancyMaxActiveClusters"] = cudaOccupancyMaxActiveClusters_;
     table["cudaOccupancyMaxPotentialClusterSize"] = cudaOccupancyMaxPotentialClusterSize_;
     table["cudaLaunchKernelExC"] = cudaLaunchKernelExC_;

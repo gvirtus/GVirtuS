@@ -20,6 +20,7 @@ using gvirtus::frontend::Call;
 using gvirtus::frontend::Frontend;
 using gvirtus::frontend::ManagedMemory;
 namespace host_memory = gvirtus::frontend::host_memory;
+namespace servers = gvirtus::frontend::servers;
 
 namespace {
 enum { kSuccess = 0, kInvalidValue = 1, kOutOfMemory = 2, kAlreadyRegistered = 712, kNotRegistered = 713 };
@@ -30,9 +31,12 @@ constexpr unsigned kMapped = 2;  // cudaHostAllocMapped
 
 // Coherence of memory shared with the device. These run while another request is
 // being prepared or decoded, so they only use buffers of their own.
-bool exchange(const char *routine, const Buffer &input, const std::vector<Frontend::External> &externals,
-              void *destination, size_t size, ManagedMemory::Store store = nullptr) {
+bool exchange(const char *routine, const void *remote, const Buffer &input,
+              const std::vector<Frontend::External> &externals, void *destination, size_t size,
+              ManagedMemory::Store store = nullptr) {
     const gvirtus::frontend::NotCancelled whole;
+    AddressSpace::Range range;  // regions of several servers are updated by the same operation
+    const servers::Scope scope(servers::Several() && AddressSpace::Find(remote, &range) ? range.server : -1);
     Frontend *frontend = Frontend::GetFrontend();
     size_t payload = 0;
     const int previous = frontend->GetExitCode();  // of a call still being completed
@@ -65,7 +69,7 @@ bool push(void *remote, const void *host, size_t size) {
     Buffer input;
     input.Add<std::uint64_t>(reinterpret_cast<std::uint64_t>(remote));
     input.Add<std::uint64_t>(size);
-    return exchange("gvirtusHostWrite", input, {{input.GetBufferSize(), host, size}}, nullptr, 0);
+    return exchange("gvirtusHostWrite", remote, input, {{input.GetBufferSize(), host, size}}, nullptr, 0);
 }
 
 bool patch(void *remote, const void *host, const std::vector<std::pair<size_t, size_t>> &parts) {
@@ -78,7 +82,7 @@ bool patch(void *remote, const void *host, const std::vector<std::pair<size_t, s
     }
     for (const auto &part : parts)
         memcpy(input.AppendAligned(part.second), static_cast<const char *>(host) + part.first, part.second);
-    return exchange("gvirtusHostPatch", input, {}, nullptr, 0);
+    return exchange("gvirtusHostPatch", remote, input, {}, nullptr, 0);
 }
 
 bool pull(void *host, const void *remote, size_t size, bool wait, ManagedMemory::Store store) {
@@ -88,7 +92,7 @@ bool pull(void *host, const void *remote, size_t size, bool wait, ManagedMemory:
     // Inside a host function the device is waiting for this process.
     // To wait for the device invalidates the capture of a stream: nor could the program be waiting for a result then.
     wait = wait && !Frontend::Unordered() && gvirtus::frontend::graph_memory::NoCapture();
-    return exchange(wait ? "gvirtusHostRead" : "gvirtusHostReadNow", input, {}, host, size, store);
+    return exchange(wait ? "gvirtusHostRead" : "gvirtusHostReadNow", remote, input, {}, host, size, store);
 }
 
 unsigned long activity() {
@@ -102,7 +106,9 @@ bool wait_for_device() {
     Buffer input;  // no bytes, once the device is idle
     input.Add<std::uint64_t>(0);
     input.Add<std::uint64_t>(0);
-    return exchange("gvirtusHostRead", input, {}, nullptr, 0);
+    bool good = true;
+    servers::ForEach([&] { good = exchange("gvirtusHostRead", nullptr, input, {}, nullptr, 0) && good; });
+    return good;
 }
 
 int release(const void *pointer) {
@@ -112,6 +118,7 @@ int release(const void *pointer) {
     ManagedMemory::Unmap(const_cast<void *>(pointer));
     const bool same = range.remote == range.base;
     if (!same) AddressSpace::Remove(reinterpret_cast<void *>(range.remote));
+    const servers::Scope scope(range.server);
     Call call(same ? "gvirtusHostUnlink" : "cudaFreeHost");
     call.Remote(range.remote);
     call.Invoke();
@@ -189,6 +196,7 @@ int host_memory::DevicePointer(void **device, void *host) {
         const int error = call.Status(kErrors);
         if (error != kSuccess) return error;
         range.remote = reinterpret_cast<std::uintptr_t>(remote);
+        range.server = servers::Current();
         if (range.remote != range.base) {
             static std::atomic<bool> warned{false};
             if (!warned.exchange(true))
@@ -199,6 +207,12 @@ int host_memory::DevicePointer(void **device, void *host) {
         ManagedMemory::Attach(reinterpret_cast<void *>(range.base), remote, range.size, !(range.flags & kRegistered));
         // The last: a thread that finds it launches its kernel, which must find the content there.
         AddressSpace::SetRemote(reinterpret_cast<void *>(range.base), remote);
+    }
+    if (servers::Several() && range.server != servers::Current()) {
+        static std::atomic<bool> warned{false};
+        if (!warned.exchange(true))
+            Frontend::Warn("a block of pinned memory can be used by the kernels of one server: refused for the others");
+        return kErrors.unsupported;
     }
     *device = reinterpret_cast<void *>(range.remote + (reinterpret_cast<std::uintptr_t>(host) - range.base));
     return kSuccess;
@@ -261,6 +275,29 @@ void unknown(const char *parameters, size_t begin, size_t end) {
 }
 }  // namespace
 
+bool host_memory::Reachable(const char *parameters, const std::vector<std::uint32_t> &offsets,
+                            const std::vector<std::uint32_t> &sizes) {
+    if (!servers::Several()) return true;
+    const int current = servers::Current();
+    for (size_t i = 0; i < offsets.size() && i < sizes.size(); i++)
+        for (size_t at = 0; at + sizeof(void *) <= sizes[i]; at += sizeof(void *)) {
+            void *value;
+            memcpy(&value, parameters + offsets[i] + at, sizeof(value));
+            AddressSpace::Range range;
+            if (value == nullptr || !AddressSpace::Find(value, &range) || range.server == current ||
+                (range.kind == AddressSpace::Kind::PinnedHost && range.remote == 0))
+                continue;
+            // In a structure it may be there for the others, and the kernel never look at it: if it does, it fails,
+            // since the addresses of two servers are different.
+            const bool plain = sizes[i] == sizeof(void *);
+            static std::atomic<bool> warned{false};
+            if (!plain && !warned.exchange(true))
+                Frontend::Warn("a structure given to a kernel holds an address of a GPU of another server");
+            if (plain) return false;
+        }
+    return true;
+}
+
 void host_memory::TranslateParameters(char *parameters, const std::vector<std::uint32_t> &offsets,
                                       const std::vector<std::uint32_t> &sizes) {
     if (!AddressSpace::HasPinned()) return;
@@ -286,6 +323,7 @@ int host_memory::ExportShared(int *descriptor, std::uint64_t object, bool pool, 
     char name[33] = {};
     Call call("gvirtusExportHandle");
     call.Value<int>(pool);
+    call.Near(reinterpret_cast<const void *>(object));
     call.Value(object);
     call.Value(flags);
     call.InOut(name, sizeof(name));
@@ -316,5 +354,7 @@ int host_memory::ImportShared(std::uint64_t *object, int descriptor, bool pool, 
     call.In(name, sizeof(name));
     call.Value(flags);
     call.Invoke();
-    return call.Status(kErrors);
+    const int error = call.Status(kErrors);
+    if (error == kSuccess && servers::Several()) servers::Own(reinterpret_cast<const void *>(*object));
+    return error;
 }

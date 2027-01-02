@@ -621,6 +621,42 @@ After these corrections the samples were executed again on a V100 with CUDA 12.8
 the only one that failed for a reason of GVirtuS was `simpleCUFFT_callback`. In an earlier execution over UCX,
 `simplePrintf` failed once. It then passed 300 times in a row, and the cause was not found.
 
+## GPUs of several machines
+
+The same programs, with a server that [exposes GPUs of others](deployment.md#gpus-of-several-machines), on nodes with Tesla V100, CUDA 12.8 and
+RDMA over InfiniBand. *Far* is the hardest configuration for correctness: the first server has no GPU of its own, and every call goes to another one. *Mixed* is one
+GPU of the first server and one of a second. The reference is the native execution.
+
+| Programs | Result |
+| --- | --- |
+| `functions.py`, one server, all twelve libraries, NPP, cuDNN and NVML included | no function differs from the native execution |
+| `functions.py`, far: runtime, driver, cuBLAS, cuBLASLt, cuFFT, cuRAND, cuSPARSE, cuSOLVER, nvJPEG | the libraries give the native results. Runtime and driver differ in the identity of the GPU, which is another one, and in the access between GPUs |
+| Samples of the toolkit, one server | 132 of 147 as natively, 6 that print times or random data differ, 7 fail natively too, 2 fail |
+| The same, mixed | 120, 11, 7 and 9. The additional failures need what [is refused between two servers](cuda-coverage.md#gpus-of-several-machines): access between GPUs, memory shared by processes on two GPUs, `cublasXt` and `cufftXt`, the performance of the link |
+| PyTorch, TensorFlow | 11 of 12, and 7 of 7. The program of PyTorch that fails needs headers of Python that the node does not have |
+| `graph_host_memory`, `host_callbacks`, `sparse_host_memory`, `device_reset`, `registered_heap`, `captured_host_memory`, `shared_memory_io`, `concurrent_copies` | native output with one server, mixed, with three, and far |
+| `posix_threads`, `openmp_threads`, `mapped_copies`, `remembered_answers`, `kernel_numbers` with and without `-no-pie` | native output with one server and mixed; with `OMP_PROC_BIND=close`, tested with one server |
+| `mpi_openmp`, 6 processes on two computers, 3 threads | native output for each way to expose the GPUs, those of two machines included |
+| `unified_memory`, 4 times | native output with one server. Far and mixed, only the line on devices that take turns on a managed block differs: refused, with a warning |
+| The 30 features of [the example](../examples/multigpu/README.md#features), with and without MPI | as natively, except memory shared between processes that a bond placed on two machines |
+| One of two servers killed during a program, over RDMA and TCP | the program ends with an error within half a second |
+| `protocol_faults.py`, with `authenticate`, over TCP and RDMA | passed. Its test `vanished`, and UCX, were not run on this version |
+
+The runs on three servers, far, and mixed for the samples are of the version before
+[threads and MPI](#threads-openmp-and-mpi) were made safe and [OpenACC](#openacc-programs) was added, and so are NVML and the server killed
+among two; the others were repeated after all three were joined. Two things were corrected then, which the example now tests:
+
+* a copy between the host and a GPU, for a stream of another server, was refused although it is possible. MPI does it with managed memory;
+* the client remembers attributes and the stack of contexts, and pinned memory has one address on both sides: with several servers, both
+  have to say which server is meant.
+
+Programs on one server did not become slower. Without and with this work, on the same GPU and nodes, in turns, medians of three
+rounds, over RDMA: a launch with its wait takes 11.8 µs in both versions, each launch of a burst 2.9 and 3.0, and a query 12.2 and 12.6;
+copies of 4 KiB or more differ by 3.1% at most, in both directions, those of 256 KiB or more by 0.3%, and ten steps of n-body by less
+than 0.1%. Differences of two or three per cent are those of the nodes.
+
+Not tested across servers: cuDNN, NPP and NVML function by function, and machines with different GPUs or versions of CUDA.
+
 ## Published evaluations
 
 Two papers measured earlier versions of GVirtuS, on other programs. Their numbers are not

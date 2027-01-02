@@ -14,6 +14,7 @@ GVirtuS executes the calls on a server that owns the GPU.
 | [Deployment](deployment.md) | How do I install it on clusters, containers, virtual machines, Raspberry Pi, macOS; with PyTorch, TensorFlow, MPI and OpenMP? |
 | [Performance and features](performance.md) | What does it do, and how fast is it in each environment, compared with native execution? |
 | [Five applications](../examples/applications/README.md) | How long do CUDASW++, LAMMPS, GPU-BLAST, MCX and GROMACS take with the GPU in another computer, and how is it measured? |
+| [Example: several GPUs](../examples/multigpu/README.md) | How do programs without a GPU use one, several, or those of several machines, with and without MPI? |
 | [Evaluation](evaluation.md) | Are the results correct, and how was it checked? |
 | [Example: a language model in PyTorch](../examples/llm/README.md) | How do training and generation with one billion parameters compare with the native ones, on one GPU and on several nodes? |
 | [Example: Ollama](../examples/ollama/README.md) | How fast does a language model answer without a GPU, with a local one and with a remote one? |

@@ -16,6 +16,7 @@ The GPU Virtualization Service (GVirtuS) presented in this work tries to fill th
 * **All the CUDA libraries**: runtime, driver, NVML, cuBLAS, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP, nvJPEG. The wrappers are generated from the installed toolkit; tested with CUDA 12.0, 12.8, 13.2 and 13.5. See [what is covered, and what is not](docs/cuda-coverage.md).
 * **Everywhere**: cluster nodes, containers and virtual machines without access to the GPU, ARM64 single-board computers, macOS.
 * **Sharing**: many clients on one GPU, each isolated in a process of its own.
+* **Many GPUs**: a server exposes each of its GPUs, all of them as one, or also [those of other machines](docs/deployment.md#which-gpus-a-client-sees), so that one program uses the GPUs of several nodes without MPI: [measured](examples/multigpu/README.md).
 * **TCP, InfiniBand RDMA and UCX**, with parallel and [packed](docs/data-flow.md#packing) transfers and optional [authentication and encryption](docs/security.md).
 * **Close to native**: [measured on each system](docs/performance.md), with charts and tables.
 
