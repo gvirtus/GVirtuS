@@ -17,10 +17,10 @@
 <rect x="590" y="176" width="130" height="164" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
 <text x="655" y="225.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Ring</text>
 <text x="655" y="241.5" font-size="12" fill="#666666" text-anchor="middle">pinned memory,</text>
-<text x="655" y="256.5" font-size="12" fill="#666666" text-anchor="middle">64 blocks of 1 MiB,</text>
-<text x="655" y="271.5" font-size="12" fill="#666666" text-anchor="middle">free again when</text>
-<text x="655" y="286.5" font-size="12" fill="#666666" text-anchor="middle">the GPU has</text>
-<text x="655" y="301.5" font-size="12" fill="#666666" text-anchor="middle">read them</text>
+<text x="655" y="256.5" font-size="12" fill="#666666" text-anchor="middle">16 to 64 blocks</text>
+<text x="655" y="271.5" font-size="12" fill="#666666" text-anchor="middle">of 1 MiB, free</text>
+<text x="655" y="286.5" font-size="12" fill="#666666" text-anchor="middle">again when the GPU</text>
+<text x="655" y="301.5" font-size="12" fill="#666666" text-anchor="middle">has read them</text>
 <rect x="830" y="196" width="120" height="124" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
 <text x="890" y="263" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">GPU</text>
 <path d="M190 123 L540 123" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" marker-start="url(#start)"/>

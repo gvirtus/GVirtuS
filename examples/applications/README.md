@@ -1,6 +1,6 @@
-# Three applications, natively and with a remote GPU
+# Four applications, natively and with a remote GPU
 
-CUDASW++ (search of protein sequences), LAMMPS (molecular dynamics) and GPU-BLAST run unmodified with the GPU in their own
+CUDASW++ (search of protein sequences), LAMMPS (molecular dynamics), GPU-BLAST and MCX (light in tissues) run unmodified with the GPU in their own
 computer, and then with the GPU in another: over InfiniBand with RDMA, over InfiniBand with TCP/IP, and over gigabit
 Ethernet. The scripts measure time, energy and sharing of a GPU, and check that each result is the native one.
 
@@ -9,11 +9,12 @@ Ethernet. The scripts measure time, energy and sharing of a GPU, and check that 
 | [CUDASW++ 4](https://github.com/asbschmidt/CUDASW4) | its 20 queries, of 144 to 5478 residues, against Swiss-Prot; a process for each | long kernels, one large copy |
 | [LAMMPS](https://www.lammps.org) | `in.lj` and `in.eam` of its benchmarks, five times larger in each dimension: 4 000 000 atoms, 100 steps | two large copies at each step around a kernel of a few milliseconds: the hard case |
 | [GPU-BLAST](https://sahinidis.coe.gatech.edu/software/bioinformatics-software/gpu-blast) 1.1 | 15 queries of its authors, of 2 to 1400 residues, against 6 031 291 sequences of `env_nr` | much work of the processor, and copies of the whole database |
+| [MCX](https://github.com/fangq/mcx) | three volumes crossed by 10^8 photons each, by the Monte Carlo method: [below](#mcx) | one long kernel, and one large copy of the result |
 
 ## Run
 
 ```bash
-R=$HOME/gvirtus-eval CUDA=/usr/local/cuda bash scripts/setup.sh fetch    # then cudasw, lammps, blast, env_nr
+R=$HOME/gvirtus-eval CUDA=/usr/local/cuda bash scripts/setup.sh fetch    # then cudasw, lammps, blast, env_nr, mcx
 ```
 
 `setup.sh` and `evaluate.sh` print what each step needs when they run without arguments. The second runs on a computer
@@ -63,6 +64,37 @@ Before packing, LAMMPS with RDMA took 9.6% more than native with `in.eam`, and 1
 | Native, s | 13.7 | 14.5 | 15.5 |
 | InfiniBand, RDMA, s | 14.7 | 15.3 | 16.7 |
 
+## MCX
+
+Three of its built-in cases, each with 10^8 photons (`PHOTONS` changes it). Each is one long kernel, with one copy of the
+result at the end: the opposite of LAMMPS. Medians of three rounds, in seconds; the 45 files written, compared byte by byte, are
+the native ones.
+
+| Case | Copied back | Native | InfiniBand, RDMA | InfiniBand, TCP/IP | Gigabit Ethernet |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `cube60`, one material | 1.7 MB | 1.63 | 1.68 (+2.7%) | 1.65 (+0.8%) | 1.99 (+21.8%) |
+| `skinvessel`, a vessel in the skin | 64 MB | 12.88 | 12.90 (+0.2%) | 12.91 (+0.2%) | 13.44 (+4.3%) |
+| `spherebox`, a sphere in a box, 50 intervals of time | 86 MB | 3.17 | 3.23 (+1.9%) | 3.21 (+1.3%) | 3.86 (+21.8%) |
+
+* **This example made GVirtuS faster.** With RDMA the one copy of the result opened six connections first, for longer than
+  the copy itself. They are now opened together, and only when a program copies enough to repay them: see
+  [Performance](../../docs/performance.md#the-first-large-copy). Before, the overheads with RDMA were 3.2, 1.9 and 5.6%: path `before`
+  of `data/mcx.csv`, commit 21815d5.
+* **The result can be compared byte by byte.** This version adds the light in integers of 64 bits, whose sum does not depend on
+  the order of the threads. With the seed of the case and `-A 2`, each thread has the same photons at each run. Native runs agree with
+  each other: `collect.py` fails if they do not.
+* **The number of threads depends on the model of the GPU**, and so does the result. Compare runs on the same model only.
+* **Photons on the detectors are left out** (`-d 0`), because their order changes at each run.
+* **The runtime must be shared.** The makefile of MCX links the static one: `setup.sh` changes this, and fails if it did not.
+* **The progress bar** (`-D P`, not used here) reads pinned memory while the kernel runs. From its sources, we expect that with GVirtuS
+  that read waits for the kernel, so that the bar would only move at the end. Not tried.
+* The remote runs had the quieter node, as [below](#how-to-read-them). It was not measured how much this is worth for MCX:
+  differences of 2 or 3% say little.
+
+```bash
+GPUNODE=gpu1 GPU=0 CLIENT=cpu1 IB=10.0.1.1 ETH=10.0.0.1 bash evaluate.sh mcx 3
+```
+
 ## How to read them
 
 * **Time is that of the whole process, and some overheads are below zero.** Natively the driver pins the host memory that a
@@ -82,5 +114,5 @@ Before packing, LAMMPS with RDMA took 9.6% more than native with `in.eam`, and 1
 * **Ethernet** was measured at the same time as the rest, from another node and on another GPU of the same server.
 * **The version measured** had the copies of this one. Three corrections came later, or between two programs: see
   [Evaluation](../../docs/evaluation.md). They concern the client library, the release of a GPU and the end of a session.
-* `before` is GVirtuS without [packing](../../docs/data-flow.md#packing), commit 05dcc3a.
+* `before` is GVirtuS without [packing](../../docs/data-flow.md#packing), commit 05dcc3a; for MCX, commit 21815d5.
 * `shared` counts in `case` the runs of `in.lj` that were on the GPU together; its time is that of the last one.

@@ -4,6 +4,7 @@
 #     bash evaluate.sh cudasw ROUNDS [PATH...]     # 20 queries against Swiss-Prot, a process for each
 #     bash evaluate.sh lammps ROUNDS [PATH...]     # in.lj and in.eam with 4 000 000 atoms
 #     bash evaluate.sh blast  ROUNDS [PATH...]     # 15 queries against 6 031 291 sequences of env_nr
+#     bash evaluate.sh mcx    ROUNDS [PATH...]     # light in three volumes, $PHOTONS photons each
 #     bash evaluate.sh shared ROUNDS [PATH...]     # 1, 2 and 4 runs of in.lj on one GPU at the same time
 #     bash evaluate.sh copies ROUNDS [PATH...]     # bandwidth, with the contents of data/buffers and with random bytes
 #     bash evaluate.sh idle   ROUNDS               # 30 s without work, for the energy
@@ -18,12 +19,13 @@
 #
 # Settings: $GPUNODE, $GPU, $CLIENT; $IB and $ETH, addresses of the GPU node on the two networks; $R as in setup.sh;
 # $G and $BEFORE, installations of GVirtuS; $CUDA, the toolkit. Two campaigns can run together, on other nodes or GPUs, if
-# each has its $W, for logs and settings, $OUT, for results, and $PORT, the first of four.
+# each has its $W, for logs and settings, $OUT, for results, and $PORT, the first of four. $PHOTONS, for mcx: 1e8.
 R=${R:-$HOME/gvirtus-eval}; CUDA=${CUDA:-/usr/local/cuda}; G=${G:-$R/inst}; BEFORE=${BEFORE:-$R/inst-base}
-GPU=${GPU:-0}
+GPU=${GPU:-0}; PHOTONS=${PHOTONS:-1e8}
 W=${W:-$R/work}; PORT=${PORT:-19801}; OUT=${OUT:-$R/raw}; S=$R/evaluate.sh; BLAST=$R/src/blast/ncbi-blast-2.2.28+-src/c++/GCC482-ReleaseMT64/bin
 mkdir -p $W $OUT; export CUDA_DEVICE_ORDER=PCI_BUS_ID
 settings="R=$R CUDA=$CUDA G=$G BEFORE=$BEFORE GPUNODE=$GPUNODE GPU=$GPU CLIENT=$CLIENT IB=$IB ETH=$ETH OUT=$OUT W=$W PORT=$PORT"
+settings="$settings PHOTONS=$PHOTONS"
 on() { local h=$1; shift; ssh -o BatchMode=yes -o LogLevel=ERROR $h "env $settings bash $S $*" < /dev/null 2> >(grep -v -i load >&2); }
 
 # server PATH SUITE ADDRESS PORT HOME: on the GPU node
@@ -36,9 +38,10 @@ server() {
         nohup $home/bin/gvirtus-backend $W/$n.json > $W/$n.log 2>&1 < /dev/null & echo $! > $W/$n.pid
 }
 servers() {
-    [ -s $W/psk ] || (umask 077; openssl rand -hex 32 > $W/psk)
+    [ -s $W/psk ] || (umask 077; od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > $W/psk)
     on $GPUNODE server fdr ib $IB $PORT $G; on $GPUNODE server ipoib tcp $IB $((PORT + 1)) $G
     on $GPUNODE server eth tcp $ETH $((PORT + 2)) $G; on $GPUNODE server before ib $IB $((PORT + 3)) $BEFORE; sleep 3
+    for n in $*; do [ $n = native ] || on $GPUNODE running $n || { echo "no server for $n: see $W/$n.log" >&2; exit 1; }; done
 }
 trap '[ -n "$started" ] && for n in fdr ipoib eth before; do on $GPUNODE stop $n; done' EXIT
 
@@ -64,6 +67,7 @@ one() {
         for i in ${p[*]}; do wait $i || status=1; done;;
     blast) run $path $BLAST/blastp -query data/queries/SequenceLength_$(printf %08d $c).txt -db data/env_nr/sorted_env_nr \
                 -gpu t -out $log.out > $log 2>&1; status=$?;;
+    mcx) mcx $path $c $x.$c.$path.$round > $log 2>&1; status=$?;;
     copies) run $path $W/copies data/buffers/* random > $log 2>&1; status=$?;;
     idle) sleep 30; status=0;;
     esac
@@ -73,12 +77,17 @@ one() {
     shared) result=$(for i in $(seq $c); do thermo < $log.$i; done | sort -u | tr '\n' ' ' | sed 's/ $//');;  # one, if all agree
     copies) result=$(grep -c ok $log); sed "s/^/$path,$round,/" $log >> $OUT/bandwidth.csv;;
     idle) result=-;;
+    mcx) [ -s $log.mc2 ] || status=1; result=$(digest < $log.mc2); rm -f $log.mc2;;  # up to 43 MB
     *) result=$(digest < $log.out);;
     esac
     [ $status = 0 ] || result=failed
     echo "$c,$path,$round,$(echo "$to - $from" | bc),$result,$(processors $before)"
 }
 lammps() { cd $R/src/lammps/bench; run $1 $R/src/lammps-build/lmp -sf gpu -pk gpu 1 -in in.$2 -v x 5 -v y 5 -v z 5 -log none; }
+# mcx PATH CASE NAME: writes $W/NAME.log.mc2, the light in each voxel and interval of time. With -A 2 each thread has its
+# photons from the start, and with the seed of the case the result is always the same. That is not so for the order of the
+# photons that reach a detector: -d 0 leaves them out.
+mcx() { cd $W && rm -f $3.log.mc2 && run $1 $R/src/mcx/bin/mcx -Q $2 -n $PHOTONS -A 2 -G 1 -d 0 -F mc2 -s $3.log; }
 thermo() { grep -E '^ +(0|100) +-?[0-9]' | digest; }
 
 # Energy counter of each processor, in microjoules; or joules since those given: the counters start again from 0.
@@ -124,18 +133,21 @@ campaign() {
 
 queries() { awk -v w=$W '/^>/ {n++} {print > (w "/query" n - 1 ".fasta")}' $R/src/CUDASW4/allqueries.fasta; }
 
+running() { kill -0 $(cat $W/$1.pid); }
+
 case $1 in
-server|run|one|wait_gpu|gpu_energy) "$@";;
+server|running|run|one|wait_gpu|gpu_energy) "$@";;
 stop) [ -f $W/$2.pid ] && kill $(cat $W/$2.pid) 2> /dev/null; rm -f $W/$2.pid;;
-cudasw|lammps|blast|shared|copies|idle)
+cudasw|lammps|blast|mcx|shared|copies|idle)
     : ${GPUNODE:?} ${CLIENT:?} ${IB:?} ${ETH:?}
-    x=$1 rounds=${2:-3}; shift 2; queries; started=1; servers
+    x=$1 rounds=${2:-3}; shift 2; [ $x != cudasw ] || queries; started=1; servers ${*:-fdr ipoib eth}
     case $x in
     cudasw) cases=${CASES:-$(seq 0 19)};; lammps) cases=${CASES:-"lj eam"};;
     blast) cases=${CASES:-"2 $(seq 100 100 1400)"};; shared) cases=${CASES:-"1 2 4"}; set -- ${*:-native fdr};;
+    mcx) cases=${CASES:-"cube60 skinvessel spherebox"};;
     copies) cases=all; g++ -O2 -I$CUDA/include $(dirname $0)/copies.cpp -L$CUDA/lib64 -lcudart -o $W/copies || exit;;
     idle) cases=30; set -- fdr;;  # on the client
     esac
     campaign $x $rounds "$cases" ${*:-native fdr ipoib eth};;
-*) sed -n '2,21s/^# \{0,1\}//p' $0;;
+*) sed -n '2,22s/^# \{0,1\}//p' $0;;
 esac

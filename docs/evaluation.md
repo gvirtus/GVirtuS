@@ -538,7 +538,7 @@ The tests of parallel copies and of [failures](performance.md#reliability) found
 * with UCX, two threads waited for each other: one for a transfer, and one, of UCX, for a lock that the
   first held while it waited.
 
-The [three applications](../examples/applications/README.md) of 2013 to 2026 in `examples` found two more, since corrected:
+The first three of the [applications](../examples/applications/README.md) in `examples`, of 2013 to 2026, found two more, since corrected:
 
 * the client used and exported `std::filesystem`, whose layout changed with GCC 9. A program that exports the functions of a
   later version, as those linked with `-rdynamic`, replaced ours with its own and crashed at the first call. The
@@ -548,7 +548,16 @@ The [three applications](../examples/applications/README.md) of 2013 to 2026 in 
 
 Repeating the tests of failures for this work found a third. A connection that waited to enter a session, when the session
 ended, opened a new one in its place: without the key it was refused, but only after another 15 seconds. It is now refused
-at once. A fourth is not corrected: with UCX a program may [wait for ever](performance.md#reliability) for a server that was killed.
+at once. A fourth, with UCX, made a program [wait for ever](performance.md#reliability) for a server that was killed: now that
+wait ends too.
+
+The same tests, repeated after that correction, found two more, since corrected:
+
+* if a client died when its lanes had sent part of a copy, and the request had not left, the session stayed for ever
+  with its device memory: with TCP, about 1 round in 20 of five killed clients. It now ends
+  [within six seconds](data-flow.md#when-something-fails), and 80 rounds left none;
+* device memory could be placed where the client had memory of its own, and a program read wrong data. The server now
+  [avoids those addresses](data-flow.md#device-memory); how often it happened is in [Reliability](performance.md#reliability).
 
 ## Published evaluations
 
@@ -571,7 +580,9 @@ the address: see [Deployment](deployment.md#when-something-is-wrong).
 ## What was not evaluated
 
 * A physical Raspberry Pi, or other single-board computer.
-* Large models, long runs, training on several GPUs with NCCL, which is not supported.
+* Models larger than those of the examples ([one billion parameters](../examples/llm/docs/README.md) in training,
+  [Ollama](../examples/ollama/README.md) in generation), and runs of many hours. Training on several GPUs works with
+  Gloo; NCCL is not supported.
 * The correctness of the functions that no test calls: see
   [coverage](cuda-coverage.md). For the libraries tested one function at a time, all
   are called, except those listed there, but with one set of arguments or a few: small

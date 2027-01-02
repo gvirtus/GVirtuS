@@ -95,6 +95,9 @@ memory, callbacks, arrays, large copies.
 | Launches, asynchronous copies and most library calls have no reply | the round trip dominates remote execution; see [data flow](data-flow.md) |
 | Errors of these calls are reported by the next call that waits | CUDA itself reports asynchronous errors this way |
 | Managed memory has the same address on both sides | kernels can follow pointers stored in it |
+| The client says which addresses it uses, and the server keeps device memory away from them | an address tells on which side the memory is only if it belongs to one side: see [data flow](data-flow.md#device-memory) |
+| The client keeps the answers that only its own calls can change | frameworks ask the same questions around every launch, and each would cost a round trip |
+| Large copies use several connections, and are packed between two computers | one processor core is slower than a fast network, and arrays of numbers waste bits: see [parallel copies](data-flow.md#parallel-copies) |
 | Loopback and no security by default | nothing is exposed until the administrator chooses to |
 | An unknown extent is an error | correctness before coverage |
 | An array in host memory that a kernel needs is copied to the device for one call | kernels of the server cannot reach the client. The call waits for them, so that nothing keeps the address of the copy |
@@ -114,3 +117,4 @@ memory, callbacks, arrays, large copies.
 | `tools/wrapper-generator` | generator and rules |
 | `tools/gvirtus-run` | launcher for programs, PyTorch and TensorFlow included |
 | `tests/acceptance`, `tests/benchmarks` | checks against native execution, measures |
+| `examples` | [applications](../examples/applications/README.md), [Ollama](../examples/ollama/README.md) and a [language model in PyTorch](../examples/llm/README.md), with their scripts and measures |

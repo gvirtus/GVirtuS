@@ -84,6 +84,12 @@ std::shared_ptr<Communicator> open_lane() {
     return std::make_shared<TcpCommunicator>(ends[0], "test");
 }
 
+std::vector<std::shared_ptr<Communicator>> open_lanes(unsigned count) {
+    std::vector<std::shared_ptr<Communicator>> result;
+    while (result.size() < count) result.push_back(open_lane());
+    return result;
+}
+
 std::atomic<bool> client_alive{true};
 
 /** What the thread of the request does in the server. Returns the error of the "device", or -1 if it gave up. */
@@ -173,9 +179,25 @@ bool copy(size_t size, bool to_device, int blocks, unsigned seed, bool regular =
 
 int main() {
     alarm(100);
-    setenv("GVIRTUS_LANES", "4", 1);
-    lanes::Configure(open_lane);
+    lanes::Configure(open_lanes);
     constexpr size_t kMega = size_t{1} << 20;
+
+    // Without a number from the user, the lanes wait for copies that repay the opening. In a process of its own, since
+    // the variable is read once.
+    if (const pid_t child = fork(); child == 0) {
+        alarm(20);
+        unsetenv("GVIRTUS_LANES");
+        if (std::thread::hardware_concurrency() < 4) _exit(0);  // no lanes by default
+        lanes::SetLimit(16, 4, 4 * kMega, false, 20 * kMega);
+        if (copy(8 * kMega, true, 8, 1) || copy(kMega, true, 8, 1) || copy(8 * kMega, false, 8, 1)) _exit(1);
+        if (opened != 0) _exit(2);
+        _exit(copy(4 * kMega, true, 8, 1) && copy(4 * kMega, false, 8, 2) && opened >= 2 ? 0 : 3);
+    } else {
+        int status = -1;
+        CHECK(waitpid(child, &status, 0) == child);
+        CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    }
+    setenv("GVIRTUS_LANES", "4", 1);
 
     // Nothing is opened before the server says that it can, nor for a small copy.
     CHECK(!copy(8 * kMega, true, 8, 1));

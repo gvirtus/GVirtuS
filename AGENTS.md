@@ -18,10 +18,12 @@ the one of the native execution.** Speed comes second, coverage third.
 | `src/communicators` | TCP, RDMA, UCX, security (TLS 1.3) |
 | `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
 | `include/gvirtus/communicators/Pack.h` | lossless packing of the parts of large copies |
-| `examples/applications` | CUDASW++, LAMMPS and GPU-BLAST: how to build them, measure them and check their results |
+| `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST and MCX: how to build them, measure them and check their results |
 | `examples/ollama` | language models with Ollama on the processor, on a native GPU and through GVirtuS: scripts, measures, charts |
+| `examples/llm` | a language model of one billion parameters in PyTorch, trained and run natively and through GVirtuS |
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake, described in `docs/protocol.md` |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
+| `include/gvirtus/frontend/Caches.h` | answers that the client keeps: state of the primary contexts, math mode of cuBLAS |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
 | `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
 | `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
@@ -64,7 +66,8 @@ overrides is not finished until these pass:
   or what the libraries of the toolkit call;
 * `protocol_faults.py`, on each transport you can, if you touched `Frontend`, `Lanes`, `Transfer`, `Session` or a
   communicator; its test `vanished` runs alone and takes three minutes;
-* `tests/benchmarks/overhead.cu`, if performance may change.
+* `tests/benchmarks/overhead.cu`, if performance may change, and `first_copy.cpp`, if the lanes or their ring changed: a
+  benchmark that repeats its copies does not see what the first one costs.
 
 Report what you ran and what you did not. "It compiles" is not a test result.
 
@@ -99,6 +102,8 @@ Report what you ran and what you did not. "It compiles" is not a test result.
 * **A wait must end.** A new one needs an answer to: what if the other side is dead? Do not rely on a library to end its
   requests when a connection closes: UCX never ends that of a message cut in half. Nor on `PeerClosed()` for a TCP
   connection that nobody reads: its end is behind the data, and does not arrive while the buffers are full.
+* **An answer kept by the client must be forgotten by every call that can change it.** Add that call to the rules next
+  to those that use `caches::Forget`. After `fork()` nothing that was kept is valid.
 * **Order is global in a process.** Do not send requests around `Frontend`: the order
   numbers would have holes, and the server would wait for ever.
 * **The thread that runs functions for the server is one.** While it runs a function,

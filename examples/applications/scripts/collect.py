@@ -35,7 +35,7 @@ def main():
     parser.add_argument('--logs')
     args = parser.parse_args()
     rows, wrong = [], 0
-    for experiment in ('cudasw', 'lammps', 'blast', 'shared', 'idle'):
+    for experiment in ('cudasw', 'lammps', 'blast', 'mcx', 'shared', 'idle'):
         path = os.path.join(args.directory, experiment + '.csv')
         if not os.path.exists(path):
             continue

@@ -164,7 +164,7 @@ def lanes():
         d.box(50, 176 + 44 * k, 130, 32, 'part %d' % k if k < 3 else 'part 3, 4, …', BLUE, bold=False, size=13)
     d.box(520, 60, 460, 300, 'Session on the server', GREY, top=True)
     d.box(540, 100, 180, 46, 'Thread of the connection', ORANGE)
-    d.box(590, 176, 130, 164, 'Ring', ORANGE, 'pinned memory,\n64 blocks of 1 MiB,\nfree again when\nthe GPU has\nread them')
+    d.box(590, 176, 130, 164, 'Ring', ORANGE, 'pinned memory,\n16 to 64 blocks\nof 1 MiB, free\nagain when the GPU\nhas read them')
     d.box(830, 196, 120, 124, 'GPU', AQUA)
     d.arrow((190, 123), (540, 123), label='request of the copy, in its order; then the outcome', both=True)
     for k in range(4):

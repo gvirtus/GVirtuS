@@ -65,7 +65,7 @@ Without it the first time, the default is `$HOME/GVirtuS`.
 | `GVIRTUS_CONFIG` | configuration file of the client |
 | `GVIRTUS_BACKEND` | `host:port`, in place of the address in the file |
 | `GVIRTUS_LOGLEVEL` | 0 (everything) to 60000 (nothing); 10000 is debug |
-| `GVIRTUS_LANES` | connections for a [large copy](data-flow.md#parallel-copies), at most 16; 0: none of them |
+| `GVIRTUS_LANES` | connections for a [large copy](data-flow.md#parallel-copies), at most 16; 0: none of them. If it is set they open at the first such copy; otherwise, with RDMA and without encryption, [after 512 MiB](performance.md#the-first-large-copy) |
 | `GVIRTUS_PACK` | `0`: large copies are never [packed](data-flow.md#packing); `1`: also between programs of one computer |
 | `GVIRTUS_DUMP_STATS` | `1`: at the end, requests, bytes and seconds on the standard error |
 | `UCX_TLS`, `UCX_NET_DEVICES`, … | the settings of UCX, if it is used: which paths and adapters it may choose |
@@ -223,6 +223,8 @@ The second variable lets the GPU choose the tokens: otherwise half a megabyte of
 | `no answer from the backend` | server not running, address, firewall |
 | `the peer is not authenticated`, handshake errors | different `mode` or key: the log of the server tells |
 | `of another version`, `not a GVirtuS client` | client and server are of different versions: install the same |
+| `the server has device memory only at addresses that this process uses` | the allocation failed, because its address would be ambiguous. Update the server: one installed before this protection has the same version of the protocol, and [ignores the request](protocol.md#addresses-of-the-client) without a message |
+| `the session of this program has ended on the server` | the process of the session ended, and the content of device memory with it: start the program again, and see the log of the server |
 | `not supported by the backend` | different versions of GVirtuS, or a library missing from `plugins` |
 | a warning that names a function and a parameter | see [what does not work](cuda-coverage.md#what-does-not-work) |
 | the program uses the local GPU, or finds none | CUDA linked statically: check with `ldd` |

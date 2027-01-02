@@ -6,6 +6,7 @@
 #     bash setup.sh lammps
 #     bash setup.sh blast       # GPU-BLAST inside NCBI BLAST+ 2.2.28, about 20 minutes
 #     bash setup.sh env_nr      # the database of GPU-BLAST: after fetch, and after blast
+#     bash setup.sh mcx         # its sources too, if fetch did not get them
 #
 # Settings: $R, where everything goes; $CUDA, the toolkit; $GCC12, a compiler with all of C++17.
 R=${R:-$HOME/gvirtus-eval}; CUDA=${CUDA:-/usr/local/cuda}; GCC12=${GCC12:-/opt/rh/gcc-toolset-12/root/usr/bin}; J=${J:-16}
@@ -14,9 +15,16 @@ NCBI=https://ftp.ncbi.nlm.nih.gov/blast; GPUBLAST=https://sahinidis.coe.gatech.e
 CUDASW_COMMIT=8a3bec1 SEQUENCES=6031291  # of env_nr: as many as in the instructions of GPU-BLAST
 B=$R/src/blast C=$R/src/blast/ncbi-blast-2.2.28+-src/c++; P=$C/GCC482-ReleaseMT64
 
+MCX_COMMIT=0fd6fcc91d61d336dd8271663b364e43aa5cce5b  # of 28 December 2026
+mcx_sources() {
+    [ -d $R/src/mcx ] || git clone -q https://github.com/fangq/mcx $R/src/mcx
+    git -C $R/src/mcx checkout -q $MCX_COMMIT
+}
+
 case $1 in
 fetch)
     cd $R/src
+    mcx_sources &
     git clone https://github.com/asbschmidt/CUDASW4 && git -C CUDASW4 checkout -q $CUDASW_COMMIT &
     git clone -q --depth 1 -b stable https://github.com/lammps/lammps &
     curl -sSfO $NCBI/executables/blast+/2.2.28/ncbi-blast-2.2.28+-src.tar.gz &
@@ -69,5 +77,10 @@ env_nr)
     # The form of the database for the GPU. It is written once, and then read by each search. The name needs a directory.
     LD_LIBRARY_PATH=$CUDA/lib64 $P/bin/blastp -query $R/data/queries/SequenceLength_00000100.txt -db $PWD/sorted_env_nr \
         -gpu t -method 2 -gpu_blocks 256 -gpu_threads 32 > /dev/null; ls -l *.gpu;;
-*) sed -n '2,11s/^# \{0,1\}//p' $0;;
+mcx)
+    # Its makefile links the static runtime, which GVirtuS cannot replace. Nothing else changes: the sums stay in integers,
+    # as by default, so that they do not depend on the order in which the threads of the GPU add.
+    mcx_sources && make -C $R/src/mcx/src -j $J CUDA_HOME=$CUDA CUDART=-lcudart CUGENCODE=-arch=${ARCH:-sm_70} || exit
+    LD_LIBRARY_PATH=$CUDA/lib64 ldd $R/src/mcx/bin/mcx | grep libcudart;;  # fails if the runtime is not shared
+*) sed -n '2,12s/^# \{0,1\}//p' $0;;
 esac

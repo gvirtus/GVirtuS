@@ -59,7 +59,7 @@ chooses the addresses of the device and the client those of the host, in similar
 two similar processes. The driver puts device memory where the process of the session has room, just below what it uses.
 So the first request of a client says which addresses it uses (`gvirtusAddresses`), and the
 session reserves them, without memory behind, before it calls CUDA. Around them it leaves 1 TiB, for what the
-program will allocate later. Before this, a program whose memory was in that place read wrong data, without a message:
+program will allocate later. Before this, a program whose memory was in that place could read wrong data:
 see [Reliability](performance.md#reliability).
 
 The client also reserves the addresses of each allocation of the
@@ -96,12 +96,15 @@ ends:
   Streams, contexts and errors are treated as for any other call.
 * The content is cut in parts of 1 MiB. A lane takes the next part when it is free, so a slow one
   does not hold the others. Parts arrive in any order, and say where they belong.
-* The server puts them in a ring of 64 MiB of pinned memory. A block is used again only when
+* The server puts them in a ring of pinned memory, of 16 MiB, which grows up to 64 if the GPU is late. A block is used again only when
   the GPU has finished with it, and the last one released is the first to be used: its memory is still in
   the cache of the processor. On a desktop processor this made large copies to
   the device 1.5 to 2 times as fast. If none is free the lanes stop reading, and the transport stops the client.
-* Lanes are opened at the first copy that deserves them, with the same security as the other
+* Lanes are opened all together, at the first copy that deserves them, with the same security as the other
   connections. Small programs do not pay for them.
+* With RDMA and without encryption they are opened later, when such copies reach 512 MiB in all: to open them takes
+  [longer](performance.md#the-first-large-copy) than they spare to a program that copies a result once. If
+  `GVIRTUS_LANES` is set there is no such wait.
 * One copy at a time uses the lanes. If another thread copies in the meantime it uses its own
   connection, and so nobody waits.
 * If a lane fails the copy fails on both sides, and the program receives an error. A
@@ -292,6 +295,7 @@ The program must receive an error, soon, and the server must free what the clien
 | the client ends or is killed | its connections close, and the session ends within five seconds, even in the middle of a kernel; the driver then frees the memory |
 | the session or the server is killed | the call in progress, and all the following ones, return an error |
 | the client dies when its lanes have sent part of a copy, and the request has not left | the end of a lane is behind content that nobody reads, and the server cannot see it; but only lanes are left, and one waits for a request: the session ends within six seconds |
+| with UCX, the other side dies when only a part of a message has arrived | UCX reports the lost connection, but never ends that reception: the wait ends two seconds after the report |
 | one connection of a program is cut, and the others are not | a request may be lost: those that had to follow it fail, in every thread, instead of waiting |
 | the other machine, or the network, disappears | TCP: after about 45 seconds without an answer, both sides give up. RDMA: a side that waits sends an empty write every 10 seconds, which the other adapter confirms without its processor; if it does not, the connection ends. UCX: its own probes, every 4 seconds |
 | the network is absent for a few seconds | the transport sends again what was lost, and the copy goes on |

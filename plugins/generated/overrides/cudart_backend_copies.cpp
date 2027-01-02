@@ -133,14 +133,29 @@ BulkCopy arguments(Streaming &s, bool upload) {
 
 /** The ring of the copies that travel on the lanes. One for each context: a client makes one such copy at a time. */
 struct WideRing {
-    static constexpr size_t kBytes = size_t{64} << 20;
+    // Memory is pinned page by page, 64 MiB in 30 ms: more than the copy takes, for a program that makes only one. So it
+    // grows by a piece when blocks are missing, which is rare: those just released are used again first.
+    static constexpr size_t kPiece = size_t{16} << 20, kPieces = 4;
     static constexpr size_t kMost = 64;  // blocks
     // The device fills blocks faster than the lanes empty them: more than these only push each other out of the cache.
     static constexpr size_t kAhead = 16;
-    char *data = nullptr;
+    std::vector<char *> pieces;
     std::vector<CUevent> events;
     std::deque<Transfer::Block> left;  // that the device may still be reading, after an asynchronous copy
     std::uint32_t part = 0;            // size of those
+
+    size_t Blocks(size_t size) const { return std::min(kMost, pieces.size() * (kPiece / size)); }
+    char *Address(size_t index, size_t size) const {
+        const size_t each = kPiece / size;
+        return pieces[index / each] + index % each * size;
+    }
+    /** One piece more, in the current context. The blocks in use do not move. */
+    bool Grow() {
+        void *data = nullptr;
+        if (pieces.size() == kPieces || cuMemHostAlloc(&data, kPiece, 0) != CUDA_SUCCESS) return false;
+        pieces.push_back(static_cast<char *>(data));
+        return true;
+    }
 };
 std::mutex wide_mutex;  // held during a copy
 
@@ -152,10 +167,15 @@ WideRing *wide_ring_of(const BulkCopy &copy, std::uint64_t generation) {
     const CUcontext context = context_of(copy);
     if (context == nullptr) return nullptr;
     WideRing &ring = (*rings)[context];
-    if (ring.data == nullptr) {
+    // What the device has finished with is free. The blocks that an asynchronous copy still holds may stay so for long.
+    while (!ring.left.empty() && cuEventQuery(ring.events[ring.left.front().index]) != CUDA_ERROR_NOT_READY)
+        ring.left.pop_front();
+    const size_t wanted = std::min(WideRing::kAhead, WideRing::kPiece / copy.part);
+    if (ring.events.size() < WideRing::kMost || ring.Blocks(copy.part) < ring.left.size() + wanted) {
         if (cuCtxPushCurrent(context) != CUDA_SUCCESS) return nullptr;
-        void *data = nullptr;
-        bool good = cuMemHostAlloc(&data, WideRing::kBytes, 0) == CUDA_SUCCESS;
+        while (ring.Blocks(copy.part) < ring.left.size() + wanted && ring.Grow()) {
+        }
+        bool good = !ring.pieces.empty();
         while (good && ring.events.size() < WideRing::kMost) {
             CUevent event = nullptr;
             good = cuEventCreate(&event, CU_EVENT_DISABLE_TIMING) == CUDA_SUCCESS;
@@ -164,7 +184,6 @@ WideRing *wide_ring_of(const BulkCopy &copy, std::uint64_t generation) {
         CUcontext ignored;
         cuCtxPopCurrent(&ignored);
         if (!good) return nullptr;
-        ring.data = static_cast<char *>(data);
     }
     return &ring;
 }
@@ -194,7 +213,7 @@ void to_device(const BulkCopy &copy, Transfer &transfer, InFlight &flight, int &
     };
     while (transfer.Arrived(block)) {
         if (block.index < 0) continue;
-        if (error == 0) error = start(copy, true, block.offset, flight.ring.data + block.index * transfer.block_size(), block.size);
+        if (error == 0) error = start(copy, true, block.offset, flight.ring.Address(block.index, transfer.block_size()), block.size);
         if (error == 0) error = record(copy, flight.ring.events[block.index]);
         if (error == 0)
             flight.blocks.push_back(block);
@@ -217,7 +236,7 @@ void from_device(const BulkCopy &copy, Transfer &transfer, InFlight &flight, int
             const int index = transfer.Free(flight.blocks.empty());
             if (index < 0) break;
             const Transfer::Block block{index, offset, std::min<std::uint64_t>(transfer.block_size(), copy.size - offset)};
-            error = start(copy, false, offset, flight.ring.data + index * transfer.block_size(), block.size);
+            error = start(copy, false, offset, flight.ring.Address(index, transfer.block_size()), block.size);
             if (error == 0) error = record(copy, flight.ring.events[index]);
             if (error != 0) break;
             flight.blocks.push_back(block);
@@ -234,14 +253,14 @@ void from_device(const BulkCopy &copy, Transfer &transfer, InFlight &flight, int
 
 /** The content is not in the request: the lanes carry it. */
 int by_lanes(Streaming &s, const BulkCopy &copy, bool upload) {
+    if (copy.part < 4096 || copy.part > WideRing::kPiece) throw std::string("malformed copy");
     std::lock_guard<std::mutex> lock(wide_mutex);
     WideRing *ring = wide_ring_of(copy, s.generation);
     int error = ring == nullptr ? CUDA_ERROR_INVALID_CONTEXT : 0;
     std::vector<char *> blocks;
     std::vector<int> free;
-    if (copy.part < 4096 || copy.part > WideRing::kBytes / 4) throw std::string("malformed copy");
     if (ring != nullptr) {
-        const size_t count = std::min(WideRing::kMost, WideRing::kBytes / copy.part);
+        const size_t count = ring->Blocks(copy.part);
         // The lanes write into the free blocks at once: those of the previous copies must not be among them. Wait only
         // for what is needed, since the stream of an asynchronous copy may be stopped for long.
         const size_t most = copy.part == ring->part ? count - std::min<size_t>(4, count) : 0;
@@ -254,7 +273,7 @@ int by_lanes(Streaming &s, const BulkCopy &copy, bool upload) {
         std::vector<bool> used(count);
         for (const Transfer::Block &block : ring->left) used[block.index] = true;
         for (size_t i = 0; i < count; i++) {
-            blocks.push_back(ring->data + i * copy.part);
+            blocks.push_back(ring->Address(i, copy.part));
             if (!used[i]) free.push_back(static_cast<int>(i));
         }
         if (!upload && free.size() > WideRing::kAhead) free.resize(WideRing::kAhead);

@@ -2,8 +2,8 @@
 
 This chapter says what GVirtuS does, and how fast a program runs on a remote or virtualized GPU
 compared with **native** execution: the same program, on the same GPU, without GVirtuS. Every
-number was measured on the systems below with the version of this documentation; none is an
-estimate. Whether results are *correct* is the subject of the [evaluation](evaluation.md).
+number was measured on the systems below; none is an estimate. Most tables are older than the
+last changes of the lanes: [the first large copy](#the-first-large-copy) says what is different since then. Whether results are *correct* is the subject of the [evaluation](evaluation.md).
 
 | | In short |
 | --- | --- |
@@ -40,7 +40,7 @@ where they are not protected. N-body and training: difference from the native ti
 | **Where** | other machines, Docker containers, KVM virtual machines | |
 | **Sharing** | many clients on one GPU, each in a process of its own | no quotas, no fairness beyond that of the driver |
 | **Networks** | TCP; InfiniBand and RoCE with RDMA; UCX | RoCE was not tested; no GPUDirect |
-| **Large copies** | overlap of network and bus, [parallel lanes](data-flow.md#parallel-copies) | |
+| **Large copies** | overlap of network and bus, [parallel lanes](data-flow.md#parallel-copies), [packing](data-flow.md#packing) without loss between two computers | random numbers and text are not reduced |
 | **Security** | [authentication, or encryption with TLS 1.3](security.md), on every network | one key for all users |
 | **Failures** | [an error, in a bounded time](#reliability), and the resources of the client freed | no migration, no reconnection |
 | **Not available** | graphics interoperability, NCCL, profilers of the GPU | [details](cuda-coverage.md) |
@@ -143,6 +143,28 @@ multiply it. One RDMA connection already fills the network towards the device: t
 other direction, where the processor of the client has to copy what arrives, and only from 32 MiB. With UCX they help from 8 MiB. Each
 byte returned was compared with the original, in all these configurations.
 
+This table was measured when the lanes always opened at the first such copy. Now, with RDMA and without encryption, a program
+has one connection until its large copies reach 512 MiB, unless `GVIRTUS_LANES` is set.
+
+### The first large copy
+
+The lanes must be opened, and the server must pin its blocks. A program that copies one result at its end pays for both and gains little:
+[MCX](../examples/applications/README.md#mcx) showed it. Time of a copy in a new process, V100, authenticated, medians of five processes, in ms:
+
+| Device to host | RDMA, before | RDMA | InfiniBand, TCP, before | InfiniBand, TCP |
+| --- | ---: | ---: | ---: | ---: |
+| 32 MiB, first copy | 103.5 | 6.4 | 60.7 | 28.1 |
+| 128 MiB, first copy | 118.2 | 26.5 | 77.0 | 44.0 |
+| 128 MiB, second to fourth | 21.1 | 27.0 | 22.2 | 22.2 |
+| 128 MiB that can be packed, second to fourth | 11.3 | 27.0 | 11.6 | 13.0 |
+
+Three changes: the lanes open together and not one after the other, the server pins 16 MiB and more only if they are needed, and
+with RDMA without encryption the lanes wait until the large copies of the program reach 512 MiB. That is where the time
+spared, 0 to 15 ms in 128 MiB, repays the 50 ms still needed to open them, if the content can be packed; random bytes need more. The cost is in the last
+two rows: until then, copies use one connection and are not packed. `GVIRTUS_LANES=6` opens the lanes at once. With TCP they still open at the
+first copy, because on a slow network they repay it at once. UCX and encryption were not measured here, and open at the first copy too. Every
+case, in both directions: `docs/data/first-copy.csv`, by `tests/benchmarks/first_copy.cpp`.
+
 ## Packed copies and applications
 
 Between two computers the lanes [pack](data-flow.md#packing) what they carry. The tables above were measured before, and remain valid for contents
@@ -155,7 +177,7 @@ authenticated, GB/s:
 | Forces | 12.39 and 13.17 | 6.32 and 6.37 | 7.61 and 7.68 | 7.09 and 7.20 | 0.151 and 0.151 |
 | Random bytes | 12.39 and 13.17 | 6.32 and 6.38 | 6.23 and 6.34 | 5.97 and 6.07 | 0.118 and 0.118 |
 
-Three applications, unmodified, in seconds:
+Four applications, unmodified, in seconds:
 
 | | Native | InfiniBand, RDMA | InfiniBand, TCP | Gigabit Ethernet |
 | --- | ---: | ---: | ---: | ---: |
@@ -163,6 +185,9 @@ Three applications, unmodified, in seconds:
 | GPU-BLAST, 15 queries | 199.3 | 192.0 (-3.7%) | 190.7 (-4.3%) | 304.2 (+52.6%) |
 | LAMMPS `in.eam` | 17.6 | 18.6 (+6.2%) | 19.5 (+10.9%) | 126.1 (+618.5%) |
 | LAMMPS `in.lj` | 13.5 | 14.7 (+9.0%) | 15.0 (+10.8%) | 108.7 (+705.0%) |
+| MCX `cube60` | 1.63 | 1.68 (+2.7%) | 1.65 (+0.8%) | 1.99 (+21.8%) |
+| MCX `skinvessel` | 12.88 | 12.90 (+0.2%) | 12.91 (+0.2%) | 13.44 (+4.3%) |
+| MCX `spherebox` | 3.17 | 3.23 (+1.9%) | 3.21 (+1.3%) | 3.86 (+21.8%) |
 
 How they were measured, every run, energy, and several programs on one GPU:
 [examples/applications](../examples/applications/README.md). The remote runs had the quieter node: on equal nodes those of
@@ -285,10 +310,11 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | a client of another version | refused, with the two versions | the same code, not repeated | the same code, not repeated |
 
 **Addresses.** Client and server place their memory in similar regions, and device memory could be given an address that
-the client uses for something else: the program then read wrong data. By chance this is rare: 5 collisions in 900 short programs, of
-which 3 had wrong data. A second run of 900, on another node, had none with wrong data. Without random addresses, and with blocks of 512 MiB, the overlap is certain. An older version, which did not look
-for it, gave wrong data in 8 programs of 8, without a message. The next one asked for another address: 12 runs of 12 were right, but took 39 to
-59 s. Now the server [avoids the addresses of the client](data-flow.md#device-memory): 28 of 28 are right, in about 1 s, and so are 900 short
+the client uses for something else: the program could then read wrong data. By chance this is rare: 5 collisions in 900 short
+programs, of which 3 had wrong data. A second run of 900, on another node, had none with wrong data. Without random addresses,
+and with blocks of 512 MiB, the overlap is certain. An older version, which did not look for it, gave wrong data in 8 programs
+of 8, without a message. The next one asked for another address: 12 runs of 12 were right, but took 39 to 59 s. Now the server
+[avoids the addresses of the client](data-flow.md#device-memory): 28 of 28 are right, in about 1 s, and so are 900 short
 programs of 900 in each of two runs. `same_addresses` repeats the certain case.
 
 With UCX, a program could wait for ever when its server was killed during copies: 13 of 208 did. UCX had reported that the

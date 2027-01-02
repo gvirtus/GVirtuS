@@ -5,7 +5,7 @@ which messages are valid, and what each side does when something is wrong. It is
 another client, or to read a capture. *Why* the protocol is made this way, and what it gains, is in
 [Data flow](data-flow.md).
 
-It describes version **9** (`kSessionVersion`), whose requests begin with `GVS3`. The definitions are in
+It describes version **10** (`kSessionVersion`), whose requests begin with `GVS3`. The definitions are in
 [`Wire.h`](../include/gvirtus/common/Wire.h) and [`Session.h`](../include/gvirtus/common/Session.h);
 if this page and the code disagree, the code is right and this page has a defect.
 
@@ -105,12 +105,16 @@ A client that already had a session, and receives 1, knows that it ended, with a
 device memory: it must report an error and not go on.
 
 The client **must not send anything else before it has this reply**. Until then the connection can move from one
-process of the server to another, and what the first had already read would be lost. The client opens its
-connections one at a time, so the session exists when the second one arrives.
+process of the server to another, and what the first had already read would be lost. The client waits for the
+reply to its first connection before it opens another, so the session exists when the second one arrives. After that
+several can open together, as the lanes do.
 
 **4. Security**, if it is configured: see [below](#security).
 
-**5.** From now on the connection carries requests, or becomes a [lane](#lanes).
+**5.** On the first connection of a session, the client now says which [addresses](#addresses-of-the-client) it uses,
+before any other request.
+
+**6.** From now on the connection carries requests, or becomes a [lane](#lanes).
 
 ### How the server finds the session
 
@@ -123,6 +127,23 @@ the session sends the reply. If nobody does, it opens that socket, and is itself
 listens, accepts one client, becomes its session, and the server starts another listener in its place. In
 between, a client is refused and tries again, up to 100 times or 15 seconds. The session opens a port of its
 own, chosen by the system, for the further connections of its client, and refuses there any identifier but its own.
+
+### Addresses of the client
+
+`gvirtusAddresses` is an ordinary two-way request, with `order` and `after` equal to 0, sent after the handshake. It
+lets the server keep device memory [away from the memory of the client](data-flow.md#device-memory). The payload is
+not aligned, and does not begin with the size of the results:
+
+| Offset | Type | Content |
+| ---: | --- | --- |
+| 0 | `u64` | number of intervals, at most 1024 |
+| 8 + 16 *i* | `u64` | first address of the interval *i* |
+| 16 + 16 *i* | `u64` | the address after its last one |
+
+The reply has no payload. The client takes the intervals from its own map of the memory, adds 1 TiB on each side, and
+joins those that touch. Addresses below 2^42 are neither sent nor avoided, because the driver needs some of them. A
+client that cannot read its map, as on macOS, or has more than 1024 intervals, does not send the request. A server
+that does not know it answers with an error, which the client ignores: the two then work without this protection.
 
 ### Security
 
@@ -451,7 +472,7 @@ form use a routine of GVirtuS, whose name starts with `gvirtus`. These belong to
 | Routine | Purpose |
 | --- | --- |
 | `gvirtusSession`, `gvirtusLane` | [open](#opening-a-connection) a connection |
-| `gvirtusAddresses` | first request of a session: the addresses that the client uses, [to be avoided](data-flow.md#device-memory) for device memory. A `u64` count, at most 1024, then for each interval its first address and the one after the last, `u64`. The reply is empty. A server that does not know it answers with an error, which the client ignores |
+| `gvirtusAddresses` | first request of a session: the [addresses that the client uses](#addresses-of-the-client), to be avoided for device memory |
 | `gvirtusLost` | tells that a one-way request [did not leave](#order) |
 | `gvirtusMemcpyUpload`, `gvirtusMemcpyDownload` | [large copies](#large-copies) |
 | `gvirtusHostLink` | allocates on the server the counterpart of a block of pinned memory |
@@ -493,8 +514,9 @@ in flight. A message without content only returns buffers, and is sent when 16 a
 is a probe.
 
 **UCX.** The stream is cut in messages of at most 1 MiB with the tag `0x47560001`, which UCX delivers in order,
-with at most 8 in flight. An empty one is the end of the stream. When the connection opens, each side sends one
-byte, 1, the client first: only then it is known to work.
+with at most 8 in flight. An empty one is the end of the stream. If the peer dies when only a part of a message has
+arrived, UCX never ends its reception: who waits for it gives up 2 seconds after UCX says that the connection closed.
+When the connection opens, each side sends one byte, 1, the client first: only then it is known to work.
 
 A library for another transport implements `Communicator`. If its connections cannot move to another process it
 says so (`Inheritable`), and provides `SessionListener`.
@@ -507,8 +529,9 @@ says so (`Inheritable`), and provides `SessionListener`.
 | payload of a request | 2^40 bytes. Memory grows with what arrives, not with what is announced |
 | session request | 1024 bytes |
 | lanes | 16 |
+| intervals of addresses that a client sends | 1024 |
 | part on a lane | 4 KiB to 16 MiB; the client uses 1 MiB |
-| blocks for a copy on the lanes | 64 MiB of pinned memory, at most 64 blocks |
+| blocks for a copy on the lanes | 16 to 64 MiB of pinned memory, at most 64 blocks |
 | blocks for a copy on one connection | 4, of 256 KiB to 2 MiB |
 | text of a reply | 2^30 bytes for each of the two; the rest follows with the next |
 | from the connection to the session request, however fast its bytes arrive | 15 s |
@@ -517,6 +540,7 @@ says so (`Inheritable`), and provides `SessionListener`.
 | connections of a session not yet authenticated | 64: see [Security](security.md#before-authentication) |
 | clients that have not yet a session | 128 |
 | client gone during a request, or only lanes left and one that waits for a request | the session ends after 5 s |
+| UCX: a message that has arrived only in part, after the connection closed | 2 s, then the call fails |
 | peer that cannot be reached | see [Data flow](data-flow.md#when-something-fails) |
 
 Requests for large copies are not subject to the limit of the payload, since they are never kept in memory.
@@ -590,7 +614,8 @@ and sent them back: the content was the same. It is not part of the sources: it 
 
 ## Changing the protocol
 
-* A change of the format increases `kSessionVersion`. If the header itself changes, `magic` changes too.
+* A change of the format increases `kSessionVersion`. If the header itself changes, `magic` changes too. A new routine
+  that the other side can ignore does not: `gvirtusAddresses` was added to version 10.
 * `Call` and `Arguments` change together: both sides must read and write the same things in the same order.
 * A new length that arrives from the network is checked before it is used. `tests/backend/ArgumentsTest.cpp` has
   the malformed requests.

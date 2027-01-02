@@ -82,8 +82,8 @@ program ── copy ──► control connection ─────────► 
   not hold the others.
 * Blocks are a bounded ring of pinned memory: a server that cannot keep up stops reading, and
   the transport stops the client.
-* Lanes are opened at the first copy that is large enough. Programs that never make one do
-  not pay for them. If they are busy with another thread, the copy uses its own connection.
+* Lanes are opened at the first copy that is large enough ([later](../data-flow.md#parallel-copies) with RDMA, since it was
+  measured what they cost). Programs that never make one do not pay for them. If they are busy with another thread, the copy uses its own connection.
 * If a lane fails the copy fails, and the program receives an error. It is never completed
   in part and reported as good.
 
