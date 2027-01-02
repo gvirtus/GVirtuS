@@ -19,6 +19,7 @@ struct Registry {
     std::condition_variable changed;
     std::map<std::uint64_t, std::shared_ptr<Transfer>> running;
     std::uint64_t finished = 0;  // the numbers only grow
+    int waiting = 0;             // lanes in Find()
 };
 Registry &registry() {
     static auto *instance = new Registry();
@@ -69,6 +70,11 @@ std::shared_ptr<Transfer> Transfer::Begin(std::uint64_t number, std::uint64_t to
 std::shared_ptr<Transfer> Transfer::Find(std::uint64_t number, Communicator &lane) {
     Registry &r = registry();
     std::unique_lock<std::mutex> lock(r.mutex);
+    struct Count {  // destroyed before the lock
+        int &value;
+        explicit Count(int &v) : value(v) { value++; }
+        ~Count() { value--; }
+    } count(r.waiting);
     for (;;) {
         const auto it = r.running.find(number);
         if (it != r.running.end()) return it->second;
@@ -76,6 +82,12 @@ std::shared_ptr<Transfer> Transfer::Find(std::uint64_t number, Communicator &lan
         if (r.changed.wait_for(lock, kLook) == std::cv_status::timeout && lane.PeerClosed())
             throw std::string("the client has gone before a copy");
     }
+}
+
+int Transfer::Waiting() {
+    Registry &r = registry();
+    std::lock_guard<std::mutex> lock(r.mutex);
+    return r.waiting;
 }
 
 bool Transfer::Arrived(Block &block) {

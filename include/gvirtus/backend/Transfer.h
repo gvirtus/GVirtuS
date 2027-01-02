@@ -54,6 +54,8 @@ class Transfer {
 
   /** The life of a lane, from its first message until the client closes it. */
   static void Serve(communicators::Communicator &lane);
+  /** Lanes that have a message of a copy whose request has not arrived. */
+  static int Waiting();
 
  private:
   Transfer() = default;

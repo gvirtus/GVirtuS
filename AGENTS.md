@@ -97,7 +97,8 @@ Report what you ran and what you did not. "It compiles" is not a test result.
 * **A block of the ring is free only when the GPU has finished with it**, also after an asynchronous copy, and the
   lanes write into the free ones as soon as `Transfer::Begin` is called.
 * **A wait must end.** A new one needs an answer to: what if the other side is dead? Do not rely on a library to end its
-  requests when a connection closes: UCX never ends that of a message cut in half.
+  requests when a connection closes: UCX never ends that of a message cut in half. Nor on `PeerClosed()` for a TCP
+  connection that nobody reads: its end is behind the data, and does not arrive while the buffers are full.
 * **Order is global in a process.** Do not send requests around `Frontend`: the order
   numbers would have holes, and the server would wait for ever.
 * **The thread that runs functions for the server is one.** While it runs a function,
@@ -115,6 +116,8 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   faults with its lock taken, and the handler waits for ever.
 * **No `std::filesystem` in the client.** Programs bring a C++ library of their own, where its classes may have
   another layout and the same names.
+* **An address is of the client or of the device, never of both.** The driver places device memory near what its process
+  uses: nothing may call CUDA in a session before `gvirtusAddresses`, and no allocator may return an address of the client.
 * **A page becomes accessible only when its content is complete.** Otherwise another thread reads
   half of it, and its changes are lost. Write behind the protection (`Behind` in `AddressSpace.cpp`).
 * **A capture of a stream is fragile.** While one is in progress (`graph_memory::NoCapture()`

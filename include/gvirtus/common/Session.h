@@ -23,6 +23,15 @@ constexpr std::uint32_t kLanesLimit = 16;
 constexpr const char *kLostRoutine = "gvirtusLost";
 
 /**
+ * First request of a session: where the client has memory of its own, so that the device memory goes elsewhere. u64
+ * count, then as many pairs of u64, first address and the one after the last. Whoever does not know it ignores it.
+ */
+constexpr const char *kAddressesRoutine = "gvirtusAddresses";
+constexpr std::uint64_t kAddressesLimit = 1024;
+/** Below this nothing is announced nor avoided: the driver needs some of these addresses. */
+constexpr std::uint64_t kLowAddresses = std::uint64_t{1} << 42;
+
+/**
  * Exit codes produced by GVirtuS itself, outside the range of any CUDA API: the
  * status codes of NPP are negative, from -1 to -9999.
  */

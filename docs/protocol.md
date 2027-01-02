@@ -451,6 +451,7 @@ form use a routine of GVirtuS, whose name starts with `gvirtus`. These belong to
 | Routine | Purpose |
 | --- | --- |
 | `gvirtusSession`, `gvirtusLane` | [open](#opening-a-connection) a connection |
+| `gvirtusAddresses` | first request of a session: the addresses that the client uses, [to be avoided](data-flow.md#device-memory) for device memory. A `u64` count, at most 1024, then for each interval its first address and the one after the last, `u64`. The reply is empty. A server that does not know it answers with an error, which the client ignores |
 | `gvirtusLost` | tells that a one-way request [did not leave](#order) |
 | `gvirtusMemcpyUpload`, `gvirtusMemcpyDownload` | [large copies](#large-copies) |
 | `gvirtusHostLink` | allocates on the server the counterpart of a block of pinned memory |
@@ -515,7 +516,7 @@ says so (`Inheritable`), and provides `SessionListener`.
 | wait of the client for the connection (TCP), and for the session reply | 20 s, 60 s |
 | connections of a session not yet authenticated | 64: see [Security](security.md#before-authentication) |
 | clients that have not yet a session | 128 |
-| client gone during a request | the session ends after 5 s |
+| client gone during a request, or only lanes left and one that waits for a request | the session ends after 5 s |
 | peer that cannot be reached | see [Data flow](data-flow.md#when-something-fails) |
 
 Requests for large copies are not subject to the limit of the payload, since they are never kept in memory.
