@@ -295,6 +295,7 @@ The program must receive an error, soon, and the server must free what the clien
 | the client ends or is killed | its connections close, and the session ends within five seconds, even in the middle of a kernel; the driver then frees the memory |
 | the session or the server is killed | the call in progress, and all the following ones, return an error |
 | the client dies when its lanes have sent part of a copy, and the request has not left | the end of a lane is behind content that nobody reads, and the server cannot see it; but only lanes are left, and one waits for a request: the session ends within six seconds |
+| with UCX, the other side dies when only a part of a message has arrived | UCX reports the lost connection, but never ends that reception: the wait ends two seconds after the report |
 | one connection of a program is cut, and the others are not | a request may be lost: those that had to follow it fail, in every thread, instead of waiting |
 | the other machine, or the network, disappears | TCP: after about 45 seconds without an answer, both sides give up. RDMA: a side that waits sends an empty write every 10 seconds, which the other adapter confirms without its processor; if it does not, the connection ends. UCX: its own probes, every 4 seconds |
 | the network is absent for a few seconds | the transport sends again what was lost, and the copy goes on |

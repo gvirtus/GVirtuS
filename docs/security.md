@@ -98,6 +98,10 @@ lose 1 to 5% on the nodes of the cluster, about 40% on the workstation: see the 
 * **The client must trust the server.** The results, the content of memory and the errors are what the server
   says. It can have a function run in the client only if the program registered it, but it chooses when, and with which
   content. With `none` and `authenticate`, whoever can modify the traffic can do the same.
+* **The layout of the memory of the client is not secret.** The client [tells the server which addresses it
+  uses](protocol.md#addresses-of-the-client). With `none` and `authenticate` who listens on the network reads them
+  too, which may help to exploit a defect of the program in spite of its random addresses. `encrypt` hides them from
+  the network, not from the server.
 * **A flood is attenuated, not stopped.** Strangers who open connections faster than the server drops them
   delay new clients, and new threads of the programs that run: with 200 strangers in its session, a program needed 33
   seconds instead of one. Work in progress is not affected. Close the port to who has no business there.

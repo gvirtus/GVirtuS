@@ -580,7 +580,9 @@ the address: see [Deployment](deployment.md#when-something-is-wrong).
 ## What was not evaluated
 
 * A physical Raspberry Pi, or other single-board computer.
-* Large models, long runs, training on several GPUs with NCCL, which is not supported.
+* Models larger than those of the examples ([one billion parameters](../examples/llm/docs/README.md) in training,
+  [Ollama](../examples/ollama/README.md) in generation), and runs of many hours. Training on several GPUs works with
+  Gloo; NCCL is not supported.
 * The correctness of the functions that no test calls: see
   [coverage](cuda-coverage.md). For the libraries tested one function at a time, all
   are called, except those listed there, but with one set of arguments or a few: small

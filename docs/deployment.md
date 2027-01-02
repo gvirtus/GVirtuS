@@ -223,6 +223,8 @@ The second variable lets the GPU choose the tokens: otherwise half a megabyte of
 | `no answer from the backend` | server not running, address, firewall |
 | `the peer is not authenticated`, handshake errors | different `mode` or key: the log of the server tells |
 | `of another version`, `not a GVirtuS client` | client and server are of different versions: install the same |
+| `the server has device memory only at addresses that this process uses` | the allocation failed, because its address would be ambiguous. Update the server: one installed before this protection has the same version of the protocol, and [ignores the request](protocol.md#addresses-of-the-client) without a message |
+| `the session of this program has ended on the server` | the process of the session ended, and the content of device memory with it: start the program again, and see the log of the server |
 | `not supported by the backend` | different versions of GVirtuS, or a library missing from `plugins` |
 | a warning that names a function and a parameter | see [what does not work](cuda-coverage.md#what-does-not-work) |
 | the program uses the local GPU, or finds none | CUDA linked statically: check with `ldd` |

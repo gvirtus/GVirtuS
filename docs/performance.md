@@ -40,7 +40,7 @@ where they are not protected. N-body and training: difference from the native ti
 | **Where** | other machines, Docker containers, KVM virtual machines | |
 | **Sharing** | many clients on one GPU, each in a process of its own | no quotas, no fairness beyond that of the driver |
 | **Networks** | TCP; InfiniBand and RoCE with RDMA; UCX | RoCE was not tested; no GPUDirect |
-| **Large copies** | overlap of network and bus, [parallel lanes](data-flow.md#parallel-copies) | |
+| **Large copies** | overlap of network and bus, [parallel lanes](data-flow.md#parallel-copies), [packing](data-flow.md#packing) without loss between two computers | random numbers and text are not reduced |
 | **Security** | [authentication, or encryption with TLS 1.3](security.md), on every network | one key for all users |
 | **Failures** | [an error, in a bounded time](#reliability), and the resources of the client freed | no migration, no reconnection |
 | **Not available** | graphics interoperability, NCCL, profilers of the GPU | [details](cuda-coverage.md) |

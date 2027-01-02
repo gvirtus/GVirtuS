@@ -15,6 +15,7 @@ GVirtuS executes the calls on a server that owns the GPU.
 | [Performance and features](performance.md) | What does it do, and how fast is it in each environment, compared with native execution? |
 | [Four applications](../examples/applications/README.md) | How long do CUDASW++, LAMMPS, GPU-BLAST and MCX take with the GPU in another computer, and how is it measured? |
 | [Evaluation](evaluation.md) | Are the results correct, and how was it checked? |
+| [Example: a language model in PyTorch](../examples/llm/README.md) | How do training and generation with one billion parameters compare with the native ones, on one GPU and on several nodes? |
 | [Example: Ollama](../examples/ollama/README.md) | How fast does a language model answer without a GPU, with a local one and with a remote one? |
 | [CI/CD](development/ci-cd.md) | What is checked automatically? |
 
