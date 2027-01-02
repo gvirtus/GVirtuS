@@ -37,6 +37,7 @@
 
 #include "gvirtus/communicators/Communicator.h"
 
+#include <chrono>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -77,7 +78,10 @@ class TcpCommunicator : public Communicator {
 
  private:
   void Look() const;
-  int mPatience = 0;
+  bool Late() const;
+  /** The next wait for the peer lasts at most until the deadline. */
+  void LimitWait();
+  std::chrono::steady_clock::time_point mDeadline{};  // none
   /** Releases the descriptor without shutting down a socket shared after fork(). */
   void CloseDescriptor();
   void WriteFully(const char *buffer, size_t size);

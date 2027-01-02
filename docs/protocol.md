@@ -5,7 +5,7 @@ which messages are valid, and what each side does when something is wrong. It is
 another client, or to read a capture. *Why* the protocol is made this way, and what it gains, is in
 [Data flow](data-flow.md).
 
-It describes version **8** (`kSessionVersion`), whose requests begin with `GVS3`. The definitions are in
+It describes version **9** (`kSessionVersion`), whose requests begin with `GVS3`. The definitions are in
 [`Wire.h`](../include/gvirtus/common/Wire.h) and [`Session.h`](../include/gvirtus/common/Session.h);
 if this page and the code disagree, the code is right and this page has a defect.
 
@@ -89,7 +89,8 @@ go to the port that the server gave in its first reply.
 | 16 + *n* | `u32` | version of the client |
 
 The identifier is a random number of 128 bits that the process chooses once, in hexadecimal: *n* is 33. A process
-created by `fork()` is another client: it appends `-` and its process number, and starts a session of its own.
+created by `fork()` is another client: it appends `-` and its process number, and starts a session of its own. The
+server accepts only these characters, and only an identifier that ends where its length says.
 
 **3. Session reply**, in clear: a header with code 0, then
 
@@ -98,7 +99,10 @@ created by `fork()` is another client: it appends `-` and its process number, an
 | 0 | `u32` | version of the server |
 | 4 | `u32` | port for further connections of this session; 0: the same one |
 | 8 | `u32` | lanes that the server accepts; 0: none |
-| 12 | `u32` | reserved |
+| 12 | `u32` | 1: this connection started the session; 0: it joined one that exists |
+
+A client that already had a session, and receives 1, knows that it ended, with all that the program had in
+device memory: it must report an error and not go on.
 
 The client **must not send anything else before it has this reply**. Until then the connection can move from one
 process of the server to another, and what the first had already read would be lost. The client opens its
@@ -112,13 +116,13 @@ connections one at a time, so the session exists when the second one arrives.
 
 *TCP.* The listener creates a process for each connection, which reads the session request. Then it tries to reach
 the session, through a Unix socket with the abstract name `gvirtus/<process of the listener>/<identifier>`.
-If somebody answers, it hands over the descriptor of the connection (`SCM_RIGHTS`) and ends, and the process of
+If somebody answers, and runs as the same user, it hands over the descriptor of the connection (`SCM_RIGHTS`) and ends, and the process of
 the session sends the reply. If nobody does, it opens that socket, and is itself the session from now on.
 
 *RDMA and UCX.* The state of a connection is in the memory of a process, and cannot be handed over. A process
 listens, accepts one client, becomes its session, and the server starts another listener in its place. In
 between, a client is refused and tries again, up to 100 times or 15 seconds. The session opens a port of its
-own, chosen by the system, for the further connections of its client.
+own, chosen by the system, for the further connections of its client, and refuses there any identifier but its own.
 
 ### Security
 
@@ -132,8 +136,9 @@ With `authenticate` and `encrypt` the two sides start TLS 1.3 right after the se
   the one received in clear, and answers with one byte, 1. An attacker who changed the first is found here.
 
 With `encrypt` all that follows is inside TLS. With `authenticate` TLS ends here, without a closing message, and
-the connection goes on in clear. A server with security refuses any request other than `gvirtusSession` before
-this point, and one of these longer than 1024 bytes. See [Security](security.md) for what each mode protects
+the connection goes on in clear. Before this point, with and without security, the server refuses any request other than
+`gvirtusSession`, and one of these longer than 1024 bytes. Each side renews the key with which it writes
+(`KeyUpdate` of TLS) after 2^22 records: another client must accept this message, and should do the same. See [Security](security.md) for what each mode protects
 from.
 
 ### Versions
@@ -287,12 +292,18 @@ The server keeps the largest number below which everything has ended, and delays
 two-way request sees the effects of all those issued before it. What ends is the *submission*: the work of the
 GPU goes on, and its order is that of the streams.
 
-A number that is never sent would stop all the following requests, because this wait has no limit of time. So
-nothing may take a number without sending its request.
+A number that never arrives would stop all the following requests, because this wait has no limit of time. So
+nothing may take a number without sending its request, and a request that is lost ends the wait with an error:
+
+* when a connection closes in the middle of a message, or fails in any other way, the server knows that a request may be
+  lost. From then on, a request that would have to wait closes its connection instead;
+* when the client could not send a one-way request, perhaps not even its first byte, it opens one more connection and
+  sends `gvirtusLost`: one-way, without payload, with `order` and `after` equal to 0. The effect is the same. A
+  connection that closes between two messages, as at the end of a thread, loses nothing.
 
 Two kinds of requests are outside this order. Those of the thread that runs functions for the server have
-`after` equal to 0: the work before them may be waiting for that function. The one that opens a lane has neither
-number.
+`after` equal to 0: the work before them may be waiting for that function. `gvirtusLane` and `gvirtusLost` have
+neither number.
 
 ## Errors
 
@@ -401,6 +412,8 @@ an `InOut` structure of 32 bytes (`Event`):
 | 16 | `u64` | `length` | bytes of a message for the function | as received |
 | 24 | `i64` | `level` | a number for the function, such as the level of a log | its answer, if it gives one |
 
+The client runs only what it has registered: for any other value it prints a warning, and answers that there is no result.
+
 The same message therefore says that the previous function has ended, and asks for the next. If there is none
 the server answers after 200 ms, so that it notices a client that went away. When `length` is not 0 the client
 asks for the message with `gvirtusLogMessage`. A function that gives back more than a number sends it with
@@ -418,6 +431,7 @@ form use a routine of GVirtuS, whose name starts with `gvirtus`. These belong to
 | Routine | Purpose |
 | --- | --- |
 | `gvirtusSession`, `gvirtusLane` | [open](#opening-a-connection) a connection |
+| `gvirtusLost` | tells that a one-way request [did not leave](#order) |
 | `gvirtusMemcpyUpload`, `gvirtusMemcpyDownload` | [large copies](#large-copies) |
 | `gvirtusHostLink` | allocates on the server the counterpart of a block of pinned memory |
 | `gvirtusHostWrite`, `gvirtusHostPatch` | memory shared with the GPU: the content of a block, or the parts that changed |
@@ -470,13 +484,17 @@ says so (`Inheritable`), and provides `SessionListener`.
 | --- | --- |
 | name of a function | 512 bytes |
 | payload of a request | 2^40 bytes. Memory grows with what arrives, not with what is announced |
-| session request, with security | 1024 bytes |
+| session request | 1024 bytes |
 | lanes | 16 |
 | part on a lane | 4 KiB to 16 MiB; the client uses 1 MiB |
 | blocks for a copy on the lanes | 64 MiB of pinned memory, at most 64 blocks |
 | blocks for a copy on one connection | 4, of 256 KiB to 2 MiB |
 | text of a reply | 2^30 bytes for each of the two; the rest follows with the next |
-| silence before the first request, and during the TLS handshake | 15 s |
+| from the connection to the session request, however fast its bytes arrive | 15 s |
+| TLS handshake, all of it | 15 s |
+| wait of the client for the connection (TCP), and for the session reply | 20 s, 60 s |
+| connections of a session not yet authenticated | 64: see [Security](security.md#before-authentication) |
+| clients that have not yet a session | 128 |
 | client gone during a request | the session ends after 5 s |
 | peer that cannot be reached | see [Data flow](data-flow.md#when-something-fails) |
 
@@ -485,7 +503,8 @@ Requests for large copies are not subject to the limit of the payload, since the
 ## An example, byte by byte
 
 These bytes were captured on TCP between the client library of this version and a small server written for the
-purpose in Python, which shares no code with GVirtuS. The program sets 4096 bytes of device memory to zero, then
+purpose in Python, which shares no code with GVirtuS. That was version 8. The two messages of the session, the only
+ones that changed, were then exchanged again with the real server of version 9. The program sets 4096 bytes of device memory to zero, then
 asks how many devices there are. There is no security.
 
 **Session request**: 40 + 14 + 53 bytes.
@@ -498,7 +517,7 @@ fd 2b 69 dc  00 00 00 00                                 check
 21 00 00 00 00 00 00 00     21 00 00 00 00 00 00 00      33, twice
 34 61 63 36 36 39 35 62 33 36 64 39 35 32 66 35          4ac6695b36d952f5
 30 39 34 38 61 64 66 65 65 38 35 33 36 37 62 64  00      0948adfee85367bd, zero
-08 00 00 00                                              version 8
+09 00 00 00                                              version 9
 ```
 
 **Session reply**: 40 + 16 bytes.
@@ -507,7 +526,7 @@ fd 2b 69 dc  00 00 00 00                                 check
 00 00 00 00  00 00 00 00    00 00 00 00 00 00 00 00      code 0, no deferred error, 0 seconds
 10 00 00 00 00 00 00 00     00 00 00 00  00 00 00 00     payload of 16, no text
 0c ac ea 1d  00 00 00 00                                 check
-08 00 00 00  00 00 00 00  10 00 00 00  00 00 00 00       version 8, same port, 16 lanes
+09 00 00 00  00 00 00 00  10 00 00 00  01 00 00 00       version 9, same port, 16 lanes, new session
 ```
 
 **`cudaMemset(0x7f0000001000, 0, 4096)`**: one-way, 40 + 10 + 72 bytes, and no reply.
@@ -558,6 +577,6 @@ and sent them back: the content was the same. It is not part of the sources: it 
 * Update this page, and the figures drawn by `docs/figures/diagrams.py`.
 
 The tests are `backend-arguments`, `lanes`, `tcp-communicator-lifecycle`, `secure-communicator` and
-`client-functions`, which need no GPU, and `tests/acceptance/protocol_faults.py`, which needs one: see
+`client-functions`, which need no GPU, `session`, which needs none but only runs on Linux, and `tests/acceptance/protocol_faults.py`, which needs one: see
 [CI/CD](development/ci-cd.md). What was considered and left out is in the [plan of the
 protocol](development/protocol-plan.md).

@@ -9,11 +9,13 @@ nonsense, a network that disappears, and many clients at once. Server and client
 fault the server must still serve a new client, and no process of a session may remain.
 """
 import argparse
+import ctypes
 import json
 import os
 import random
 import signal
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -77,13 +79,16 @@ class Bench:
         time.sleep(1.5)
 
     def client(self, *arguments, **environment):
+        p = self.launch(*arguments, **environment)
+        p.stdout.readline()  # "started": connected
+        return p
+
+    def launch(self, *arguments, **environment):
         env = dict(os.environ, GVIRTUS_HOME=self.args.home, GVIRTUS_CONFIG=self.config, GVIRTUS_LANES=str(self.args.lanes),
                    LD_LIBRARY_PATH='%s/lib/frontend:%s/lib:%s' % (self.args.home, self.args.home, self.args.native))
         env.update(environment)
-        p = subprocess.Popen([self.args.program] + [str(a) for a in arguments], env=env, stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE, universal_newlines=True)
-        p.stdout.readline()  # "started": connected
-        return p
+        return subprocess.Popen([self.args.program] + [str(a) for a in arguments], env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, universal_newlines=True)
 
     def check(self, name, good, detail=''):
         self.failures += not good
@@ -94,7 +99,7 @@ class Bench:
         try:
             begin = time.time()
             out, err = p.communicate(timeout=seconds)
-            return p.returncode, '%.1f s, %s' % (time.time() - begin, ' | '.join((out + err).strip().split('\n'))[-150:])
+            return p.returncode, '%.1f s, %s' % (time.time() - begin, ' | '.join((out + err).strip().split('\n'))[-600 if p.returncode else -150:])
         except subprocess.TimeoutExpired:
             p.kill()
             p.communicate()
@@ -208,6 +213,131 @@ def nonsense(b):
         s.close()
 
 
+def request(name, payload=b'', after=0, order=0):
+    """A request of the protocol: see Wire.h and Session.h."""
+    head = struct.pack('<IHHQQQ', 0x33535647, len(name), 1 if order else 0, len(payload), after, order)
+    mask, total = (1 << 64) - 1, 0x9e3779b97f4a7c15
+    for word in struct.unpack('<4Q', head):
+        total = ((total ^ word) * 0xff51afd7ed558ccd) & mask
+        total ^= total >> 32
+    return head + struct.pack('<II', total & 0xffffffff, 0) + name + payload
+
+
+def joining(session):
+    text = session.encode() + b'\0'
+    return request(b'gvirtusSession', struct.pack('<QQ', len(text), len(text)) + text + struct.pack('<I', 9))
+
+
+def session_names():
+    with open('/proc/net/unix') as f:
+        return [line.split()[-1][1:].split('/')[1:] for line in f if '@gvirtus/' in line]
+
+
+def strangers(b):
+    """Without the key, and with much patience: they must not stop the service, nor the sessions of others."""
+    if b.args.transport != 'tcp':
+        return
+
+    def call(data=b''):
+        s = socket.create_connection((b.args.address, b.args.port), 5)
+        s.sendall(data)
+        return s
+    slow, text, begin = call(), joining('a' * 32), time.time()
+    for byte in text:
+        try:
+            slow.sendall(bytes([byte]))
+        except OSError:
+            break
+        slow.settimeout(1)
+        try:
+            if slow.recv(1) == b'':
+                break
+        except socket.timeout:
+            pass
+        except OSError:
+            break
+    spent = time.time() - begin
+    b.check('one byte a second: dropped in time', 13 < spent < 18, '%.0f s' % spent)
+
+    crowd = [call() for _ in range(300)]
+    time.sleep(0.5)
+    number = len(sessions(b.server.pid))
+    b.check('300 silent connections: a limit', number <= 130, '%d processes' % number)
+    code, out = b.finish(b.client(2, 0, 16), 40)
+    b.check('300 silent connections: a client is served', code == 0, out)
+    for s in crowd:
+        s.close()
+
+    before = {name[1] for name in session_names()}
+    p = b.client(4, 8, 64)
+    mine = [name for name in session_names() if name[1] not in before]
+    if b.args.mode != 'none' and mine:
+        crowd = [call(joining(mine[0][1])) for _ in range(200)]
+        code, out = b.finish(p, 60)
+        b.check('200 strangers in the session of a client', code == 0, out)
+        b.sessions_end('strangers in a session: it ends without them', 8)
+        for s in crowd:
+            s.close()
+    else:
+        b.finish(p, 60)
+
+
+def frozen(b):
+    """Clients that stop while they connect: the next ones must not wait for them."""
+    begin = time.time()
+    b.finish(b.client(1, 0, 1), 40)
+    usual = time.time() - begin
+    stopped = []
+    for i in range(16):
+        p = b.launch(1, 0, 1)
+        time.sleep(usual * (i + 1) / 16)
+        p.send_signal(signal.SIGSTOP)
+        stopped.append(p)
+    begin = time.time()
+    code, out = b.finish(b.client(2, 0, 16), 40)
+    spent = time.time() - begin
+    b.check('16 clients frozen while they connect', code == 0 and spent < 8, '%.1f s, %s' % (spent, out))
+    for p in stopped:
+        p.kill()
+        p.communicate()
+    b.sessions_end('frozen clients', 30)
+
+
+def one_connection(b):
+    """One of the connections of a program is cut, and the others are not: no thread may wait for ever."""
+    if b.args.transport != 'tcp':
+        return
+    for turn in range(4):
+        p = b.client(4, 60, 64)
+        time.sleep(0.4 + random.random())
+        listed = subprocess.run(['ss', '-tnpH', 'state', 'established'], stdout=subprocess.PIPE, universal_newlines=True).stdout
+        found = [l.split() for l in listed.split('\n') if 'pid=%d,' % p.pid in l]
+        if not found:
+            p.kill()
+            b.check('one connection cut', False, 'not found')
+            return
+        victim = int(random.choice(found)[-1].split('fd=')[1].split(')')[0])
+        if not cut(p.pid, victim):
+            p.kill()
+            p.communicate()
+            print('       one connection cut: needs the right to open the files of a process, skipped')
+            return
+        code, out = b.finish(p, 30)
+        b.check('one connection cut: the program ends', code == 2, out)
+    b.sessions_end('one connection cut')
+
+
+def cut(pid, descriptor):
+    """Shuts a socket of another process down, as a network that resets one connection."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    process = libc.syscall(434, pid, 0)  # pidfd_open
+    mine = libc.syscall(438, process, descriptor, 0) if process >= 0 else -1  # pidfd_getfd
+    if mine < 0:
+        return False
+    socket.socket(fileno=mine).shutdown(socket.SHUT_RDWR)
+    return True
+
+
 def vanished(b):
     """The server is at the other end of a virtual cable, unplugged for a while and then for good."""
     def cable(state):
@@ -236,7 +366,8 @@ def vanished(b):
     quiet.communicate()
 
 
-TESTS = {f.__name__: f for f in (load, killed_client, killed_session, killed_server, stopped, idle, nonsense, vanished)}
+TESTS = {f.__name__: f for f in (load, killed_client, killed_session, killed_server, stopped, idle, nonsense, strangers, frozen,
+                                 one_connection, vanished)}
 
 
 def main():
@@ -281,7 +412,8 @@ def main():
                 holder.kill()
             b.log.seek(0)
             lines = [l for l in b.log if 'INFO' not in l]
-            print('server: %d warnings\n%s' % (len(lines), ''.join(lines[-5:])[:900]))
+            # After a failure everything: the cause is rarely in the last lines.
+            print('server: %d warnings\n%s' % (len(lines), ''.join(lines if b.failures else lines[-5:])))
     return 1 if b.failures else 0
 
 

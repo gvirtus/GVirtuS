@@ -2,6 +2,7 @@
 
 #include <sys/socket.h>
 #include <sys/uio.h>
+#include <unistd.h>
 
 #include <cstring>
 
@@ -22,6 +23,13 @@ inline bool send_descriptor(int socket, int fd) {
     header->cmsg_len = CMSG_LEN(sizeof(int));
     memcpy(CMSG_DATA(header), &fd, sizeof(int));
     return sendmsg(socket, &message, MSG_NOSIGNAL) == 1;
+}
+
+/** An abstract socket is open to every user of the machine: only processes of the same one are believed. */
+inline bool same_user(int socket) {
+    ucred peer{};
+    socklen_t size = sizeof(peer);
+    return getsockopt(socket, SOL_SOCKET, SO_PEERCRED, &peer, &size) == 0 && peer.uid == geteuid();
 }
 
 inline int receive_descriptor(int socket) {

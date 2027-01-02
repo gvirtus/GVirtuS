@@ -215,7 +215,9 @@ message that names both. A connection that carries the identifier
 of a running session is handed to the process of that session; otherwise it starts
 a new one. With TCP this uses the port of the server only. With RDMA, whose
 connections cannot be handed over, and UCX, each session opens a second port for the
-further threads of its client, and says so in the reply. The sequence is in
+further threads of its client, and says so in the reply. The session lasts as long as one of its
+connections: when the last thread that used CUDA ends, its connection stays open until the process ends, because
+device memory belongs to the process and not to the thread. The sequence is in
 [The communication protocol](protocol.md#opening-a-connection).
 
 ## When something fails
@@ -226,6 +228,7 @@ The program must receive an error, soon, and the server must free what the clien
 | --- | --- |
 | the client ends or is killed | its connections close, and the session ends within five seconds, even in the middle of a kernel; the driver then frees the memory |
 | the session or the server is killed | the call in progress, and all the following ones, return an error |
+| one connection of a program is cut, and the others are not | a request may be lost: those that had to follow it fail, in every thread, instead of waiting |
 | the other machine, or the network, disappears | TCP: after about 45 seconds without an answer, both sides give up. RDMA: a side that waits sends an empty write every 10 seconds, which the other adapter confirms without its processor; if it does not, the connection ends. UCX: its own probes, every 4 seconds |
 | the network is absent for a few seconds | the transport sends again what was lost, and the copy goes on |
 | a process is stopped for a while, by a debugger for example | the other side waits: the system of a stopped process still answers |

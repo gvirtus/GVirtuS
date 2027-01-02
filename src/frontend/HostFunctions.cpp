@@ -8,6 +8,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_set>
 
 using gvirtus::common::client_functions::Event;
 using gvirtus::frontend::Call;
@@ -20,6 +21,12 @@ constexpr ErrorCodes kErrors{801, 999, 999};
 
 std::mutex mutex;
 std::function<void(const std::function<void()> &)> surroundings;
+std::unordered_set<std::uint64_t> published;  // the only addresses that the server may name
+
+bool known(std::uint64_t function) {
+    std::lock_guard<std::mutex> lock(mutex);
+    return published.count(function) != 0;
+}
 
 thread_local std::uint64_t current = 0;  // the question that is being answered
 
@@ -32,6 +39,12 @@ void serve() {
         call.Invoke();
         if (call.Status(kErrors) != 0) return;
         if (event.function == 0) continue;
+        if (!known(event.function)) {
+            static std::once_flag once;
+            std::call_once(once, [] { Frontend::Warn("the server asked to run a function that it was never given: refused"); });
+            event.level = gvirtus::common::client_functions::kNoAnswer;
+            continue;
+        }
         const auto *f = reinterpret_cast<const HostFunction *>(event.function);
         std::string message(event.length, '\0');
         if (event.length > 0) {
@@ -72,7 +85,10 @@ void *publish(const HostFunction &function) {
         in_use = true;
         std::thread(serve).detach();
     });
-    return new HostFunction(function);
+    auto *copy = new HostFunction(function);
+    std::lock_guard<std::mutex> lock(mutex);
+    published.insert(reinterpret_cast<std::uint64_t>(copy));
+    return copy;
 }
 }  // namespace
 

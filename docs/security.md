@@ -41,8 +41,8 @@ Then, in `properties.json` on **both** sides:
 
 The file must be readable by its owner only, and hold at least 32 characters. Any
 problem (file missing, readable by others, too short, unknown mode, GVirtuS built
-without OpenSSL) is an error. There is no fallback to an unprotected connection,
-and a client configured for a weaker mode than the server is refused.
+without OpenSSL) is an error, and a server that finds one does not start. There is no fallback to an
+unprotected connection, and a client configured for a weaker mode than the server is refused.
 
 ## Construction
 
@@ -54,14 +54,37 @@ and a client configured for a weaker mode than the server is refused.
   on the Raspberry Pi up to model 4.
 * The session identifier, first sent in clear to reach the right process, is
   repeated under the protection of TLS and compared.
-* A peer that stays silent during the handshake, or before its first request, is dropped after 15 seconds.
+* Each direction gets a new key after 2^22 records, 64 GiB of large copies. AES-GCM is considered safe
+  up to 2^24.5 with the same key (RFC 8446, 5.5), which a fast network reaches in minutes, and OpenSSL
+  leaves the renewal to the application.
 * The further connections of a session, those for large copies included, go through the same
   handshake, and carry nothing before it.
 * OpenSSL is in a library of its own, loaded on demand, isolated from the copy that
   the application may contain.
 
+The messages are described in [The communication protocol](protocol.md#security).
+
 The build option `GVIRTUS_SECURITY` is `AUTO` (enabled when OpenSSL 1.1.1 or later
 is found), `ON` or `OFF`.
+
+## Before authentication
+
+Whoever reaches the port can open a connection, and each costs the server a process, or a thread of a
+session. What can be done without the key is therefore limited, in every mode:
+
+* **Content.** Only the request that names a session is read, of at most 1024 bytes. Everything else closes the
+  connection.
+* **Time.** 15 seconds for that request, and 15 for the handshake. They are deadlines: a peer that sends
+  one byte now and then gains nothing over a silent one.
+* **Number.** At most 128 clients without a session, and 64 connections for each session. Beyond that a newcomer
+  waits until one is authenticated, or is one second old and with TCP makes room. Honest clients need some milliseconds.
+* **Place.** A client that is slow to connect is waited for by its own process or thread, not by the one that accepts
+  the others. RDMA is an exception of at most 5 seconds: the adapter must complete the connection first.
+* **Effect.** Strangers do not keep a session alive, and the lack of processes or files that they may cause
+  delays the service but does not end it.
+
+Inside the server machine, the connections of a session are handed over through a local socket. Its
+name is visible to all the users of the machine; only processes of the same user are believed.
 
 ## What it costs
 
@@ -72,6 +95,12 @@ lose 1 to 5% on the nodes of the cluster, about 40% on the workstation: see the 
 
 ## What it does not do
 
+* **The client must trust the server.** The results, the content of memory and the errors are what the server
+  says. It can have a function run in the client only if the program registered it, but it chooses when, and with which
+  content. With `none` and `authenticate`, whoever can modify the traffic can do the same.
+* **A flood is attenuated, not stopped.** Strangers who open connections faster than the server drops them
+  delay new clients, and new threads of the programs that run: with 200 strangers in its session, a program needed 33
+  seconds instead of one. Work in progress is not affected. Close the port to who has no business there.
 * **Users are not distinguished.** Holders of the key are equivalent, and all
   sessions run as the user of the backend. Do not run it as root. To separate
   groups, run a backend for each, with different users, keys and ports.
@@ -79,10 +108,25 @@ lose 1 to 5% on the nodes of the cluster, about 40% on the workstation: see the 
   GVirtuS. The GPU itself does not partition caches or time.
 * **There are no quotas.** A client can fill the memory of the GPU. Limit the
   devices a backend can see with `CUDA_VISIBLE_DEVICES`.
-* **Keys are not rotated.** Replace the file and restart the backend.
+* **The shared key is not replaced by itself.** Write a new file and restart the backend.
 
 ## What was verified
 
-A wrong key, no security, a weaker mode, and a key readable by others were all
-refused, with the reason in the log. The server survived random data. The unit test
-`secure-communicator` covers the handshake, both modes and the failures.
+| Attack or mistake | Result |
+| --- | --- |
+| wrong, short, missing key; key readable by others; no security; a weaker mode | refused, with the reason in the log |
+| one bit changed in an encrypted message | the connection ends |
+| random bytes, HTTP, malformed names of a session, another request before it | refused, and the next client is served |
+| one byte a second, before the session request | dropped after 15 s |
+| one byte now and then, in the TLS handshake | dropped when the time is over |
+| 300 connections that say nothing | 128 processes; a client is served within a second |
+| 200 strangers in the session of a running program, whose identifier they know | the program ends well, late; the session ends without waiting for them |
+| 16 clients frozen while they connect, over TCP, RDMA and UCX | the next is served within a second |
+| a silent process on the local socket of a session | the next thread joins within 3 s |
+| one connection of a program cut, among several in use | every thread receives an error; none waits |
+| hundreds of renewals of the key | the content arrives intact |
+
+The first two, the handshake and the renewals are in the unit test `secure-communicator`; the session, without a
+GPU, in `session`. The others are in `protocol_faults.py`, which ran with `encrypt` and with `authenticate`. Not
+tested: a local socket used by *another* user, which needs two accounts, and a server that asks for a function
+that it was never given.

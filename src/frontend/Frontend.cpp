@@ -101,6 +101,11 @@ struct Shared {
     pid_t owner = getpid();
     std::string session;
     std::uint16_t sessionPort = 0;
+    bool joined = false;  // the session exists
+    int live = 0;         // connections of threads that have not ended
+    bool parked = false;  // one of a thread that has ended keeps the session
+    std::atomic<bool> lost{false};
+    std::atomic<bool> ending{false};  // the program is in exit(): what a new connection needs may be destroyed
     bool failureReported = false;
     bool statistics = false;
     std::atomic<std::uint64_t> issued{0};
@@ -181,10 +186,20 @@ struct ThreadSlot {
     ~ThreadSlot() {
         // The main thread keeps its connection: exit handlers still need it. A
         // forked child shares the socket and must not touch it.
-        if (frontend != nullptr && owner == getpid() && !mainThread) delete frontend;
+        if (frontend != nullptr && owner == getpid() && !mainThread && !keep()) delete frontend;
         frontend = nullptr;
     }
     bool mainThread = false;
+
+ private:
+    /** The session, and the memory of the device with it, lasts as long as a connection: one must stay. */
+    bool keep() const {
+        if (frontend->Stream() == nullptr) return false;
+        Shared &s = shared();
+        std::lock_guard<std::mutex> lock(s.mutex);
+        if (--s.live > 0 || s.parked) return false;
+        return s.parked = true;
+    }
 };
 
 thread_local ThreadSlot slot;
@@ -207,6 +222,7 @@ common::SessionReply join(Communicator &stream, const std::string &session) {
     header.Seal();
     common::ReplyHeader answer;
     common::SessionReply reply;
+    stream.SetPatience(60);  // also in the queue of a busy server, but not for ever
     try {
         stream.Write(reinterpret_cast<const char *>(&header), sizeof(header));
         stream.Write(common::kSessionRoutine, header.nameLength);
@@ -224,6 +240,7 @@ common::SessionReply join(Communicator &stream, const std::string &session) {
     if (reply.version != common::kSessionVersion)
         throw "the server speaks version " + std::to_string(reply.version) + " of the protocol, this client version " +
             std::to_string(common::kSessionVersion);
+    stream.SetPatience(0);
     return reply;
 }
 
@@ -260,6 +277,9 @@ std::shared_ptr<Communicator> connect(Library *keep) {
         }
     }
     const common::SessionReply reply = join(*stream, s.session);
+    if (reply.fresh != 0 && s.joined)
+        throw std::string("the session of this program has ended on the server, with the content of its device memory");
+    s.joined = true;
     if (s.sessionPort == 0) s.sessionPort = static_cast<std::uint16_t>(reply.port);
     // One RDMA connection fills the network until the processor has to decrypt, or to copy what no longer fits in its
     // cache. The others need more processors from a smaller size. Measured: docs/performance.md.
@@ -271,18 +291,20 @@ std::shared_ptr<Communicator> connect(Library *keep) {
     return security.Protect(stream, false, s.session);
 }
 
-std::shared_ptr<Communicator> open_lane() {
+/** A further connection, used for one purpose: the routine has no arguments and no reply. */
+std::shared_ptr<Communicator> open(const char *routine) {
     const auto stream = connect(nullptr);
     common::RequestHeader header{};
     header.magic = common::RequestHeader::kMagic;
-    header.nameLength = static_cast<std::uint16_t>(strlen(common::kLaneRoutine));
+    header.nameLength = static_cast<std::uint16_t>(strlen(routine));
     header.flags = common::RequestHeader::kOneWay;
     header.Seal();
     stream->Write(reinterpret_cast<const char *>(&header), sizeof(header));
-    stream->Write(common::kLaneRoutine, header.nameLength);
+    stream->Write(routine, header.nameLength);
     stream->Sync();
     return stream;
 }
+std::shared_ptr<Communicator> open_lane() { return open(common::kLaneRoutine); }
 }  // namespace
 
 void Frontend::Count(size_t bytes, double seconds, bool sent) {
@@ -305,7 +327,9 @@ void Frontend::Init(Communicator *) {
     if (s.owner != getpid()) {
         // After a fork() this is a different client, with its own session.
         s.owner = getpid();
-        s.session += "-" + std::to_string(getpid());
+        s.session = s.session.substr(0, s.session.find('-')) + "-" + std::to_string(getpid());
+        s.joined = s.parked = s.lost = false;
+        s.live = 0;
         s.sessionPort = 0;
         s.issued = 0;
     }
@@ -313,6 +337,10 @@ void Frontend::Init(Communicator *) {
     try {
         mStream = connect(&_communicator);
         mpInitialized = true;
+        s.live++;
+        // After the first connection, hence called before the destructors of all that it used.
+        static std::once_flag once;
+        std::call_once(once, [] { atexit([] { shared().ending = true; }); });
     } catch (const std::string &e) {
         // The application sees a CUDA initialisation error and decides what to
         // do: many programs fall back to the CPU. Never exit() on its behalf.
@@ -432,7 +460,21 @@ bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<
         return true;
     } catch (const std::string &e) {
         Fail(routine, e);
+        if (one_way) Lost();
         return false;
+    }
+}
+
+void Frontend::Lost() {
+    Shared &s = shared();
+    Stream()->Close();
+    if (s.ending || s.lost.exchange(true)) return;  // at the end every connection closes, and the session with them
+    try {
+        std::lock_guard<std::mutex> lock(s.mutex);
+        open(common::kLostRoutine)->Close();
+    } catch (const std::string &e) {
+        // Then the server is gone, or out of reach, and the other connections find out by themselves.
+        log(kInfo, std::ostringstream() << "the session was not told of a lost request: " << e);
     }
 }
 

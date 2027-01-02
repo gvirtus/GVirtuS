@@ -321,6 +321,7 @@ void Call::ByLanes(lanes::Turn &turn, char *host, size_t size, bool upload) {
     } catch (const std::string &e) {
         mFrontend->Fail(mRoutine, e);
         mFrontend->Stream()->Close();  // the server must not wait for the parts that are missing
+        if (one_way) mFrontend->Lost();
         return;
     }
     if (one_way) return;

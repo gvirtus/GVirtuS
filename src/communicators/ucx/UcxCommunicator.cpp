@@ -93,7 +93,9 @@ class UcxCommunicator : public Communicator {
 
     std::string to_string() override { return "ucxcommunicator"; }
     bool Inheritable() const override { return false; }
-    void SetPatience(int seconds) override { mPatience = seconds; }
+    void SetPatience(int seconds) override {
+        mDeadline = seconds > 0 ? Clock::now() + std::chrono::seconds(seconds) : Clock::time_point::max();
+    }
 
     void Serve() override {
         CreateWorker();
@@ -122,7 +124,7 @@ class UcxCommunicator : public Communicator {
                 parameters.field_mask = UCP_EP_PARAM_FIELD_CONN_REQUEST;
                 parameters.conn_request = request;
                 client->CreateEndpoint(parameters);
-                client->Greet(false);
+                client->mStranger = true;  // greeted by whoever serves it: others must be able to connect meanwhile
                 return client.release();
             } catch (const std::string &) {
                 // That client gave up: wait for another.
@@ -149,6 +151,7 @@ class UcxCommunicator : public Communicator {
 
     size_t Read(char *buffer, size_t size) override {
         if (mEndpoint == nullptr) return 0;
+        if (mStranger) Greet(false);
         Sync();
         size_t done = 0;
         while (done < size) {
@@ -174,6 +177,7 @@ class UcxCommunicator : public Communicator {
 
     size_t Write(const char *buffer, size_t size) override {
         if (mEndpoint == nullptr) throw std::string("UcxCommunicator: Write on a closed connection.");
+        if (mStranger) Greet(false);
         for (size_t done = 0; done < size;) {
             Slot &slot = mSlots[mSlot];
             if (slot.used == 0) {
@@ -201,9 +205,8 @@ class UcxCommunicator : public Communicator {
     void Close() override {
         if (mEndpoint == nullptr) return;
         if (!mPeerClosed) {
-            const int patience = mPatience;
             try {
-                mPatience = kFarewell;
+                SetPatience(kFarewell);
                 Sync();
                 void *last = Send(nullptr, 0);
                 Complete(last);
@@ -211,7 +214,6 @@ class UcxCommunicator : public Communicator {
                 // The peer is gone; nothing left to deliver.
                 mPeerClosed = true;
             }
-            mPatience = patience;
         }
         Destroy(mPeerClosed);
     }
@@ -272,33 +274,37 @@ class UcxCommunicator : public Communicator {
     }
     /** A connection exists only when a message has crossed it in both directions. */
     void Greet(bool client) {
-        mPatience = 15;
+        mStranger = false;
         char byte = 1;
         if (client) {
+            SetPatience(15);
             Write(&byte, 1);
             Sync();
         }
         if (Read(&byte, 1) != 1) throw std::string("UcxCommunicator: the connection was refused.");
-        if (!client) {
+        if (!client) {  // within the time that the session allows
             Write(&byte, 1);
             Sync();
+        } else {
+            SetPatience(0);
         }
-        mPatience = 0;
     }
 
     /** Runs the worker until the condition holds: first without rest, then sleeping until something happens. */
     template <class Condition>
     void WaitUntil(Condition condition, bool connected = true) {
-        const auto start = Clock::now();
-        auto moved = start;
+        const bool limited = mDeadline != Clock::time_point::max();
+        auto moved = Clock::now();
         std::unique_lock<std::mutex> lock(mMutex);
         for (;;) {
             bool active = false;
             while (ucp_worker_progress(mWorker) != 0) active = true;
-            if (condition() || (connected && mPeerClosed)) return;
+            const bool done = condition() || (connected && mPeerClosed);
+            if (done && !limited) return;
             const auto now = Clock::now();
+            if (done && now < mDeadline) return;
             if (active) moved = now;
-            if (mPatience > 0 && now - start > std::chrono::seconds(mPatience))
+            if (now >= mDeadline)
                 throw std::string("UcxCommunicator: the peer does not answer.");
             if (now - moved < std::chrono::microseconds(100)) continue;
             const ucs_status_t status = ucp_worker_arm(mWorker);
@@ -307,7 +313,8 @@ class UcxCommunicator : public Communicator {
             mSleeping = true;  // whoever ran the worker now would take the event
             lock.unlock();
             pollfd state{mEvents, POLLIN, 0};
-            const int ready = ::poll(&state, 1, (mPatience > 0 ? std::min(mPatience.load(), kLook) : kLook) * 1000);
+            const auto left = std::min<Clock::duration>(mDeadline - now, std::chrono::seconds(kLook));
+            const int ready = ::poll(&state, 1, static_cast<int>(left / std::chrono::milliseconds(1)) + 1);
             const int error = errno;
             lock.lock();
             mSleeping = false;
@@ -400,8 +407,8 @@ class UcxCommunicator : public Communicator {
         DestroyWorker();
         mInboundHead = mInboundTail = 0;
         mSlot = 0;
-        mEnd = mPeerClosed = false;
-        mPatience = 0;
+        mEnd = mPeerClosed = mStranger = false;
+        SetPatience(0);
     }
     void DestroyWorker() {
         std::lock_guard<std::mutex> lock(mMutex);
@@ -419,7 +426,8 @@ class UcxCommunicator : public Communicator {
     std::deque<ucp_conn_request_h> mRequests;
     std::atomic<bool> mPeerClosed{false}, mEnd{false};
     bool mSleeping = false;
-    std::atomic<int> mPatience{0};
+    Clock::time_point mDeadline = Clock::time_point::max();
+    bool mStranger = false;  // a client that has not been greeted yet
     Slot mSlots[kInFlight];
     size_t mSlot = 0;
     std::vector<char> mInbound;

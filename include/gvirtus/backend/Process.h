@@ -32,7 +32,7 @@ class Process : public common::Observable {
   void LoadHandlers();
   void ServeDescriptors();
   void ServeByReplacement();
-  [[noreturn]] void RunSession(communicators::Communicator *client);
+  [[noreturn]] void RunSession(communicators::Communicator *client, int settled);
 
   std::shared_ptr<common::LD_Lib<communicators::Communicator, std::shared_ptr<communicators::Endpoint>>> _communicator;
   std::vector<std::shared_ptr<common::LD_Lib<Handler>>> _handlers;

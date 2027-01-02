@@ -80,6 +80,7 @@ Backend::Backend(const fs::path &path) {
     for (const auto &directory : _properties.libraries()) load_libraries(directory, logger);
 
     const auto security = communicators::Security::Load(path);  // an error here must stop the server
+    security.Check();
     if (!security.enabled())
         LOG4CPLUS_WARN(logger, "Connections are not authenticated: whoever reaches this server can run code on it. "
                                "See \"security\" in the configuration.");

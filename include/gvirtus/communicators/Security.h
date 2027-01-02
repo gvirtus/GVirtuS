@@ -25,6 +25,9 @@ struct Security {
   /** Throws if the section is malformed: never falls back to no protection. */
   static Security Load(const std::string &configuration);
 
+  /** Throws if connections could not be protected: the key is missing or bad, or the implementation is not there. */
+  void Check() const;
+
   /**
    * Takes over a connection on which the session request was already exchanged
    * in clear. Throws if the peer does not have the key, or if it means another
@@ -37,4 +40,5 @@ struct Security {
 /** Entry point of the library that contains the implementation, loaded on demand. */
 using protect_t = Communicator *(std::shared_ptr<Communicator> connection, bool encrypt, bool server,
                                  const std::string &key_file, const std::string &session);
+using check_key_t = void(const std::string &key_file);
 }  // namespace gvirtus::communicators
