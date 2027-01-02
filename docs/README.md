@@ -8,6 +8,7 @@ GVirtuS executes the calls on a server that owns the GPU.
 | --- | --- |
 | [Architecture](architecture.md) | What are the parts, and why is it built this way? |
 | [Data flow](data-flow.md) | What happens between a call and the GPU, and what makes it fast? |
+| [Communication protocol](protocol.md) | What exactly do client and server send to each other? |
 | [CUDA coverage](cuda-coverage.md) | Which calls work, and which do not? |
 | [Security](security.md) | Who can use the server, and what can be read on the network? |
 | [Deployment](deployment.md) | How do I install it on clusters, containers, virtual machines, Raspberry Pi, macOS; with PyTorch and TensorFlow? |

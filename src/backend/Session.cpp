@@ -22,6 +22,7 @@
 #include <thread>
 
 using gvirtus::backend::receive_descriptor;
+using gvirtus::backend::same_user;
 using gvirtus::backend::send_descriptor;
 using gvirtus::backend::Session;
 using gvirtus::backend::Streaming;
@@ -35,6 +36,9 @@ namespace {
 
 constexpr size_t kMaxRoutineName = 512;
 constexpr int kPatience = 15;  // seconds, for the first request of a connection
+constexpr size_t kStrangers = 64;  // connections of a session that are not authenticated yet
+constexpr std::chrono::seconds kGrace{1};  // that an honest client needs at most, even on a busy machine
+constexpr size_t kSessionRequest = 1024;   // bytes
 constexpr std::uint64_t kLargestRequest = std::uint64_t{1} << 40;  // what a machine could hold
 int crash_log = STDERR_FILENO;  // standard error of the server
 
@@ -132,8 +136,7 @@ void send_reply(Communicator &client, Result &result, int deferred, double secon
 }
 
 socklen_t session_address(sockaddr_un &address, int server_pid, const std::string &id) {
-    // Linux abstract namespace: nothing to clean up, and the 128-bit random id
-    // chosen by the client is needed to join its session.
+    // Linux abstract namespace: nothing to clean up. Every user of the machine can see and open it: see same_user().
     const std::string name = "gvirtus/" + std::to_string(server_pid) + "/" + id;
     memset(&address, 0, sizeof(address));
     address.sun_family = AF_UNIX;
@@ -142,10 +145,19 @@ socklen_t session_address(sockaddr_un &address, int server_pid, const std::strin
     return static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) + 1 + name.size());
 }
 
-void reply_session(Communicator &client, std::uint16_t port) {
+/** The name of a session, as sent by someone who is not authenticated. */
+std::string session_id(Buffer &request) {
+    const char *text = request.AssignString();
+    const std::string id = text == nullptr ? "" : text;
+    if (id.empty() || id.find_first_not_of("0123456789abcdef-") != std::string::npos)
+        throw std::string("malformed session request");
+    return id;
+}
+
+void reply_session(Communicator &client, std::uint16_t port, bool fresh) {
     const bool lanes = Streaming::Routines().count(gvirtus::common::kLaneRoutine) != 0;
     const gvirtus::common::SessionReply reply{gvirtus::common::kSessionVersion, port,
-                                              lanes ? gvirtus::common::kLanesLimit : 0, 0};
+                                              lanes ? gvirtus::common::kLanesLimit : 0, fresh};
     // Sent in clear: what the kernels printed must wait for the next reply.
     ReplyHeader header{0, 0, 0, sizeof(reply), 0, 0, 0, 0};
     header.Seal();
@@ -156,13 +168,11 @@ void reply_session(Communicator &client, std::uint16_t port) {
 }  // namespace
 
 void Session::Run(std::unique_ptr<Communicator> client) {
-    mActive = 1;
     console.Capture();
     report_crashes();
     std::thread([this] { Watch(); }).detach();
     Serve(std::shared_ptr<Communicator>(std::move(client)), Stage::First);
     std::unique_lock<std::mutex> lock(mMutex);
-    mActive--;
     mIdle.wait(lock, [this] { return mActive == 0; });
 }
 
@@ -183,35 +193,57 @@ void Session::Watch() {
     _exit(EXIT_FAILURE);
 }
 
+void Session::Forget(const std::shared_ptr<Communicator> &connection) {
+    const auto same = [&](const std::weak_ptr<Communicator> &c) { return c.expired() || c.lock() == connection; };
+    std::lock_guard<std::mutex> lock(mMutex);
+    mConnections.remove_if(same);
+    mStrangers.remove_if(same);
+    mRoom.notify_all();
+}
+
 void Session::Spawn(std::shared_ptr<Communicator> client, Stage stage) {
     {
-        std::lock_guard<std::mutex> lock(mMutex);
-        mActive++;
+        std::unique_lock<std::mutex> lock(mMutex);
+        const auto room = [this] { return mStrangers.size() < kStrangers; };
+        if (!mRoom.wait_for(lock, kGrace, room)) {
+            const auto oldest = mStrangers.front().lock();
+            if (oldest != nullptr && oldest->NativeHandle() >= 0) {
+                shutdown(oldest->NativeHandle(), SHUT_RDWR);  // its thread does the rest
+                mStrangers.pop_front();
+            } else {
+                mRoom.wait(lock, room);  // not for long: see kPatience
+            }
+        }
+        mStrangers.push_back(client);
     }
-    std::thread([this, client, stage] {
-        Serve(client, stage);
-        std::lock_guard<std::mutex> lock(mMutex);
-        mActive--;
-        mIdle.notify_all();
-    }).detach();
+    try {
+        std::thread([this, client, stage] { Serve(client, stage); }).detach();
+    } catch (...) {
+        Forget(client);
+        throw;
+    }
 }
 
 void Session::AcceptDescriptors(int socket) {
     for (;;) {
-        const int peer = accept(socket, nullptr, nullptr);
+        const int peer = accept4(socket, nullptr, nullptr, SOCK_CLOEXEC);
         if (peer < 0) {
             if (errno == EINTR) continue;
-            return;
+            if (errno == EBADF || errno == EINVAL) return;
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));  // for example EMFILE: transient
+            continue;
         }
-        const int fd = receive_descriptor(peer);
+        const timeval limit{1, 0};
+        setsockopt(peer, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
+        const int fd = same_user(peer) ? receive_descriptor(peer) : -1;
         close(peer);
         if (fd < 0) continue;
-        std::shared_ptr<Communicator> client(mListener.Adopt(fd));
         try {
-            reply_session(*client, 0);
-            Spawn(client, Stage::Accepted);
+            Spawn(std::shared_ptr<Communicator>(mListener.Adopt(fd)), Stage::Handed);
         } catch (const std::string &e) {
             LOG4CPLUS_ERROR(mLogger, "[Process " << getpid() << "] " << e);
+        } catch (const std::exception &e) {
+            LOG4CPLUS_ERROR(mLogger, "[Process " << getpid() << "] " << e.what());
         }
     }
 }
@@ -223,13 +255,18 @@ bool Session::Join(Communicator &client, const std::string &id, std::uint16_t &p
         if (mSibling == nullptr) return false;
         std::thread([this] {
             for (;;) {
+                std::string error;
                 try {
                     Spawn(std::shared_ptr<Communicator>(
                         const_cast<Communicator *>(mSibling->Accept())), Stage::Sibling);
+                    continue;
                 } catch (const std::string &e) {
-                    LOG4CPLUS_WARN(mLogger, "[Process " << getpid() << "] " << e);
-                    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                    error = e;
+                } catch (const std::exception &e) {
+                    error = e.what();
                 }
+                LOG4CPLUS_WARN(mLogger, "[Process " << getpid() << "] " << error);
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
             }
         }).detach();
         return false;
@@ -237,9 +274,11 @@ bool Session::Join(Communicator &client, const std::string &id, std::uint16_t &p
 
     sockaddr_un address;
     const socklen_t length = session_address(address, mServerPid, id);
-    const int out = socket(AF_UNIX, SOCK_STREAM, 0);
+    const int out = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    const timeval limit{kPatience, 0};  // the queue of the session may be full
+    setsockopt(out, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof(limit));
     if (out >= 0 && connect(out, reinterpret_cast<sockaddr *>(&address), length) == 0) {
-        const bool sent = send_descriptor(out, client.NativeHandle());
+        const bool sent = same_user(out) && send_descriptor(out, client.NativeHandle());
         close(out);
         if (sent) {
             client.StopListening();  // drops this copy without a shutdown()
@@ -249,11 +288,46 @@ bool Session::Join(Communicator &client, const std::string &id, std::uint16_t &p
     }
     if (out >= 0) close(out);
 
-    const int in = socket(AF_UNIX, SOCK_STREAM, 0);
+    const int in = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (in < 0 || bind(in, reinterpret_cast<sockaddr *>(&address), length) != 0 || listen(in, 64) != 0)
         throw "cannot open the session socket: " + std::string(strerror(errno));
     std::thread([this, in] { AcceptDescriptors(in); }).detach();
     return false;
+}
+
+bool Session::Welcome(std::shared_ptr<Communicator> &client, Stage stage) {
+    const auto connection = client;  // the one below the protection
+    connection->SetPatience(kPatience);
+    std::uint16_t port = 0;
+    if (stage != Stage::Handed) {
+        std::string routine;
+        RequestHeader header{};
+        if (!read_request(*client, header, routine)) throw std::string("closed before any request");
+        if (routine != common::kSessionRoutine || header.payload > kSessionRequest)
+            throw std::string("request refused: the peer has not joined a session");
+        Buffer request;
+        request.Read<char>(client.get(), header.payload);
+        const std::string id = session_id(request);
+        if (stage == Stage::First) {
+            mId = id;
+            if (Join(*client, id, port)) return false;
+        } else if (id != mId) {
+            throw std::string("request for a different session");
+        }
+    }
+    reply_session(*client, port, stage == Stage::First);
+    client = mSecurity.Protect(client, true, mId);
+    connection->SetPatience(0);
+    {
+        // Only now does it count: strangers must not keep alive a session whose client has gone.
+        std::lock_guard<std::mutex> lock(mMutex);
+        mStrangers.remove_if([&](const std::weak_ptr<Communicator> &c) { return c.expired() || c.lock() == connection; });
+        mRoom.notify_all();
+        mConnections.push_back(connection);
+        mActive++;
+    }
+    if (stage == Stage::First) mSettled();
+    return true;
 }
 
 void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
@@ -261,47 +335,21 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
     RequestHeader header{};
     int deferred = 0;
     auto input = std::make_shared<Buffer>();
-    {
-        std::lock_guard<std::mutex> lock(mMutex);
-        mConnections.push_back(client);
-    }
     const std::shared_ptr<Communicator> connection = client;  // the watched one, also below a secure one
+    bool welcome = false, failed = true;
     try {
-        if (stage == Stage::Accepted)
-            client = mSecurity.Protect(client, true, mId);
-        else
-            client->SetPatience(kPatience);  // who connects and says nothing must not keep a process
+        if (!Welcome(client, stage)) return;
+        welcome = true;
         while (read_request(*client, header, routine)) {
-            if (stage != Stage::Accepted && mSecurity.enabled() &&
-                (routine != common::kSessionRoutine || header.payload > 1024))
-                throw std::string("request refused: the peer is not authenticated");
             input->Reset();
+            if (routine == common::kLostRoutine) throw std::string("the client could not deliver a request");
             const auto &streaming = Streaming::Routines();
             const auto stream = streaming.find(routine);
             if (stream == streaming.end() && header.payload > kLargestRequest)
                 throw "malformed request: " + std::to_string(header.payload) + " bytes for " + routine;
             if (stream == streaming.end() && header.payload > 0) input->Read<char>(client.get(), header.payload);
-            if (stage != Stage::Accepted) client->SetPatience(0);
             const bool one_way = (header.flags & RequestHeader::kOneWay) != 0;
-            // A session request may still be in a process that will hand it over.
-            if (routine != common::kSessionRoutine) {
-                if (stage != Stage::Accepted && header.after > 0) throw std::string("request without a session");
-                WaitFor(header.after);
-            }
-
-            if (routine == common::kSessionRoutine) {
-                std::uint16_t port = 0;
-                if (stage == Stage::First) {
-                    const char *id = input->AssignString();
-                    if (id == nullptr) throw std::string("malformed session request");
-                    mId = id;
-                    if (Join(*client, id, port)) return;
-                }
-                reply_session(*client, port);
-                if (stage != Stage::Accepted) client = mSecurity.Protect(client, true, mId);
-                stage = Stage::Accepted;
-                continue;
-            }
+            WaitFor(header.after);
 
             std::shared_ptr<Handler> handler;
             for (auto &candidate : mHandlers)
@@ -375,18 +423,33 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
             }
             LOG4CPLUS_DEBUG(mLogger, "[Process " << getpid() << "] " << routine << " -> " << result->GetExitCode());
         }
+        failed = false;
     } catch (const std::string &e) {
         LOG4CPLUS_WARN(mLogger, "[Process " << getpid() << "] Connection dropped: " << e);
     } catch (const std::exception &e) {
         LOG4CPLUS_WARN(mLogger, "[Process " << getpid() << "] Connection dropped: " << e.what());
     }
+    // A lane carries no request of its own: the one whose content it was moving fails by itself.
+    if (welcome && failed && routine != common::kLaneRoutine) Broken();
+    Forget(connection);  // before it is closed, because Watch() looks at it
     client->Close();
+    if (!welcome) return;
+    std::lock_guard<std::mutex> lock(mMutex);
+    mActive--;
+    mIdle.notify_all();
 }
 
 void Session::WaitFor(std::uint64_t order) {
     if (mWatermark.load(std::memory_order_acquire) >= order) return;
     std::unique_lock<std::mutex> lock(mOrderMutex);
-    mOrdered.wait(lock, [&] { return mWatermark.load() >= order; });
+    mOrdered.wait(lock, [&] { return mBroken || mWatermark.load() >= order; });
+    if (mWatermark.load() < order) throw std::string("an earlier request of the program was lost");
+}
+
+void Session::Broken() {
+    std::lock_guard<std::mutex> lock(mOrderMutex);
+    mBroken = true;
+    mOrdered.notify_all();
 }
 
 void Session::Completed(std::uint64_t order) {

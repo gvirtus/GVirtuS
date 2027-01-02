@@ -8,6 +8,7 @@
 
 #include <rdma/rdma_cma.h>
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -47,7 +48,10 @@ class RdmaCommunicator : public Communicator {
   void StopListening() override;
   bool PeerClosed() const override;
   bool Inheritable() const override { return false; }
-  void SetPatience(int seconds) override { mPatience = seconds; }
+  void SetPatience(int seconds) override {
+    mDeadline = seconds > 0 ? std::chrono::steady_clock::now() + std::chrono::seconds(seconds)
+                            : std::chrono::steady_clock::time_point::max();
+  }
   std::unique_ptr<Communicator> SessionListener(std::uint16_t &port) const override;
 
  private:
@@ -96,6 +100,6 @@ class RdmaCommunicator : public Communicator {
   bool mConnected = false;
   bool mPeerClosed = false;
   bool mProbing = false;
-  int mPatience = 0;
+  std::chrono::steady_clock::time_point mDeadline = std::chrono::steady_clock::time_point::max();
 };
 }  // namespace gvirtus::communicators

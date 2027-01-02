@@ -3,6 +3,7 @@
 
 #include <gvirtus/communicators/Security.h>
 
+#include <signal.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -88,6 +89,7 @@ bool exchange(bool encrypt, const std::string &server_key, const std::string &cl
 }  // namespace
 
 int main() {
+    signal(SIGPIPE, SIG_IGN);
     const std::string good = key_file("good", "5f0c3a7be1d24c6f8a9b0c1d2e3f40515f0c3a7be1d24c6f8a9b0c1d2e3f4051");
     const std::string other = key_file("other", "0000000000000000000000000000000000000000000000000000000000000001");
     const std::string weak = key_file("weak", "secret");
@@ -103,6 +105,31 @@ int main() {
         check(!exchange(encrypt, good, open, "s", "s", 1), "key readable by others: refused");
         check(!exchange(encrypt, good, "missing", "s", "s", 1), "missing key: refused");
     }
+
+    // The time is for the whole handshake: one byte now and then does not extend it.
+    bool late = false;
+    double waited = 0;
+    pair(
+        [&](int fd) {
+            const auto start = std::chrono::steady_clock::now();
+            auto c = plain(fd);
+            c->SetPatience(1);
+            try {
+                std::unique_ptr<Communicator>(gvirtus_protect(c, true, true, good, "s"));
+            } catch (const std::string &) {
+                late = true;
+            }
+            waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        },
+        [&](int fd) {
+            const char record[] = {22, 3, 1, 2, 0, 1, 0, 1, (char)252, 3, 3};
+            for (int i = 0; i < 11; i++) {
+                if (write(fd, record + i, 1) != 1) break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(300));
+            }
+            close(fd);
+        });
+    check(late && waited < 2, "slow handshake: dropped in time");
 
     bool refused = false;
     pair(

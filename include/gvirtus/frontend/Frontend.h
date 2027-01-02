@@ -138,6 +138,11 @@ class Frontend {
   communicators::Communicator *Stream();
   /** Marks the connection as unusable after a failure in the middle of a message. */
   void Fail(const char *routine, const std::string &reason);
+  /**
+   * After a one-way request that the server may not have: closes this connection, and tells the session, where the
+   * later requests of other threads would otherwise wait for ever.
+   */
+  void Lost();
   /** First error of the one-way requests since the last call to this method. */
   int TakeDeferredError();
 

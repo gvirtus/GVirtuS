@@ -21,6 +21,7 @@ using gvirtus::communicators::RdmaCommunicator;
 
 namespace {
 constexpr int kResolveTimeoutMs = 5000;
+constexpr int kAcceptTimeoutMs = 5000;  // for the last message of a client that connects: nobody else can meanwhile
 // Receive slots for credit-only messages, which are not covered by data credits.
 // Credits are returned in batches of half a ring, so at most two such messages
 // can be outstanding.
@@ -35,8 +36,13 @@ constexpr int kLook = 10;  // seconds without news after which the peer is probe
 }
 
 /** Waits for the next connection-manager event and checks that it is expected. */
-rdma_cm_id *expect_event(rdma_event_channel *channel, rdma_cm_event_type expected) {
+rdma_cm_id *expect_event(rdma_event_channel *channel, rdma_cm_event_type expected, int timeout = -1) {
     rdma_cm_event *event = nullptr;
+    pollfd state{channel->fd, POLLIN, 0};
+    int ready;
+    while ((ready = ::poll(&state, 1, timeout)) < 0 && errno == EINTR) {
+    }
+    if (ready == 0) throw std::string("RdmaCommunicator: the peer does not complete the connection.");
     while (rdma_get_cm_event(channel, &event) != 0)
         if (errno != EINTR) fail("rdma_get_cm_event");
     const auto type = event->event;
@@ -174,6 +180,10 @@ bool RdmaCommunicator::PeerClosed() const {
 }
 
 bool RdmaCommunicator::Progress(bool wait) {
+    const bool limited = mDeadline != std::chrono::steady_clock::time_point::max();
+    // Looked at each time: a peer that sends one byte now and then is no better than a silent one.
+    const auto late = [&] { return limited && std::chrono::steady_clock::now() >= mDeadline; };
+    if (wait && late()) throw std::string("RdmaCommunicator: the peer does not answer.");
     ibv_wc completion{};
     int count = ibv_poll_cq(mCq, 1, &completion);
     if (count == 0 && wait) {
@@ -191,13 +201,18 @@ bool RdmaCommunicator::Progress(bool wait) {
             // Also watch the connection manager: a peer that dies while no
             // send is outstanding generates only a disconnect event there.
             pollfd fds[2] = {{mCompletionChannel->fd, POLLIN, 0}, {mChannel->fd, POLLIN, 0}};
-            const int ready = ::poll(fds, 2, (mPatience > 0 ? mPatience : kLook) * 1000);
+            int limit = kLook * 1000;
+            if (limited) {
+                const auto left = mDeadline - std::chrono::steady_clock::now();
+                limit = std::max(0, static_cast<int>(left / std::chrono::milliseconds(1))) + 1;
+            }
+            const int ready = ::poll(fds, 2, limit);
             if (ready < 0) {
                 if (errno == EINTR) continue;
                 fail("poll");
             }
             if (ready == 0) {
-                if (mPatience > 0) throw std::string("RdmaCommunicator: the peer does not answer.");
+                if (late()) throw std::string("RdmaCommunicator: the peer does not answer.");
                 Probe();
                 continue;
             }
@@ -368,7 +383,7 @@ const gvirtus::communicators::Communicator *RdmaCommunicator::Accept() const {
     client->SetupQueuePair();
     rdma_conn_param param = connection_parameters();
     if (rdma_accept(id, &param) != 0) fail("rdma_accept");
-    expect_event(client->mChannel, RDMA_CM_EVENT_ESTABLISHED);
+    expect_event(client->mChannel, RDMA_CM_EVENT_ESTABLISHED, kAcceptTimeoutMs);
     client->mConnected = true;
     return client.release();
 }

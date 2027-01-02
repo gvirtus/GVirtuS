@@ -471,9 +471,10 @@ void on_fault(int number, siginfo_t *info, void *context) {
                         break;
                     }
                     const auto start = Clock::now();
+                    // Counted before it begins: who launches a kernel meanwhile must know that this content is old.
+                    if (region.owned && region.blocks.size() > 1) shared_fetches++;
                     if (fetch(it->first, region, activity == 0)) {
                         if (!region.owned) lend(region, Clock::now() - start);
-                        if (region.owned && region.blocks.size() > 1) shared_fetches++;
                         enter(it->first, region, State::Clean);
                         mprotect(base, region.mapped, PROT_READ);
                         errno = error;

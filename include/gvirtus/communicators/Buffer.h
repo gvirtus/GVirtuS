@@ -234,7 +234,10 @@ class Buffer {
 
   char *AssignString() {
     size_t size = Get<size_t>();
-    return Assign<char>(size);
+    char *text = Assign<char>(size);
+    if (text != NULL && (size == 0 || text[size - 1] != '\0'))
+      throw std::string("Buffer::AssignString(): the string does not end.");
+    return text;
   }
 
   template <class T>

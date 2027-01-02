@@ -73,7 +73,10 @@ class Communicator {
   /** False if a connection, or a listener, does not survive a fork(): its state is in this process only. */
   virtual bool Inheritable() const { return true; }
 
-  /** Until it is called with 0, a peer that is silent for so many seconds is an error. */
+  /**
+   * So many seconds from now, a wait for the peer becomes an error, however much has arrived: a slow peer must not
+   * hold more than a silent one. 0 removes the limit.
+   */
   virtual void SetPatience(int /*seconds*/) {}
 
   /**

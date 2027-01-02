@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <condition_variable>
+#include <functional>
 #include <list>
 #include <memory>
 #include <mutex>
@@ -27,9 +28,11 @@ class Session {
  public:
   using HandlerList = std::vector<std::shared_ptr<common::LD_Lib<Handler>>>;
 
-  Session(HandlerList &handlers, const communicators::Communicator &listener,
-          int server_pid, const communicators::Security &security, log4cplus::Logger logger)
-      : mHandlers(handlers), mListener(listener), mServerPid(server_pid), mSecurity(security), mLogger(logger) {}
+  /** `settled` is called once the first client is known to have the right to be here. */
+  Session(HandlerList &handlers, const communicators::Communicator &listener, int server_pid,
+          const communicators::Security &security, log4cplus::Logger logger, std::function<void()> settled = [] {})
+      : mHandlers(handlers), mListener(listener), mServerPid(server_pid), mSecurity(security), mLogger(logger),
+        mSettled(std::move(settled)) {}
 
   /** Serves requests until every connection of the session is closed. */
   void Run(std::unique_ptr<communicators::Communicator> client);
@@ -38,10 +41,13 @@ class Session {
   enum class Stage {
     First,     // the connection that may start the session
     Sibling,   // a further one, whose session request is still to be read
-    Accepted,  // a further one, whose session request was answered
+    Handed,    // a further one, whose session request was read by another process
   };
   void Serve(std::shared_ptr<communicators::Communicator> client, Stage stage);
   void Spawn(std::shared_ptr<communicators::Communicator> client, Stage stage);
+  /** Introduces the client, which is a stranger until this returns. False if it now belongs to another process. */
+  bool Welcome(std::shared_ptr<communicators::Communicator> &client, Stage stage);
+  void Forget(const std::shared_ptr<communicators::Communicator> &connection);
   /** Returns true when the connection now belongs to another process. */
   bool Join(communicators::Communicator &client, const std::string &id, std::uint16_t &port);
   void AcceptDescriptors(int socket);
@@ -51,6 +57,8 @@ class Session {
 
   void WaitFor(std::uint64_t order);
   void Completed(std::uint64_t order);
+  /** A request may have been lost: whoever waits for it gets an error. */
+  void Broken();
 
   HandlerList &mHandlers;
   const communicators::Communicator &mListener;
@@ -58,15 +66,19 @@ class Session {
   const communicators::Security &mSecurity;
   std::string mId;
   log4cplus::Logger mLogger;
+  std::function<void()> mSettled;
   std::unique_ptr<communicators::Communicator> mSibling;
   std::uint16_t mPort = 0;
   std::mutex mMutex;
   std::condition_variable mIdle;
   int mActive = 0;
   std::list<std::weak_ptr<communicators::Communicator>> mConnections;
+  std::list<std::weak_ptr<communicators::Communicator>> mStrangers;  // not yet authenticated, the oldest first
+  std::condition_variable mRoom;
   // Ordering of one-way requests, see common::RequestHeader.
   std::atomic<std::uint64_t> mWatermark{0};
   std::set<std::uint64_t> mEarly;
+  bool mBroken = false;
   std::mutex mOrderMutex;
   std::condition_variable mOrdered;
   std::atomic<std::uint64_t> mGeneration{0};  // see Streaming

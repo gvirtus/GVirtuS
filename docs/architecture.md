@@ -22,7 +22,7 @@ program, in the hypervisor, or in the driver.
 | Framework (tensors) | operations of one framework | every framework needs its own support |
 
 The API is documented, versioned, and stable. Its cost is its size: the CUDA
-libraries export about 17 000 functions. GVirtuS does not write them by hand; see
+libraries export about 18 000 functions in version 12.8. GVirtuS does not write them by hand; see
 [Generated wrappers](#generated-wrappers).
 
 ## Components
@@ -42,7 +42,8 @@ encodes arguments and decodes results.
 
 **Communicator** (`src/communicators`). It moves bytes and knows nothing of CUDA.
 TCP, InfiniBand RDMA and UCX are available; [authentication and encryption](security.md)
-are a layer on top of either.
+are a layer on top of each. What they carry is described in
+[The communication protocol](protocol.md).
 
 **Listener and sessions** (`src/backend`). The server forks a process for every
 client process. All the threads of the client reach the same process, each with a

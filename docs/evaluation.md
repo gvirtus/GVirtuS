@@ -510,6 +510,18 @@ The profiler of PyTorch used to stop the program, and now measures the CPU.
 
 ## The protocol
 
+The [reference of the protocol](protocol.md) was checked against the client library of version 8: a small independent server, written in
+Python for this purpose, opened a session, answered calls, and returned the same content for copies on one connection and on
+four lanes, over TCP and without security. It executed no CUDA.
+
+Two later reviews of the security and of the sessions, one of them by a reader who did not know the code, found
+that one lost connection could make the other threads of a program wait for ever, that strangers could hold or
+exhaust the processes of the server, and that the session of a program ended with the last thread that used
+CUDA. All are corrected; the attacks are now tests: see [Security](security.md#what-was-verified). The same
+work uncovered a race in shared memory. When blocks of two threads share a page, and one thread launched a kernel
+while the other was fetching that page, the first could read the old content of its block. On a busy machine the
+unit test `shared-memory` failed in 5 runs of 20, and after the correction in none of 15.
+
 The tests of parallel copies and of [failures](performance.md#reliability) found four defects, since corrected:
 
 * lanes wrote into a block of the ring that the GPU was still reading for an earlier asynchronous copy, and

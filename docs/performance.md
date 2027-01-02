@@ -247,6 +247,9 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | client and server stopped for a while, then resumed | right | right | right |
 | 25 s without a request | right | right | right |
 | random bytes; connections that say nothing | dropped, other clients not disturbed | not tested: the test uses sockets | not tested: the test uses sockets |
+| strangers who send slowly, or are hundreds | dropped or limited, other clients served | not tested: the test uses sockets | not tested: the test uses sockets |
+| 16 clients frozen while they connect | next client served within a second | same | same |
+| one connection of a program cut | error in every thread | not tested: the test uses sockets | not tested: the test uses sockets |
 | network absent for 8 s, then back | right | not testable here | not testable here |
 | network absent for good | error after 46 s, session ends after 57 s | not testable here | not testable here |
 | a client of another version | refused, with the two versions | the same code, not repeated | the same code, not repeated |

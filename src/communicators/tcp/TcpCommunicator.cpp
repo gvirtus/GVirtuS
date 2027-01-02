@@ -79,6 +79,7 @@ void close_socket(int &fd) {
     fd = -1;
 }
 
+constexpr int kConnect = 20;  // seconds
 constexpr int kLook = 10;  // seconds between two looks at a connection on which nothing moves
 
 void configure_socket(int fd) {
@@ -104,8 +105,8 @@ void configure_socket(int fd) {
     setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled));
 #endif
 }
-void limit_waits(int fd, int seconds) {
-    const timeval limit{seconds, 0};
+void limit_waits(int fd, int seconds, int microseconds = 0) {
+    const timeval limit{seconds, microseconds};
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof(limit));
 }
@@ -127,7 +128,7 @@ bool unreachable(int fd) {
 #endif
 }
 #else
-void limit_waits(int, int) {}
+void limit_waits(int, int, int = 0) {}
 void configure_socket(int fd) {
     const char enabled = 1;
     setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &enabled, sizeof(enabled));
@@ -283,6 +284,9 @@ void TcpCommunicator::Connect() {
     memcpy(&remote.sin_addr, mInAddr, mInAddrSize);
 
     configure_socket(mSocketFd);
+#ifdef __linux__
+    limit_waits(mSocketFd, kConnect);  // otherwise a machine that does not answer takes two minutes
+#endif
     if (::connect(mSocketFd, (struct sockaddr *) &remote, sizeof(struct sockaddr_in)) != 0) {
         const std::string error = strerror(errno);
         Close();
@@ -355,6 +359,7 @@ std::unique_ptr<gvirtus::communicators::Communicator> TcpCommunicator::Adopt(int
  */
 size_t TcpCommunicator::Receive(char *buffer, size_t size) {
     for (;;) {
+        LimitWait();
 #ifndef _WIN32
 #ifdef __linux__
         const ssize_t result = syscall(SYS_recvfrom, mSocketFd, buffer, size, 0, nullptr, nullptr);
@@ -379,13 +384,29 @@ size_t TcpCommunicator::Receive(char *buffer, size_t size) {
 }
 
 void TcpCommunicator::SetPatience(int seconds) {
-    mPatience = seconds;
-    limit_waits(mSocketFd, seconds > 0 ? seconds : kLook);
+    const bool limited = mDeadline.time_since_epoch().count() != 0;
+    mDeadline = {};
+    if (seconds > 0)
+        mDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+    else if (limited && mSocketFd >= 0)
+        limit_waits(mSocketFd, kLook);
+}
+
+bool TcpCommunicator::Late() const {
+    return mDeadline.time_since_epoch().count() != 0 && std::chrono::steady_clock::now() >= mDeadline;
+}
+
+void TcpCommunicator::LimitWait() {
+    if (mDeadline.time_since_epoch().count() == 0) return;
+    if (Late()) throw std::string("TcpCommunicator: the peer does not answer.");
+    const auto left = std::chrono::duration_cast<std::chrono::microseconds>(mDeadline - std::chrono::steady_clock::now());
+    const int microseconds = std::max<int>(1000, static_cast<int>(left.count()));
+    limit_waits(mSocketFd, microseconds / 1000000, microseconds % 1000000);
 }
 
 /** Nothing has moved for a while: decides whether to go on waiting. */
 void TcpCommunicator::Look() const {
-    if (mPatience > 0) throw std::string("TcpCommunicator: the peer does not answer.");
+    if (Late()) throw std::string("TcpCommunicator: the peer does not answer.");
 #ifndef _WIN32
     if (unreachable(mSocketFd)) throw std::string("TcpCommunicator: the peer cannot be reached any more.");
 #endif
@@ -445,6 +466,7 @@ size_t TcpCommunicator::Write(const char *buffer, size_t size) {
 void TcpCommunicator::WriteFully(const char *buffer, size_t size) {
     size_t sent = 0;
     while (sent < size) {
+        LimitWait();
 #ifndef _WIN32
 #ifdef __linux__
         const ssize_t result = syscall(SYS_sendto, mSocketFd, buffer + sent, size - sent, MSG_NOSIGNAL, nullptr, 0);

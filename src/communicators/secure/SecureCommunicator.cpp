@@ -29,6 +29,11 @@ constexpr char kIdentity[] = "gvirtus";
 constexpr char kLabel[] = "GVirtuS pre-shared key v1";
 constexpr size_t kMinimumKey = 32;       // characters: 128 bits written in hexadecimal
 constexpr size_t kRecord = 16 * 1024;    // largest TLS record
+#ifndef GVIRTUS_TLS_KEY_RECORDS
+// RFC 8446, 5.5: a key of AES-GCM is safe for 2^24.5 records. OpenSSL counts them, but leaves the renewal to us.
+#define GVIRTUS_TLS_KEY_RECORDS (1ull << 22)
+#endif
+constexpr unsigned long long kKeyRecords = GVIRTUS_TLS_KEY_RECORDS;
 constexpr unsigned char kSuite[] = {0x13, 0x01};  // TLS_AES_128_GCM_SHA256: fixes the hash
 
 std::string openssl_error() {
@@ -260,8 +265,15 @@ class SecureCommunicator : public Communicator {
     }
 
     void Encrypt(const char *data, size_t size) {
+        if (size == 0) return;
         size_t written = 0;
-        if (size > 0 && SSL_write_ex(mSsl, data, size, &written) != 1) Raise();
+        mRecords += (size - 1) / kRecord + 1;
+        if (mRecords > kKeyRecords) {
+            // Our direction only: the peer counts its own. The message goes out with the next record.
+            if (SSL_key_update(mSsl, SSL_KEY_UPDATE_NOT_REQUESTED) != 1) Raise();
+            mRecords = (size - 1) / kRecord + 1;
+        }
+        if ( SSL_write_ex(mSsl, data, size, &written) != 1) Raise();
     }
     void Flush() {
         if (mPending.empty()) return;
@@ -289,10 +301,16 @@ class SecureCommunicator : public Communicator {
     std::vector<char> mPending;
     SSL_CTX *mContext = nullptr;
     SSL *mSsl = nullptr;
+    unsigned long long mRecords = 0;  // written with the present key
     std::string mError;
     bool mEnd = false;
 };
 }  // namespace
+
+extern "C" void gvirtus_check_key(const std::string &key_file) {
+    auto key = load_key(key_file);
+    OPENSSL_cleanse(key.data(), key.size());
+}
 
 extern "C" Communicator *gvirtus_protect(std::shared_ptr<Communicator> connection, bool encrypt, bool server,
                                          const std::string &key_file, const std::string &session) {

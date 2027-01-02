@@ -17,7 +17,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `src/backend`, `include/gvirtus/backend` | server: `Backend` listens, `Session` serves one client process, `Arguments` decodes |
 | `src/communicators` | TCP, RDMA, UCX, security (TLS 1.3) |
 | `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
-| `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake |
+| `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake, described in `docs/protocol.md` |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
 | `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
@@ -83,7 +83,8 @@ Report what you ran and what you did not. "It compiles" is not a test result.
 ## Rules that are easy to break
 
 * **Both sides follow the same order** of arguments. Changing `Call` means changing
-  `Arguments`; changing the format means increasing `kSessionVersion`.
+  `Arguments`; changing the format means increasing `kSessionVersion`, and updating
+  [docs/protocol.md](docs/protocol.md).
 * **`Post` is for calls whose result nobody needs now.** A call that returns a value,
   or whose failure the program handles at once, must use `Invoke`.
 * **A block of the ring is free only when the GPU has finished with it**, also after an asynchronous copy, and the

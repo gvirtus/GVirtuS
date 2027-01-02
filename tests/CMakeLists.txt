@@ -21,7 +21,8 @@ if(NOT WIN32)
                 ${PROJECT_SOURCE_DIR}/src/communicators/tcp/TcpCommunicator.cpp)
         target_include_directories(secure-communicator-test PRIVATE
                 ${PROJECT_SOURCE_DIR}/src/communicators/tcp)
-        target_compile_definitions(secure-communicator-test PRIVATE GVIRTUS_TCP_NO_PLUGIN_FACTORY)
+        # So few records for each key that the test renews it hundreds of times.
+        target_compile_definitions(secure-communicator-test PRIVATE GVIRTUS_TCP_NO_PLUGIN_FACTORY GVIRTUS_TLS_KEY_RECORDS=50)
         target_link_libraries(secure-communicator-test PRIVATE OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
         add_test(NAME secure-communicator COMMAND secure-communicator-test)
     endif()
@@ -42,6 +43,17 @@ if(NOT WIN32)
     add_test(NAME lanes COMMAND lanes-test)
 endif()
 
+if(TARGET gvirtus-backend)
+    add_executable(session-test backend/SessionTest.cpp
+            ${PROJECT_SOURCE_DIR}/src/backend/Session.cpp
+            ${PROJECT_SOURCE_DIR}/src/communicators/tcp/TcpCommunicator.cpp)
+    target_include_directories(session-test PRIVATE
+            ${PROJECT_SOURCE_DIR}/src/backend ${PROJECT_SOURCE_DIR}/src/communicators/tcp)
+    target_compile_definitions(session-test PRIVATE GVIRTUS_TCP_NO_PLUGIN_FACTORY)
+    target_link_libraries(session-test PRIVATE gvirtus-communicators Threads::Threads)
+    add_test(NAME session COMMAND session-test)
+endif()
+
 add_executable(client-functions-test backend/ClientFunctionsTest.cpp)
 target_include_directories(client-functions-test PRIVATE ${PROJECT_SOURCE_DIR}/plugins/generated/overrides)
 target_link_libraries(client-functions-test PRIVATE gvirtus-common Threads::Threads)
@@ -53,6 +65,9 @@ add_custom_target(gvirtus-hardware-independent-tests DEPENDS
         tcp-communicator-test)
 if(TARGET shared-memory-test)
     add_dependencies(gvirtus-hardware-independent-tests shared-memory-test lanes-test)
+endif()
+if(TARGET session-test)
+    add_dependencies(gvirtus-hardware-independent-tests session-test)
 endif()
 if(TARGET secure-communicator-test)
     add_dependencies(gvirtus-hardware-independent-tests secure-communicator-test)

@@ -35,8 +35,12 @@ Security Security::Load(const std::string &configuration) {
 }
 
 namespace {
-gvirtus::communicators::protect_t *implementation() {
-    static auto *function = []() -> gvirtus::communicators::protect_t * {
+struct Implementation {
+    gvirtus::communicators::protect_t *protect;
+    gvirtus::communicators::check_key_t *check_key;
+};
+const Implementation &implementation() {
+    static const Implementation functions = []() -> Implementation {
         const char *value = getenv("GVIRTUS_HOME");
         std::string home = value == nullptr ? "" : value;
 #ifdef GVIRTUS_HOME
@@ -52,20 +56,26 @@ gvirtus::communicators::protect_t *implementation() {
         void *library = dlopen(path.c_str(), flags);
         if (library == nullptr)
             throw std::string("Security: not available in this installation (built without OpenSSL?): ") + dlerror();
-        auto *symbol = reinterpret_cast<gvirtus::communicators::protect_t *>(dlsym(library, "gvirtus_protect"));
-        if (symbol == nullptr) throw "Security: " + path + " is not valid.";
-        return symbol;
+        const Implementation found{
+            reinterpret_cast<gvirtus::communicators::protect_t *>(dlsym(library, "gvirtus_protect")),
+            reinterpret_cast<gvirtus::communicators::check_key_t *>(dlsym(library, "gvirtus_check_key"))};
+        if (found.protect == nullptr || found.check_key == nullptr) throw "Security: " + path + " is not valid.";
+        return found;
     }();
-    return function;
+    return functions;
 }
 }  // namespace
+
+void Security::Check() const {
+    if (enabled()) implementation().check_key(keyFile);
+}
 
 std::shared_ptr<Communicator> Security::Protect(std::shared_ptr<Communicator> connection, bool server,
                                                 const std::string &session) const {
     if (!enabled()) return connection;
-    connection->SetPatience(15);  // a silent stranger must not hold resources
+    connection->SetPatience(15);  // for the whole handshake: a stranger must not hold resources
     std::shared_ptr<Communicator> result(
-        implementation()(connection, mode == Mode::Encrypt, server, keyFile, session));
+        implementation().protect(connection, mode == Mode::Encrypt, server, keyFile, session));
     connection->SetPatience(0);
     return result;
 }
