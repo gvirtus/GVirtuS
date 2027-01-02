@@ -211,4 +211,15 @@ example, natively as well as remotely.
 | `not supported by the backend` | different versions of GVirtuS, or a library missing from `plugins` |
 | a warning that names a function and a parameter | see [what does not work](cuda-coverage.md#what-does-not-work) |
 | the program uses the local GPU, or finds none | CUDA linked statically: check with `ldd` |
+| `connection closed in the middle of a message` | the process of the session has ended: look for `session crashed` in the log of the server |
 | an error reported by an unrelated call | asynchronous error; repeat with `GVIRTUS_SYNCHRONOUS=1` |
+
+The report of a crash is in the log of the server, also if the log level hides the rest:
+
+```text
+GVirtuS backend: session crashed in gvirtusLaunchKernel: SIGSEGV at address 0x1230, code 1, process 4242, thread 4250
+```
+
+It names the last call of the thread, which may already have ended; the signal, with the address if the processor
+raised it, or the process that sent it; and then the functions that were being executed. If the cause is an exception
+that nothing caught, a line before this one has its text. The other sessions go on.

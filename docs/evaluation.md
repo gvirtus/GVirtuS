@@ -542,6 +542,13 @@ comparable with those of this chapter, and were not measured again:
   OpenCV DNN and PyTorch, with CUDA 12.6 on an RTX A5000, against the processor of the
   client and the native GPU.
 
+One failure is not explained. While several of these tests ran together on a V100 with CUDA 12.8, the server lost the
+session of a healthy program at the launch of its first kernel; the program got an error. The number of lines in the log
+indicates a crash, but the test had kept only the last ones. About 1900 further runs of programs on the same machine did
+not repeat it. On another machine, with CUDA 13.2, AddressSanitizer found nothing in the server during 382 programs, nor
+did ThreadSanitizer during three. Since then the test keeps the whole log, and the report of a crash has the signal and
+the address: see [Deployment](deployment.md#when-something-is-wrong).
+
 ## What was not evaluated
 
 * A physical Raspberry Pi, or other single-board computer.

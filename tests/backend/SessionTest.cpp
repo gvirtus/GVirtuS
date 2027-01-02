@@ -2,16 +2,19 @@
 #include "Session.h"
 #include "TcpCommunicator.h"
 
+#include <gvirtus/backend/Streaming.h>
 #include <gvirtus/common/Session.h>
 #include <gvirtus/common/Wire.h>
 #include <gvirtus/communicators/Buffer.h>
 
 #include <netinet/in.h>
 #include <signal.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -30,6 +33,7 @@ std::string getEnvVar(std::string const &) { return ""; }
 namespace {
 std::atomic<int> failures{0};
 std::uint16_t port = 0;
+int server_log = -1;  // a file in memory
 void check(bool condition, const char *what) {
     printf("%s  %s\n", condition ? "ok    " : "FAILED", what);
     fflush(stdout);
@@ -38,8 +42,17 @@ void check(bool condition, const char *what) {
 double since(Clock::time_point start) { return std::chrono::duration<double>(Clock::now() - start).count(); }
 void sleep_ms(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
+/** Two routines that end the session that runs them. */
+int bad_access(gvirtus::backend::Streaming &) {
+    *reinterpret_cast<volatile int *>(0x1230) = 1;
+    return 0;
+}
+int bad_exception(gvirtus::backend::Streaming &) { throw "nobody catches this"; }
+
 [[noreturn]] void serve(TcpCommunicator &listener) {
     signal(SIGCHLD, SIG_IGN);
+    gvirtus::backend::Streaming::Routines()["badAccess"] = bad_access;
+    gvirtus::backend::Streaming::Routines()["badException"] = bad_exception;
     for (;;) {
         auto *client = const_cast<Communicator *>(listener.Accept());
         if (fork() == 0) {
@@ -202,6 +215,25 @@ void silent_on_the_session_socket() {
     close(fd);
 }
 
+void crash() {
+    Client a("ad01"), b("ad01"), other("ad02");
+    b.Send(request("badAccess", ""));
+    check(a.Dropped() && b.Dropped(), "a crash ends the session");
+    other.Send(request("unknown", ""));
+    check(other.Answered(), "a crash does not touch the other sessions");
+    Client c("ad03");
+    c.Send(request("badException", ""));
+    check(c.Dropped(), "an exception that nobody catches ends the session");
+    std::string log(1 << 20, '\0');
+    log.resize(std::max<ssize_t>(0, pread(server_log, &log[0], log.size(), 0)));
+    check(log.find("session crashed in badAccess: SIGSEGV at address 0x1230, code 1, process ") != std::string::npos,
+          "the report of a crash says what happened, and where");
+    check(log.find("uncaught exception in badException: nobody catches this\n") != std::string::npos &&
+              log.find("session crashed in badException: SIGABRT, process ") != std::string::npos,
+          "the report of a crash tells the exception");
+    if (failures > 0) printf("%s\n", log.c_str());
+}
+
 void slow() {
     Client c;
     const std::string text = join_request("ac01");
@@ -221,11 +253,16 @@ int main() {
     socklen_t size = sizeof(address);
     getsockname(listener.NativeHandle(), reinterpret_cast<sockaddr *>(&address), &size);
     port = ntohs(address.sin_port);
+    server_log = memfd_create("server-log", MFD_CLOEXEC);
     const pid_t server = fork();
-    if (server == 0) serve(listener);
+    if (server == 0) {
+        dup2(server_log, STDERR_FILENO);
+        serve(listener);
+    }
     listener.StopListening();
     std::thread other(slow);
-    for (const auto test : {joining, order, lost_connection, lost_request, orderly_end, malformed, silent_on_the_session_socket})
+    for (const auto test : {joining, order, lost_connection, lost_request, orderly_end, malformed,
+                            silent_on_the_session_socket, crash})
         test();
     other.join();
     kill(server, SIGKILL);
