@@ -286,8 +286,10 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 
 **Addresses.** Client and server place their memory in similar regions, and device memory could be given an address that
 the client uses for something else: the program then read wrong data. By chance this is rare: 5 collisions in 900 short programs, of
-which 3 had wrong data. Without random addresses, and with blocks of 512 MiB, it was certain: 8 programs of 8, without a message. Now the
-server [avoids the addresses of the client](data-flow.md#device-memory), and the same 8 programs are right. `same_addresses` repeats this case.
+which 3 had wrong data. Without random addresses, and with blocks of 512 MiB, the overlap is certain. An older version, which did not look
+for it, gave wrong data in 8 programs of 8, without a message. The next one asked for another address: 7 runs of 7 were right, but took 39 to
+56 s. Now the server [avoids the addresses of the client](data-flow.md#device-memory): 8 of 8 are right, in about 1 s, and so are 900 short
+programs of 900. `same_addresses` repeats the certain case.
 
 With UCX, a program could wait for ever when its server was killed during copies: 13 of 208 did. UCX had reported that the
 peer was dead, but it never ends the reception of a message of which only the first fragments have arrived. Now such a wait
