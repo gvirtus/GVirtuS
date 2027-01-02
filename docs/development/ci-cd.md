@@ -8,7 +8,8 @@ configurations as equivalent.
 `ci.yml` runs for pull requests and pushes to `master` and `development`. It
 configures the CPU-only, TCP-only build with CUDA plugins and RDMA disabled,
 then builds and runs the tests of the TCP communicator, of its security layer (when
-OpenSSL is present), of the coherence of shared memory and of parallel copies, with broken and slow
+OpenSSL is present), of the arguments of a request, malformed ones included, of the functions that the server
+asks the client to run, of the coherence of shared memory and of parallel copies, with broken and slow
 connections, with GCC and Clang in Debug and Release modes. It also rejects whitespace
 errors in changed lines.
 

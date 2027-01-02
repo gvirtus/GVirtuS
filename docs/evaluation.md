@@ -510,6 +510,10 @@ The profiler of PyTorch used to stop the program, and now measures the CPU.
 
 ## The protocol
 
+The [reference of the protocol](protocol.md) was checked against the client library of version 8: a small independent server, written in
+Python for this purpose, opened a session, answered calls, and returned the same content for copies on one connection and on
+four lanes, over TCP and without security. It executed no CUDA.
+
 The tests of parallel copies and of [failures](performance.md#reliability) found four defects, since corrected:
 
 * lanes wrote into a block of the ring that the GPU was still reading for an earlier asynchronous copy, and

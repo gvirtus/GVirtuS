@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Layout of the messages</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="20" y="28" font-size="14" fill="#191919" text-anchor="start" font-weight="600">Request</text>
+<rect x="20" y="40" width="96" height="46" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="68" y="60.5" font-size="11" fill="#191919" text-anchor="middle">magic</text>
+<text x="68" y="76.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="116" y="40" width="48" height="46" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="140" y="60.5" font-size="9" fill="#191919" text-anchor="middle">name</text>
+<text x="140" y="76.5" font-size="12" fill="#666666" text-anchor="middle">2</text>
+<rect x="164" y="40" width="48" height="46" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="188" y="60.5" font-size="9" fill="#191919" text-anchor="middle">flags</text>
+<text x="188" y="76.5" font-size="12" fill="#666666" text-anchor="middle">2</text>
+<rect x="212" y="40" width="192" height="46" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="308" y="60.5" font-size="11" fill="#191919" text-anchor="middle">payload</text>
+<text x="308" y="76.5" font-size="12" fill="#666666" text-anchor="middle">8</text>
+<rect x="404" y="40" width="192" height="46" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="500" y="60.5" font-size="11" fill="#191919" text-anchor="middle">order</text>
+<text x="500" y="76.5" font-size="12" fill="#666666" text-anchor="middle">8</text>
+<rect x="596" y="40" width="192" height="46" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="692" y="60.5" font-size="11" fill="#191919" text-anchor="middle">after</text>
+<text x="692" y="76.5" font-size="12" fill="#666666" text-anchor="middle">8</text>
+<rect x="788" y="40" width="96" height="46" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="836" y="60.5" font-size="11" fill="#191919" text-anchor="middle">check</text>
+<text x="836" y="76.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="884" y="40" width="96" height="46" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="932" y="60.5" font-size="11" fill="#191919" text-anchor="middle">0</text>
+<text x="932" y="76.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<text x="20" y="106" font-size="12" fill="#666666" text-anchor="start">then</text>
+<rect x="60" y="92" width="180" height="34" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="150" y="114" font-size="12" fill="#191919" text-anchor="middle">name of the function</text>
+<rect x="240" y="92" width="150" height="34" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="315" y="114" font-size="12" fill="#191919" text-anchor="middle">size of the results</text>
+<rect x="390" y="92" width="590" height="34" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="685" y="114" font-size="12" fill="#191919" text-anchor="middle">arguments, each aligned to 16 bytes</text>
+<text x="20" y="168" font-size="14" fill="#191919" text-anchor="start" font-weight="600">Reply</text>
+<rect x="20" y="180" width="96" height="46" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="68" y="200.5" font-size="11" fill="#191919" text-anchor="middle">code</text>
+<text x="68" y="216.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="116" y="180" width="96" height="46" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="164" y="200.5" font-size="11" fill="#191919" text-anchor="middle">deferred</text>
+<text x="164" y="216.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="212" y="180" width="192" height="46" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="308" y="200.5" font-size="11" fill="#191919" text-anchor="middle">seconds</text>
+<text x="308" y="216.5" font-size="12" fill="#666666" text-anchor="middle">8</text>
+<rect x="404" y="180" width="192" height="46" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="500" y="200.5" font-size="11" fill="#191919" text-anchor="middle">payload</text>
+<text x="500" y="216.5" font-size="12" fill="#666666" text-anchor="middle">8</text>
+<rect x="596" y="180" width="96" height="46" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="644" y="200.5" font-size="11" fill="#191919" text-anchor="middle">output</text>
+<text x="644" y="216.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="692" y="180" width="96" height="46" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="740" y="200.5" font-size="11" fill="#191919" text-anchor="middle">errors</text>
+<text x="740" y="216.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="788" y="180" width="96" height="46" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="836" y="200.5" font-size="11" fill="#191919" text-anchor="middle">check</text>
+<text x="836" y="216.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="884" y="180" width="96" height="46" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="932" y="200.5" font-size="11" fill="#191919" text-anchor="middle">0</text>
+<text x="932" y="216.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<text x="20" y="246" font-size="12" fill="#666666" text-anchor="start">then</text>
+<rect x="60" y="232" width="180" height="34" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="150" y="254" font-size="12" fill="#191919" text-anchor="middle">text for the output</text>
+<rect x="240" y="232" width="150" height="34" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="315" y="254" font-size="12" fill="#191919" text-anchor="middle">text for the errors</text>
+<rect x="390" y="232" width="590" height="34" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="685" y="254" font-size="12" fill="#191919" text-anchor="middle">results, each aligned to 16 bytes</text>
+<text x="20" y="308" font-size="14" fill="#191919" text-anchor="start" font-weight="600">Message of a lane</text>
+<rect x="20" y="320" width="96" height="46" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="68" y="340.5" font-size="11" fill="#191919" text-anchor="middle">magic</text>
+<text x="68" y="356.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="116" y="320" width="96" height="46" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="164" y="340.5" font-size="11" fill="#191919" text-anchor="middle">kind</text>
+<text x="164" y="356.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="212" y="320" width="192" height="46" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="308" y="340.5" font-size="11" fill="#191919" text-anchor="middle">transfer</text>
+<text x="308" y="356.5" font-size="12" fill="#666666" text-anchor="middle">8</text>
+<rect x="404" y="320" width="192" height="46" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="500" y="340.5" font-size="11" fill="#191919" text-anchor="middle">offset</text>
+<text x="500" y="356.5" font-size="12" fill="#666666" text-anchor="middle">8</text>
+<rect x="596" y="320" width="192" height="46" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="692" y="340.5" font-size="11" fill="#191919" text-anchor="middle">size</text>
+<text x="692" y="356.5" font-size="12" fill="#666666" text-anchor="middle">8</text>
+<rect x="788" y="320" width="96" height="46" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="836" y="340.5" font-size="11" fill="#191919" text-anchor="middle">check</text>
+<text x="836" y="356.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<rect x="884" y="320" width="96" height="46" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="932" y="340.5" font-size="11" fill="#191919" text-anchor="middle">0</text>
+<text x="932" y="356.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
+<text x="20" y="386" font-size="12" fill="#666666" text-anchor="start">then</text>
+<rect x="60" y="372" width="920" height="34" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="520" y="394" font-size="12" fill="#191919" text-anchor="middle">content of the part</text>
+<text x="500" y="448" font-size="13" fill="#666666" text-anchor="middle">Numbers are bytes. Each header has 40; the checksum covers the first 32.</text></svg>

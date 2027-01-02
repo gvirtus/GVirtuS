@@ -4,7 +4,7 @@ A draft called Protocol v2 lived beside the protocol that programs use, until Ja
 tested on the CPU, never connected to CUDA. This page records what the draft
 proposed, what the protocol in use already did, what was still missing and how it is added,
 and what is left out on purpose. The plan is complete and the draft is deleted: one protocol, one description,
-in [Data flow](../data-flow.md#the-message-format).
+in [The communication protocol](../protocol.md).
 
 ## What the draft proposed
 
@@ -48,7 +48,7 @@ time at each call, and no machine would need it.
 
 The reply to the first request carries the version, and the client refuses another one with a
 message that names both. It also carries what the server can do: the number of lanes that it
-accepts, and the largest request. The header of a request gains a checksum of its fields. It
+accepts. The largest request is a constant of the server, and is not sent. The header of a request gains a checksum of its fields. It
 finds a stream that is out of step at the first request, instead of reading a wrong length.
 It does not protect from an attacker: TLS does.
 

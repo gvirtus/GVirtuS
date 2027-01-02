@@ -216,6 +216,71 @@ def security():
     d.save('security.svg')
 
 
+def protocol_session():
+    d = Drawing(1000, 640, 'Opening the connections of a session')
+    xs = [130, 500, 850]
+    for x, t, f in zip(xs, ['Client process', 'New process of the server', 'Process of the session'], [BLUE, GREY, ORANGE]):
+        d.box(x - 115, 16, 230, 38, t, f)
+        d.line(x, 54, x, 625, True)
+
+    def heading(y, t):
+        d.body.append('<rect x="12" y="%g" width="%g" height="20" fill="%s"/>' % (y - 15, 7.6 * len(t), SURFACE))
+        d.text(16, y, t, 13, INK, bold=True)
+
+    def go(a, b, y, t, dashed=False):
+        step = 4 if b > a else -4
+        d.arrow((xs[a] + step, y), (xs[b] - step, y), label=t, dashed=dashed)
+    heading(86, 'First connection')
+    go(0, 1, 122, 'gvirtusSession: identifier, version')
+    go(1, 2, 152, 'nobody has it: becomes the session', True)
+    go(2, 0, 184, 'version, port, lanes', True)
+    d.box(xs[0] + 20, 200, xs[2] - xs[0] - 40, 30, 'TLS 1.3 handshake, if security is configured', AQUA, bold=False, size=13)
+    go(0, 2, 258, 'requests of the first thread')
+    d.line(16, 280, 984, 280)
+    heading(306, 'Another thread, TCP')
+    go(0, 1, 342, 'gvirtusSession: same identifier')
+    go(1, 2, 372, 'hands over the connection, and ends')
+    go(2, 0, 404, 'version, port 0, lanes', True)
+    d.box(xs[0] + 20, 420, xs[2] - xs[0] - 40, 30, 'TLS 1.3 handshake, if security is configured', AQUA, bold=False, size=13)
+    go(0, 2, 478, 'requests of this thread')
+    d.line(16, 500, 984, 500)
+    heading(526, 'A lane: opens as above, then')
+    go(0, 2, 560, 'gvirtusLane, one-way: no reply')
+    go(0, 2, 592, 'parts of large copies, and nothing else')
+    d.text(500, 628, 'With RDMA and UCX further connections go directly to the port of the session.', 13, SOFT, 'middle')
+    d.save('protocol-session.svg')
+
+
+def protocol_messages():
+    d = Drawing(1000, 470, 'Layout of the messages')
+    left, unit = 20, 24  # pixels for each byte of a header
+
+    def message(y, title, fields, rest):
+        d.text(left, y, title, 14, INK, bold=True)
+        x = left
+        for name, size, fill in fields:
+            w = size * unit
+            d.box(x, y + 12, w, 46, name, fill, '%d' % size, bold=False, size=11 if size > 2 else 9)
+            x += w
+        d.text(left, y + 78, 'then', 12, SOFT)
+        x = left + 40
+        for name, w, fill in rest:
+            d.box(x, y + 64, w, 34, name, fill, bold=False, size=12)
+            x += w
+    message(28, 'Request', [('magic', 4, BLUE), ('name', 2, BLUE), ('flags', 2, BLUE), ('payload', 8, BLUE), ('order', 8, AQUA),
+                            ('after', 8, AQUA), ('check', 4, GREY), ('0', 4, GREY)],
+            [('name of the function', 180, SURFACE), ('size of the results', 150, SURFACE), ('arguments, each aligned to 16 bytes', 590, SURFACE)])
+    message(168, 'Reply', [('code', 4, ORANGE), ('deferred', 4, ORANGE), ('seconds', 8, ORANGE), ('payload', 8, ORANGE),
+                           ('output', 4, ORANGE), ('errors', 4, ORANGE), ('check', 4, GREY), ('0', 4, GREY)],
+            [('text for the output', 180, SURFACE), ('text for the errors', 150, SURFACE), ('results, each aligned to 16 bytes', 590, SURFACE)])
+    message(308, 'Message of a lane', [('magic', 4, BLUE), ('kind', 4, BLUE), ('transfer', 8, BLUE), ('offset', 8, AQUA),
+                                       ('size', 8, AQUA), ('check', 4, GREY), ('0', 4, GREY)],
+            [('content of the part', 920, SURFACE)])
+    d.text(500, 448, 'Numbers are bytes. Each header has 40; the checksum covers the first 32.', 13, SOFT, 'middle')
+    d.save('protocol-messages.svg')
+
+
 if __name__ == '__main__':
-    for figure in (architecture, scenarios, call_flow, coherence, lanes, generator, security):
+    for figure in (architecture, scenarios, call_flow, coherence, lanes, generator, security, protocol_session,
+                   protocol_messages):
         figure()

@@ -124,58 +124,18 @@ and when the kernel ended.
 
 ## The message format
 
-Integers are little-endian; both sides are 64-bit.
+A request is a header of 40 bytes, the name of the function, and its arguments. A reply is a header of 40
+bytes, the text printed by the kernels, and the results. The header of a request says whether the client waits,
+and which requests come before it; that of a reply carries the status, and the first error of the one-way requests
+before it. [The communication protocol](protocol.md) describes every message byte by byte.
 
-| Request | Bytes | Meaning |
-| --- | ---: | --- |
-| magic | 4 | `GVS3` |
-| name length | 2 | length of the function name |
-| flags | 2 | 1: one-way; 2: from the thread of the client that runs functions for the server |
-| payload | 8 | bytes of arguments |
-| order | 8 | number of this one-way request, or 0 |
-| after | 8 | one-way requests that must have completed |
-| check | 4 + 4 | checksum of the fields above; reserved |
-| name, arguments | | |
-
-| Reply | Bytes | Meaning |
-| --- | ---: | --- |
-| code | 4 | status of the function; negative: error of GVirtuS |
-| deferred | 4 | first error of the previous one-way requests |
-| seconds | 8 | execution time on the server |
-| payload | 8 | bytes of results |
-| output, errors | 4 + 4 | text printed by kernels, shown by the client |
-| check | 4 + 4 | checksum of the fields above; reserved |
-| text, results | | |
-
-| Message of a lane | Bytes | Meaning |
-| --- | ---: | --- |
-| magic | 4 | `GVSL` |
-| kind | 4 | 1: a part, with its content; 2: the client asks for the parts of a copy; 3: there are no more |
-| transfer | 8 | number of the copy, which grows during the session |
-| offset, size | 8 + 8 | position of the part |
-| check | 4 + 4 | checksum of the fields above; reserved |
-
-The checksum finds a stream that is out of step, or a peer that speaks something else, before a
+The checksum of a header finds a stream that is out of step, or a peer that speaks something else, before a
 wrong length is used. It does not stop an attacker: [encryption](security.md) does. A length
 is never trusted: memory is allocated as the content arrives.
 
-A pointer argument is a tag followed by what the tag requires:
-
-| Tag | Content |
-| --- | --- |
-| `Null` | nothing |
-| `Opaque` | a device address or a handle |
-| `In` | size and content |
-| `InOut` | size and content, which is also returned |
-| `Out` | size; the content is returned |
-| `Scratch` | size of a work area whose content does not matter |
-| `OutString`, `Strings` | text |
-| `Staged` | an array of the client that a kernel uses: size, whether its content follows, whether it is returned, where it begins with respect to the address given |
-| `StagedList` | a list of pointers, each with its own tag, for a kernel or for the library |
-| `StagedStructures` | structures that contain addresses: their content, then the position of each address and a pointer with its own tag |
-
-The client chooses the tag, because only the client knows where an address lives.
-The definitions are in `include/gvirtus/common/Wire.h`.
+A pointer argument is a [tag](protocol.md#pointers) followed by what the tag requires: an address of the device, a content that is sent,
+the size of one that is returned, or an array that a kernel needs. The client chooses the tag,
+because only the client knows where an address lives.
 
 ### Arrays for the kernels in host memory
 
@@ -250,12 +210,13 @@ Three things differ from a simple array:
 
 The first request of a connection is `gvirtusSession`, with a random 128-bit
 identifier chosen by the client process and the version of the protocol. The reply has the
-version of the server, and how many lanes it accepts. Two different versions refuse each other, with a
-message that says so. A connection that carries the identifier
+version of the server, and how many lanes it accepts. The client refuses a server of another version, with a
+message that names both. A connection that carries the identifier
 of a running session is handed to the process of that session; otherwise it starts
 a new one. With TCP this uses the port of the server only. With RDMA, whose
 connections cannot be handed over, and UCX, each session opens a second port for the
-further threads of its client, and says so in the reply.
+further threads of its client, and says so in the reply. The sequence is in
+[The communication protocol](protocol.md#opening-a-connection).
 
 ## When something fails
 

@@ -15,7 +15,7 @@ The GPU Virtualization Service (GVirtuS) presented in this work tries to fill th
 * **TCP, InfiniBand RDMA and UCX**, with parallel transfers and optional [authentication and encryption](docs/security.md).
 * **Close to native**: [measured on each system](docs/performance.md), with charts and tables.
 
-**[Read the documentation](docs/README.md)**: architecture, data flow, deployment, security, performance, evaluation.
+**[Read the documentation](docs/README.md)**: architecture, data flow, [communication protocol](docs/protocol.md), deployment, security, performance, evaluation.
 
 ## Quick start ##
 
