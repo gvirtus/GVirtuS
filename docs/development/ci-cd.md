@@ -44,8 +44,9 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/frontend_only/portable_client.c` | clients without toolkit: ARM64, macOS |
 | `tests/acceptance/device_reset.cpp` | large copies before and after the program releases all that it had on the GPU |
 | `tests/acceptance/concurrent_copies.cu` | copies of every size by several threads at once, each with its content verified |
-| `tests/acceptance/protocol_faults.py` | the same program while processes are killed or stopped, strangers connect, one connection is cut, and the network disappears |
+| `tests/acceptance/protocol_faults.py` | the same program while processes are killed or stopped, strangers connect, one connection is cut, the network disappears, and client and server have the same addresses |
 | `tests/benchmarks/overhead.cu` | latency, bandwidth, a computation |
+| `tests/benchmarks/first_copy.cpp` | the first large copies of a process, which open the lanes |
 
 ## Continuous delivery
 

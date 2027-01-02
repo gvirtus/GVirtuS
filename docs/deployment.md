@@ -65,7 +65,7 @@ Without it the first time, the default is `$HOME/GVirtuS`.
 | `GVIRTUS_CONFIG` | configuration file of the client |
 | `GVIRTUS_BACKEND` | `host:port`, in place of the address in the file |
 | `GVIRTUS_LOGLEVEL` | 0 (everything) to 60000 (nothing); 10000 is debug |
-| `GVIRTUS_LANES` | connections for a [large copy](data-flow.md#parallel-copies), at most 16; 0: none of them |
+| `GVIRTUS_LANES` | connections for a [large copy](data-flow.md#parallel-copies), at most 16; 0: none of them. If it is set they open at the first such copy; otherwise, with RDMA and without encryption, [after 512 MiB](performance.md#the-first-large-copy) |
 | `GVIRTUS_PACK` | `0`: large copies are never [packed](data-flow.md#packing); `1`: also between programs of one computer |
 | `GVIRTUS_DUMP_STATS` | `1`: at the end, requests, bytes and seconds on the standard error |
 | `UCX_TLS`, `UCX_NET_DEVICES`, … | the settings of UCX, if it is used: which paths and adapters it may choose |

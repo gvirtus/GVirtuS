@@ -2,8 +2,8 @@
 
 This chapter says what GVirtuS does, and how fast a program runs on a remote or virtualized GPU
 compared with **native** execution: the same program, on the same GPU, without GVirtuS. Every
-number was measured on the systems below with the version of this documentation; none is an
-estimate. Whether results are *correct* is the subject of the [evaluation](evaluation.md).
+number was measured on the systems below; none is an estimate. Most tables are older than the
+last changes of the lanes: [the first large copy](#the-first-large-copy) says what is different since then. Whether results are *correct* is the subject of the [evaluation](evaluation.md).
 
 | | In short |
 | --- | --- |
@@ -142,6 +142,9 @@ four, or eight with encryption. One connection is served by one processor at eac
 multiply it. One RDMA connection already fills the network towards the device: there they only help in the
 other direction, where the processor of the client has to copy what arrives, and only from 32 MiB. With UCX they help from 8 MiB. Each
 byte returned was compared with the original, in all these configurations.
+
+This table was measured when the lanes always opened at the first such copy. Now, with RDMA and without encryption, a program
+has one connection until its large copies reach 512 MiB, unless `GVIRTUS_LANES` is set.
 
 ### The first large copy
 
@@ -307,10 +310,11 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | a client of another version | refused, with the two versions | the same code, not repeated | the same code, not repeated |
 
 **Addresses.** Client and server place their memory in similar regions, and device memory could be given an address that
-the client uses for something else: the program then read wrong data. By chance this is rare: 5 collisions in 900 short programs, of
-which 3 had wrong data. A second run of 900, on another node, had none with wrong data. Without random addresses, and with blocks of 512 MiB, the overlap is certain. An older version, which did not look
-for it, gave wrong data in 8 programs of 8, without a message. The next one asked for another address: 12 runs of 12 were right, but took 39 to
-59 s. Now the server [avoids the addresses of the client](data-flow.md#device-memory): 28 of 28 are right, in about 1 s, and so are 900 short
+the client uses for something else: the program could then read wrong data. By chance this is rare: 5 collisions in 900 short
+programs, of which 3 had wrong data. A second run of 900, on another node, had none with wrong data. Without random addresses,
+and with blocks of 512 MiB, the overlap is certain. An older version, which did not look for it, gave wrong data in 8 programs
+of 8, without a message. The next one asked for another address: 12 runs of 12 were right, but took 39 to 59 s. Now the server
+[avoids the addresses of the client](data-flow.md#device-memory): 28 of 28 are right, in about 1 s, and so are 900 short
 programs of 900 in each of two runs. `same_addresses` repeats the certain case.
 
 With UCX, a program could wait for ever when its server was killed during copies: 13 of 208 did. UCX had reported that the

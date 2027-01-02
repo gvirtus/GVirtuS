@@ -548,7 +548,16 @@ The first three of the [applications](../examples/applications/README.md) in `ex
 
 Repeating the tests of failures for this work found a third. A connection that waited to enter a session, when the session
 ended, opened a new one in its place: without the key it was refused, but only after another 15 seconds. It is now refused
-at once. A fourth is not corrected: with UCX a program may [wait for ever](performance.md#reliability) for a server that was killed.
+at once. A fourth, with UCX, made a program [wait for ever](performance.md#reliability) for a server that was killed: now that
+wait ends too.
+
+The same tests, repeated after that correction, found two more, since corrected:
+
+* if a client died when its lanes had sent part of a copy, and the request had not left, the session stayed for ever
+  with its device memory: with TCP, about 1 round in 20 of five killed clients. It now ends
+  [within six seconds](data-flow.md#when-something-fails), and 80 rounds left none;
+* device memory could be placed where the client had memory of its own, and a program read wrong data. The server now
+  [avoids those addresses](data-flow.md#device-memory); how often it happened is in [Reliability](performance.md#reliability).
 
 ## Published evaluations
 

@@ -161,7 +161,8 @@ UCX is slower for a reason outside the copy. The lanes open at the first large c
 connection takes about 90 ms to open (both sides create a worker and exchange addresses). A test that copies 30
 arrays of 16 MB shows it: the first copy takes 17, 188, 391 and 643 ms with 1, 2, 4 and 8 lanes, and the following
 ones about 3.5 ms each whatever the number. It is paid once per process. The start of CUDA is longer for the same
-reason (0.75 s): UCX opens its context.
+reason (0.75 s): UCX opens its context. Since these measures the lanes open
+[all together](../../../docs/performance.md#the-first-large-copy), and with RDMA later; UCX was not measured again.
 
 ### Generation
 
@@ -276,6 +277,9 @@ its own, here the code of a module. The client sent that code as a device addres
 module, and crashed at its first kernel. Nothing can move such a block, but the client can refuse it: an allocation
 of device memory at addresses that the client uses is now kept aside while another is asked for, and then released.
 The distributed runs below were all made with the three changes.
+
+Later tests showed that this was not always enough: seldom, a short program still read wrong data. Since then the server
+[avoids the addresses of the client](../../../docs/data-flow.md#device-memory) from the start. The runs below were not repeated.
 
 ### Checks of the change
 

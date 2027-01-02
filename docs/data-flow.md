@@ -59,7 +59,7 @@ chooses the addresses of the device and the client those of the host, in similar
 two similar processes. The driver puts device memory where the process of the session has room, just below what it uses.
 So the first request of a client says which addresses it uses (`gvirtusAddresses`), and the
 session reserves them, without memory behind, before it calls CUDA. Around them it leaves 1 TiB, for what the
-program will allocate later. Before this, a program whose memory was in that place read wrong data, without a message:
+program will allocate later. Before this, a program whose memory was in that place could read wrong data:
 see [Reliability](performance.md#reliability).
 
 The client also reserves the addresses of each allocation of the

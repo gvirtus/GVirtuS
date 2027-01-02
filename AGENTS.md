@@ -64,7 +64,8 @@ overrides is not finished until these pass:
   or what the libraries of the toolkit call;
 * `protocol_faults.py`, on each transport you can, if you touched `Frontend`, `Lanes`, `Transfer`, `Session` or a
   communicator; its test `vanished` runs alone and takes three minutes;
-* `tests/benchmarks/overhead.cu`, if performance may change.
+* `tests/benchmarks/overhead.cu`, if performance may change, and `first_copy.cpp`, if the lanes or their ring changed: a
+  benchmark that repeats its copies does not see what the first one costs.
 
 Report what you ran and what you did not. "It compiles" is not a test result.
 
