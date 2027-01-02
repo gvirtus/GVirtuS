@@ -19,6 +19,10 @@
 
 \renewcommand{\bibsection}{\subsection*{References}}\setlength{\bibsep}{2.5pt}\renewcommand{\bibfont}{\footnotesize}
 
+% --- Authors: \authorstrue shows them under the title, in the header and in the properties of the PDF; \authorsfalse hides them
+\newif\ifauthors
+\authorsfalse
+
 % --- Colours: those of each series are the same in all the charts
 \definecolor{title}{HTML}{6E574E}
 \definecolor{head}{HTML}{3F76B5}
@@ -44,7 +48,7 @@
 \pagestyle{fancy}\fancyhf{}
 \renewcommand{\headrulewidth}{0.4pt}\renewcommand{\footrulewidth}{0.4pt}
 \fancyhead[L]{\small\bfseries\color{native}GVirtuS}
-\fancyhead[R]{\small G. Coviello, S. Kosta, R. Montella}
+\ifauthors\fancyhead[R]{\small G. Coviello, S. Kosta, R. Montella}\fi
 \fancyfoot[L]{\small\url{https://github.com/gvirtus/GVirtuS}}\fancyfoot[R]{\small\thepage}
 
 \input{data/numbers}
@@ -84,17 +88,22 @@
 \end{axis}
 \end{tikzpicture}}
 
-\hypersetup{pdftitle={The GVirtuS middleware and applications},pdfauthor={Giuseppe Coviello, Sokol Kosta, Raffaele Montella}}
+\hypersetup{pdftitle={The GVirtuS middleware and applications}}
+\ifauthors\hypersetup{pdfauthor={Giuseppe Coviello, Sokol Kosta, Raffaele Montella}}\fi
 \pdfinfo{/Sources (\sourcesdigest)}
 
 \begin{document}
 
 % ============================================================================================ 1
 \section{The GVirtuS middleware and applications}
+\ifauthors
 \begin{center}
-{\large Giuseppe Coviello \quad Sokol Kosta \quad Raffaele Montella}\\[1pt]
-% Affiliations, to be completed by the authors.
+{\large Giuseppe Coviello\textsuperscript{1} \quad Sokol Kosta\textsuperscript{2} \quad Raffaele Montella\textsuperscript{3}}\\[3pt]
+{\small \textsuperscript{1}NEC Laboratories America, Princeton, NJ, United States\\
+\textsuperscript{2}Department of Electronic Systems, Aalborg University, Copenhagen, Denmark\\
+\textsuperscript{3}Department of Science and Technologies, University of Naples ``Parthenope'', Naples, Italy}
 \end{center}
+\fi
 
 \subsection{Will my application work with GVirtuS?}
 GVirtuS~\citep{gvirtus2010,gvirtusrapid} lets an unmodified CUDA program use a GPU that is in another computer. It replaces the CUDA libraries that the

@@ -18,6 +18,11 @@ python3 docs/GVirtuS_Middleware_and_Applications/build.py
 It needs Python 3, and `latexmk` with pdfLaTeX. `--check` changes nothing, and fails if the data or the PDF are older
 than their sources; `--force` makes the PDF again.
 
+## The authors are hidden for now
+
+In `main.tex`, `\authorsfalse` leaves the authors and their affiliations out of the title, the header and the properties of
+the PDF. `\authorstrue` shows them. The names stay in the source, and in the references.
+
 ## When to update it
 
 With each change of features, performance or behaviour, in the same commit. The charts, the tables and most of the numbers
