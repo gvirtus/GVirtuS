@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 752 470" role="img" font-size="13" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><title>Terminal: multiplexing</title><rect width="100%" height="100%" rx="10" fill="#1d1f21"/><circle cx="22" cy="20" r="6" fill="#ff5f57"/><circle cx="42" cy="20" r="6" fill="#febc2e"/><circle cx="62" cy="20" r="6" fill="#28c840"/>
+<text x="20" y="58" fill="#7ee2a8" xml:space="preserve" textLength="93.96">$ nvidia-smi</text>
+<text x="20" y="75" fill="#e8e8e8" xml:space="preserve" textLength="187.92">Thu Dec 31 17:26:19 2026</text>
+<text x="20" y="92" fill="#e8e8e8" xml:space="preserve" textLength="712.53">+-----------------------------------------------------------------------------------------+</text>
+<text x="20" y="109" fill="#e8e8e8" xml:space="preserve" textLength="712.53">| NVIDIA-SMI 595.58.03              Driver Version: 595.58.03      CUDA Version: 13.2     |</text>
+<text x="20" y="126" fill="#e8e8e8" xml:space="preserve" textLength="712.53">+-----------------------------------------+------------------------+----------------------+</text>
+<text x="20" y="143" fill="#e8e8e8" xml:space="preserve" textLength="712.53">| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |</text>
+<text x="20" y="160" fill="#e8e8e8" xml:space="preserve" textLength="712.53">| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |</text>
+<text x="20" y="177" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|                                         |                        |               MIG M. |</text>
+<text x="20" y="194" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|=========================================+========================+======================|</text>
+<text x="20" y="211" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|   0  NVIDIA GeForce RTX 4080 ...    Off |   00000000:01:00.0 Off |                  N/A |</text>
+<text x="20" y="228" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|  0%   36C    P2             59W /  320W |    8802MiB /  16376MiB |     27%      Default |</text>
+<text x="20" y="245" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|                                         |                        |                  N/A |</text>
+<text x="20" y="262" fill="#e8e8e8" xml:space="preserve" textLength="712.53">+-----------------------------------------+------------------------+----------------------+</text>
+<text x="20" y="296" fill="#e8e8e8" xml:space="preserve" textLength="712.53">+-----------------------------------------------------------------------------------------+</text>
+<text x="20" y="313" fill="#e8e8e8" xml:space="preserve" textLength="712.53">| Processes:                                                                              |</text>
+<text x="20" y="330" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |</text>
+<text x="20" y="347" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|        ID   ID                                                               Usage      |</text>
+<text x="20" y="364" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|=========================================================================================|</text>
+<text x="20" y="381" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|   [processes of other users omitted]                                                    |</text>
+<text x="20" y="398" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|    0   N/A  N/A         2617336      C   .../inst-132/bin/gvirtus-backend        800MiB |</text>
+<text x="20" y="415" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|    0   N/A  N/A         2617350      C   .../inst-132/bin/gvirtus-backend        800MiB |</text>
+<text x="20" y="432" fill="#e8e8e8" xml:space="preserve" textLength="712.53">|    0   N/A  N/A         2617666      C   .../inst-132/bin/gvirtus-backend        248MiB |</text>
+<text x="20" y="449" fill="#e8e8e8" xml:space="preserve" textLength="712.53">+-----------------------------------------------------------------------------------------+</text>
+</svg>

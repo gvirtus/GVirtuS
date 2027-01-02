@@ -16,7 +16,7 @@ gvirtus::communicators::Endpoint_Rdma::Endpoint_Rdma(const std::string &endp_sui
 }
 
 gvirtus::communicators::Endpoint &gvirtus::communicators::Endpoint_Rdma::suite(const std::string &suite) {
-    std::regex pattern{R"([[:alpha:]]*-[[:alpha:]]*)"};
+    std::regex pattern{R"([[:alpha:]]+(-[[:alpha:]]+)?)"};
 
     std::smatch matches;
 
@@ -41,28 +41,21 @@ gvirtus::communicators::Endpoint &gvirtus::communicators::Endpoint_Rdma::protoco
 }
 
 gvirtus::communicators::Endpoint_Rdma &gvirtus::communicators::Endpoint_Rdma::address(const std::string &address) {
-    std::regex pattern{
-            R"(^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$)"};
-    std::smatch matches;
-
-    std::regex_search(address, matches, pattern);
-
-    if (address == matches[0]) _address = address;
-
-    return *this;
+  // IPv4 literal or host name. Anything else is a configuration error and must
+  // not silently leave the endpoint without an address.
+  static const std::regex pattern{R"(^[[:alnum:]]([[:alnum:]_.-]*[[:alnum:]])?$)"};
+  if (address.size() > 255 || !std::regex_match(address, pattern))
+    throw std::string("Endpoint_Rdma: invalid server_address '") + address + "'.";
+  _address = address;
+  return *this;
 }
 
 gvirtus::communicators::Endpoint_Rdma &gvirtus::communicators::Endpoint_Rdma::port(const std::string &port) {
-    std::regex pattern{
-            R"((6553[0-5]|655[0-2][0-9]\d|65[0-4](\d){2}|6[0-4](\d){3}|[1-5](\d){4}|[1-9](\d){0,3}))"};
-
-    std::smatch matches;
-
-    std::regex_search(port, matches, pattern);
-
-    if (port == matches[0]) _port = (uint16_t)std::stoi(port);
-
-    return *this;
+  static const std::regex pattern{R"(^[0-9]{1,5}$)"};
+  if (!std::regex_match(port, pattern) || std::stoi(port) < 1 || std::stoi(port) > 65535)
+    throw std::string("Endpoint_Rdma: invalid port '") + port + "'.";
+  _port = static_cast<std::uint16_t>(std::stoi(port));
+  return *this;
 }
 
 void gvirtus::communicators::from_json(const nlohmann::json &j, Endpoint_Rdma &end) {
@@ -71,5 +64,7 @@ void gvirtus::communicators::from_json(const nlohmann::json &j, Endpoint_Rdma &e
     end.suite(el.at("suite"));
     end.protocol(el.at("protocol"));
     end.address(el.at("server_address"));
-    end.port(el.at("port"));
+    const auto &port = el.at("port");
+  // Both "9999" and 9999 are accepted.
+  end.port(port.is_number() ? std::to_string(port.get<int>()) : port.get<std::string>());
 }

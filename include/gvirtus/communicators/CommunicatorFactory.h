@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gvirtus/common/LD_Lib.h>
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <utility>
@@ -39,7 +40,8 @@ namespace gvirtus::communicators {
                                                         "http",
                                                         "oldtcp",
                                                         "ws",
-                                                        "ib"
+                                                        "ib",
+                                                        "ucx"
             };
 
             // Supported secure communicators
@@ -54,7 +56,7 @@ namespace gvirtus::communicators {
                 // Is the desired communicator supported?
                 if (foundIt == unsecureMatches.end()) {
                     // No, then throw an exception.
-                    throw std::runtime_error("Unsecure communicator not supported");
+                    throw std::string("Unsecure communicator not supported: ") + end->protocol();
                 }
             }
             else {
@@ -63,7 +65,7 @@ namespace gvirtus::communicators {
                 // Is the desired communicator supported?
                 if (foundIt == secureMatches.end()) {
                     // No, then throw an exception.
-                    throw std::runtime_error("Secure communicator not supported");
+                    throw std::string("Secure communicator not supported: ") + end->protocol();
                 }
             }
 
@@ -71,11 +73,23 @@ namespace gvirtus::communicators {
             std::cout << "CommunicatorFactory::get_communicator(): found protocol: " << end->protocol() << std::endl;
 #endif
 
-            std::string dl_string = gvirtus_home + "/lib/libgvirtus-communicators-" + end->protocol() + ".so";
+            std::string dl_string = gvirtus_home + "/lib/libgvirtus-communicators-" + end->protocol() + common::kLibrarySuffix;
 
 #ifdef DEBUG
             std::cout << "CommunicatorFactory::get_communicator(): dl_string: " << dl_string << std::endl;
 #endif
+            if (end->protocol() == "ucx") {
+                // Read when the library is loaded. In a client the CUDA libraries are those of GVirtuS: UCX must not
+                // call them to look for devices, and has nothing to do with the memory of the GPU in the server either.
+                setenv("UCX_MODULES", "^cuda,gda,gdrcopy,rocm,ze", 0);
+                setenv("UCX_ERROR_SIGNALS", "", 0);  // page faults belong to GVirtuS and to the program
+                setenv("UCX_KEEPALIVE_INTERVAL", "4s", 0);  // instead of 20: a dead peer must not be waited for
+                setenv("UCX_RC_TIMEOUT", "250ms", 0);       // instead of 1 s, seven times or more
+                setenv("UCX_TLS", "^ud,dc", 0);             // made for many peers: slow to open, and to see a dead one
+                setenv("UCX_CM_REUSEADDR", "y", 0);         // the next client uses the same port
+                setenv("UCX_LOG_LEVEL", "error", 0);
+                setenv("UCX_WARN_UNUSED_ENV_VARS", "n", 0);
+            }
             // dl is a ptr to an LD_Lib<Communicator, *Endpoint>
             dl =
                     std::make_shared<
@@ -106,24 +120,10 @@ namespace gvirtus::communicators {
 
         static std::string getGVirtuSHome() {
             std::string gvirtus_home = CommunicatorFactory::getEnvVar("GVIRTUS_HOME");
+#ifdef GVIRTUS_HOME
+            if (gvirtus_home.empty()) gvirtus_home = GVIRTUS_HOME;
+#endif
             return gvirtus_home;
-        }
-
-        static std::string getConfigFile() {
-            // Get the GVIRTUS_CONFIG environment varibale
-            std::string config_path = CommunicatorFactory::getEnvVar("GVIRTUS_CONFIG");
-
-            // Check if the configuration file is defined
-            if (config_path == "") {
-                // Check if the configuration file is in the GVIRTUS_HOME directory
-                config_path = CommunicatorFactory::getEnvVar("GVIRTUS_HOME") + "/etc/properties.json";
-
-                if (config_path == "") {
-                    // Finally consider the current directory
-                    config_path = "./properties.json";
-                }
-            }
-            return config_path;
         }
     };
 }  // namespace gvirtus::communicators

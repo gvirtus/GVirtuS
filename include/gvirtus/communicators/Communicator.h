@@ -1,7 +1,11 @@
 #pragma once
 
+#include <poll.h>
+
 #include <cstddef>
+#include <cstdint>
 #include <memory>
+#include <string>
 #include "Endpoint.h"
 
 namespace gvirtus::communicators {
@@ -41,7 +45,7 @@ class Communicator {
    *
    * @return a Communicator to the connected peer.
    */
-  virtual const Communicator *const Accept() const = 0;
+  virtual const Communicator *Accept() const = 0;
 
   /**
    * Sets the communicator as a client and connects it to the end point
@@ -60,7 +64,59 @@ class Communicator {
 
   virtual std::string to_string() { return "communicator"; }
 
+  /**
+   * Descriptor that can be handed to another process, or -1 when the transport
+   * state lives in this process only (RDMA queue pairs).
+   */
+  virtual int NativeHandle() const { return -1; }
+
+  /** False if a connection, or a listener, does not survive a fork(): its state is in this process only. */
+  virtual bool Inheritable() const { return true; }
+
+  /** Until it is called with 0, a peer that is silent for so many seconds is an error. */
+  virtual void SetPatience(int /*seconds*/) {}
+
+  /**
+   * True once the peer has closed the connection or has died, even if data that
+   * it sent is still to be read. It may be called while another thread uses the
+   * connection.
+   */
+  virtual bool PeerClosed() const {
+    pollfd state{NativeHandle(), 0, 0};
+#ifdef POLLRDHUP
+    state.events = POLLRDHUP;
+#endif
+    return state.fd >= 0 && ::poll(&state, 1, 0) > 0;
+  }
+
+  /**
+   * Reads exactly size bytes. A peer that disappears in the middle of a message
+   * is an error: the partial content must never be interpreted.
+   */
+  void ReadExact(char *buffer, size_t size) {
+    if (Read(buffer, size) != size)
+      throw std::string("Communicator: connection closed in the middle of a message.");
+  }
+
   virtual void run(){};
+
+  /** Stops accepting connections and releases the listening address. */
+  virtual void StopListening() {}
+
+  /**
+   * Wraps a connected descriptor received from another process. Only transports
+   * with a NativeHandle() support it.
+   */
+  virtual std::unique_ptr<Communicator> Adopt(int /*fd*/) const { return nullptr; }
+
+  /**
+   * Opens a second listener reserved to the threads of one client process, for
+   * transports whose connections cannot be handed to another process.
+   */
+  virtual std::unique_ptr<Communicator> SessionListener(std::uint16_t &port) const {
+    port = 0;
+    return nullptr;
+  }
 
  private:
 };

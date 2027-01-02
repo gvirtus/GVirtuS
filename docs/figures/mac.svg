@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 509 232" role="img" font-size="13" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><title>Terminal: mac</title><rect width="100%" height="100%" rx="10" fill="#1d1f21"/><circle cx="22" cy="20" r="6" fill="#ff5f57"/><circle cx="42" cy="20" r="6" fill="#febc2e"/><circle cx="62" cy="20" r="6" fill="#28c840"/>
+<text x="20" y="58" fill="#7ee2a8" xml:space="preserve" textLength="86.13">$ uname -sm</text>
+<text x="20" y="75" fill="#e8e8e8" xml:space="preserve" textLength="93.96">Darwin arm64</text>
+<text x="20" y="92" fill="#7ee2a8" xml:space="preserve" textLength="391.5">$ gvirtus-run -b 127.0.0.1:19132 ./portable_client</text>
+<text x="20" y="109" fill="#e8e8e8" xml:space="preserve" textLength="414.99">NVIDIA GeForce RTX 4080 SUPER, driver interface 13020</text>
+<text x="20" y="126" fill="#e8e8e8" xml:space="preserve" textLength="289.71">kernel (driver interface, PTX)     ok</text>
+<text x="20" y="143" fill="#e8e8e8" xml:space="preserve" textLength="289.71">cuBLAS dot product                 ok</text>
+<text x="20" y="160" fill="#e8e8e8" xml:space="preserve" textLength="289.71">cuBLAS matrix product              ok</text>
+<text x="20" y="177" fill="#e8e8e8" xml:space="preserve" textLength="289.71">cuFFT spectrum of a tone           ok</text>
+<text x="20" y="194" fill="#e8e8e8" xml:space="preserve" textLength="289.71">pinned and managed memory          ok</text>
+<text x="20" y="211" fill="#e8e8e8" xml:space="preserve" textLength="133.11">all checks passed</text>
+</svg>

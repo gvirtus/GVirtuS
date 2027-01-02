@@ -1,0 +1,22 @@
+# GVirtuS documentation
+
+GVirtuS lets a program use a GPU that is not in the machine, container or virtual
+machine where it runs. The program is not modified: it calls the CUDA libraries, and
+GVirtuS executes the calls on a server that owns the GPU.
+
+| Chapter | Question it answers |
+| --- | --- |
+| [Architecture](architecture.md) | What are the parts, and why is it built this way? |
+| [Data flow](data-flow.md) | What happens between a call and the GPU, and what makes it fast? |
+| [CUDA coverage](cuda-coverage.md) | Which calls work, and which do not? |
+| [Security](security.md) | Who can use the server, and what can be read on the network? |
+| [Deployment](deployment.md) | How do I install it on clusters, containers, virtual machines, Raspberry Pi, macOS; with PyTorch and TensorFlow? |
+| [Performance and features](performance.md) | What does it do, and how fast is it in each environment, compared with native execution? |
+| [Evaluation](evaluation.md) | Are the results correct, and how was it checked? |
+| [CI/CD](development/ci-cd.md) | What is checked automatically? |
+
+Those who change the code, people or programs, should start from
+[AGENTS.md](../AGENTS.md).
+
+The [plan of the protocol](development/protocol-plan.md) records how the draft called Protocol v2, now
+removed, became part of the protocol in use, and what was left out.

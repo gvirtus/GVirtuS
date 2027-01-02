@@ -1,0 +1,10 @@
+$ uname -sm
+Darwin arm64
+$ gvirtus-run -b 127.0.0.1:19132 ./portable_client
+NVIDIA GeForce RTX 4080 SUPER, driver interface 13020
+kernel (driver interface, PTX)     ok
+cuBLAS dot product                 ok
+cuBLAS matrix product              ok
+cuFFT spectrum of a tone           ok
+pinned and managed memory          ok
+all checks passed

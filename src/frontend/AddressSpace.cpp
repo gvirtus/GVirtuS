@@ -1,0 +1,808 @@
+#include <gvirtus/frontend/AddressSpace.h>
+#include <gvirtus/frontend/Frontend.h>
+
+#include <fcntl.h>
+#include <signal.h>
+#include <pthread.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#ifdef __linux__
+#include <sys/syscall.h>
+#elif defined(__APPLE__)
+#include <mach/mach.h>
+#include <mach/mach_vm.h>
+#endif
+
+#include <algorithm>
+#include <atomic>
+#include <cerrno>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <functional>
+#include <map>
+#include <mutex>
+#include <new>
+#include <set>
+#include <shared_mutex>
+#include <thread>
+#include <utility>
+#include <vector>
+
+using gvirtus::frontend::AddressSpace;
+using gvirtus::frontend::Frontend;
+using gvirtus::frontend::ManagedMemory;
+
+namespace {
+// Leaked on purpose: used from exit handlers.
+std::shared_mutex &ranges_mutex() {
+    static auto *mutex = new std::shared_mutex();
+    return *mutex;
+}
+std::atomic<int> pinned_count{0};
+std::map<std::uintptr_t, AddressSpace::Range> &ranges() {
+    static auto *map = new std::map<std::uintptr_t, AddressSpace::Range>();
+    return *map;
+}
+
+enum class State {
+    Clean,   // both copies are equal, readable here
+    Dirty,   // written here
+    Device,  // the backend copy is the current one, inaccessible here
+};
+struct Block {
+    void *host;
+    void *remote;
+    size_t size;
+};
+using Clock = std::chrono::steady_clock;
+struct Region {  // whole pages: protection cannot be finer
+    size_t mapped;
+    State state;
+    bool owned;  // mapped by Map(): managed memory, the rest is pinned
+    std::vector<Block> blocks;
+    std::vector<std::vector<char>> twins{};  // blocks as received, to find what the host changed
+    bool fresh = false;                      // the backend never had a content
+    Clock::time_point since{};               // pinned: when the host got access
+    Clock::duration lease{};                 // pinned: for how long
+};
+std::recursive_mutex &regions_mutex() {
+    static auto *mutex = new std::recursive_mutex();
+    return *mutex;
+}
+std::map<std::uintptr_t, Region> &regions() {
+    static auto *map = new std::map<std::uintptr_t, Region>();
+    return *map;
+}
+/** The regions that the host can access: programs may have thousands of the others. */
+std::set<std::uintptr_t> &accessible() {
+    static auto *set = new std::set<std::uintptr_t>();
+    return *set;
+}
+/**
+ * Memory for single objects in pages that hold nothing else. A block that the program registers may begin in a page of
+ * the heap, which is then protected with all it contains.
+ */
+template <class T>
+struct OwnPages {
+    using value_type = T;
+    union Cell {
+        Cell *next;
+        alignas(T) char object[sizeof(T)];
+    };
+    inline static Cell *unused = nullptr;
+
+    OwnPages() = default;
+    template <class U>
+    OwnPages(const OwnPages<U> &) {}
+    T *allocate(size_t) {
+        if (unused == nullptr) {
+            constexpr size_t kSize = size_t{1} << 16;
+            void *pages = mmap(nullptr, kSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            if (pages == MAP_FAILED) throw std::bad_alloc();
+            for (size_t i = 0; i < kSize / sizeof(Cell); i++)
+                deallocate(reinterpret_cast<T *>(static_cast<Cell *>(pages) + i), 1);
+        }
+        Cell *cell = unused;
+        unused = cell->next;
+        return reinterpret_cast<T *>(cell);
+    }
+    void deallocate(T *object, size_t) {
+        Cell *cell = reinterpret_cast<Cell *>(object);
+        cell->next = unused;
+        unused = cell;
+    }
+    template <class U>
+    bool operator==(const OwnPages<U> &) const {
+        return true;
+    }
+    template <class U>
+    bool operator!=(const OwnPages<U> &) const {
+        return false;
+    }
+};
+/**
+ * The addresses that the regions cover, with a lock of their own that is never held while waiting. Any thread of the
+ * process may ask whether its buffer is shared, those of the network libraries included, which must not wait for a
+ * transfer that waits for them.
+ */
+struct Extents {
+    std::mutex mutex;
+    std::map<std::uintptr_t, std::uintptr_t, std::less<>, OwnPages<std::pair<const std::uintptr_t, std::uintptr_t>>>
+        map;  // first and last, which do not overlap
+    std::atomic<size_t> count{0};
+
+    void Add(std::uintptr_t first, std::uintptr_t last) {
+        std::lock_guard<std::mutex> lock(mutex);
+        for (auto it = map.lower_bound(last); it != map.begin();) {
+            --it;
+            if (it->second <= first) break;
+            first = std::min(first, it->first);
+            last = std::max(last, it->second);
+            it = map.erase(it);
+        }
+        map[first] = last;
+        count = map.size();
+    }
+    void Remove(std::uintptr_t first, std::uintptr_t last) {
+        std::lock_guard<std::mutex> lock(mutex);
+        for (auto it = map.lower_bound(last); it != map.begin();) {
+            --it;
+            const auto [start, end] = *it;
+            if (end <= first) break;
+            map.erase(it);
+            if (start < first) map[start] = first;
+            if (end > last) map[last] = end;
+            it = map.lower_bound(start);
+        }
+        count = map.size();
+    }
+    bool Overlap(std::uintptr_t first, std::uintptr_t last) {
+        if (count == 0) return false;
+        std::lock_guard<std::mutex> lock(mutex);
+        const auto it = map.lower_bound(last);
+        return it != map.begin() && std::prev(it)->second > first;
+    }
+};
+Extents &extents() {
+    static auto *instance = new Extents();
+    return *instance;
+}
+void enter(std::uintptr_t address, Region &region, State state) {
+    region.state = state;
+    if (state == State::Device)
+        accessible().erase(address);
+    else
+        accessible().insert(address);
+}
+std::atomic<int> region_count{0};
+std::atomic<unsigned long> shared_fetches{0};  // of pages with more than one managed block
+std::atomic<int> helper_threads{0};
+std::atomic<pid_t> helpers_of{0};  // a forked process does not have them
+std::atomic<int> pinned_in_use{0};  // pinned regions that the host can access
+ManagedMemory::Callbacks callbacks{};
+struct sigaction previous_segv, previous_bus;
+
+void chain(int number, siginfo_t *info, void *context) {
+    const struct sigaction &previous = number == SIGBUS ? previous_bus : previous_segv;
+    if (previous.sa_flags & SA_SIGINFO) {
+        previous.sa_sigaction(number, info, context);
+    } else if (previous.sa_handler != SIG_DFL && previous.sa_handler != SIG_IGN) {
+        previous.sa_handler(number);
+    } else {
+        signal(number, SIG_DFL);  // the faulting instruction runs again and dies
+    }
+}
+
+bool pull(const Region &region, bool wait, ManagedMemory::Store store) {
+    if (callbacks.pull == nullptr) return false;
+    for (const Block &b : region.blocks)
+        if (!callbacks.pull(b.host, b.remote, b.size, wait && region.owned, store)) return false;
+    return true;
+}
+
+/** True if no other thread of the program can look at memory while this one is here. */
+bool alone() {
+#ifdef __linux__
+    struct stat tasks {};
+    if (stat("/proc/self/task", &tasks) != 0 || tasks.st_nlink < 3) return false;
+    return static_cast<long>(tasks.st_nlink) - 2 - (helpers_of == getpid() ? helper_threads.load() : 0) <= 1;
+#else
+    return false;
+#endif
+}
+
+/**
+ * Access to the content of protected pages. On Linux the file that represents the
+ * memory of the process ignores the protection, except for memory shared with other
+ * processes; that, and any memory on macOS, can be mapped a second time.
+ * Used with the lock of the regions.
+ */
+class Behind {
+ public:
+    Behind(std::uintptr_t first, const Region &region) : mSize(region.mapped) {
+#ifdef __linux__
+        bool usable = file() >= 0;
+        for (const Block &b : region.blocks) {
+            char byte;
+            const auto at = static_cast<off_t>(reinterpret_cast<std::uintptr_t>(b.host));
+            usable = usable && syscall(SYS_pread64, file(), &byte, 1, at) == 1 &&
+                     syscall(SYS_pwrite64, file(), &byte, 1, at) == 1;
+        }
+        shift() = 0;
+        if (usable) {
+            mStore = [](void *host, const void *data, size_t size) {
+                auto at = reinterpret_cast<std::uintptr_t>(host);
+                const char *from = static_cast<const char *>(data);
+                while (size > 0) {
+                    const long n = syscall(SYS_pwrite64, file(), from, size, static_cast<off_t>(at));
+                    if (n <= 0) throw std::string("cannot write into protected memory");
+                    at += n, from += n, size -= n;
+                }
+            };
+            return;
+        }
+        if (!one_mapping(first, first + mSize)) return;
+        void *alias = mremap(reinterpret_cast<void *>(first), 0, mSize, MREMAP_MAYMOVE);
+        if (alias == MAP_FAILED) return;
+        mAlias = alias;
+        if (mprotect(alias, mSize, PROT_READ | PROT_WRITE) != 0) return;
+#elif defined(__APPLE__)
+        mach_vm_address_t alias = 0;
+        vm_prot_t now, most;
+        if (mach_vm_remap(mach_task_self(), &alias, mSize, 0, VM_FLAGS_ANYWHERE, mach_task_self(), first, FALSE, &now,
+                          &most, VM_INHERIT_NONE) != KERN_SUCCESS)
+            return;
+        mAlias = reinterpret_cast<void *>(alias);
+        if (mach_vm_protect(mach_task_self(), alias, mSize, FALSE, VM_PROT_READ | VM_PROT_WRITE) != KERN_SUCCESS)
+            return;
+#else
+        return;
+#endif
+#if defined(__linux__) || defined(__APPLE__)
+        shift() = reinterpret_cast<std::uintptr_t>(mAlias) - first;
+        mStore = [](void *host, const void *data, size_t size) {
+            memcpy(reinterpret_cast<void *>(reinterpret_cast<std::uintptr_t>(host) + shift()), data, size);
+        };
+#endif
+    }
+    ~Behind() {
+        if (mAlias != nullptr) munmap(mAlias, mSize);
+    }
+    Behind(const Behind &) = delete;
+    Behind &operator=(const Behind &) = delete;
+
+    ManagedMemory::Store store() const { return mStore; }
+
+ private:
+    static std::uintptr_t &shift() {
+        static std::uintptr_t distance = 0;
+        return distance;
+    }
+#ifdef __linux__
+    static int file() {
+        static int descriptor = -1;
+        static pid_t owner = 0;
+        if (owner != getpid()) {  // in a forked process it still is the memory of the parent
+            owner = getpid();
+            descriptor = open("/proc/self/mem", O_RDWR | O_CLOEXEC);
+        }
+        return descriptor;
+    }
+    static bool one_mapping(std::uintptr_t first, std::uintptr_t last) {
+        FILE *maps = fopen("/proc/self/maps", "re");
+        if (maps == nullptr) return false;
+        char line[512];
+        bool found = false;
+        while (!found && fgets(line, sizeof(line), maps) != nullptr) {
+            unsigned long from, to;
+            found = sscanf(line, "%lx-%lx", &from, &to) == 2 && from <= first && last <= to;
+        }
+        fclose(maps);
+        return found;
+    }
+#endif
+    size_t mSize;
+    void *mAlias = nullptr;
+    ManagedMemory::Store mStore = nullptr;
+};
+
+/** Brings here the content of a region that belongs to the device. The caller then sets protection and state. */
+bool fetch(std::uintptr_t address, const Region &region, bool wait = true) {
+    try {
+        if (!alone()) {
+            const Behind behind(address, region);
+            if (behind.store() != nullptr) return pull(region, wait, behind.store());
+        }
+        mprotect(reinterpret_cast<void *>(address), region.mapped, PROT_READ | PROT_WRITE);
+        if (pull(region, wait, nullptr)) return true;
+    } catch (const std::string &e) {
+        Frontend::Warn(e);
+    }
+    mprotect(reinterpret_cast<void *>(address), region.mapped, PROT_NONE);  // nobody must see the old content
+    return false;
+}
+
+/** Above this size a copy to compare costs more than it saves; but blocks that share a page need it. */
+bool compares(const Region &region) {
+    constexpr size_t kLargest = size_t{64} << 20;
+    return !region.owned || region.blocks.size() > 1 || (!region.fresh && region.mapped <= kLargest);
+}
+
+/** The parts of a block that differ, as (offset, size). */
+std::vector<std::pair<size_t, size_t>> changes(const char *now, const char *before, size_t size) {
+    constexpr size_t kChunk = 4096, kUnit = 4;
+    std::vector<std::pair<size_t, size_t>> parts;
+    for (size_t chunk = 0; chunk < size; chunk += kChunk) {
+        const size_t end = std::min(size, chunk + kChunk);
+        if (memcmp(now + chunk, before + chunk, end - chunk) == 0) continue;
+        for (size_t i = chunk; i < end; i += kUnit) {
+            const size_t n = std::min(kUnit, end - i);
+            if (memcmp(now + i, before + i, n) == 0) continue;
+            if (!parts.empty() && parts.back().first + parts.back().second == i)
+                parts.back().second += n;
+            else
+                parts.emplace_back(i, n);
+        }
+    }
+    return parts;
+}
+
+void push(Region &region) {
+    if (callbacks.push == nullptr) return;
+    for (size_t i = 0; i < region.blocks.size(); i++) {
+        const Block &b = region.blocks[i];
+        if (region.twins.empty() || region.twins[i].size() != b.size) {  // nothing to compare with
+            callbacks.push(b.remote, b.host, b.size);
+            continue;
+        }
+        const auto parts = changes(static_cast<const char *>(b.host), region.twins[i].data(), b.size);
+        if (parts.size() == 1 && parts[0].second == b.size)
+            callbacks.push(b.remote, b.host, b.size);
+        else if (!parts.empty())
+            callbacks.patch(b.remote, b.host, parts);
+    }
+    region.twins.clear();
+}
+
+/** Blocks that cannot be protected. The twin is the last content known to both sides. */
+struct Compared {
+    Block block;
+    std::vector<char> twin;
+};
+std::map<std::uintptr_t, Compared> &compared() {
+    static auto *map = new std::map<std::uintptr_t, Compared>();
+    return *map;
+}
+std::atomic<int> compared_count{0};
+
+/** The twin is what gets sent: another thread may be writing into the block, and its bytes belong to the next time. */
+void send_changes(Compared &c) {
+    const char *host = static_cast<const char *>(c.block.host);
+    if (c.twin.empty()) {
+        c.twin.assign(host, host + c.block.size);
+        callbacks.push(c.block.remote, c.twin.data(), c.block.size);
+        return;
+    }
+    const auto parts = changes(host, c.twin.data(), c.block.size);
+    if (parts.empty()) return;
+    for (const auto &part : parts) memcpy(c.twin.data() + part.first, host + part.first, part.second);
+    callbacks.patch(c.block.remote, c.twin.data(), parts);
+}
+void merge_changes(Compared &c) {
+    if (c.twin.empty()) return;  // the device never saw it
+    std::vector<char> current(c.block.size);
+    if (!callbacks.pull(current.data(), c.block.remote, c.block.size, false, nullptr)) return;
+    for (const auto &part : changes(current.data(), c.twin.data(), c.block.size))
+        memcpy(static_cast<char *>(c.block.host) + part.first, current.data() + part.first, part.second);
+    c.twin.swap(current);
+}
+
+void release(std::uintptr_t address, Region &region) {
+    void *base = reinterpret_cast<void *>(address);
+    if (region.state == State::Dirty) {
+        mprotect(base, region.mapped, PROT_READ);  // other threads must not write what is being sent
+        push(region);
+    }
+    region.fresh = false;
+    enter(address, region, State::Device);
+    mprotect(base, region.mapped, PROT_NONE);
+}
+
+/**
+ * Programs may wait for a kernel by reading pinned memory in a loop, without any
+ * CUDA call that would refresh it. The lease grows at each renewal, so that the
+ * cost stays proportional to the time spent waiting.
+ */
+void renew_leases() {
+    ManagedMemory::DeclareHelperThread();
+    for (;;) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if (pinned_in_use == 0) continue;
+        std::lock_guard<std::recursive_mutex> lock(regions_mutex());
+        const auto now = Clock::now();
+        for (auto it = accessible().begin(); it != accessible().end();) {
+            const std::uintptr_t address = *it++;  // release() removes it
+            Region &region = regions()[address];
+            if (region.owned || now - region.since < region.lease) continue;
+            release(address, region);
+            pinned_in_use--;
+        }
+    }
+}
+
+void lend(Region &region, Clock::duration cost) {
+    const Clock::duration shortest = std::max<Clock::duration>(std::chrono::milliseconds(1), 20 * cost);
+    region.lease = std::max(shortest, region.lease * 2);
+    if (region.mapped <= 65536 && region.lease > std::chrono::milliseconds(20))
+        region.lease = std::max<Clock::duration>(shortest, std::chrono::milliseconds(20));
+    region.since = Clock::now();
+    pinned_in_use++;
+}
+
+/**
+ * Not async-signal-safe in general, and it does not need to be: the fault is
+ * synchronous and raised by application code touching its own data, so no lock of
+ * the runtime is held by this thread.
+ */
+void on_fault(int number, siginfo_t *info, void *context) {
+    const auto address = reinterpret_cast<std::uintptr_t>(info->si_addr);
+    const int error = errno;
+    constexpr int kAttempts = 100;  // another thread may never stop giving work to the device
+    unsigned long idle_since = 0;
+    for (int attempt = 0;; attempt++) {
+        std::unique_lock<std::recursive_mutex> lock(regions_mutex());
+        auto it = regions().upper_bound(address);
+        if (it != regions().begin()) {
+            --it;
+            Region &region = it->second;
+            void *base = reinterpret_cast<void *>(it->first);
+            if (address < it->first + region.mapped) {
+                if (region.state == State::Device) {
+                    // The device may be waiting for a function of the program, which may need this lock: so
+                    // wait without it, and again if somebody gave the device something to do meanwhile.
+                    const unsigned long activity =
+                        region.owned && callbacks.activity != nullptr && attempt < kAttempts ? callbacks.activity() : 0;
+                    if (activity != 0 && activity != idle_since) {
+                        lock.unlock();
+                        idle_since = activity;
+                        if (callbacks.wait()) continue;
+                        break;
+                    }
+                    const auto start = Clock::now();
+                    if (fetch(it->first, region, activity == 0)) {
+                        if (!region.owned) lend(region, Clock::now() - start);
+                        if (region.owned && region.blocks.size() > 1) shared_fetches++;
+                        enter(it->first, region, State::Clean);
+                        mprotect(base, region.mapped, PROT_READ);
+                        errno = error;
+                        return;
+                    }
+                } else {
+                    // A write to a clean region, or a race already resolved.
+                    if (region.state == State::Clean && compares(region))
+                        for (const Block &b : region.blocks)
+                            region.twins.emplace_back(static_cast<const char *>(b.host),
+                                                      static_cast<const char *>(b.host) + b.size);
+                    region.state = State::Dirty;
+                    mprotect(base, region.mapped, PROT_READ | PROT_WRITE);
+                    errno = error;
+                    return;
+                }
+            }
+        }
+        break;
+    }
+    chain(number, info, context);
+}
+
+// A forked process must not inherit a lock that another thread held.
+void before_fork() {
+    regions_mutex().lock();
+    ranges_mutex().lock();
+    extents().mutex.lock();
+}
+void after_fork_in_parent() {
+    extents().mutex.unlock();
+    ranges_mutex().unlock();
+    regions_mutex().unlock();
+}
+void after_fork_in_child() {
+    new (&extents().mutex) std::mutex();
+    new (&ranges_mutex()) std::shared_mutex();
+    new (&regions_mutex()) std::recursive_mutex();
+}
+
+thread_local int inside_transport = 0;
+}  // namespace
+
+ManagedMemory::Transport::Transport() { inside_transport++; }
+ManagedMemory::Transport::~Transport() { inside_transport--; }
+
+void AddressSpace::Add(const void *base, size_t size, Kind kind, unsigned flags) {
+    const auto address = reinterpret_cast<std::uintptr_t>(base);
+    if (address == 0) return;
+    const int device = Frontend::CurrentDevice() < 0 ? 0 : Frontend::CurrentDevice();
+    std::unique_lock<std::shared_mutex> lock(ranges_mutex());
+    if (kind == Kind::PinnedHost) pinned_count++;
+    ranges()[address] = {address, size == 0 ? 1 : size, kind, device, flags, 0};
+}
+
+bool AddressSpace::FindRemote(const void *remote, Range *range) {
+    if (!HasPinned()) return false;
+    const auto address = reinterpret_cast<std::uintptr_t>(remote);
+    std::shared_lock<std::shared_mutex> lock(ranges_mutex());
+    for (const auto &entry : ranges()) {
+        const Range &r = entry.second;
+        if (r.kind != Kind::PinnedHost || r.remote == 0 || address - r.remote >= r.size) continue;
+        *range = r;
+        return true;
+    }
+    return false;
+}
+void AddressSpace::SetRemote(const void *base, const void *remote) {
+    std::unique_lock<std::shared_mutex> lock(ranges_mutex());
+    auto it = ranges().find(reinterpret_cast<std::uintptr_t>(base));
+    if (it != ranges().end()) it->second.remote = reinterpret_cast<std::uintptr_t>(remote);
+}
+
+bool AddressSpace::Remove(const void *base, Range *range) {
+    std::unique_lock<std::shared_mutex> lock(ranges_mutex());
+    auto it = ranges().find(reinterpret_cast<std::uintptr_t>(base));
+    if (it == ranges().end()) return false;
+    if (range != nullptr) *range = it->second;
+    if (it->second.kind == Kind::PinnedHost) pinned_count--;
+    ranges().erase(it);
+    return true;
+}
+
+void AddressSpace::Restore(const Range &range) {
+    std::unique_lock<std::shared_mutex> lock(ranges_mutex());
+    if (range.kind == Kind::PinnedHost) pinned_count++;
+    ranges()[range.base] = range;
+}
+
+bool AddressSpace::Find(const void *pointer, Range *range) {
+    const auto address = reinterpret_cast<std::uintptr_t>(pointer);
+    std::shared_lock<std::shared_mutex> lock(ranges_mutex());
+    auto it = ranges().upper_bound(address);
+    if (it == ranges().begin()) return false;
+    --it;
+    if (address - it->second.base >= it->second.size) return false;
+    if (range != nullptr) *range = it->second;
+    return true;
+}
+
+bool AddressSpace::HasPinned() { return pinned_count > 0; }
+
+bool AddressSpace::IsDevice(const void *address) {
+    Range range;
+    return Find(address, &range) && range.kind != Kind::PinnedHost;
+}
+
+void ManagedMemory::SetCallbacks(const Callbacks &value) {
+    std::lock_guard<std::recursive_mutex> lock(regions_mutex());
+    if (callbacks.pull == nullptr) {
+        struct sigaction action {};
+        action.sa_sigaction = on_fault;
+        // SA_NODEFER: resolving the fault runs ordinary code.
+        action.sa_flags = SA_SIGINFO | SA_NODEFER | SA_ONSTACK;
+        sigemptyset(&action.sa_mask);
+        sigaction(SIGSEGV, &action, &previous_segv);
+        sigaction(SIGBUS, &action, &previous_bus);  // macOS reports protection faults this way
+        pthread_atfork(before_fork, after_fork_in_parent, after_fork_in_child);
+    }
+    callbacks = value;
+}
+
+namespace {
+std::uintptr_t page_size() {
+    static const auto size = static_cast<std::uintptr_t>(sysconf(_SC_PAGESIZE));
+    return size;
+}
+std::uintptr_t page_of(const void *address) {
+    return reinterpret_cast<std::uintptr_t>(address) / page_size() * page_size();
+}
+std::uintptr_t page_after(const void *address, size_t size) {
+    return (reinterpret_cast<std::uintptr_t>(address) + size + page_size() - 1) / page_size() * page_size();
+}
+bool map_pages(std::uintptr_t first, std::uintptr_t last) {
+    int flags = MAP_PRIVATE | MAP_ANONYMOUS;
+#ifdef MAP_NORESERVE
+    flags |= MAP_NORESERVE;
+#endif
+#ifdef MAP_FIXED_NOREPLACE
+    flags |= MAP_FIXED_NOREPLACE;
+#endif
+    void *address = reinterpret_cast<void *>(first);
+    void *result = mmap(address, last - first, PROT_READ, flags, -1, 0);
+    if (result == address) return true;
+    if (result != MAP_FAILED) munmap(result, last - first);  // the address was only a hint for this system
+    return false;
+}
+}  // namespace
+
+bool ManagedMemory::Map(void *address, size_t size, bool initialized) {
+    std::uintptr_t first = page_of(address), last = page_after(address, size);
+    std::lock_guard<std::recursive_mutex> lock(regions_mutex());
+
+    // Blocks already present in the first and in the last page.
+    std::vector<std::uintptr_t> neighbours;
+    for (std::uintptr_t page : {first, last - page_size()}) {
+        auto it = regions().upper_bound(page);
+        if (it == regions().begin()) continue;
+        --it;
+        if (it->second.owned && page < it->first + it->second.mapped &&
+            (neighbours.empty() || neighbours.back() != it->first))
+            neighbours.push_back(it->first);
+    }
+    std::uintptr_t from = first, to = last;  // pages to add
+    for (std::uintptr_t n : neighbours) {
+        const std::uintptr_t end = n + regions()[n].mapped;
+        if (n <= from) from = std::max(from, end);
+        if (end >= to) to = std::min(to, n);
+    }
+    if (from < to && !map_pages(from, to)) return false;
+    extents().Add(first, last);
+
+    const State state = initialized || !neighbours.empty() ? State::Device : State::Clean;
+    Region region{0, state, true, {{address, address, size}}};
+    region.fresh = region.state == State::Clean;
+    for (std::uintptr_t n : neighbours) {
+        Region &other = regions()[n];
+        if (other.state == State::Dirty) {
+            mprotect(reinterpret_cast<void *>(n), other.mapped, PROT_READ);  // as in release()
+            push(other);
+        }
+        first = std::min(first, n);
+        last = std::max(last, n + other.mapped);
+        region.blocks.insert(region.blocks.end(), other.blocks.begin(), other.blocks.end());
+        regions().erase(n);
+        accessible().erase(n);
+        region_count--;
+    }
+    region.mapped = last - first;
+    if (region.state == State::Device) mprotect(reinterpret_cast<void *>(first), region.mapped, PROT_NONE);
+    enter(first, region, region.state);
+    regions()[first] = std::move(region);
+    region_count++;
+    return true;
+}
+
+void ManagedMemory::Attach(void *host, void *remote, size_t size, bool whole_pages) {
+    auto first = page_of(host), last = page_after(host, size);
+    std::lock_guard<std::recursive_mutex> lock(regions_mutex());
+    if (!whole_pages && size <= (size_t{1} << 20)) {
+        compared()[reinterpret_cast<std::uintptr_t>(host)] = {{host, remote, size}, {}};
+        compared_count++;
+        return;
+    }
+    extents().Add(first, last);  // before any page is protected
+    // Registered blocks may share a page as well, the first or the last: they become one region.
+    Region region{0, State::Dirty, false, {{host, remote, size}}};
+    region.twins.emplace_back();  // the device never saw this block
+    for (auto it = regions().lower_bound(last); it != regions().begin();) {
+        --it;
+        const std::uintptr_t start = it->first;
+        Region &other = it->second;
+        if (start + other.mapped <= first) break;
+        if (other.owned) continue;
+        if (other.state == State::Device) {
+            if (!fetch(start, other)) Frontend::Warn("the content of a block of registered memory was lost");
+        } else {
+            pinned_in_use--;
+        }
+        for (size_t i = 0; i < other.blocks.size(); i++) {
+            const Block &b = other.blocks[i];
+            const char *content = static_cast<const char *>(b.host);
+            if (other.state == State::Dirty)
+                region.twins.push_back(other.twins.empty() ? std::vector<char>() : std::move(other.twins[i]));
+            else if (mprotect(reinterpret_cast<void *>(start), other.mapped, PROT_READ) == 0)
+                region.twins.emplace_back(content, content + b.size);
+            else
+                region.twins.emplace_back();
+            region.blocks.push_back(b);
+        }
+        mprotect(reinterpret_cast<void *>(start), other.mapped, PROT_READ | PROT_WRITE);
+        first = std::min(first, start);
+        last = std::max<std::uintptr_t>(last, start + other.mapped);
+        accessible().erase(start);
+        it = regions().erase(it);
+        region_count--;
+    }
+    region.mapped = last - first;
+    lend(region, {});
+    regions()[first] = std::move(region);
+    accessible().insert(first);
+    region_count++;
+    static std::once_flag once;
+    std::call_once(once, [] { std::thread(renew_leases).detach(); });
+}
+
+void ManagedMemory::Unmap(void *address) {
+    std::lock_guard<std::recursive_mutex> lock(regions_mutex());
+    const auto c = compared().find(reinterpret_cast<std::uintptr_t>(address));
+    if (c != compared().end()) {
+        merge_changes(c->second);
+        compared().erase(c);
+        compared_count--;
+        return;
+    }
+    auto it = regions().upper_bound(reinterpret_cast<std::uintptr_t>(address));
+    if (it == regions().begin()) return;
+    --it;
+    Region &region = it->second;
+    const auto block = std::find_if(region.blocks.begin(), region.blocks.end(),
+                                    [address](const Block &b) { return b.host == address; });
+    if (block == region.blocks.end()) return;
+    void *base = reinterpret_cast<void *>(it->first);
+    if (!region.owned && region.state == State::Device) {  // the program keeps this memory
+        if (!fetch(it->first, region)) Frontend::Warn("the content of a block of pinned memory was lost");
+        mprotect(base, region.mapped, PROT_READ);
+        for (const Block &b : region.blocks)
+            region.twins.emplace_back(static_cast<const char *>(b.host), static_cast<const char *>(b.host) + b.size);
+        mprotect(base, region.mapped, PROT_READ | PROT_WRITE);
+        enter(it->first, region, State::Dirty);
+        pinned_in_use++;
+    }
+    if (!region.twins.empty()) region.twins.erase(region.twins.begin() + (block - region.blocks.begin()));
+    region.blocks.erase(block);
+    if (!region.blocks.empty()) return;
+    if (!region.owned) pinned_in_use--;
+    if (region.owned)
+        munmap(base, region.mapped);
+    else
+        mprotect(base, region.mapped, PROT_READ | PROT_WRITE);
+    extents().Remove(it->first, it->first + region.mapped);
+    accessible().erase(it->first);
+    regions().erase(it);
+    region_count--;
+}
+
+unsigned long ManagedMemory::ReleaseToDevice() {
+    if (region_count == 0 && compared_count == 0) return shared_fetches;
+    std::lock_guard<std::recursive_mutex> lock(regions_mutex());
+    static thread_local bool busy = false;  // push() itself sends requests
+    if (busy) return shared_fetches;
+    busy = true;
+    for (auto &entry : compared()) send_changes(entry.second);
+    while (!accessible().empty()) {
+        const std::uintptr_t address = *accessible().begin();
+        Region &region = regions()[address];
+        release(address, region);
+        if (!region.owned) {
+            pinned_in_use--;
+            region.lease = {};
+        }
+    }
+    busy = false;
+    return shared_fetches;
+}
+
+void ManagedMemory::Recall(unsigned long released) {
+    if (shared_fetches == released) return;
+    std::lock_guard<std::recursive_mutex> lock(regions_mutex());
+    for (auto it = accessible().begin(); it != accessible().end();) {
+        const std::uintptr_t address = *it++;
+        Region &region = regions()[address];
+        if (region.owned && region.blocks.size() > 1) release(address, region);
+    }
+}
+
+void ManagedMemory::DeclareHelperThread() {
+    helper_threads++;
+    helpers_of = getpid();
+}
+
+void ManagedMemory::ReceiveFromDevice() {
+    if (compared_count == 0) return;
+    std::lock_guard<std::recursive_mutex> lock(regions_mutex());
+    for (auto &entry : compared()) merge_changes(entry.second);
+}
+
+bool ManagedMemory::Overlaps(const void *pointer, size_t size) {
+    if (inside_transport > 0) return false;
+    const auto address = reinterpret_cast<std::uintptr_t>(pointer);
+    return extents().Overlap(address, address + size);
+}

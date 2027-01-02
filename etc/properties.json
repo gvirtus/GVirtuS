@@ -9,11 +9,35 @@
       },
       "plugins": [
         "cudart",
+        "cuda",
         "cublas",
+        "cublasLt",
+        "cufft",
         "curand",
-        "cudnn"
+        "cusolver",
+        "cusolverMg",
+        "cusparse",
+        "cudnn",
+        "nvjpeg",
+        "nvml",
+        "nppc",
+        "nppial",
+        "nppicc",
+        "nppidei",
+        "nppif",
+        "nppig",
+        "nppim",
+        "nppist",
+        "nppisu",
+        "nppitc",
+        "npps"
       ]
     }
   ],
-  "secure_application": false
+  "cuda_libraries": [],
+  "secure_application": false,
+  "security": {
+    "mode": "none",
+    "psk_file": "/etc/gvirtus/psk"
+  }
 }

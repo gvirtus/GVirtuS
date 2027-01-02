@@ -1,0 +1,135 @@
+# AGENTS.md
+
+Guidance for those who change this repository, coding agents in particular. The
+design is in [docs/](docs/README.md); here is what you need to work safely.
+
+## What this is
+
+CUDA calls of an unmodified program are encoded by client libraries, sent to a
+server, and executed there on the real libraries. Correctness means: **the output is
+the one of the native execution.** Speed comes second, coverage third.
+
+## Map
+
+| Path | Content |
+| --- | --- |
+| `src/frontend`, `include/gvirtus/frontend` | client: `Call` encodes, `AddressSpace` tells device from host memory and keeps shared memory coherent, `Frontend` owns connections |
+| `src/backend`, `include/gvirtus/backend` | server: `Backend` listens, `Session` serves one client process, `Arguments` decodes |
+| `src/communicators` | TCP, RDMA, UCX, security (TLS 1.3) |
+| `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
+| `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake |
+| `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
+| `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
+| `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
+| `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
+| `plugins/generated/overrides` | what cannot be generated. `<library>_client.h`: what the generated client calls, such as the size of a tensor; `cudnn_frontend_graphs.cpp`: graphs of cuDNN. `cufftw.cpp`, `nvblas.cpp`: libraries that exist on the client only |
+| `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
+
+## Build and test
+
+Without a GPU, on Linux or macOS:
+
+```bash
+cmake -S . -B build -DGVIRTUS_BUILD_TESTS=ON -DGVIRTUS_BUILD_CUDA_PLUGINS=OFF && cmake --build build -j 8 && ctest --test-dir build --output-on-failure
+```
+
+With the toolkit, but not necessarily a GPU, build everything: the wrappers are
+compiled against the real headers, which finds most mistakes in the rules.
+
+```bash
+GVIRTUS_HOME=$PWD/install cmake -S . -B build-cuda -DGVIRTUS_CUDA_ROOT=/usr/local/cuda && cmake --build build-cuda -j 8 && cmake --install build-cuda
+```
+
+With a GPU, compare with native execution. A change to the core, the generator or the
+overrides is not finished until these pass:
+
+* `tests/acceptance/cuda_samples.py` with the samples of the installed toolkit;
+* `tests/acceptance/pytorch_programs.py` and `tensorflow_programs.py`: `--save` a
+  native reference, then `--compare` through `gvirtus-run`;
+* `tests/acceptance/api/functions.py`, which calls each function of the runtime
+  (`cudart`), the driver (`cuda`), NVML and the other libraries, if you touched their
+  rules or the encoding of arguments. A new function, except of NPP, usually needs a
+  sequence in `sequences.py`, or in `cudart.flows` and `cuda.flows`. Never let a test
+  change the state of a GPU through NVML, or checkpoint a process;
+* `graph_host_memory.cpp`, `host_callbacks.cpp`, `sparse_host_memory.cpp`,
+  `cudnn_host_memory.cpp` and `captured_host_memory.cpp` of `tests/acceptance`, if you touched graphs, functions of the
+  program that the server runs, host memory, or the objects of cuSPARSE and cuDNN: the output
+  must be the native one;
+* `unified_memory.cu`, if you touched `AddressSpace`, `HostMemory`, `Call` or `SystemCalls`, several
+  times: it looks for races between threads. `ancillary_libraries.cpp`, if you touched cuFFTW, NVBLAS
+  or what the libraries of the toolkit call;
+* `protocol_faults.py`, on each transport you can, if you touched `Frontend`, `Lanes`, `Transfer`, `Session` or a
+  communicator; its test `vanished` runs alone and takes three minutes;
+* `tests/benchmarks/overhead.cu`, if performance may change.
+
+Report what you ran and what you did not. "It compiles" is not a test result.
+
+## To add or fix a function
+
+1. Find it in `$GVIRTUS_HOME/share/gvirtus/<library>.coverage.json`. If it is
+   *restricted*, the report names the parameters whose extent is unknown.
+2. Add a rule to `rules.py`, or to `extents.py` if the reference wants the array in device
+   memory, or to `sparse.py` if an object keeps it: function regex, parameter regex,
+   action. The first match wins. Check the size in the reference of the library; **never
+   guess it.** Then test with `functions.py run --memory pinned` and, where the GPU reaches
+   all the memory of the host, `pageable`. A function reported as not deterministic deserves
+   a look: it must give different results natively.
+3. If a declaration and a size are not enough (callbacks, structures with pointers,
+   state on the client) write an override: `OVERRIDE(...)` in
+   `<library>_frontend.cpp`, and a routine in `<library>_backend.cpp`. The generator
+   skips overridden functions.
+4. Do not edit generated files: they are in the build directory.
+
+## Rules that are easy to break
+
+* **Both sides follow the same order** of arguments. Changing `Call` means changing
+  `Arguments`; changing the format means increasing `kSessionVersion`.
+* **`Post` is for calls whose result nobody needs now.** A call that returns a value,
+  or whose failure the program handles at once, must use `Invoke`.
+* **A block of the ring is free only when the GPU has finished with it**, also after an asynchronous copy, and the
+  lanes write into the free ones as soon as `Transfer::Begin` is called.
+* **A wait must end.** A new one needs an answer to: what if the other side is dead?
+* **Order is global in a process.** Do not send requests around `Frontend`: the order
+  numbers would have holes, and the server would wait for ever.
+* **The thread that runs functions for the server is one.** While it runs a function,
+  the server cannot ask for another (`client_functions::Run` returns no answer).
+* **Host memory may be protected.** Before the kernel, or a library not instrumented,
+  touches managed or pinned memory of the program, go through `ManagedMemory`. A
+  system call on a protected page fails with `EFAULT`; it does not fault. The usual
+  ones are replaced in `SystemCalls.cpp`; the client itself must not use those names
+  while it holds an order number (deadlock), hence `syscall` in the communicator and in the log.
+* **A transport touches the memory of the program only by copying it.** Protected pages cannot be
+  registered with an adapter. Libraries such as UCX have threads of their own, which call `read` and
+  the like: these go through `SystemCalls.cpp`, and must not wait for a lock held during a
+  transfer (`Extents` in `AddressSpace.cpp`).
+* **A page becomes accessible only when its content is complete.** Otherwise another thread reads
+  half of it, and its changes are lost. Write behind the protection (`Behind` in `AddressSpace.cpp`).
+* **A capture of a stream is fragile.** While one is in progress (`graph_memory::NoCapture()`
+  is false) the server must not allocate without `cudaThreadExchangeStreamCaptureMode`, nor
+  wait for the device: the capture of the program would fail. An array for a captured function
+  is a `Link`, exchanged at each launch: see `Call::On`.
+* **Signal handler and page faults**: no allocation, no locks that the interrupted
+  code could hold.
+* **State shared by the server and its plugins must be defined in one library.** A
+  function-local static in a header becomes two objects.
+* **CUDA versions differ.** No `#if` on versions in the core. In overrides, check that
+  12.0 and 13.x compile. The server may run with an older runtime than the toolkit it
+  was built with, such as that of PyTorch: there, call a recent function by name and
+  never take its address, or the plugin does not load.
+* **An unsupported case returns an error and prints one warning.** It never returns
+  success, and never guesses.
+* The client must build without CUDA libraries, on ARM64 and on macOS.
+
+## Security
+
+The server runs code for its clients. Never weaken a check to make a test pass, never
+fall back to an unprotected connection, never listen on a public address in examples
+or tests without `authenticate` or `encrypt`. Do not commit keys. Sizes that arrive
+from the network must be checked before they are used.
+
+## Style
+
+C++17, 4 spaces, 120 columns, no trailing whitespace (CI rejects it). Names and
+comments in English; a comment says why, not what. Keep the documentation in step:
+figures are drawn by `docs/figures/diagrams.py` and `charts.py`; numbers live in
+`docs/data`, and are measured, never estimated.

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 478" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>TensorFlow programs, Tesla V100</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">TensorFlow programs, Tesla V100</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Native</text>
+<rect x="101.2" y="38" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="122.2" y="48" font-size="12" fill="#191919" text-anchor="start">InfiniBand, RDMA</text>
+<rect x="250.4" y="38" width="12" height="12" rx="3" fill="#ee7fac"/>
+<text x="271.4" y="48" font-size="12" fill="#191919" text-anchor="start">Gigabit Ethernet</text>
+<path d="M190 64 V442" stroke="#e6e6e6" stroke-width="1"/>
+<text x="190" y="458" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M295 64 V442" stroke="#e6e6e6" stroke-width="1"/>
+<text x="295" y="458" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<path d="M400 64 V442" stroke="#e6e6e6" stroke-width="1"/>
+<text x="400" y="458" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<path d="M505 64 V442" stroke="#e6e6e6" stroke-width="1"/>
+<text x="505" y="458" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<path d="M610 64 V442" stroke="#e6e6e6" stroke-width="1"/>
+<text x="610" y="458" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<path d="M715 64 V442" stroke="#e6e6e6" stroke-width="1"/>
+<text x="715" y="458" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<path d="M820 64 V442" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="458" font-size="11" fill="#666666" text-anchor="middle">6</text>
+<text x="820" y="474" font-size="11" fill="#666666" text-anchor="end">seconds</text>
+<text x="180" y="105" font-size="12" fill="#191919" text-anchor="end">tensors</text>
+<path d="M190 74 h30.65 q4 0 4 4 v8 q0 4 -4 4 h-30.65 z" fill="#257de0"/>
+<text x="230.65" y="86" font-size="11" fill="#191919" text-anchor="start">0.33</text>
+<path d="M190 92 h35.9 q4 0 4 4 v8 q0 4 -4 4 h-35.9 z" fill="#00b894"/>
+<text x="235.9" y="104" font-size="11" fill="#191919" text-anchor="start">0.38</text>
+<path d="M190 110 h56.9 q4 0 4 4 v8 q0 4 -4 4 h-56.9 z" fill="#ee7fac"/>
+<text x="256.9" y="122" font-size="11" fill="#191919" text-anchor="start">0.58</text>
+<text x="180" y="179" font-size="12" fill="#191919" text-anchor="end">convolution_gradients</text>
+<path d="M190 148 h57.95 q4 0 4 4 v8 q0 4 -4 4 h-57.95 z" fill="#257de0"/>
+<text x="257.95" y="160" font-size="11" fill="#191919" text-anchor="start">0.59</text>
+<path d="M190 166 h73.7 q4 0 4 4 v8 q0 4 -4 4 h-73.7 z" fill="#00b894"/>
+<text x="273.7" y="178" font-size="11" fill="#191919" text-anchor="start">0.74</text>
+<path d="M190 184 h342.5 q4 0 4 4 v8 q0 4 -4 4 h-342.5 z" fill="#ee7fac"/>
+<text x="542.5" y="196" font-size="11" fill="#191919" text-anchor="start">3.30</text>
+<text x="180" y="253" font-size="12" fill="#191919" text-anchor="end">compiled_xla</text>
+<path d="M190 222 h14.9 q4 0 4 4 v8 q0 4 -4 4 h-14.9 z" fill="#257de0"/>
+<text x="214.9" y="234" font-size="11" fill="#191919" text-anchor="start">0.18</text>
+<path d="M190 240 h18.05 q4 0 4 4 v8 q0 4 -4 4 h-18.05 z" fill="#00b894"/>
+<text x="218.05" y="252" font-size="11" fill="#191919" text-anchor="start">0.21</text>
+<path d="M190 258 h41.15 q4 0 4 4 v8 q0 4 -4 4 h-41.15 z" fill="#ee7fac"/>
+<text x="241.15" y="270" font-size="11" fill="#191919" text-anchor="start">0.43</text>
+<text x="180" y="327" font-size="12" fill="#191919" text-anchor="end">train_keras</text>
+<path d="M190 296 h237.5 q4 0 4 4 v8 q0 4 -4 4 h-237.5 z" fill="#257de0"/>
+<text x="437.5" y="308" font-size="11" fill="#191919" text-anchor="start">2.30</text>
+<path d="M190 314 h252.2 q4 0 4 4 v8 q0 4 -4 4 h-252.2 z" fill="#00b894"/>
+<text x="452.2" y="326" font-size="11" fill="#191919" text-anchor="start">2.44</text>
+<path d="M190 332 h593.45 q4 0 4 4 v8 q0 4 -4 4 h-593.45 z" fill="#ee7fac"/>
+<text x="793.45" y="344" font-size="11" fill="#191919" text-anchor="start">5.69</text>
+<text x="180" y="401" font-size="12" fill="#191919" text-anchor="end">recurrent</text>
+<path d="M190 370 h17 q4 0 4 4 v8 q0 4 -4 4 h-17 z" fill="#257de0"/>
+<text x="217" y="382" font-size="11" fill="#191919" text-anchor="start">0.20</text>
+<path d="M190 388 h17 q4 0 4 4 v8 q0 4 -4 4 h-17 z" fill="#00b894"/>
+<text x="217" y="400" font-size="11" fill="#191919" text-anchor="start">0.20</text>
+<path d="M190 406 h22.25 q4 0 4 4 v8 q0 4 -4 4 h-22.25 z" fill="#ee7fac"/>
+<text x="222.25" y="418" font-size="11" fill="#191919" text-anchor="start">0.25</text></svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Deployment scenarios</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><rect x="680" y="60" width="290" height="300" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="825" y="82" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">GPU server</text>
+<text x="825" y="98" font-size="12" fill="#666666" text-anchor="middle">gvirtus-backend</text>
+<rect x="710" y="125" width="230" height="60" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="825" y="160" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Session per client</text>
+<path d="M825 185 L825 216" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="710" y="218" width="230" height="50" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="825" y="248" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">CUDA libraries</text>
+<path d="M825 268 L825 292" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="710" y="294" width="230" height="44" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="825" y="321" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">GPU</text>
+<rect x="30" y="24" width="270" height="62" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="165" y="45" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Remoting</text>
+<text x="165" y="61" font-size="12" fill="#666666" text-anchor="middle">cluster node without GPU</text>
+<text x="165" y="76" font-size="12" fill="#666666" text-anchor="middle">Ethernet or InfiniBand</text>
+<path d="M300 53 L708 140" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" marker-start="url(#start)"/>
+<rect x="30" y="98" width="270" height="62" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="165" y="119" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Virtualization</text>
+<text x="165" y="135" font-size="12" fill="#666666" text-anchor="middle">KVM guest on the same host</text>
+<text x="165" y="150" font-size="12" fill="#666666" text-anchor="middle">virtual network</text>
+<path d="M300 127 L708 147" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" marker-start="url(#start)"/>
+<rect x="30" y="172" width="270" height="62" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="165" y="193" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Containers</text>
+<text x="165" y="209" font-size="12" fill="#666666" text-anchor="middle">Docker, without GPU access</text>
+<text x="165" y="224" font-size="12" fill="#666666" text-anchor="middle">container bridge</text>
+<path d="M300 201 L708 154" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" marker-start="url(#start)"/>
+<rect x="30" y="246" width="270" height="62" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="165" y="267" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Single-board computers</text>
+<text x="165" y="283" font-size="12" fill="#666666" text-anchor="middle">Raspberry Pi, ARM64 Linux</text>
+<text x="165" y="298" font-size="12" fill="#666666" text-anchor="middle">Ethernet or Wi-Fi</text>
+<path d="M300 275 L708 161" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" marker-start="url(#start)"/>
+<rect x="30" y="320" width="270" height="62" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="165" y="341" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Workstations</text>
+<text x="165" y="357" font-size="12" fill="#666666" text-anchor="middle">laptop, also macOS</text>
+<text x="165" y="372" font-size="12" fill="#666666" text-anchor="middle">SSH tunnel or TLS</text>
+<path d="M300 349 L708 168" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" marker-start="url(#start)"/></svg>

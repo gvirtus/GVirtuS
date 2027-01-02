@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 444" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Copies of 64 MiB where client and server are on one machine</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Copies of 64 MiB where client and server are on one machine</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">To the device</text>
+<rect x="148.1" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="169.1" y="48" font-size="12" fill="#191919" text-anchor="start">To the host</text>
+<path d="M230 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="230" y="424" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M328.333 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="328.333" y="424" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<path d="M426.667 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="426.667" y="424" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<path d="M525 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="525" y="424" font-size="11" fill="#666666" text-anchor="middle">30</text>
+<path d="M623.333 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="623.333" y="424" font-size="11" fill="#666666" text-anchor="middle">40</text>
+<path d="M721.667 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="721.667" y="424" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<path d="M820 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="424" font-size="11" fill="#666666" text-anchor="middle">60</text>
+<text x="820" y="440" font-size="11" fill="#666666" text-anchor="end">GB/s</text>
+<text x="220" y="96" font-size="12" fill="#191919" text-anchor="end">Native, RTX 4080</text>
+<path d="M230 74 h258.402 q4 0 4 4 v8 q0 4 -4 4 h-258.402 z" fill="#257de0"/>
+<text x="498.402" y="86" font-size="11" fill="#191919" text-anchor="start">26.7</text>
+<path d="M230 92 h253.8 q4 0 4 4 v8 q0 4 -4 4 h-253.8 z" fill="#f47230"/>
+<text x="493.8" y="104" font-size="11" fill="#191919" text-anchor="start">26.2</text>
+<text x="220" y="152" font-size="12" fill="#191919" text-anchor="end">Same machine, RTX 4080</text>
+<path d="M230 130 h107.107 q4 0 4 4 v8 q0 4 -4 4 h-107.107 z" fill="#257de0"/>
+<text x="347.107" y="142" font-size="11" fill="#191919" text-anchor="start">11.3</text>
+<path d="M230 148 h92.8574 q4 0 4 4 v8 q0 4 -4 4 h-92.8574 z" fill="#f47230"/>
+<text x="332.857" y="160" font-size="11" fill="#191919" text-anchor="start">9.8</text>
+<text x="220" y="208" font-size="12" fill="#191919" text-anchor="end">Container, RTX 4080</text>
+<path d="M230 186 h115.377 q4 0 4 4 v8 q0 4 -4 4 h-115.377 z" fill="#257de0"/>
+<text x="355.377" y="198" font-size="11" fill="#191919" text-anchor="start">12.1</text>
+<path d="M230 204 h88.7028 q4 0 4 4 v8 q0 4 -4 4 h-88.7028 z" fill="#f47230"/>
+<text x="328.703" y="216" font-size="11" fill="#191919" text-anchor="start">9.4</text>
+<text x="220" y="264" font-size="12" fill="#191919" text-anchor="end">Virtual machine, RTX 4080</text>
+<path d="M230 242 h1.02562 q1.02562 0 1.02562 1.02562 v13.9488 q0 1.02562 -1.02562 1.02562 h-1.02562 z" fill="#257de0"/>
+<text x="238.051" y="254" font-size="11" fill="#191919" text-anchor="start">0.2</text>
+<path d="M230 260 h2.99523 q2.99523 0 2.99523 2.99523 v10.0095 q0 2.99523 -2.99523 2.99523 h-2.99523 z" fill="#f47230"/>
+<text x="241.99" y="272" font-size="11" fill="#191919" text-anchor="start">0.6</text>
+<text x="220" y="320" font-size="12" fill="#191919" text-anchor="end">Native, RTX PRO 6000</text>
+<path d="M230 298 h520.884 q4 0 4 4 v8 q0 4 -4 4 h-520.884 z" fill="#257de0"/>
+<text x="760.884" y="310" font-size="11" fill="#191919" text-anchor="start">53.4</text>
+<path d="M230 316 h509.123 q4 0 4 4 v8 q0 4 -4 4 h-509.123 z" fill="#f47230"/>
+<text x="749.123" y="328" font-size="11" fill="#191919" text-anchor="start">52.2</text>
+<text x="220" y="376" font-size="12" fill="#191919" text-anchor="end">Same machine, RTX PRO 6000</text>
+<path d="M230 354 h158.063 q4 0 4 4 v8 q0 4 -4 4 h-158.063 z" fill="#257de0"/>
+<text x="398.063" y="366" font-size="11" fill="#191919" text-anchor="start">16.5</text>
+<path d="M230 372 h122.378 q4 0 4 4 v8 q0 4 -4 4 h-122.378 z" fill="#f47230"/>
+<text x="362.378" y="384" font-size="11" fill="#191919" text-anchor="start">12.9</text></svg>

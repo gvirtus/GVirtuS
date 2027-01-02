@@ -1,34 +1,70 @@
 include_directories(include)
 
-if(NOT ${PROJECT_NAME} STREQUAL "gvirtus-common")
-    include_directories(${GVIRTUS_HOME}/include)
-    link_directories(${GVIRTUS_HOME}/lib)
-endif()
-
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DGVIRTUS_HOME=\\\"${GVIRTUS_HOME}\\\"")
-set(CMAKE_SKIP_RPATH ON)
-
-# Include the support to external projects
-include(ExternalProject)
-
-# Set the external install location
-set(EXTERNAL_INSTALL_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/external)
-
-ExternalProject_Add(log4cplus
-        URL https://kumisystems.dl.sourceforge.net/project/log4cplus/log4cplus-stable/2.0.5/log4cplus-2.0.5.tar.gz
-        TIMEOUT 360
-        BUILD_IN_SOURCE 1
-        CONFIGURE_COMMAND ./configure --prefix=${EXTERNAL_INSTALL_LOCATION} CFLAGS=-fPIC CPPFLAGS=-I${EXTERNAL_INSTALL_LOCATION}/include/ LDFLAGS=-L${EXTERNAL_INSTALL_LOCATION}/lib/
-        BUILD_COMMAND make
-        INSTALL_COMMAND make install
-        )
-set(LIBLOG4CPLUS ${EXTERNAL_INSTALL_LOCATION}/lib/liblog4cplus.so)
-if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
-    set(LIBLOG4CPLUS ${EXTERNAL_INSTALL_LOCATION}/lib/liblog4cplus.dylib)
+# Installed libraries find each other without LD_LIBRARY_PATH.
+set(CMAKE_BUILD_WITH_INSTALL_RPATH OFF)
+if(APPLE)
+    set(CMAKE_INSTALL_RPATH "@loader_path;@loader_path/..;@loader_path/../lib")
+else()
+    set(CMAKE_INSTALL_RPATH "$ORIGIN:$ORIGIN/..:$ORIGIN/../lib")
 endif()
-include_directories(${EXTERNAL_INSTALL_LOCATION}/include)
+
+# log4cplus: use the system package when available, otherwise build a private copy.
+include(ExternalProject)
+set(EXTERNAL_INSTALL_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/external)
+option(GVIRTUS_USE_SYSTEM_LOG4CPLUS "Prefer an installed log4cplus" ON)
+if(GVIRTUS_USE_SYSTEM_LOG4CPLUS)
+    find_path(LOG4CPLUS_INCLUDE_DIR log4cplus/initializer.h)
+    find_library(LOG4CPLUS_LIBRARY log4cplus)
+endif()
+if(LOG4CPLUS_INCLUDE_DIR AND LOG4CPLUS_LIBRARY)
+    message(STATUS "Using system log4cplus: ${LOG4CPLUS_LIBRARY}")
+    set(LIBLOG4CPLUS ${LOG4CPLUS_LIBRARY})
+    include_directories(${LOG4CPLUS_INCLUDE_DIR})
+    add_custom_target(log4cplus)
+    set(GVIRTUS_BUNDLED_LOG4CPLUS OFF)
+else()
+    set(GVIRTUS_BUNDLED_LOG4CPLUS ON)
+    set(LIBLOG4CPLUS ${EXTERNAL_INSTALL_LOCATION}/lib/${CMAKE_SHARED_LIBRARY_PREFIX}log4cplus${CMAKE_SHARED_LIBRARY_SUFFIX})
+    ExternalProject_Add(log4cplus
+            URL https://github.com/log4cplus/log4cplus/releases/download/REL_2_0_8/log4cplus-2.0.8.tar.gz
+                https://downloads.sourceforge.net/project/log4cplus/log4cplus-stable/2.0.8/log4cplus-2.0.8.tar.gz
+            URL_HASH SHA256=cdc3c738e00be84d8d03b580816b9f12628ecc1d71e1395080c802615d2d9ced
+            TIMEOUT 360
+            CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=${EXTERNAL_INSTALL_LOCATION}
+                       -DCMAKE_INSTALL_LIBDIR=lib
+                       -DCMAKE_BUILD_TYPE=Release
+                       -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+                       -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+                       -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+                       -DLOG4CPLUS_BUILD_TESTING=OFF
+                       -DLOG4CPLUS_BUILD_LOGGINGSERVER=OFF
+                       -DLOG4CPLUS_ENABLE_DECORATED_LIBRARY_NAME=OFF
+                       -DUNICODE=OFF
+                       -DWITH_UNIT_TESTS=OFF
+            BUILD_BYPRODUCTS ${LIBLOG4CPLUS})
+    file(MAKE_DIRECTORY ${EXTERNAL_INSTALL_LOCATION}/include)
+    include_directories(${EXTERNAL_INSTALL_LOCATION}/include)
+endif()
+
+# nlohmann/json: header only, fetched once at configure time and verified.
+find_path(NLOHMANN_JSON_INCLUDE_DIR nlohmann/json.hpp)
+if(NOT NLOHMANN_JSON_INCLUDE_DIR)
+    set(GVIRTUS_BUNDLED_JSON ON)
+    file(DOWNLOAD https://github.com/nlohmann/json/releases/download/v3.7.3/json.hpp
+            ${CMAKE_CURRENT_BINARY_DIR}/include/nlohmann/json.hpp
+            EXPECTED_HASH SHA256=3b5d2b8f8282b80557091514d8ab97e27f9574336c804ee666fda673a9b59926)
+    include_directories(${CMAKE_CURRENT_BINARY_DIR}/include)
+else()
+    include_directories(${NLOHMANN_JSON_INCLUDE_DIR})
+endif()
+
+# std::filesystem lives in a separate archive before GCC 9.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
+    set(GVIRTUS_FILESYSTEM_LIBRARY stdc++fs)
+endif()
 
 find_package(Threads REQUIRED)
 

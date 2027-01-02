@@ -16,7 +16,7 @@ namespace gvirtus::communicators {
 class Endpoint_Rdma : public Endpoint {
 private:
     std::string _address;
-    std::uint16_t _port;
+    std::uint16_t _port = 0;
 
 public:
     Endpoint_Rdma() = default;

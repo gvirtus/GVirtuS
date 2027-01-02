@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 444" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Copies of 256 MiB, Tesla V100, by connection</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Copies of 256 MiB, Tesla V100, by connection</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">To the device</text>
+<rect x="148.1" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="169.1" y="48" font-size="12" fill="#191919" text-anchor="start">To the host</text>
+<path d="M190 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="190" y="424" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M280 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="280" y="424" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<path d="M370 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="370" y="424" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<path d="M460 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="460" y="424" font-size="11" fill="#666666" text-anchor="middle">6</text>
+<path d="M550 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="550" y="424" font-size="11" fill="#666666" text-anchor="middle">8</text>
+<path d="M640 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="640" y="424" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<path d="M730 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="730" y="424" font-size="11" fill="#666666" text-anchor="middle">12</text>
+<path d="M820 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="424" font-size="11" fill="#666666" text-anchor="middle">14</text>
+<text x="820" y="440" font-size="11" fill="#666666" text-anchor="end">GB/s</text>
+<text x="180" y="96" font-size="12" fill="#191919" text-anchor="end">Native</text>
+<path d="M190 74 h554.36 q4 0 4 4 v8 q0 4 -4 4 h-554.36 z" fill="#257de0"/>
+<text x="754.36" y="86" font-size="11" fill="#191919" text-anchor="start">12.41</text>
+<path d="M190 92 h589.01 q4 0 4 4 v8 q0 4 -4 4 h-589.01 z" fill="#f47230"/>
+<text x="789.01" y="104" font-size="11" fill="#191919" text-anchor="start">13.18</text>
+<text x="180" y="152" font-size="12" fill="#191919" text-anchor="end">Same machine, TCP</text>
+<path d="M190 130 h520.025 q4 0 4 4 v8 q0 4 -4 4 h-520.025 z" fill="#257de0"/>
+<text x="720.025" y="142" font-size="11" fill="#191919" text-anchor="start">11.64</text>
+<path d="M190 148 h553.46 q4 0 4 4 v8 q0 4 -4 4 h-553.46 z" fill="#f47230"/>
+<text x="753.46" y="160" font-size="11" fill="#191919" text-anchor="start">12.39</text>
+<text x="180" y="208" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA</text>
+<path d="M190 186 h286.241 q4 0 4 4 v8 q0 4 -4 4 h-286.241 z" fill="#257de0"/>
+<text x="486.241" y="198" font-size="11" fill="#191919" text-anchor="start">6.45</text>
+<path d="M190 204 h286.255 q4 0 4 4 v8 q0 4 -4 4 h-286.255 z" fill="#f47230"/>
+<text x="486.255" y="216" font-size="11" fill="#191919" text-anchor="start">6.45</text>
+<text x="180" y="264" font-size="12" fill="#191919" text-anchor="end">InfiniBand, UCX</text>
+<path d="M190 242 h281.399 q4 0 4 4 v8 q0 4 -4 4 h-281.399 z" fill="#257de0"/>
+<text x="481.399" y="254" font-size="11" fill="#191919" text-anchor="start">6.34</text>
+<path d="M190 260 h280.747 q4 0 4 4 v8 q0 4 -4 4 h-280.747 z" fill="#f47230"/>
+<text x="480.747" y="272" font-size="11" fill="#191919" text-anchor="start">6.33</text>
+<text x="180" y="320" font-size="12" fill="#191919" text-anchor="end">InfiniBand, TCP</text>
+<path d="M190 298 h273.267 q4 0 4 4 v8 q0 4 -4 4 h-273.267 z" fill="#257de0"/>
+<text x="473.267" y="310" font-size="11" fill="#191919" text-anchor="start">6.16</text>
+<path d="M190 316 h272.093 q4 0 4 4 v8 q0 4 -4 4 h-272.093 z" fill="#f47230"/>
+<text x="472.093" y="328" font-size="11" fill="#191919" text-anchor="start">6.14</text>
+<text x="180" y="376" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet</text>
+<path d="M190 354 h2.64825 q2.64825 0 2.64825 2.64825 v10.7035 q0 2.64825 -2.64825 2.64825 h-2.64825 z" fill="#257de0"/>
+<text x="201.297" y="366" font-size="11" fill="#191919" text-anchor="start">0.12</text>
+<path d="M190 372 h2.646 q2.646 0 2.646 2.646 v10.708 q0 2.646 -2.646 2.646 h-2.646 z" fill="#f47230"/>
+<text x="201.292" y="384" font-size="11" fill="#191919" text-anchor="start">0.12</text></svg>

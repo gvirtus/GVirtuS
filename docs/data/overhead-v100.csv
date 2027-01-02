@@ -1,0 +1,781 @@
+path,security,copies,metric,size,value,unit,minimum,maximum,runs
+native,none,-,query,0,6.501,us,5.722,6.571,5
+native,none,-,launch_sync,0,6.689,us,6.299,6.715,5
+native,none,-,launch_burst_1000,0,1.967,us,1.727,1.978,5
+native,none,-,h2d_pageable,4,0.0006,GB/s,0.0006,0.0006,5
+native,none,-,d2h_pageable,4,0.0005,GB/s,0.0005,0.0006,5
+native,none,-,h2d_pinned,4,0.0005,GB/s,0.0005,0.0005,5
+native,none,-,d2h_pinned,4,0.0006,GB/s,0.0006,0.0006,5
+native,none,-,h2d_pageable,16,0.0024,GB/s,0.0024,0.0025,5
+native,none,-,d2h_pageable,16,0.0021,GB/s,0.002,0.0021,5
+native,none,-,h2d_pinned,16,0.002,GB/s,0.002,0.0021,5
+native,none,-,d2h_pinned,16,0.0023,GB/s,0.0023,0.0025,5
+native,none,-,h2d_pageable,64,0.0096,GB/s,0.0094,0.0101,5
+native,none,-,d2h_pageable,64,0.0083,GB/s,0.0083,0.0086,5
+native,none,-,h2d_pinned,64,0.008,GB/s,0.008,0.0083,5
+native,none,-,d2h_pinned,64,0.0093,GB/s,0.0093,0.0098,5
+native,none,-,h2d_pageable,256,0.0381,GB/s,0.0377,0.0403,5
+native,none,-,d2h_pageable,256,0.0331,GB/s,0.0329,0.0341,5
+native,none,-,h2d_pinned,256,0.0321,GB/s,0.0317,0.0333,5
+native,none,-,d2h_pinned,256,0.0373,GB/s,0.037,0.0393,5
+native,none,-,h2d_pageable,1024,0.1475,GB/s,0.1462,0.1545,5
+native,none,-,d2h_pageable,1024,0.1293,GB/s,0.1283,0.1325,5
+native,none,-,h2d_pinned,1024,0.1229,GB/s,0.1226,0.129,5
+native,none,-,d2h_pinned,1024,0.149,GB/s,0.1477,0.1567,5
+native,none,-,h2d_pageable,4096,0.5267,GB/s,0.5235,0.542,5
+native,none,-,d2h_pageable,4096,0.4678,GB/s,0.4628,0.4939,5
+native,none,-,h2d_pinned,4096,0.4482,GB/s,0.4454,0.4668,5
+native,none,-,d2h_pinned,4096,0.5844,GB/s,0.5808,0.6122,5
+native,none,-,h2d_pageable,16384,1.4083,GB/s,1.3802,1.4289,5
+native,none,-,d2h_pageable,16384,1.3211,GB/s,1.2704,1.4081,5
+native,none,-,h2d_pinned,16384,1.264,GB/s,1.2415,1.2903,5
+native,none,-,d2h_pinned,16384,2.0561,GB/s,2.0508,2.119,5
+native,none,-,h2d_pageable,65536,2.4192,GB/s,2.3304,2.4464,5
+native,none,-,d2h_pageable,65536,2.5132,GB/s,2.5042,2.634,5
+native,none,-,h2d_pinned,65536,4.3876,GB/s,4.3762,4.5523,5
+native,none,-,d2h_pinned,65536,5.6008,GB/s,5.5893,5.7831,5
+native,none,-,h2d_pageable,262144,3.4122,GB/s,3.3863,3.4226,5
+native,none,-,d2h_pageable,262144,3.2259,GB/s,3.2118,3.3752,5
+native,none,-,h2d_pinned,262144,8.4935,GB/s,8.4705,8.6496,5
+native,none,-,d2h_pinned,262144,9.8356,GB/s,9.8328,10.0055,5
+native,none,-,h2d_pageable,1048576,3.7273,GB/s,3.6945,3.7316,5
+native,none,-,d2h_pageable,1048576,3.4073,GB/s,3.3743,3.5681,5
+native,none,-,h2d_pinned,1048576,11.0797,GB/s,11.078,11.1418,5
+native,none,-,d2h_pinned,1048576,12.0888,GB/s,12.081,12.1477,5
+native,none,-,h2d_pageable,4194304,4.8749,GB/s,4.8102,4.8807,5
+native,none,-,d2h_pageable,4194304,4.3034,GB/s,4.2715,4.5609,5
+native,none,-,h2d_pinned,4194304,12.0496,GB/s,12.0489,12.0649,5
+native,none,-,d2h_pinned,4194304,12.8898,GB/s,12.8877,12.9059,5
+native,none,-,h2d_pageable,16777216,5.2987,GB/s,5.2258,5.3093,5
+native,none,-,d2h_pageable,16777216,4.6024,GB/s,4.5586,4.9004,5
+native,none,-,h2d_pinned,16777216,12.3149,GB/s,12.3144,12.3184,5
+native,none,-,d2h_pinned,16777216,13.101,GB/s,13.0994,13.104,5
+native,none,-,h2d_pageable,67108864,5.0127,GB/s,4.9252,5.0173,5
+native,none,-,d2h_pageable,67108864,4.683,GB/s,4.6204,4.9956,5
+native,none,-,h2d_pinned,67108864,12.3897,GB/s,12.3894,12.3906,5
+native,none,-,d2h_pinned,67108864,13.1632,GB/s,13.1631,13.164,5
+native,none,-,h2d_pageable,268435456,4.959,GB/s,4.9048,4.9764,5
+native,none,-,d2h_pageable,268435456,4.7045,GB/s,4.6593,5.0193,5
+native,none,-,h2d_pinned,268435456,12.4081,GB/s,12.4061,12.4084,5
+native,none,-,d2h_pinned,268435456,13.1785,GB/s,13.1783,13.1786,5
+native,none,-,nbody_10_steps,65536,176.457,ms,176.324,176.708,5
+InfiniBand RDMA,authenticate,overlapped,query,0,12.089,us,11.455,12.115,5
+InfiniBand RDMA,authenticate,overlapped,launch_sync,0,11.254,us,11.09,11.399,5
+InfiniBand RDMA,authenticate,overlapped,launch_burst_1000,0,2.787,us,2.697,2.818,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,4,0.0004,GB/s,0.0004,0.0004,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,4,0.0004,GB/s,0.0004,0.0004,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,16,0.0014,GB/s,0.0014,0.0015,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,16,0.0013,GB/s,0.0012,0.0013,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,16,0.0014,GB/s,0.0014,0.0015,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,16,0.0013,GB/s,0.0012,0.0013,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,64,0.0057,GB/s,0.0056,0.0058,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,64,0.005,GB/s,0.005,0.0052,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,64,0.0057,GB/s,0.0056,0.0058,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,64,0.005,GB/s,0.005,0.0052,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,256,0.0227,GB/s,0.0224,0.023,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,256,0.0198,GB/s,0.0196,0.0205,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,256,0.0227,GB/s,0.0222,0.023,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,256,0.0198,GB/s,0.0196,0.0205,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,1024,0.0863,GB/s,0.085,0.0868,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,1024,0.0756,GB/s,0.0755,0.0789,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,1024,0.0861,GB/s,0.0849,0.0869,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,1024,0.0757,GB/s,0.0756,0.0788,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,4096,0.2913,GB/s,0.2845,0.2921,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,4096,0.2562,GB/s,0.2539,0.264,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,4096,0.2906,GB/s,0.2829,0.2921,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,4096,0.2567,GB/s,0.2544,0.2641,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,16384,0.7163,GB/s,0.7027,0.7339,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,16384,0.6639,GB/s,0.6497,0.7035,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,16384,0.7168,GB/s,0.703,0.7337,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,16384,0.6652,GB/s,0.651,0.7029,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,65536,1.2474,GB/s,1.2362,1.3166,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,65536,1.2192,GB/s,1.2002,1.3115,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,65536,1.2453,GB/s,1.2345,1.3157,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,65536,1.2181,GB/s,1.2006,1.3109,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,262144,2.1875,GB/s,2.1528,2.3374,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,262144,2.3183,GB/s,2.1249,2.589,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,262144,2.1835,GB/s,2.1558,2.3402,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,262144,2.3168,GB/s,2.1202,2.5712,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,1048576,4.2919,GB/s,4.253,4.35,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,1048576,4.2541,GB/s,4.0767,4.3839,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,1048576,4.2849,GB/s,4.2598,4.3652,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,1048576,4.2365,GB/s,4.0799,4.3966,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,4194304,5.5735,GB/s,5.5642,5.6267,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,4194304,5.5676,GB/s,5.4948,5.6396,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,4194304,5.5747,GB/s,5.5623,5.6256,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,4194304,5.5676,GB/s,5.4963,5.6407,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,16777216,5.8404,GB/s,5.8307,5.8652,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,16777216,5.9558,GB/s,5.9467,5.9745,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,16777216,5.8346,GB/s,5.823,5.8624,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,16777216,5.9601,GB/s,5.9496,5.9766,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,67108864,6.3315,GB/s,6.3276,6.3398,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,67108864,4.9251,GB/s,4.8369,5.4824,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,67108864,6.3323,GB/s,6.3288,6.3414,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,67108864,5.0175,GB/s,4.931,5.6896,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pageable,268435456,6.4773,GB/s,6.4755,6.4795,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pageable,268435456,5.127,GB/s,4.9641,5.1694,5
+InfiniBand RDMA,authenticate,overlapped,h2d_pinned,268435456,6.4782,GB/s,6.4769,6.4783,5
+InfiniBand RDMA,authenticate,overlapped,d2h_pinned,268435456,5.1391,GB/s,5.0364,5.4174,5
+InfiniBand RDMA,authenticate,overlapped,nbody_10_steps,65536,178.466,ms,177.789,178.77,5
+InfiniBand RDMA,encrypt,overlapped,query,0,14.599,us,14.108,14.789,5
+InfiniBand RDMA,encrypt,overlapped,launch_sync,0,13.813,us,13.411,13.869,5
+InfiniBand RDMA,encrypt,overlapped,launch_burst_1000,0,3.553,us,3.486,3.623,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,16,0.0012,GB/s,0.0012,0.0012,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,16,0.0011,GB/s,0.0011,0.0011,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,16,0.0012,GB/s,0.0012,0.0012,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,16,0.0011,GB/s,0.001,0.0011,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,64,0.0047,GB/s,0.0046,0.0048,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,64,0.0042,GB/s,0.0041,0.0044,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,64,0.0047,GB/s,0.0046,0.0048,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,64,0.0043,GB/s,0.0041,0.0044,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,256,0.0185,GB/s,0.0183,0.019,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,256,0.0167,GB/s,0.0165,0.0172,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,256,0.0185,GB/s,0.0183,0.019,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,256,0.0167,GB/s,0.0165,0.0172,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,1024,0.0697,GB/s,0.0686,0.0714,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,1024,0.0632,GB/s,0.0629,0.0652,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,1024,0.0697,GB/s,0.0686,0.0713,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,1024,0.0631,GB/s,0.0627,0.0649,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,4096,0.2265,GB/s,0.2237,0.2311,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,4096,0.2051,GB/s,0.2039,0.2114,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,4096,0.2264,GB/s,0.2234,0.2307,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,4096,0.2058,GB/s,0.2038,0.2118,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,16384,0.5084,GB/s,0.4965,0.5172,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,16384,0.4861,GB/s,0.4772,0.504,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,16384,0.5058,GB/s,0.4926,0.5157,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,16384,0.4848,GB/s,0.4772,0.5017,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,65536,0.8178,GB/s,0.788,0.8215,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,65536,0.7877,GB/s,0.777,0.8187,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,65536,0.8157,GB/s,0.7877,0.8203,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,65536,0.7876,GB/s,0.7773,0.8197,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,262144,1.0589,GB/s,1.0258,1.1006,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,262144,1.1162,GB/s,1.061,1.2139,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,262144,1.0646,GB/s,1.027,1.1027,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,262144,1.1215,GB/s,1.0612,1.2035,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,1048576,2.1453,GB/s,2.011,2.1761,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,1048576,2.0977,GB/s,2.0742,2.2646,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,1048576,2.1471,GB/s,2.0128,2.1797,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,1048576,2.1002,GB/s,2.0735,2.2653,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,4194304,2.8639,GB/s,2.6157,2.9443,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,4194304,2.6808,GB/s,2.5947,2.7766,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,4194304,2.8459,GB/s,2.6091,2.9478,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,4194304,2.6792,GB/s,2.5945,2.7907,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,16777216,3.0358,GB/s,2.8381,3.0826,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,16777216,2.8835,GB/s,2.8357,2.9699,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,16777216,3.0222,GB/s,2.8614,3.0561,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,16777216,2.8607,GB/s,2.7965,2.9112,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,67108864,3.1224,GB/s,3.0708,3.1355,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,67108864,2.354,GB/s,2.3476,2.4574,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,67108864,3.1023,GB/s,3.0701,3.1154,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,67108864,2.3539,GB/s,2.3469,2.4637,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pageable,268435456,3.1543,GB/s,3.122,3.1684,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pageable,268435456,2.3936,GB/s,2.3881,2.4192,5
+InfiniBand RDMA,encrypt,overlapped,h2d_pinned,268435456,3.1372,GB/s,3.1221,3.1514,5
+InfiniBand RDMA,encrypt,overlapped,d2h_pinned,268435456,2.3974,GB/s,2.3923,2.42,5
+InfiniBand RDMA,encrypt,overlapped,nbody_10_steps,65536,186.292,ms,185.013,186.963,5
+TCP over InfiniBand,authenticate,overlapped,query,0,29.102,us,28.308,77.836,5
+TCP over InfiniBand,authenticate,overlapped,launch_sync,0,39.253,us,37.923,48.101,5
+TCP over InfiniBand,authenticate,overlapped,launch_burst_1000,0,3.092,us,3.04,3.133,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,4,0.0001,GB/s,0.0001,0.0002,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,16,0.0004,GB/s,0.0003,0.0004,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,16,0.0006,GB/s,0.0005,0.0006,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,16,0.0004,GB/s,0.0003,0.0006,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,16,0.0006,GB/s,0.0005,0.0006,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,64,0.0017,GB/s,0.0009,0.0024,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,64,0.0022,GB/s,0.0022,0.0023,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,64,0.0017,GB/s,0.0016,0.0024,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,64,0.0022,GB/s,0.0022,0.0023,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,256,0.006,GB/s,0.005,0.0067,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,256,0.0089,GB/s,0.0088,0.009,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,256,0.0067,GB/s,0.0065,0.0069,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,256,0.0088,GB/s,0.0087,0.009,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,1024,0.0242,GB/s,0.0081,0.0265,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,1024,0.0347,GB/s,0.0345,0.0353,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,1024,0.0265,GB/s,0.0252,0.0281,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,1024,0.0342,GB/s,0.0338,0.0345,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,4096,0.1128,GB/s,0.1112,0.1134,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,4096,0.128,GB/s,0.1158,0.129,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,4096,0.1104,GB/s,0.1096,0.1132,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,4096,0.1291,GB/s,0.0928,0.1294,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,16384,0.3416,GB/s,0.3078,0.37,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,16384,0.2809,GB/s,0.2757,0.2999,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,16384,0.3236,GB/s,0.309,0.3398,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,16384,0.2869,GB/s,0.2742,0.2973,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,65536,0.7627,GB/s,0.728,0.7723,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,65536,0.6677,GB/s,0.6187,0.6891,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,65536,0.7668,GB/s,0.7544,0.7738,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,65536,0.6383,GB/s,0.5908,0.661,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,262144,1.858,GB/s,1.6364,1.9018,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,262144,1.6662,GB/s,1.2479,1.8993,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,262144,1.8417,GB/s,1.6645,1.8841,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,262144,1.4535,GB/s,1.2455,1.754,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,1048576,2.8193,GB/s,2.3538,2.9121,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,1048576,2.5813,GB/s,2.1102,2.753,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,1048576,2.923,GB/s,2.4008,3.0702,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,1048576,2.6084,GB/s,2.345,2.6951,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,4194304,3.4761,GB/s,3.2139,3.5794,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,4194304,3.1616,GB/s,3.0521,3.6757,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,4194304,3.0842,GB/s,2.8601,3.5839,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,4194304,3.5827,GB/s,2.9791,3.6968,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,16777216,3.8654,GB/s,2.8082,3.9568,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,16777216,3.328,GB/s,2.7156,4.1166,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,16777216,3.9449,GB/s,3.495,4.2101,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,16777216,3.8266,GB/s,3.1191,4.0672,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,67108864,3.9368,GB/s,3.0546,4.4937,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,67108864,3.4487,GB/s,2.463,3.9184,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,67108864,4.0663,GB/s,2.8852,4.4529,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,67108864,3.6656,GB/s,3.4315,3.9067,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pageable,268435456,4.2673,GB/s,4.1367,4.4383,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pageable,268435456,3.7748,GB/s,3.3139,3.9485,5
+TCP over InfiniBand,authenticate,overlapped,h2d_pinned,268435456,4.1669,GB/s,3.9697,4.4471,5
+TCP over InfiniBand,authenticate,overlapped,d2h_pinned,268435456,3.7784,GB/s,3.3292,3.7947,5
+TCP over InfiniBand,authenticate,overlapped,nbody_10_steps,65536,187.46,ms,182.833,189.574,5
+TCP over InfiniBand,encrypt,overlapped,query,0,32.943,us,32.28,33.122,5
+TCP over InfiniBand,encrypt,overlapped,launch_sync,0,47.449,us,42.308,67.42,5
+TCP over InfiniBand,encrypt,overlapped,launch_burst_1000,0,4.092,us,3.857,4.192,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,16,0.0004,GB/s,0.0003,0.0004,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,16,0.0005,GB/s,0.0005,0.0005,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,16,0.0004,GB/s,0.0003,0.0005,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,16,0.0005,GB/s,0.0005,0.0005,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,64,0.0015,GB/s,0.0014,0.0018,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,64,0.002,GB/s,0.002,0.002,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,64,0.0014,GB/s,0.0012,0.0015,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,64,0.002,GB/s,0.002,0.002,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,256,0.0057,GB/s,0.0044,0.0062,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,256,0.0079,GB/s,0.0078,0.0079,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,256,0.0054,GB/s,0.0046,0.0062,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,256,0.0079,GB/s,0.0078,0.008,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,1024,0.0222,GB/s,0.0172,0.0233,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,1024,0.0306,GB/s,0.0301,0.0308,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,1024,0.0181,GB/s,0.0171,0.0215,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,1024,0.0305,GB/s,0.0302,0.0307,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,4096,0.1017,GB/s,0.0636,0.1035,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,4096,0.1099,GB/s,0.085,0.1111,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,4096,0.1021,GB/s,0.0859,0.1103,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,4096,0.1098,GB/s,0.1079,0.1116,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,16384,0.2604,GB/s,0.256,0.2999,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,16384,0.2587,GB/s,0.2564,0.2719,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,16384,0.2649,GB/s,0.2512,0.2694,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,16384,0.2553,GB/s,0.2518,0.2716,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,65536,0.5743,GB/s,0.5073,0.5864,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,65536,0.4812,GB/s,0.4693,0.5105,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,65536,0.5833,GB/s,0.3305,0.6359,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,65536,0.4712,GB/s,0.4349,0.5272,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,262144,1.0924,GB/s,1.0437,1.0956,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,262144,0.9872,GB/s,0.9359,1.0475,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,262144,1.0809,GB/s,1.0388,1.0822,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,262144,1.0582,GB/s,0.9208,1.0742,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,1048576,1.7185,GB/s,1.6923,1.7647,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,1048576,1.6147,GB/s,1.5878,1.6847,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,1048576,1.716,GB/s,1.6924,1.7251,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,1048576,1.6396,GB/s,1.4279,1.6454,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,4194304,2.0041,GB/s,1.7107,2.0277,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,4194304,1.9671,GB/s,1.8998,2.0013,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,4194304,1.9625,GB/s,1.8468,2.0031,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,4194304,1.9589,GB/s,1.9426,2.0898,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,16777216,1.8641,GB/s,1.8093,1.9026,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,16777216,1.7737,GB/s,1.7645,1.8051,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,16777216,1.8617,GB/s,1.8335,1.8993,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,16777216,1.771,GB/s,1.7493,1.8009,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,67108864,1.9317,GB/s,1.8813,1.9742,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,67108864,1.6252,GB/s,1.6103,1.6553,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,67108864,1.8826,GB/s,1.8557,1.9395,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,67108864,1.6293,GB/s,1.2037,1.646,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pageable,268435456,1.9041,GB/s,1.8389,1.9277,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pageable,268435456,1.6077,GB/s,1.5962,1.6172,5
+TCP over InfiniBand,encrypt,overlapped,h2d_pinned,268435456,1.8949,GB/s,1.8386,1.9184,5
+TCP over InfiniBand,encrypt,overlapped,d2h_pinned,268435456,1.605,GB/s,1.5939,1.6479,5
+TCP over InfiniBand,encrypt,overlapped,nbody_10_steps,65536,186.458,ms,185.96,187.346,5
+TCP on the same machine,none,overlapped,query,0,23.305,us,22.057,23.495,5
+TCP on the same machine,none,overlapped,launch_sync,0,22.763,us,21.784,23.112,5
+TCP on the same machine,none,overlapped,launch_burst_1000,0,3.215,us,3.017,3.285,5
+TCP on the same machine,none,overlapped,h2d_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,none,overlapped,d2h_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,none,overlapped,h2d_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,none,overlapped,d2h_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,none,overlapped,h2d_pageable,16,0.0007,GB/s,0.0007,0.0008,5
+TCP on the same machine,none,overlapped,d2h_pageable,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,none,overlapped,h2d_pinned,16,0.0007,GB/s,0.0007,0.0008,5
+TCP on the same machine,none,overlapped,d2h_pinned,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,none,overlapped,h2d_pageable,64,0.0029,GB/s,0.0028,0.003,5
+TCP on the same machine,none,overlapped,d2h_pageable,64,0.0028,GB/s,0.0027,0.0029,5
+TCP on the same machine,none,overlapped,h2d_pinned,64,0.0029,GB/s,0.0028,0.003,5
+TCP on the same machine,none,overlapped,d2h_pinned,64,0.0028,GB/s,0.0028,0.0029,5
+TCP on the same machine,none,overlapped,h2d_pageable,256,0.0115,GB/s,0.0113,0.012,5
+TCP on the same machine,none,overlapped,d2h_pageable,256,0.0111,GB/s,0.0109,0.0115,5
+TCP on the same machine,none,overlapped,h2d_pinned,256,0.0114,GB/s,0.0113,0.012,5
+TCP on the same machine,none,overlapped,d2h_pinned,256,0.011,GB/s,0.0109,0.0115,5
+TCP on the same machine,none,overlapped,h2d_pageable,1024,0.0452,GB/s,0.0448,0.0471,5
+TCP on the same machine,none,overlapped,d2h_pageable,1024,0.0432,GB/s,0.043,0.0447,5
+TCP on the same machine,none,overlapped,h2d_pinned,1024,0.0453,GB/s,0.0448,0.047,5
+TCP on the same machine,none,overlapped,d2h_pinned,1024,0.0433,GB/s,0.043,0.0442,5
+TCP on the same machine,none,overlapped,h2d_pageable,4096,0.1731,GB/s,0.1702,0.1787,5
+TCP on the same machine,none,overlapped,d2h_pageable,4096,0.1606,GB/s,0.1595,0.165,5
+TCP on the same machine,none,overlapped,h2d_pinned,4096,0.1725,GB/s,0.1697,0.1789,5
+TCP on the same machine,none,overlapped,d2h_pinned,4096,0.16,GB/s,0.1596,0.1648,5
+TCP on the same machine,none,overlapped,h2d_pageable,16384,0.5087,GB/s,0.5032,0.5472,5
+TCP on the same machine,none,overlapped,d2h_pageable,16384,0.5286,GB/s,0.5192,0.5405,5
+TCP on the same machine,none,overlapped,h2d_pinned,16384,0.509,GB/s,0.498,0.5429,5
+TCP on the same machine,none,overlapped,d2h_pinned,16384,0.5264,GB/s,0.52,0.5426,5
+TCP on the same machine,none,overlapped,h2d_pageable,65536,1.1193,GB/s,1.1046,1.1382,5
+TCP on the same machine,none,overlapped,d2h_pageable,65536,1.091,GB/s,1.0807,1.1312,5
+TCP on the same machine,none,overlapped,h2d_pinned,65536,1.1158,GB/s,1.1086,1.1391,5
+TCP on the same machine,none,overlapped,d2h_pinned,65536,1.0954,GB/s,1.0546,1.131,5
+TCP on the same machine,none,overlapped,h2d_pageable,262144,2.9322,GB/s,2.9033,2.9646,5
+TCP on the same machine,none,overlapped,d2h_pageable,262144,2.6632,GB/s,2.6094,3.077,5
+TCP on the same machine,none,overlapped,h2d_pinned,262144,2.9455,GB/s,2.9192,2.9639,5
+TCP on the same machine,none,overlapped,d2h_pinned,262144,2.6633,GB/s,2.6055,3.0687,5
+TCP on the same machine,none,overlapped,h2d_pageable,1048576,5.063,GB/s,4.998,5.1264,5
+TCP on the same machine,none,overlapped,d2h_pageable,1048576,3.8854,GB/s,3.7989,4.6778,5
+TCP on the same machine,none,overlapped,h2d_pinned,1048576,5.0636,GB/s,4.9598,5.1442,5
+TCP on the same machine,none,overlapped,d2h_pinned,1048576,3.8887,GB/s,3.7899,4.699,5
+TCP on the same machine,none,overlapped,h2d_pageable,4194304,5.933,GB/s,5.7749,6.0022,5
+TCP on the same machine,none,overlapped,d2h_pageable,4194304,4.5089,GB/s,4.3944,5.4775,5
+TCP on the same machine,none,overlapped,h2d_pinned,4194304,5.9343,GB/s,5.7616,6.0172,5
+TCP on the same machine,none,overlapped,d2h_pinned,4194304,4.5076,GB/s,4.4073,5.4863,5
+TCP on the same machine,none,overlapped,h2d_pageable,16777216,5.6198,GB/s,5.5076,5.6639,5
+TCP on the same machine,none,overlapped,d2h_pageable,16777216,4.8291,GB/s,4.7206,5.417,5
+TCP on the same machine,none,overlapped,h2d_pinned,16777216,5.5333,GB/s,5.4145,5.7093,5
+TCP on the same machine,none,overlapped,d2h_pinned,16777216,4.8831,GB/s,4.7197,5.3596,5
+TCP on the same machine,none,overlapped,h2d_pageable,67108864,5.2673,GB/s,5.1759,5.4114,5
+TCP on the same machine,none,overlapped,d2h_pageable,67108864,5.2644,GB/s,5.1109,5.3778,5
+TCP on the same machine,none,overlapped,h2d_pinned,67108864,5.2088,GB/s,5.0925,5.2329,5
+TCP on the same machine,none,overlapped,d2h_pinned,67108864,5.308,GB/s,5.1568,5.3798,5
+TCP on the same machine,none,overlapped,h2d_pageable,268435456,5.2277,GB/s,5.1399,5.364,5
+TCP on the same machine,none,overlapped,d2h_pageable,268435456,5.4495,GB/s,5.2834,5.4762,5
+TCP on the same machine,none,overlapped,h2d_pinned,268435456,5.2681,GB/s,5.192,5.3921,5
+TCP on the same machine,none,overlapped,d2h_pinned,268435456,5.462,GB/s,5.3123,5.5203,5
+TCP on the same machine,none,overlapped,nbody_10_steps,65536,175.11,ms,174.819,175.326,5
+TCP on the same machine,authenticate,overlapped,query,0,22.19,us,22.106,23.454,5
+TCP on the same machine,authenticate,overlapped,launch_sync,0,21.998,us,21.83,23.538,5
+TCP on the same machine,authenticate,overlapped,launch_burst_1000,0,3.076,us,3.039,3.306,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,64,0.0029,GB/s,0.0028,0.003,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,64,0.0028,GB/s,0.0027,0.0029,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,64,0.0029,GB/s,0.0028,0.003,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,64,0.0028,GB/s,0.0028,0.0029,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,256,0.0114,GB/s,0.0112,0.0118,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,256,0.0111,GB/s,0.0109,0.0114,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,256,0.0114,GB/s,0.0113,0.0118,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,256,0.0111,GB/s,0.011,0.0114,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,1024,0.0464,GB/s,0.044,0.047,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,1024,0.0441,GB/s,0.0426,0.0449,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,1024,0.0462,GB/s,0.0453,0.0471,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,1024,0.0441,GB/s,0.043,0.0445,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,4096,0.1755,GB/s,0.1708,0.1776,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,4096,0.1646,GB/s,0.1598,0.1653,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,4096,0.1758,GB/s,0.1708,0.1787,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,4096,0.1647,GB/s,0.161,0.1667,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,16384,0.5313,GB/s,0.5188,0.5563,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,16384,0.5318,GB/s,0.5134,0.5374,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,16384,0.5273,GB/s,0.5151,0.5484,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,16384,0.5279,GB/s,0.5167,0.5366,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,65536,1.1385,GB/s,1.1182,1.1508,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,65536,1.1384,GB/s,1.1115,1.1561,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,65536,1.1356,GB/s,1.1107,1.1545,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,65536,1.1329,GB/s,1.102,1.1566,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,262144,2.9373,GB/s,2.9298,2.9934,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,262144,3.1061,GB/s,2.6662,3.1399,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,262144,2.9497,GB/s,2.9417,3.0009,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,262144,3.0749,GB/s,2.6683,3.1442,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,1048576,5.0926,GB/s,4.931,5.2099,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,1048576,4.7583,GB/s,3.9089,4.7863,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,1048576,5.1014,GB/s,4.9199,5.1842,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,1048576,4.7658,GB/s,3.8877,4.8146,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,4194304,5.7496,GB/s,5.674,6.0098,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,4194304,5.6424,GB/s,4.5631,5.6523,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,4194304,5.9827,GB/s,5.6639,6.0768,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,4194304,5.615,GB/s,4.5515,5.697,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,16777216,5.6297,GB/s,5.5028,5.7104,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,16777216,5.5098,GB/s,4.8661,5.5331,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,16777216,5.6405,GB/s,5.4754,5.7917,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,16777216,5.4773,GB/s,4.8949,5.4926,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,67108864,5.3398,GB/s,5.1345,5.3796,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,67108864,5.3719,GB/s,5.2266,5.4402,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,67108864,5.2248,GB/s,5.1206,5.3569,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,67108864,5.418,GB/s,5.2945,5.4934,5
+TCP on the same machine,authenticate,overlapped,h2d_pageable,268435456,5.3397,GB/s,5.2122,5.3974,5
+TCP on the same machine,authenticate,overlapped,d2h_pageable,268435456,5.5196,GB/s,5.4606,5.5555,5
+TCP on the same machine,authenticate,overlapped,h2d_pinned,268435456,5.324,GB/s,5.148,5.3514,5
+TCP on the same machine,authenticate,overlapped,d2h_pinned,268435456,5.515,GB/s,5.5016,5.5853,5
+TCP on the same machine,authenticate,overlapped,nbody_10_steps,65536,174.84,ms,174.74,175.117,5
+TCP on the same machine,encrypt,overlapped,query,0,27.625,us,26.852,28.189,5
+TCP on the same machine,encrypt,overlapped,launch_sync,0,28.539,us,27.286,28.925,5
+TCP on the same machine,encrypt,overlapped,launch_burst_1000,0,4.118,us,3.954,4.255,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,4,0.0001,GB/s,0.0001,0.0002,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,4,0.0001,GB/s,0.0001,0.0002,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,16,0.0006,GB/s,0.0006,0.0006,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,16,0.0006,GB/s,0.0006,0.0006,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,16,0.0006,GB/s,0.0006,0.0006,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,16,0.0006,GB/s,0.0006,0.0006,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,64,0.0024,GB/s,0.0022,0.0024,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,64,0.0023,GB/s,0.0023,0.0024,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,64,0.0023,GB/s,0.0023,0.0024,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,64,0.0023,GB/s,0.0023,0.0024,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,256,0.0091,GB/s,0.009,0.0096,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,256,0.0091,GB/s,0.009,0.0095,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,256,0.0091,GB/s,0.0089,0.0096,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,256,0.0091,GB/s,0.0089,0.0095,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,1024,0.0361,GB/s,0.0353,0.0374,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,1024,0.0354,GB/s,0.0351,0.0372,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,1024,0.0356,GB/s,0.035,0.038,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,1024,0.0355,GB/s,0.0353,0.0373,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,4096,0.1332,GB/s,0.1329,0.1385,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,4096,0.1297,GB/s,0.1285,0.1346,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,4096,0.1341,GB/s,0.1299,0.1401,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,4096,0.1301,GB/s,0.1278,0.1346,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,16384,0.3983,GB/s,0.3828,0.4197,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,16384,0.3767,GB/s,0.3733,0.3915,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,16384,0.3923,GB/s,0.3862,0.4272,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,16384,0.3777,GB/s,0.3747,0.3895,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,65536,0.7108,GB/s,0.6868,0.805,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,65536,0.6921,GB/s,0.6822,0.7295,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,65536,0.7062,GB/s,0.6854,0.8167,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,65536,0.6925,GB/s,0.6848,0.7309,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,262144,1.4977,GB/s,1.4656,1.5258,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,262144,1.3948,GB/s,1.3871,1.5395,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,262144,1.4945,GB/s,1.4715,1.5329,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,262144,1.3964,GB/s,1.3779,1.5449,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,1048576,1.9985,GB/s,1.9711,2.0618,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,1048576,1.7994,GB/s,1.7766,2.04,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,1048576,1.9916,GB/s,1.9864,2.0509,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,1048576,1.8016,GB/s,1.7765,2.0383,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,4194304,2.1529,GB/s,2.1276,2.2181,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,4194304,1.9725,GB/s,1.9485,2.2013,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,4194304,2.1585,GB/s,2.1377,2.2218,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,4194304,1.95,GB/s,1.9305,2.2043,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,16777216,2.1066,GB/s,2.0869,2.1749,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,16777216,1.9816,GB/s,1.9574,2.1306,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,16777216,2.1071,GB/s,2.0934,2.1756,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,16777216,1.9808,GB/s,1.9687,2.136,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,67108864,2.0948,GB/s,2.072,2.1372,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,67108864,2.0098,GB/s,1.994,2.1076,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,67108864,2.106,GB/s,2.0767,2.1455,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,67108864,2.0231,GB/s,2.0027,2.1025,5
+TCP on the same machine,encrypt,overlapped,h2d_pageable,268435456,2.1056,GB/s,2.0924,2.1481,5
+TCP on the same machine,encrypt,overlapped,d2h_pageable,268435456,2.0306,GB/s,2.006,2.1101,5
+TCP on the same machine,encrypt,overlapped,h2d_pinned,268435456,2.0981,GB/s,2.089,2.1364,5
+TCP on the same machine,encrypt,overlapped,d2h_pinned,268435456,2.0334,GB/s,2.0047,2.1177,5
+TCP on the same machine,encrypt,overlapped,nbody_10_steps,65536,181.516,ms,180.683,193.06,5
+TCP over gigabit Ethernet,authenticate,overlapped,query,0,125.971,us,124.697,126.984,5
+TCP over gigabit Ethernet,authenticate,overlapped,launch_sync,0,213.657,us,196.956,216.819,5
+TCP over gigabit Ethernet,authenticate,overlapped,launch_burst_1000,0,3.077,us,3.018,3.091,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,4,0,GB/s,0,0,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,4,0,GB/s,0,0,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,4,0,GB/s,0,0,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,4,0,GB/s,0,0,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,16,0.0001,GB/s,0.0001,0.0001,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,16,0.0001,GB/s,0.0001,0.0001,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,16,0.0001,GB/s,0.0001,0.0001,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,16,0.0001,GB/s,0.0001,0.0001,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,64,0.0003,GB/s,0.0003,0.0004,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,64,0.0004,GB/s,0.0003,0.0005,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,64,0.0003,GB/s,0.0003,0.0004,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,64,0.0004,GB/s,0.0003,0.0005,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,256,0.0012,GB/s,0.0012,0.0013,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,256,0.001,GB/s,0.001,0.001,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,256,0.0014,GB/s,0.0012,0.0014,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,256,0.001,GB/s,0.001,0.0011,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,1024,0.0051,GB/s,0.0049,0.0057,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,1024,0.0041,GB/s,0.0041,0.0041,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,1024,0.0053,GB/s,0.0048,0.0056,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,1024,0.0041,GB/s,0.0041,0.0041,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,4096,0.0183,GB/s,0.0179,0.0193,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,4096,0.0162,GB/s,0.0162,0.0163,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,4096,0.0184,GB/s,0.0173,0.019,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,4096,0.0162,GB/s,0.0162,0.0162,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,16384,0.0449,GB/s,0.0427,0.0453,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,16384,0.0423,GB/s,0.0412,0.0424,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,16384,0.0445,GB/s,0.0433,0.0455,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,16384,0.0419,GB/s,0.041,0.0426,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,65536,0.0841,GB/s,0.0833,0.0848,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,65536,0.0848,GB/s,0.0822,0.0854,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,65536,0.0845,GB/s,0.0835,0.0854,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,65536,0.0854,GB/s,0.0837,0.0858,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,262144,0.1024,GB/s,0.1018,0.1028,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,262144,0.103,GB/s,0.1027,0.1083,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,262144,0.1022,GB/s,0.1019,0.1027,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,262144,0.103,GB/s,0.1028,0.1069,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,1048576,0.1135,GB/s,0.1133,0.1136,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,1048576,0.1134,GB/s,0.1132,0.1136,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,1048576,0.1136,GB/s,0.1134,0.1138,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,1048576,0.1134,GB/s,0.113,0.1136,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,4194304,0.1165,GB/s,0.1165,0.1167,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,4194304,0.1163,GB/s,0.1162,0.1165,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,4194304,0.1166,GB/s,0.1165,0.1166,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,4194304,0.1163,GB/s,0.1161,0.1165,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,16777216,0.1173,GB/s,0.1173,0.1173,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,16777216,0.1173,GB/s,0.1173,0.1173,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,16777216,0.1173,GB/s,0.1173,0.1173,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,16777216,0.1173,GB/s,0.1173,0.1173,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,67108864,0.1176,GB/s,0.1176,0.1176,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,67108864,0.1176,GB/s,0.1176,0.1176,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,67108864,0.1176,GB/s,0.1176,0.1176,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,67108864,0.1176,GB/s,0.1176,0.1176,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pageable,268435456,0.1177,GB/s,0.1177,0.1177,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pageable,268435456,0.1177,GB/s,0.1177,0.1177,5
+TCP over gigabit Ethernet,authenticate,overlapped,h2d_pinned,268435456,0.1177,GB/s,0.1177,0.1177,5
+TCP over gigabit Ethernet,authenticate,overlapped,d2h_pinned,268435456,0.1177,GB/s,0.1177,0.1177,5
+TCP over gigabit Ethernet,authenticate,overlapped,nbody_10_steps,65536,352.543,ms,352.367,353.172,5
+TCP over gigabit Ethernet,encrypt,overlapped,query,0,172.958,us,165.235,179.246,5
+TCP over gigabit Ethernet,encrypt,overlapped,launch_sync,0,229.925,us,220.753,231.147,5
+TCP over gigabit Ethernet,encrypt,overlapped,launch_burst_1000,0,3.77,us,3.756,4.323,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,4,0,GB/s,0,0,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,4,0,GB/s,0,0,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,4,0,GB/s,0,0,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,4,0,GB/s,0,0,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,16,0.0001,GB/s,0.0001,0.0001,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,16,0.0001,GB/s,0.0001,0.0001,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,16,0.0001,GB/s,0.0001,0.0001,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,16,0.0001,GB/s,0.0001,0.0001,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,64,0.0003,GB/s,0.0003,0.0003,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,64,0.0003,GB/s,0.0003,0.0003,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,64,0.0003,GB/s,0.0003,0.0003,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,64,0.0003,GB/s,0.0003,0.0003,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,256,0.0012,GB/s,0.0012,0.0013,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,256,0.001,GB/s,0.001,0.001,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,256,0.0011,GB/s,0.0011,0.0012,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,256,0.001,GB/s,0.001,0.001,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,1024,0.0046,GB/s,0.0044,0.0048,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,1024,0.0041,GB/s,0.004,0.0041,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,1024,0.0046,GB/s,0.0044,0.005,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,1024,0.0041,GB/s,0.004,0.0041,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,4096,0.017,GB/s,0.0162,0.0173,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,4096,0.0161,GB/s,0.0161,0.0162,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,4096,0.0169,GB/s,0.0164,0.0179,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,4096,0.0162,GB/s,0.0161,0.0162,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,16384,0.0429,GB/s,0.0425,0.0448,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,16384,0.0412,GB/s,0.0365,0.0418,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,16384,0.0427,GB/s,0.0419,0.0437,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,16384,0.0404,GB/s,0.0387,0.0407,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,65536,0.0779,GB/s,0.0772,0.081,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,65536,0.0722,GB/s,0.0693,0.0725,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,65536,0.0783,GB/s,0.0777,0.0804,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,65536,0.0719,GB/s,0.0697,0.0721,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,262144,0.1004,GB/s,0.0995,0.1004,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,262144,0.0984,GB/s,0.0966,0.0992,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,262144,0.0998,GB/s,0.0995,0.1001,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,262144,0.0988,GB/s,0.0961,0.0991,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,1048576,0.1126,GB/s,0.1124,0.113,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,1048576,0.1122,GB/s,0.1109,0.1126,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,1048576,0.1125,GB/s,0.1123,0.113,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,1048576,0.112,GB/s,0.111,0.1123,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,4194304,0.1163,GB/s,0.1162,0.1164,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,4194304,0.116,GB/s,0.1157,0.1162,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,4194304,0.1163,GB/s,0.1162,0.1164,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,4194304,0.1159,GB/s,0.1158,0.1161,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,16777216,0.1171,GB/s,0.117,0.1171,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,16777216,0.1171,GB/s,0.1171,0.1171,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,16777216,0.1171,GB/s,0.1171,0.1171,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,16777216,0.1171,GB/s,0.1171,0.1171,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,67108864,0.1174,GB/s,0.1174,0.1174,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,67108864,0.1174,GB/s,0.1174,0.1174,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,67108864,0.1174,GB/s,0.1174,0.1174,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,67108864,0.1174,GB/s,0.1174,0.1174,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pageable,268435456,0.1175,GB/s,0.1175,0.1175,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pageable,268435456,0.1175,GB/s,0.1175,0.1175,5
+TCP over gigabit Ethernet,encrypt,overlapped,h2d_pinned,268435456,0.1175,GB/s,0.1175,0.1175,5
+TCP over gigabit Ethernet,encrypt,overlapped,d2h_pinned,268435456,0.1175,GB/s,0.1175,0.1175,5
+TCP over gigabit Ethernet,encrypt,overlapped,nbody_10_steps,65536,355.023,ms,353.88,356.341,5
+InfiniBand RDMA,authenticate,staged,query,0,11.481,us,11.425,11.675,5
+InfiniBand RDMA,authenticate,staged,launch_sync,0,11.031,us,10.945,11.131,5
+InfiniBand RDMA,authenticate,staged,launch_burst_1000,0,2.719,us,2.675,2.742,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,4,0.0004,GB/s,0.0004,0.0004,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,4,0.0003,GB/s,0.0003,0.0003,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,4,0.0004,GB/s,0.0004,0.0004,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,4,0.0003,GB/s,0.0003,0.0003,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,16,0.0015,GB/s,0.0015,0.0015,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,16,0.0013,GB/s,0.0013,0.0013,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,16,0.0015,GB/s,0.0014,0.0015,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,16,0.0013,GB/s,0.0013,0.0013,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,64,0.0058,GB/s,0.0058,0.0059,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,64,0.0052,GB/s,0.0052,0.0052,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,64,0.0058,GB/s,0.0058,0.0059,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,64,0.0052,GB/s,0.0052,0.0052,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,256,0.0229,GB/s,0.0228,0.0231,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,256,0.0206,GB/s,0.0206,0.0207,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,256,0.023,GB/s,0.0228,0.0232,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,256,0.0206,GB/s,0.0205,0.0207,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,1024,0.0873,GB/s,0.0868,0.088,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,1024,0.0781,GB/s,0.0779,0.0787,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,1024,0.0856,GB/s,0.0848,0.086,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,1024,0.0768,GB/s,0.0764,0.077,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,4096,0.2843,GB/s,0.2831,0.289,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,4096,0.2595,GB/s,0.258,0.2605,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,4096,0.2841,GB/s,0.2835,0.2897,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,4096,0.2594,GB/s,0.2585,0.2597,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,16384,0.7017,GB/s,0.6984,0.7302,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,16384,0.6827,GB/s,0.6685,0.686,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,16384,0.7003,GB/s,0.6974,0.7279,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,16384,0.6818,GB/s,0.6681,0.6868,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,65536,1.2214,GB/s,1.2141,1.2879,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,65536,1.269,GB/s,1.2415,1.2847,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,65536,1.2194,GB/s,1.2122,1.2834,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,65536,1.2675,GB/s,1.2419,1.2839,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,262144,1.5839,GB/s,1.5613,1.7327,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,262144,1.7921,GB/s,1.6959,1.8174,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,262144,1.5831,GB/s,1.5645,1.7356,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,262144,1.7849,GB/s,1.6929,1.8093,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,1048576,2.0741,GB/s,2.0259,2.1067,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,1048576,2.4378,GB/s,2.1881,2.4779,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,1048576,2.0681,GB/s,2.0455,2.1086,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,1048576,2.5171,GB/s,2.2716,2.5406,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,4194304,2.5092,GB/s,2.4983,2.5771,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,4194304,3.24,GB/s,2.8424,3.2979,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,4194304,2.5049,GB/s,2.4957,2.5766,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,4194304,3.287,GB/s,3.0688,3.4961,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,16777216,2.7913,GB/s,2.7472,2.8118,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,16777216,3.1795,GB/s,2.9379,3.2176,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,16777216,2.7862,GB/s,2.7435,2.8106,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,16777216,3.1667,GB/s,2.9419,3.2094,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,67108864,2.4802,GB/s,2.4606,2.6263,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,67108864,2.7286,GB/s,2.6271,2.7502,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,67108864,2.5004,GB/s,2.4653,2.6185,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,67108864,2.7127,GB/s,2.6412,2.7481,5
+InfiniBand RDMA,authenticate,staged,h2d_pageable,268435456,2.4794,GB/s,2.4694,2.6016,5
+InfiniBand RDMA,authenticate,staged,d2h_pageable,268435456,2.4883,GB/s,2.4191,2.6341,5
+InfiniBand RDMA,authenticate,staged,h2d_pinned,268435456,2.5037,GB/s,2.4662,2.5613,5
+InfiniBand RDMA,authenticate,staged,d2h_pinned,268435456,2.5217,GB/s,2.4477,2.5874,5
+InfiniBand RDMA,authenticate,staged,nbody_10_steps,65536,192.685,ms,189.306,193.839,5
+TCP over InfiniBand,authenticate,staged,query,0,28.629,us,27.91,33.632,5
+TCP over InfiniBand,authenticate,staged,launch_sync,0,38.069,us,27.407,38.657,5
+TCP over InfiniBand,authenticate,staged,launch_burst_1000,0,3.343,us,2.924,3.395,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,4,0.0001,GB/s,0,0.0001,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,4,0.0001,GB/s,0.0001,0.0001,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,16,0.0004,GB/s,0.0002,0.0004,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,16,0.0006,GB/s,0.0006,0.0006,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,16,0.0004,GB/s,0.0003,0.0004,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,16,0.0006,GB/s,0.0006,0.0006,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,64,0.0012,GB/s,0.0009,0.0017,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,64,0.0023,GB/s,0.0023,0.0023,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,64,0.0017,GB/s,0.001,0.0024,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,64,0.0023,GB/s,0.0023,0.0023,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,256,0.0061,GB/s,0.0037,0.0066,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,256,0.0091,GB/s,0.009,0.0094,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,256,0.0062,GB/s,0.0034,0.0067,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,256,0.0091,GB/s,0.0089,0.0093,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,1024,0.0236,GB/s,0.0163,0.0275,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,1024,0.0352,GB/s,0.0225,0.0356,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,1024,0.0193,GB/s,0.0165,0.0268,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,1024,0.0351,GB/s,0.0348,0.0358,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,4096,0.1143,GB/s,0.1113,0.1183,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,4096,0.1317,GB/s,0.1308,0.1332,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,4096,0.1152,GB/s,0.1135,0.1175,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,4096,0.1334,GB/s,0.1304,0.1348,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,16384,0.3307,GB/s,0.2795,0.3381,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,16384,0.2735,GB/s,0.2713,0.291,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,16384,0.2753,GB/s,0.2312,0.3498,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,16384,0.2755,GB/s,0.2525,0.3068,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,65536,0.8069,GB/s,0.7708,0.9096,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,65536,0.6656,GB/s,0.5578,0.6882,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,65536,0.8032,GB/s,0.6202,0.8988,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,65536,0.6712,GB/s,0.6677,0.6989,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,262144,1.6852,GB/s,1.2094,1.735,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,262144,1.2748,GB/s,1.2502,1.3316,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,262144,1.3527,GB/s,1.3111,1.7392,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,262144,1.0732,GB/s,1.0285,1.3153,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,1048576,2.0404,GB/s,1.4529,2.0793,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,1048576,1.4888,GB/s,1.4413,1.6556,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,1048576,2.1063,GB/s,1.6675,2.2003,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,1048576,1.5852,GB/s,1.4711,1.6483,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,4194304,2.376,GB/s,1.9574,2.7721,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,4194304,2.0253,GB/s,1.9067,2.0584,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,4194304,2.3905,GB/s,1.7671,2.4738,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,4194304,2.0957,GB/s,1.912,2.3574,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,16777216,2.3332,GB/s,1.9574,2.9935,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,16777216,2.2301,GB/s,1.933,2.3434,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,16777216,2.3766,GB/s,1.9331,2.9393,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,16777216,2.3028,GB/s,1.9021,2.4434,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,67108864,2.6645,GB/s,2.1093,2.807,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,67108864,2.1459,GB/s,2.0644,2.1918,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,67108864,2.6597,GB/s,1.916,2.8258,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,67108864,2.1651,GB/s,2.1233,2.1822,5
+TCP over InfiniBand,authenticate,staged,h2d_pageable,268435456,2.7024,GB/s,2.1638,2.8149,5
+TCP over InfiniBand,authenticate,staged,d2h_pageable,268435456,2.0868,GB/s,2.0619,2.0902,5
+TCP over InfiniBand,authenticate,staged,h2d_pinned,268435456,2.7001,GB/s,2.1268,2.8096,5
+TCP over InfiniBand,authenticate,staged,d2h_pinned,268435456,2.0744,GB/s,2.0324,2.0893,5
+TCP over InfiniBand,authenticate,staged,nbody_10_steps,65536,184.852,ms,183.241,185.602,5
+TCP on the same machine,authenticate,staged,query,0,22.294,us,22.177,23.555,5
+TCP on the same machine,authenticate,staged,launch_sync,0,22.186,us,21.689,22.892,5
+TCP on the same machine,authenticate,staged,launch_burst_1000,0,3.125,us,3.071,3.223,5
+TCP on the same machine,authenticate,staged,h2d_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,authenticate,staged,d2h_pageable,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,authenticate,staged,h2d_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,authenticate,staged,d2h_pinned,4,0.0002,GB/s,0.0002,0.0002,5
+TCP on the same machine,authenticate,staged,h2d_pageable,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,authenticate,staged,d2h_pageable,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,authenticate,staged,h2d_pinned,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,authenticate,staged,d2h_pinned,16,0.0007,GB/s,0.0007,0.0007,5
+TCP on the same machine,authenticate,staged,h2d_pageable,64,0.0028,GB/s,0.0027,0.0029,5
+TCP on the same machine,authenticate,staged,d2h_pageable,64,0.0028,GB/s,0.0027,0.0028,5
+TCP on the same machine,authenticate,staged,h2d_pinned,64,0.0028,GB/s,0.0028,0.0029,5
+TCP on the same machine,authenticate,staged,d2h_pinned,64,0.0028,GB/s,0.0027,0.0028,5
+TCP on the same machine,authenticate,staged,h2d_pageable,256,0.0113,GB/s,0.0111,0.0116,5
+TCP on the same machine,authenticate,staged,d2h_pageable,256,0.0112,GB/s,0.0109,0.0113,5
+TCP on the same machine,authenticate,staged,h2d_pinned,256,0.0113,GB/s,0.0111,0.0116,5
+TCP on the same machine,authenticate,staged,d2h_pinned,256,0.0112,GB/s,0.0108,0.0113,5
+TCP on the same machine,authenticate,staged,h2d_pageable,1024,0.0448,GB/s,0.0421,0.0455,5
+TCP on the same machine,authenticate,staged,d2h_pageable,1024,0.0441,GB/s,0.0424,0.0447,5
+TCP on the same machine,authenticate,staged,h2d_pinned,1024,0.0447,GB/s,0.0436,0.046,5
+TCP on the same machine,authenticate,staged,d2h_pinned,1024,0.0442,GB/s,0.0426,0.0446,5
+TCP on the same machine,authenticate,staged,h2d_pageable,4096,0.1716,GB/s,0.1689,0.1748,5
+TCP on the same machine,authenticate,staged,d2h_pageable,4096,0.1647,GB/s,0.1588,0.1658,5
+TCP on the same machine,authenticate,staged,h2d_pinned,4096,0.1753,GB/s,0.1694,0.1774,5
+TCP on the same machine,authenticate,staged,d2h_pinned,4096,0.1646,GB/s,0.1592,0.1658,5
+TCP on the same machine,authenticate,staged,h2d_pageable,16384,0.5197,GB/s,0.5132,0.5505,5
+TCP on the same machine,authenticate,staged,d2h_pageable,16384,0.5372,GB/s,0.5153,0.5414,5
+TCP on the same machine,authenticate,staged,h2d_pinned,16384,0.5294,GB/s,0.5191,0.5552,5
+TCP on the same machine,authenticate,staged,d2h_pinned,16384,0.5334,GB/s,0.5078,0.5426,5
+TCP on the same machine,authenticate,staged,h2d_pageable,65536,1.1364,GB/s,1.1325,1.347,5
+TCP on the same machine,authenticate,staged,d2h_pageable,65536,1.1279,GB/s,1.0574,1.1329,5
+TCP on the same machine,authenticate,staged,h2d_pinned,65536,1.1367,GB/s,1.1247,1.3458,5
+TCP on the same machine,authenticate,staged,d2h_pinned,65536,1.123,GB/s,1.072,1.129,5
+TCP on the same machine,authenticate,staged,h2d_pageable,262144,1.9093,GB/s,1.9022,2.4981,5
+TCP on the same machine,authenticate,staged,d2h_pageable,262144,2.0472,GB/s,1.8577,2.0528,5
+TCP on the same machine,authenticate,staged,h2d_pinned,262144,1.9166,GB/s,1.9016,2.5131,5
+TCP on the same machine,authenticate,staged,d2h_pinned,262144,2.0492,GB/s,1.8533,2.0733,5
+TCP on the same machine,authenticate,staged,h2d_pageable,1048576,2.2463,GB/s,2.2232,3.0587,5
+TCP on the same machine,authenticate,staged,d2h_pageable,1048576,2.5222,GB/s,2.2043,2.5363,5
+TCP on the same machine,authenticate,staged,h2d_pinned,1048576,2.232,GB/s,2.2196,3.0458,5
+TCP on the same machine,authenticate,staged,d2h_pinned,1048576,2.5408,GB/s,2.2544,2.5651,5
+TCP on the same machine,authenticate,staged,h2d_pageable,4194304,2.7637,GB/s,2.701,3.8198,5
+TCP on the same machine,authenticate,staged,d2h_pageable,4194304,3.1901,GB/s,2.7505,3.1966,5
+TCP on the same machine,authenticate,staged,h2d_pinned,4194304,2.7507,GB/s,2.7012,3.816,5
+TCP on the same machine,authenticate,staged,d2h_pinned,4194304,3.1847,GB/s,2.8474,3.2011,5
+TCP on the same machine,authenticate,staged,h2d_pageable,16777216,2.6299,GB/s,2.589,3.5323,5
+TCP on the same machine,authenticate,staged,d2h_pageable,16777216,2.7384,GB/s,2.5625,2.7821,5
+TCP on the same machine,authenticate,staged,h2d_pinned,16777216,2.6315,GB/s,2.5928,3.524,5
+TCP on the same machine,authenticate,staged,d2h_pinned,16777216,2.7618,GB/s,2.6032,2.8205,5
+TCP on the same machine,authenticate,staged,h2d_pageable,67108864,2.6118,GB/s,2.5756,3.5144,5
+TCP on the same machine,authenticate,staged,d2h_pageable,67108864,2.6034,GB/s,2.5089,2.6594,5
+TCP on the same machine,authenticate,staged,h2d_pinned,67108864,2.5974,GB/s,2.5817,3.4732,5
+TCP on the same machine,authenticate,staged,d2h_pinned,67108864,2.6109,GB/s,2.4952,2.669,5
+TCP on the same machine,authenticate,staged,h2d_pageable,268435456,2.6203,GB/s,2.5998,3.531,5
+TCP on the same machine,authenticate,staged,d2h_pageable,268435456,2.6266,GB/s,2.5133,2.6634,5
+TCP on the same machine,authenticate,staged,h2d_pinned,268435456,2.6246,GB/s,2.6,3.5256,5
+TCP on the same machine,authenticate,staged,d2h_pinned,268435456,2.6079,GB/s,2.5086,2.6689,5
+TCP on the same machine,authenticate,staged,nbody_10_steps,65536,179.745,ms,178.854,187.264,5

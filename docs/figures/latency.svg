@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 444" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Time of a call that waits, Tesla V100</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Time of a call that waits, Tesla V100</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Query</text>
+<rect x="94.5" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="115.5" y="48" font-size="12" fill="#191919" text-anchor="start">Launch and wait</text>
+<path d="M190 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="190" y="424" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M316 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="316" y="424" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<path d="M442 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="442" y="424" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<path d="M568 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="568" y="424" font-size="11" fill="#666666" text-anchor="middle">150</text>
+<path d="M694 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="694" y="424" font-size="11" fill="#666666" text-anchor="middle">200</text>
+<path d="M820 64 V408" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="424" font-size="11" fill="#666666" text-anchor="middle">250</text>
+<text x="820" y="440" font-size="11" fill="#666666" text-anchor="end">microseconds</text>
+<text x="180" y="96" font-size="12" fill="#191919" text-anchor="end">Native</text>
+<path d="M190 74 h12.7479 q4 0 4 4 v8 q0 4 -4 4 h-12.7479 z" fill="#257de0"/>
+<text x="212.748" y="86" font-size="11" fill="#191919" text-anchor="start">7</text>
+<path d="M190 92 h13.0478 q4 0 4 4 v8 q0 4 -4 4 h-13.0478 z" fill="#f47230"/>
+<text x="213.048" y="104" font-size="11" fill="#191919" text-anchor="start">7</text>
+<text x="180" y="152" font-size="12" fill="#191919" text-anchor="end">Same machine, TCP</text>
+<path d="M190 130 h59.1235 q4 0 4 4 v8 q0 4 -4 4 h-59.1235 z" fill="#257de0"/>
+<text x="259.123" y="142" font-size="11" fill="#191919" text-anchor="start">25</text>
+<path d="M190 148 h58.3902 q4 0 4 4 v8 q0 4 -4 4 h-58.3902 z" fill="#f47230"/>
+<text x="258.39" y="160" font-size="11" fill="#191919" text-anchor="start">25</text>
+<text x="180" y="208" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA</text>
+<path d="M190 186 h25.9552 q4 0 4 4 v8 q0 4 -4 4 h-25.9552 z" fill="#257de0"/>
+<text x="225.955" y="198" font-size="11" fill="#191919" text-anchor="start">12</text>
+<path d="M190 204 h26.1921 q4 0 4 4 v8 q0 4 -4 4 h-26.1921 z" fill="#f47230"/>
+<text x="226.192" y="216" font-size="11" fill="#191919" text-anchor="start">12</text>
+<text x="180" y="264" font-size="12" fill="#191919" text-anchor="end">InfiniBand, UCX</text>
+<path d="M190 242 h25.8998 q4 0 4 4 v8 q0 4 -4 4 h-25.8998 z" fill="#257de0"/>
+<text x="225.9" y="254" font-size="11" fill="#191919" text-anchor="start">12</text>
+<path d="M190 260 h24.5869 q4 0 4 4 v8 q0 4 -4 4 h-24.5869 z" fill="#f47230"/>
+<text x="224.587" y="272" font-size="11" fill="#191919" text-anchor="start">11</text>
+<text x="180" y="320" font-size="12" fill="#191919" text-anchor="end">InfiniBand, TCP</text>
+<path d="M190 298 h72.3686 q4 0 4 4 v8 q0 4 -4 4 h-72.3686 z" fill="#257de0"/>
+<text x="272.369" y="310" font-size="11" fill="#191919" text-anchor="start">30</text>
+<path d="M190 316 h110.511 q4 0 4 4 v8 q0 4 -4 4 h-110.511 z" fill="#f47230"/>
+<text x="310.511" y="328" font-size="11" fill="#191919" text-anchor="start">45</text>
+<text x="180" y="376" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet</text>
+<path d="M190 354 h322.617 q4 0 4 4 v8 q0 4 -4 4 h-322.617 z" fill="#257de0"/>
+<text x="522.617" y="366" font-size="11" fill="#191919" text-anchor="start">130</text>
+<path d="M190 372 h502.318 q4 0 4 4 v8 q0 4 -4 4 h-502.318 z" fill="#f47230"/>
+<text x="702.318" y="384" font-size="11" fill="#191919" text-anchor="start">201</text></svg>

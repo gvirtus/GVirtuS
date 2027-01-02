@@ -32,7 +32,6 @@
  *
  *
  */
-#define DEBUG
 #include "gvirtus/communicators/Buffer.h"
 
 using namespace std;
@@ -45,22 +44,21 @@ Buffer::Buffer(size_t initial_size, size_t block_size) {
   mOffset = 0;
   mpBuffer = NULL;
   mOwnBuffer = true;
-  if (mSize == 0) mSize = 0;
   if ((mSize = (mSize / mBlockSize) * mBlockSize) == 0) mSize = mBlockSize;
   if ((mpBuffer = (char *)malloc(mSize)) == NULL)
-    throw "Can't allocate memory.";
+    throw std::string("Buffer: Can't allocate memory.");
   mBackOffset = mLength;
 }
 
 Buffer::Buffer(const Buffer &orig) {
   mBlockSize = orig.mBlockSize;
   mLength = orig.mLength;
-  mSize = orig.mLength;
+  mSize = orig.mLength > 0 ? orig.mLength : 1;
   mOffset = orig.mOffset;
   mLength = orig.mLength;
   mOwnBuffer = true;
   if ((mpBuffer = (char *)malloc(mSize)) == NULL)
-    throw "Can't allocate memory.";
+    throw std::string("Buffer: Can't allocate memory.");
   memmove(mpBuffer, orig.mpBuffer, mLength);
   mBackOffset = mLength;
 }
@@ -72,7 +70,7 @@ Buffer::Buffer(istream &in) {
   mOffset = 0;
   mOwnBuffer = true;
   if ((mpBuffer = (char *)malloc(mSize)) == NULL)
-    throw "Can't allocate memory.";
+    throw std::string("Buffer: Can't allocate memory.");
   in.read(mpBuffer, mSize);
   mBackOffset = mLength;
 }
@@ -98,23 +96,23 @@ void Buffer::Reset() {
 }
 
 void Buffer::Reset(Communicator *c) {
-  c->Read((char *)&mLength, sizeof(size_t));
-#ifdef DEBUG
-  std::cout << "readed size of buffer " << mLength << std::endl;
-#endif
-  mOffset = 0;
-  mBackOffset = mLength;
-  if (mLength >= mSize) {
-    mSize = (mLength / mBlockSize + 1) * mBlockSize;
-    if ((mpBuffer = (char *)realloc(mpBuffer, mSize)) == NULL)
-      throw "Can't reallocate memory.";
+  size_t length = 0;
+  c->ReadExact((char *)&length, sizeof(size_t));
+  Reset();
+  if (length >= mSize) {
+    const size_t size = (length / mBlockSize + 1) * mBlockSize;
+    // The previous content is dead: free and allocate instead of realloc, which
+    // would copy it. On failure the buffer must stay valid.
+    char *grown = (char *)malloc(size);
+    if (grown == NULL) throw std::string("Buffer::Reset(*c): Can't allocate memory.");
+    if (mOwnBuffer) free(mpBuffer);
+    mpBuffer = grown;
+    mOwnBuffer = true;
+    mSize = size;
   }
-#ifdef DEBUG
-  for(int i = 0; i < mLength; i++)
-      printf("%c", mpBuffer[i]);
-  printf("\n");
-#endif
-  c->Read(mpBuffer, mLength);
+  c->ReadExact(mpBuffer, length);
+  mLength = length;
+  mBackOffset = length;
 }
 
 const char *const Buffer::GetBuffer() const { return mpBuffer; }

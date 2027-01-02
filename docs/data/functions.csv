@@ -1,0 +1,55 @@
+cuda,library,gpu,functions,differs,refused,same,same_nothing_written,status_only,not_deterministic,same_error,crashes_natively,not_exported,not_called
+12.0,cudart,GeForce RTX 4080 SUPER,349,0,7,147,168,1,0,26,0,0,0
+12.0,cuda,GeForce RTX 4080 SUPER,535,0,2,207,227,3,0,96,0,0,0
+12.0,nvml,GeForce RTX 4080 SUPER,286,0,0,57,20,49,0,145,11,2,2
+12.0,cublas,GeForce RTX 4080 SUPER,729,0,0,676,53,0,0,0,0,0,0
+12.0,cublasLt,GeForce RTX 4080 SUPER,44,0,0,21,23,0,0,0,0,0,0
+12.0,cudnn,GeForce RTX 4080 SUPER,220,0,0,115,97,0,6,2,0,0,0
+12.0,cufft,GeForce RTX 4080 SUPER,53,0,0,24,23,0,0,6,0,0,0
+12.0,curand,GeForce RTX 4080 SUPER,29,0,0,15,11,0,0,1,0,2,0
+12.0,cusolver,GeForce RTX 4080 SUPER,598,0,0,484,108,0,0,0,0,6,0
+12.0,cusparse,GeForce RTX 4080 SUPER,454,0,0,290,122,0,0,2,1,39,0
+12.0,npp,GeForce RTX 4080 SUPER,12509,0,0,12361,47,0,51,7,4,39,0
+12.0,nvjpeg,GeForce RTX 4080 SUPER,75,0,0,22,47,0,0,6,0,0,0
+12.8,cudart,Tesla V100,392,0,7,162,196,1,0,26,0,0,0
+12.8,cuda,Tesla V100,611,0,8,233,258,3,0,109,0,0,0
+12.8,nvml,Tesla V100,350,0,0,72,28,56,1,172,16,0,5
+12.8,cublas,Tesla V100,735,0,0,682,53,0,0,0,0,0,0
+12.8,cublasLt,Tesla V100,45,0,0,21,23,0,0,0,0,1,0
+12.8,cudnn,Tesla V100,218,0,1,114,95,0,6,2,0,0,0
+12.8,cufft,Tesla V100,55,0,0,25,25,0,0,5,0,0,0
+12.8,curand,Tesla V100,29,0,0,15,11,0,0,1,0,2,0
+12.8,cusolver,Tesla V100,606,0,0,457,106,0,0,32,5,6,0
+12.8,cusparse,Tesla V100,460,0,0,290,130,0,0,2,1,37,0
+12.8,npp,Tesla V100,12547,0,0,12436,47,0,44,7,6,7,0
+12.8,nvjpeg,Tesla V100,78,0,0,23,49,0,0,6,0,0,0
+12.8,cudart,RTX PRO 6000 Blackwell,392,0,7,163,194,1,0,27,0,0,0
+12.8,cuda,RTX PRO 6000 Blackwell,611,0,9,237,257,3,0,105,0,0,0
+12.8,nvml,RTX PRO 6000 Blackwell,350,0,0,74,34,58,0,163,16,0,5
+12.8,cudnn,RTX PRO 6000 Blackwell,235,0,0,129,98,0,6,2,0,0,0
+12.8,npp,RTX PRO 6000 Blackwell,12547,0,0,12431,47,0,48,8,6,7,0
+12.8,nvjpeg,RTX PRO 6000 Blackwell,78,0,0,23,49,0,0,6,0,0,0
+13.2,cudart,GeForce RTX 4080 SUPER,408,0,2,171,194,12,0,29,0,0,0
+13.2,cuda,GeForce RTX 4080 SUPER,661,0,8,250,272,14,0,117,0,0,0
+13.2,nvml,GeForce RTX 4080 SUPER,387,0,0,69,29,60,0,202,21,1,5
+13.2,cublas,GeForce RTX 4080 SUPER,747,0,0,688,59,0,0,0,0,0,0
+13.2,cublasLt,GeForce RTX 4080 SUPER,52,0,0,23,27,0,1,0,0,1,0
+13.2,cudnn,GeForce RTX 4080 SUPER,220,0,0,115,97,0,6,2,0,0,0
+13.2,cufft,GeForce RTX 4080 SUPER,56,0,0,24,27,0,0,5,0,0,0
+13.2,curand,GeForce RTX 4080 SUPER,29,0,0,15,11,0,0,1,0,2,0
+13.2,cusolver,GeForce RTX 4080 SUPER,612,0,0,486,114,0,0,2,4,6,0
+13.2,cusparse,GeForce RTX 4080 SUPER,467,0,0,290,130,0,0,5,5,37,0
+13.2,npp,GeForce RTX 4080 SUPER,8187,0,0,6445,23,0,25,13,6,1675,0
+13.2,nvjpeg,GeForce RTX 4080 SUPER,81,0,0,24,51,0,0,6,0,0,0
+13.5,cudart,RTX PRO 6000 Blackwell,411,0,2,173,195,12,0,29,0,0,0
+13.5,cuda,RTX PRO 6000 Blackwell,685,0,10,257,275,14,0,129,0,0,0
+13.5,nvml,RTX PRO 6000 Blackwell,413,0,2,79,39,60,2,207,19,0,5
+13.5,cublas,RTX PRO 6000 Blackwell,747,0,0,688,59,0,0,0,0,0,0
+13.5,cublasLt,RTX PRO 6000 Blackwell,54,0,0,19,26,0,7,1,0,1,0
+13.5,cudnn,RTX PRO 6000 Blackwell,235,0,0,129,98,0,6,2,0,0,0
+13.5,cufft,RTX PRO 6000 Blackwell,56,0,0,24,27,0,0,5,0,0,0
+13.5,curand,RTX PRO 6000 Blackwell,29,0,0,16,11,0,0,0,0,2,0
+13.5,cusolver,RTX PRO 6000 Blackwell,620,0,0,498,116,0,0,0,0,6,0
+13.5,cusparse,RTX PRO 6000 Blackwell,487,0,0,298,141,0,0,7,4,37,0
+13.5,npp,RTX PRO 6000 Blackwell,7753,0,0,6459,23,0,25,36,6,1204,0
+13.5,nvjpeg,RTX PRO 6000 Blackwell,81,0,0,24,51,0,0,6,0,0,0

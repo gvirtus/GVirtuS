@@ -1,0 +1,605 @@
+# Calls of the CUDA runtime. A line is a call, or C++ after "!". After "=>": what to
+# compare besides the status and the buffers. Names and values: cudart_values.h.
+# A step whose function is not in the header, or has another number of parameters, is
+# left out: two lines with the same name are for two versions.
+
+[device]
+cudaGetDeviceCount(I) => I[0] = 0
+cudaGetDevice(I)
+cudaSetDevice(0)
+cudaSetValidDevices(e.Given<int>("devices", {0}), 1)
+cudaDeviceGetAttribute(I, cudaDevAttrMaxPitch, 0) => api::attributes(e)
+cudaGetDeviceProperties(OUT(cudaDeviceProp), 0) => SHOW(cudaDeviceProp)
+cudaGetDeviceProperties_v2(OUT(cudaDeviceProp), 0) => SHOW(cudaDeviceProp)
+cudaChooseDevice(I, OUT(cudaDeviceProp))
+cudaDeviceGetPCIBusId((char *)I, 32, 0)
+cudaDeviceGetByPCIBusId(I + 16, (const char *)I)
+cudaDeviceGetCacheConfig((cudaFuncCache *)I)
+cudaDeviceSetCacheConfig(cudaFuncCachePreferL1)
+cudaDeviceGetCacheConfig((cudaFuncCache *)I)
+cudaDeviceGetSharedMemConfig((cudaSharedMemConfig *)I)
+cudaDeviceSetSharedMemConfig(cudaSharedMemBankSizeEightByte)
+cudaDeviceGetLimit(L, cudaLimitMallocHeapSize)
+cudaDeviceSetLimit(cudaLimitPrintfFifoSize, 1 << 20)
+cudaDeviceGetLimit(L, cudaLimitPrintfFifoSize)
+cudaCtxResetPersistingL2Cache()
+cudaDeviceGetStreamPriorityRange(I, I + 1)
+cudaDeviceGetTexture1DLinearMaxWidth(L, e.Given<cudaChannelFormatDesc>("channel", {api::channel()}), 0)
+cudaDeviceFlushGPUDirectRDMAWrites(cudaFlushGPUDirectRDMAWritesTargetCurrentDevice, cudaFlushGPUDirectRDMAWritesToOwner)
+cudaDeviceSynchronize()
+cudaGetDeviceFlags((unsigned *)I)
+cudaSetDeviceFlags(cudaDeviceScheduleBlockingSync)
+cudaGetDeviceFlags((unsigned *)I)
+cudaInitDevice(0, 0, 0)
+cudaDriverGetVersion(I)
+cudaRuntimeGetVersion(I)
+cudaMemGetInfo(L, L + 1) => e.Loosely(), L[0] = L[1] = 0
+cudaDeviceGetHostAtomicCapabilities((unsigned *)I, e.Given<cudaAtomicOperation>("operations", {(cudaAtomicOperation)0, (cudaAtomicOperation)1}), 2, 0)
+cudaDeviceGetNvSciSyncAttributes(H, 0, 0)
+cudaSetDevice(9999)
+
+[peers]
+cudaDeviceCanAccessPeer(I, 0, 0)
+cudaDeviceEnablePeerAccess(0, 0)
+cudaDeviceDisablePeerAccess(0)
+cudaDeviceGetP2PAttribute(I, cudaDevP2PAttrPerformanceRank, 0, 0)
+cudaDeviceGetP2PAtomicCapabilities((unsigned *)I, e.Given<cudaAtomicOperation>("operations", {(cudaAtomicOperation)0}), 1, 0, 0)
+cudaDeviceCanAccessPeer(I, 0, 1)
+cudaDeviceGetP2PAttribute(I, cudaDevP2PAttrPerformanceRank, 0, 1)
+
+[errors]
+cudaGetErrorName(cudaErrorInvalidValue)
+cudaGetErrorString(cudaErrorInvalidValue)
+cudaGetErrorName((cudaError_t)12345)
+cudaGetErrorString((cudaError_t)0)
+! cudaSetDevice(9999);
+cudaPeekAtLastError()
+! cudaSetDevice(9999);
+cudaGetLastError()
+cudaGetLastError()
+cudaCreateChannelDesc(32, 0, 0, 0, cudaChannelFormatKindFloat)
+cudaGetExportTable((const void **)&P, nullptr)
+cudaGetDriverEntryPoint("cuMemAlloc", &P, 0, (cudaDriverEntryPointQueryResult *)I) => e.Note(P != nullptr)
+cudaGetDriverEntryPoint("cuNoSuchFunction", &P, 0, (cudaDriverEntryPointQueryResult *)I) => e.Note(P != nullptr)
+cudaGetDriverEntryPointByVersion("cuMemAlloc", &P, 12000, 0, (cudaDriverEntryPointQueryResult *)I) => e.Note(P != nullptr)
+
+[streams]
+! D, H, I, L, U;
+cudaStreamCreate(&NEW(cudaStream_t, "stream"))
+cudaStreamGetFlags(STREAM, (unsigned *)I)
+cudaStreamGetPriority(STREAM, I)
+cudaStreamGetId(STREAM, U) => U[0] = 0
+cudaStreamGetDevice(STREAM, I)
+cudaStreamQuery(STREAM)
+cudaStreamIsCapturing(STREAM, (cudaStreamCaptureStatus *)I)
+cudaStreamSetAttribute(STREAM, cudaLaunchAttributePriority, OUT(cudaLaunchAttributeValue))
+cudaStreamGetAttribute(STREAM, cudaLaunchAttributePriority, OUT(cudaLaunchAttributeValue)) => SHOW(cudaLaunchAttributeValue)
+cudaStreamCreateWithFlags(&NEW(cudaStream_t, "stream2"), cudaStreamNonBlocking)
+cudaStreamGetFlags(OBJ(cudaStream_t, "stream2"), (unsigned *)I)
+cudaStreamCopyAttributes(OBJ(cudaStream_t, "stream2"), STREAM)
+cudaStreamCreateWithPriority(&NEW(cudaStream_t, "stream3"), 0, -1)
+cudaStreamGetPriority(OBJ(cudaStream_t, "stream3"), I)
+cudaEventCreate(&NEW(cudaEvent_t, "event"))
+cudaEventCreateWithFlags(&NEW(cudaEvent_t, "event2"), cudaEventBlockingSync)
+cudaEventRecord(EVENT, STREAM)
+cudaStreamWaitEvent(OBJ(cudaStream_t, "stream2"), EVENT, 0)
+cudaEventSynchronize(EVENT)
+cudaEventQuery(EVENT)
+cudaEventRecordWithFlags(OBJ(cudaEvent_t, "event2"), STREAM, 0)
+cudaStreamSynchronize(STREAM)
+cudaEventElapsedTime(R, EVENT, OBJ(cudaEvent_t, "event2")) => e.Note(R[0] >= 0), R[0] = 0
+cudaStreamAttachMemAsync(STREAM, api_symbol(2), 0, cudaMemAttachSingle)
+cudaEventDestroy(EVENT)
+cudaStreamDestroy(OBJ(cudaStream_t, "stream2"))
+
+[callbacks]
+! I[0] = I[1] = 0;
+cudaLaunchHostFunc(STREAM, api::called, I)
+cudaLaunchHostFunc_v2(STREAM, api::called, I, 0)
+cudaStreamAddCallback(STREAM, api::finished, I, 0)
+cudaStreamSynchronize(STREAM)
+
+[memory]
+cudaMalloc(&P, 1000) => e.Note(P != nullptr)
+cudaMemset(P, 5, 1000) => api::content(e, P, 1000)
+cudaFree(P)
+cudaFree(nullptr)
+cudaMallocPitch(&P, L, 100, 4) => e.Note(P != nullptr)
+cudaMemset2D(P, L[0], 3, 100, 4) => api::content(e, P, 100)
+cudaFree(P)
+cudaMalloc3D(OUT(cudaPitchedPtr), {100, 4, 2}) => e.Value(api::filled<cudaPitchedPtr>().pitch), e.Value(api::filled<cudaPitchedPtr>().ysize)
+cudaMemset3D(api::filled<cudaPitchedPtr>(), 9, {100, 4, 2}) => api::content(e, api::filled<cudaPitchedPtr>().ptr, 100)
+cudaMemset3DAsync(api::filled<cudaPitchedPtr>(), 8, {100, 4, 2}, STREAM)
+cudaFree(api::filled<cudaPitchedPtr>().ptr)
+cudaMalloc(&P, (size_t)1 << 50) => e.Note(P != nullptr)
+cudaMallocHost(&P, 4096) => e.Note(P != nullptr), memset(P, 6, 4096)
+cudaHostGetDevicePointer(&NEW(void *, "mapped"), P, 0) => api::content(e, NEW(void *, "mapped"), 4096)
+cudaHostGetFlags((unsigned *)I, P)
+cudaPointerGetAttributes(OUT(cudaPointerAttributes), P) => e.Value(api::filled<cudaPointerAttributes>().type), e.Note(api::filled<cudaPointerAttributes>().hostPointer == P)
+cudaFreeHost(P)
+cudaHostAlloc(&P, 4096, 0) => e.Note(P != nullptr)
+cudaHostGetFlags((unsigned *)I, P)
+cudaFreeHost(P)
+cudaHostAlloc(&P, 4096, cudaHostAllocWriteCombined | cudaHostAllocMapped) => e.Note(P != nullptr)
+cudaHostGetFlags((unsigned *)I, P)
+cudaFreeHost(P)
+cudaMallocManaged(&P, 4096, cudaMemAttachGlobal) => memset(P, 6, 4096)
+cudaMemset(P, 7, 100) => e.Contents<char>(P, 200)
+cudaMemAdvise(P, 4096, cudaMemAdviseSetReadMostly, api::Here())
+cudaMemRangeGetAttribute(I, 4, cudaMemRangeAttributeReadMostly, P, 4096)
+cudaMemRangeGetAttributes(e.Addresses("destinations", {I, I + 1}), e.Given<size_t>("bytes", {4, 4}), e.Given<cudaMemRangeAttribute>("attributes", {cudaMemRangeAttributeReadMostly, cudaMemRangeAttributeReadMostly}), 2, P, 4096)
+cudaMemPrefetchAsync(P, 4096, api::Here(), STREAM)
+cudaMemPrefetchAsync(P, 4096, api::Here(), 0, STREAM)
+cudaFree(P)
+cudaHostRegister(H, 16384, cudaHostRegisterMapped)
+cudaHostGetFlags((unsigned *)I, H)
+cudaPointerGetAttributes(OUT(cudaPointerAttributes), H) => e.Value(api::filled<cudaPointerAttributes>().type)
+cudaHostUnregister(H)
+cudaHostUnregister(H)
+cudaPointerGetAttributes(OUT(cudaPointerAttributes), D) => SHOW(cudaPointerAttributes)
+cudaPointerGetAttributes(OUT(cudaPointerAttributes), H) => SHOW(cudaPointerAttributes)
+
+[copies]
+cudaMemcpy(F, H, 400, cudaMemcpyHostToDevice)
+cudaMemcpy(R, D, 400, cudaMemcpyDeviceToHost)
+cudaMemcpy(F + 200, D, 400, cudaMemcpyDefault)
+cudaMemcpy(R + 200, H, 400, cudaMemcpyHostToHost)
+cudaMemcpyAsync(F, D + 1, 400, cudaMemcpyDeviceToDevice, STREAM)
+cudaMemcpyAsync(R, D + 1, 400, cudaMemcpyDefault, STREAM)
+cudaMemcpy2D(F, 128, H, 64, 64, 8, cudaMemcpyHostToDevice)
+cudaMemcpy2D(R, 128, D, 64, 64, 8, cudaMemcpyDeviceToHost)
+cudaMemcpy2D(R, 32, D, 64, 64, 8, cudaMemcpyDeviceToHost)
+cudaMemcpy2DAsync(F, 256, D, 64, 64, 8, cudaMemcpyDeviceToDevice, STREAM)
+cudaMemcpy2DAsync(R, 256, D, 64, 64, 8, cudaMemcpyDeviceToHost, STREAM)
+cudaMemcpy3D(api::copy3D(e, cudaMemcpyHostToDevice))
+cudaMemcpy3D(api::copy3D(e, cudaMemcpyDeviceToHost))
+cudaMemcpy3DAsync(api::copy3D(e, cudaMemcpyDeviceToDevice), STREAM)
+cudaMemcpyPeer(F, 0, D + 3, 0, 400)
+cudaMemcpyPeerAsync(F, 0, D + 4, 0, 400, STREAM)
+cudaMemcpy3DPeer(api::peer3D(e))
+cudaMemcpy3DPeerAsync(api::peer3D(e), STREAM)
+cudaMemset(F, 1, 256)
+cudaMemset2D(F, 128, 2, 64, 8)
+cudaMemsetAsync(F, 3, 256, STREAM)
+cudaMemset2DAsync(F, 128, 4, 64, 8, STREAM)
+cudaMemset3D({F, 128, 64, 8}, 5, {64, 8, 1})
+
+[arrays]
+cudaMallocArray(&NEW(cudaArray_t, "array"), e.Given<cudaChannelFormatDesc>("channel", {api::channel()}), api::kWide, api::kHigh, cudaArraySurfaceLoadStore)
+cudaMemcpy2DToArray(ARRAY, 0, 0, H, api::kLine, api::kLine, api::kHigh, cudaMemcpyHostToDevice)
+cudaMemcpy2DFromArray(R, 2 * api::kLine, ARRAY, 0, 0, api::kLine, api::kHigh, cudaMemcpyDeviceToHost)
+cudaArrayGetInfo(OUT(cudaChannelFormatDesc), OUT(cudaExtent), (unsigned *)I, ARRAY) => SHOW(cudaChannelFormatDesc), SHOW(cudaExtent)
+cudaGetChannelDesc(OUT(cudaChannelFormatDesc), ARRAY) => SHOW(cudaChannelFormatDesc)
+cudaArrayGetMemoryRequirements(OUT(cudaArrayMemoryRequirements), api::special(cudaArrayDeferredMapping), 0) => SHOW(cudaArrayMemoryRequirements)
+cudaArrayGetSparseProperties(OUT(cudaArraySparseProperties), api::special(cudaArraySparse)) => SHOW(cudaArraySparseProperties)
+cudaArrayGetPlane(&NEW(cudaArray_t, "plane"), api::planes(), 1) => e.Note(NEW(cudaArray_t, "plane") != nullptr)
+cudaMemcpy2DToArrayAsync(ARRAY, 0, 0, D + 5, api::kLine, api::kLine, api::kHigh, cudaMemcpyDeviceToDevice, STREAM)
+cudaMemcpy2DFromArrayAsync(F, 2 * api::kLine, ARRAY, 0, 0, api::kLine, api::kHigh, cudaMemcpyDeviceToDevice, STREAM)
+cudaMemcpyToArray(ARRAY, 0, 1, H + 9, api::kLine, cudaMemcpyHostToDevice)
+cudaMemcpyFromArray(R, ARRAY, 0, 0, 2 * api::kLine, cudaMemcpyDeviceToHost)
+cudaMemcpyToArrayAsync(ARRAY, 0, 1, D + 9, api::kLine, cudaMemcpyDeviceToDevice, STREAM)
+cudaMemcpyFromArrayAsync(F, ARRAY, 0, 0, 2 * api::kLine, cudaMemcpyDeviceToDevice, STREAM)
+cudaMemcpy2DArrayToArray(ARRAY2, 0, 0, ARRAY, 0, 0, 32, 4, cudaMemcpyDeviceToDevice)
+cudaMemcpyArrayToArray(ARRAY2, 0, 0, ARRAY, 0, 0, 32, cudaMemcpyDeviceToDevice)
+cudaMemcpy2DFromArray(R, api::kLine, ARRAY2, 0, 0, api::kLine, api::kHigh, cudaMemcpyDeviceToHost)
+cudaMemcpy3D(api::into_array(e))
+cudaMalloc3DArray(&NEW(cudaArray_t, "volume"), e.Given<cudaChannelFormatDesc>("channel", {api::channel()}), {8, 8, 4}, 0)
+cudaFreeArray(NEW(cudaArray_t, "volume"))
+cudaMallocMipmappedArray(&NEW(cudaMipmappedArray_t, "levels"), e.Given<cudaChannelFormatDesc>("channel", {api::channel()}), {16, 8, 0}, 3, 0)
+cudaGetMipmappedArrayLevel(&NEW(cudaArray_t, "level"), OBJ(cudaMipmappedArray_t, "levels"), 1)
+cudaArrayGetInfo(OUT(cudaChannelFormatDesc), OUT(cudaExtent), (unsigned *)I, NEW(cudaArray_t, "level")) => SHOW(cudaExtent)
+cudaMipmappedArrayGetMemoryRequirements(OUT(cudaArrayMemoryRequirements), api::special_levels(cudaArrayDeferredMapping), 0) => SHOW(cudaArrayMemoryRequirements)
+cudaMipmappedArrayGetSparseProperties(OUT(cudaArraySparseProperties), api::special_levels(cudaArraySparse)) => SHOW(cudaArraySparseProperties)
+cudaFreeMipmappedArray(OBJ(cudaMipmappedArray_t, "levels"))
+
+[textures]
+cudaCreateTextureObject(&NEW(cudaTextureObject_t, "texture"), api::resource(e), api::texture(), nullptr)
+cudaLaunchKernel(api_symbol(5), {1, 1, 1}, {16, 1, 1}, api::argument(F, NEW(cudaTextureObject_t, "texture")), 0, STREAM)
+cudaGetTextureObjectResourceDesc(OUT(cudaResourceDesc), NEW(cudaTextureObject_t, "texture")) => SHOW(cudaResourceDesc)
+cudaGetTextureObjectTextureDesc(OUT(cudaTextureDesc), NEW(cudaTextureObject_t, "texture")) => SHOW(cudaTextureDesc)
+cudaDestroyTextureObject(NEW(cudaTextureObject_t, "texture"))
+cudaCreateTextureObject(&NEW(cudaTextureObject_t, "viewed"), api::resource(e), api::texture(), api::view())
+cudaGetTextureObjectResourceViewDesc(OUT(cudaResourceViewDesc), NEW(cudaTextureObject_t, "viewed")) => SHOW(cudaResourceViewDesc)
+cudaCreateSurfaceObject(&NEW(cudaSurfaceObject_t, "surface"), api::resource(e))
+cudaLaunchKernel(api_symbol(6), {1, 1, 1}, {16, 1, 1}, api::argument(NEW(cudaSurfaceObject_t, "surface")), 0, STREAM)
+cudaMemcpy2DFromArray(R, api::kLine, ARRAY, 0, 0, api::kLine, api::kHigh, cudaMemcpyDeviceToHost)
+cudaGetSurfaceObjectResourceDesc(OUT(cudaResourceDesc), NEW(cudaSurfaceObject_t, "surface")) => SHOW(cudaResourceDesc)
+cudaDestroySurfaceObject(NEW(cudaSurfaceObject_t, "surface"))
+
+[symbols]
+cudaMemcpyToSymbol(VARIABLE, H, 256, 0, cudaMemcpyHostToDevice)
+cudaLaunchKernel(api_symbol(4), {1, 1, 1}, {64, 1, 1}, api::argument(F), 0, STREAM)
+cudaMemcpyToSymbolAsync(VARIABLE, D + 8, 64, 16, cudaMemcpyDeviceToDevice, STREAM)
+cudaMemcpyFromSymbol(R, VARIABLE, 256, 0, cudaMemcpyDeviceToHost)
+cudaMemcpyFromSymbolAsync(F, VARIABLE, 200, 16, cudaMemcpyDeviceToDevice, STREAM)
+cudaGetSymbolAddress(&P, VARIABLE) => api::content(e, P, 256)
+cudaGetSymbolSize(L, VARIABLE)
+cudaGetSymbolSize(L, CONSTANT)
+cudaMemcpyFromSymbol(R, CONSTANT, 64, 0, cudaMemcpyDeviceToHost)
+
+[kernels]
+cudaLaunchKernel(KERNEL, {2, 1, 1}, {64, 1, 1}, api::arguments(e), 0, STREAM)
+cudaLaunchCooperativeKernel(KERNEL, {1, 1, 1}, {64, 1, 1}, api::arguments(e, 3), 0, STREAM)
+cudaFuncGetAttributes(OUT(cudaFuncAttributes), KERNEL) => SHOW(cudaFuncAttributes)
+cudaFuncGetName((const char **)&P, KERNEL) => e.Text((const char *)P)
+cudaFuncGetParamCount(KERNEL, L)
+cudaFuncGetParamInfo(KERNEL, 1, L, L + 1)
+cudaFuncSetAttribute(KERNEL, cudaFuncAttributeMaxDynamicSharedMemorySize, 1024)
+cudaFuncSetCacheConfig(KERNEL, cudaFuncCachePreferShared)
+cudaFuncSetSharedMemConfig(KERNEL, cudaSharedMemBankSizeDefault)
+cudaGetFuncBySymbol(&NEW(cudaFunction_t, "function"), KERNEL)
+cudaGetKernel(&NEW(cudaKernel_t, "kernel"), KERNEL)
+cudaKernelSetAttributeForDevice(NEW(cudaKernel_t, "kernel"), cudaFuncAttributeMaxDynamicSharedMemorySize, 1024, 0)
+cudaLaunchKernelExC(api::configuration(STREAM), KERNEL, api::arguments(e, 4))
+cudaOccupancyAvailableDynamicSMemPerBlock(L, KERNEL, 2, 64)
+cudaOccupancyMaxActiveBlocksPerMultiprocessor(I, KERNEL, 64, 0)
+cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags(I, KERNEL, 64, 128, 0)
+cudaOccupancyMaxActiveClusters(I, KERNEL, api::configuration(STREAM))
+cudaOccupancyMaxPotentialClusterSize(I, KERNEL, api::configuration(STREAM))
+cudaSetDoubleForDevice((double *)H)
+cudaSetDoubleForHost((double *)H)
+
+[library: CUDART_VERSION >= 12080]
+cudaLibraryLoadData(&NEW(cudaLibrary_t, "library"), api_ptx, nullptr, nullptr, 0, nullptr, nullptr, 0)
+cudaLibraryGetKernelCount((unsigned *)I, NEW(cudaLibrary_t, "library"))
+cudaLibraryEnumerateKernels((cudaKernel_t *)&NEW(cudaKernel_t, "first"), 1, NEW(cudaLibrary_t, "library")) => e.Note(NEW(cudaKernel_t, "first") != nullptr)
+cudaLibraryGetKernel(&NEW(cudaKernel_t, "kernel"), NEW(cudaLibrary_t, "library"), "api_kernel")
+cudaLaunchKernel(NEW(cudaKernel_t, "kernel"), {2, 1, 1}, {64, 1, 1}, api::arguments(e, 5), 0, STREAM)
+cudaLibraryGetGlobal(&P, L, NEW(cudaLibrary_t, "library"), "api_constant") => api::content(e, P, 64)
+cudaLibraryGetManaged(&P, L, NEW(cudaLibrary_t, "library"), "api_managed") => e.Note(P != nullptr)
+cudaLibraryGetUnifiedFunction(&P, NEW(cudaLibrary_t, "library"), "api_nothing")
+cudaLibraryGetKernel(&NEW(cudaKernel_t, "none"), NEW(cudaLibrary_t, "library"), "api_nothing")
+cudaLibraryUnload(NEW(cudaLibrary_t, "library"))
+cudaLibraryLoadFromFile(&NEW(cudaLibrary_t, "library"), getenv("API_PTX") ? getenv("API_PTX") : "/no/such/file", nullptr, nullptr, 0, nullptr, nullptr, 0)
+
+[pools]
+cudaMemPoolCreate(&NEW(cudaMemPool_t, "pool"), api::properties())
+cudaMallocFromPoolAsync(&P, 4096, POOL, STREAM) => e.Note(P != nullptr)
+cudaMemsetAsync(P, 5, 4096, STREAM)
+cudaMemcpyAsync(R, P, 4096, cudaMemcpyDeviceToHost, STREAM)
+cudaFreeAsync(P, STREAM)
+cudaMemPoolSetAttribute(POOL, cudaMemPoolAttrReleaseThreshold, e.Given<unsigned long long>("threshold", {1 << 20}))
+cudaMemPoolGetAttribute(POOL, cudaMemPoolAttrReleaseThreshold, U)
+cudaMemPoolGetAttribute(POOL, cudaMemPoolReuseAllowOpportunistic, I)
+cudaMemPoolTrimTo(POOL, 0)
+cudaMemPoolSetAccess(POOL, e.Given<cudaMemAccessDesc>("access", {{{cudaMemLocationTypeDevice, 0}, cudaMemAccessFlagsProtReadWrite}}), 1)
+cudaMemPoolGetAccess((cudaMemAccessFlags *)I, POOL, e.Given<cudaMemLocation>("location", {{cudaMemLocationTypeDevice, 0}}))
+cudaDeviceGetDefaultMemPool(&NEW(cudaMemPool_t, "default"), 0)
+cudaDeviceSetMemPool(0, POOL)
+cudaDeviceGetMemPool(&NEW(cudaMemPool_t, "current"), 0) => e.Note(NEW(cudaMemPool_t, "current") == POOL)
+cudaMallocAsync(&P, 4096, STREAM) => e.Note(P != nullptr)
+cudaFreeAsync(P, STREAM)
+cudaDeviceSetMemPool(0, NEW(cudaMemPool_t, "default"))
+cudaMemGetDefaultMemPool(&NEW(cudaMemPool_t, "located"), e.Given<cudaMemLocation>("location", {{cudaMemLocationTypeDevice, 0}}), cudaMemAllocationTypePinned)
+cudaMemSetMemPool(e.Given<cudaMemLocation>("location", {{cudaMemLocationTypeDevice, 0}}), cudaMemAllocationTypePinned, NEW(cudaMemPool_t, "located"))
+cudaMemGetMemPool(&NEW(cudaMemPool_t, "located2"), e.Given<cudaMemLocation>("location", {{cudaMemLocationTypeDevice, 0}}), cudaMemAllocationTypePinned)
+cudaMemPoolDestroy(POOL)
+
+[sharing]
+! auto *shared = api::properties(); shared->handleTypes = cudaMemHandleTypePosixFileDescriptor; cudaMemPoolCreate(&NEW(cudaMemPool_t, "pool"), shared);
+cudaMallocFromPoolAsync(&P, 4096, POOL, STREAM) => cudaMemsetAsync(P, 5, 4096, STREAM)
+cudaMemPoolExportToShareableHandle(&NEW(int, "descriptor"), POOL, cudaMemHandleTypePosixFileDescriptor, 0)
+cudaMemPoolExportPointer(OUT(cudaMemPoolPtrExportData), P)
+cudaMemPoolImportFromShareableHandle(&NEW(cudaMemPool_t, "imported"), (void *)(size_t)NEW(int, "descriptor"), cudaMemHandleTypePosixFileDescriptor, 0)
+cudaMemPoolImportPointer(&NEW(void *, "seen"), NEW(cudaMemPool_t, "imported"), &api::filled<cudaMemPoolPtrExportData>()) => api::content(e, NEW(void *, "seen"), 4096)
+cudaIpcGetMemHandle(OUT(cudaIpcMemHandle_t), e.Work())
+cudaIpcOpenMemHandle(&NEW(void *, "opened"), api::filled<cudaIpcMemHandle_t>(), cudaIpcMemLazyEnablePeerAccess)
+cudaIpcCloseMemHandle(NEW(void *, "opened"))
+! cudaEventCreateWithFlags(&NEW(cudaEvent_t, "event"), cudaEventInterprocess | cudaEventDisableTiming);
+cudaIpcGetEventHandle(OUT(cudaIpcEventHandle_t), EVENT)
+cudaIpcOpenEventHandle(&NEW(cudaEvent_t, "opened event"), api::filled<cudaIpcEventHandle_t>())
+
+[batches]
+! cudaMallocManaged(&P, 8 << 20, cudaMemAttachGlobal); memset(P, 1, 8 << 20);
+cudaMemPrefetchBatchAsync(e.Addresses("addresses", {P, (char *)P + (4 << 20)}), e.Given<size_t>("bytes", {4 << 20, 2 << 20}), 2, e.Given<cudaMemLocation>("locations", {{cudaMemLocationTypeDevice, 0}, {cudaMemLocationTypeHost, 0}}), e.Given<size_t>("indices", {0, 1}), 2, 0, STREAM) => e.Loosely()
+cudaMemDiscardBatchAsync(e.Addresses("addresses", {P, (char *)P + (4 << 20)}), e.Given<size_t>("bytes", {4 << 20, 2 << 20}), 2, 0, STREAM) => e.Loosely()
+cudaMemDiscardAndPrefetchBatchAsync(e.Addresses("addresses", {P, (char *)P + (4 << 20)}), e.Given<size_t>("bytes", {4 << 20, 2 << 20}), 2, e.Given<cudaMemLocation>("locations", {{cudaMemLocationTypeDevice, 0}, {cudaMemLocationTypeHost, 0}}), e.Given<size_t>("indices", {0, 1}), 2, 0, STREAM) => e.Loosely()
+
+[batchesOfCopies: CUDART_VERSION >= 12080]
+! D, F, H, R;
+cudaMemcpyBatchAsync((const void **)e.Addresses("targets", {(char *)F, (char *)R}), (const void **)e.Addresses("sources", {(char *)H, (char *)D + 400}), e.Given<size_t>("bytes", {400, 800}), 2, api::ordered(), e.Given<size_t>("indices", {0}), 1, STREAM)
+cudaMemcpyBatchAsync((const void **)e.Addresses("targets", {(char *)F, (char *)R}), (const void **)e.Addresses("sources", {(char *)H + 4, (char *)D + 404}), e.Given<size_t>("bytes", {400, 800}), 2, api::ordered(), e.Given<size_t>("indices", {0}), 1, L, STREAM)
+cudaMemcpy3DBatchAsync(2, api::boxes(e, 0), 0, STREAM)
+cudaMemcpy3DBatchAsync(2, api::boxes(e, 8), L, 0, STREAM)
+cudaMemcpyWithAttributesAsync(F, D + 12, 400, api::ordered(), STREAM)
+cudaMemcpy3DWithAttributesAsync(api::boxes(e, 16), 0, STREAM)
+
+[graph]
+! D, F, H, R, I, L, U; I[0] = 0;
+cudaGraphCreate(&NEW(cudaGraph_t, "graph"), 0)
+cudaGraphAddMemsetNode(&NODE, GRAPH, nullptr, 0, api::fill(e, 11))
+cudaGraphMemsetNodeGetParams(NODE, OUT(cudaMemsetParams)) => SHOW(cudaMemsetParams)
+cudaGraphMemsetNodeSetParams(NODE, api::fill(e, 12))
+cudaGraphAddKernelNode(&NODE2, GRAPH, &NODE, 1, api::kernel(e, 6))
+cudaGraphKernelNodeGetParams(NODE2, OUT(cudaKernelNodeParams)) => SHOW(cudaKernelNodeParams)
+cudaGraphKernelNodeSetParams(NODE2, api::kernel(e, 7))
+cudaGraphKernelNodeSetAttribute(NODE2, cudaLaunchAttributePriority, OUT(cudaLaunchAttributeValue))
+cudaGraphKernelNodeGetAttribute(NODE2, cudaLaunchAttributePriority, OUT(cudaLaunchAttributeValue)) => SHOW(cudaLaunchAttributeValue)
+cudaGraphKernelNodeCopyAttributes(NODE2, NODE2)
+cudaGraphAddHostNode(&NEW(cudaGraphNode_t, "host"), GRAPH, &NODE2, 1, api::host(e))
+cudaGraphHostNodeGetParams(NEW(cudaGraphNode_t, "host"), OUT(cudaHostNodeParams)) => SHOW(cudaHostNodeParams)
+cudaGraphHostNodeSetParams(NEW(cudaGraphNode_t, "host"), api::host(e))
+cudaGraphAddEmptyNode(&NEW(cudaGraphNode_t, "empty"), GRAPH, nullptr, 0)
+cudaGraphAddDependencies(GRAPH, &NEW(cudaGraphNode_t, "empty"), &NODE2, 1)
+cudaGraphGetEdges(GRAPH, nullptr, nullptr, L)
+cudaGraphGetEdges(GRAPH, nullptr, nullptr, nullptr, L)
+cudaGraphRemoveDependencies(GRAPH, &NEW(cudaGraphNode_t, "empty"), &NODE2, 1)
+cudaGraphAddDependencies(GRAPH, &NEW(cudaGraphNode_t, "empty"), &NODE2, nullptr, 1)
+cudaGraphRemoveDependencies(GRAPH, &NEW(cudaGraphNode_t, "empty"), &NODE2, nullptr, 1)
+cudaGraphGetNodes(GRAPH, nullptr, L)
+cudaGraphGetNodes(GRAPH, (cudaGraphNode_t *)e.HostWork(), L) => e.Note(((cudaGraphNode_t *)e.HostWork())[0] == NODE)
+cudaGraphGetRootNodes(GRAPH, nullptr, L)
+cudaGraphNodeGetDependencies(NODE2, nullptr, L)
+cudaGraphNodeGetDependencies(NODE2, nullptr, nullptr, L)
+cudaGraphNodeGetDependentNodes(NODE, nullptr, L)
+cudaGraphNodeGetDependentNodes(NODE, nullptr, nullptr, L)
+cudaGraphNodeGetType(NODE2, (cudaGraphNodeType *)I + 5)
+cudaGraphNodeGetContainingGraph(NODE, &NEW(cudaGraph_t, "containing")) => e.Note(NEW(cudaGraph_t, "containing") == GRAPH)
+cudaGraphNodeGetLocalId(NODE, (unsigned *)I + 6)
+cudaGraphNodeGetToolsId(NODE, U) => e.Loosely(), U[0] = 0
+cudaGraphGetId(GRAPH, (unsigned *)I + 7) => e.Loosely(), I[7] = 0
+cudaGraphNodeGetParams(NODE, OUT(cudaGraphNodeParams)) => SHOW(cudaGraphNodeParams)
+cudaGraphClone(&NEW(cudaGraph_t, "clone"), GRAPH)
+cudaGraphNodeFindInClone(&NEW(cudaGraphNode_t, "found"), NODE, NEW(cudaGraph_t, "clone")) => e.Note(NEW(cudaGraphNode_t, "found") != nullptr)
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphLaunch(EXEC, STREAM)
+cudaGraphExecGetFlags(EXEC, U)
+cudaGraphExecGetId(EXEC, (unsigned *)I + 7) => e.Loosely(), I[7] = 0
+cudaGraphNodeSetEnabled(EXEC, NODE2, 0)
+cudaGraphNodeGetEnabled(EXEC, NODE2, (unsigned *)I + 8)
+cudaGraphLaunch(EXEC, STREAM)
+cudaGraphNodeSetEnabled(EXEC, NODE2, 1)
+cudaGraphExecKernelNodeSetParams(EXEC, NODE2, api::kernel(e, 8))
+cudaGraphExecMemsetNodeSetParams(EXEC, NODE, api::fill(e, 13))
+cudaGraphExecHostNodeSetParams(EXEC, NEW(cudaGraphNode_t, "host"), api::host(e))
+cudaGraphLaunch(EXEC, STREAM)
+cudaGraphExecNodeSetParams(EXEC, NODE, api::any(e, 14))
+cudaGraphLaunch(EXEC, STREAM)
+cudaGraphExecUpdate(EXEC, GRAPH, OUT(cudaGraphExecUpdateResultInfo)) => e.Value(api::filled<cudaGraphExecUpdateResultInfo>().result)
+cudaGraphExecUpdate(EXEC, GRAPH)
+cudaGraphLaunch(EXEC, STREAM)
+cudaGraphUpload(EXEC, STREAM)
+cudaGraphInstantiateWithFlags(&NEW(cudaGraphExec_t, "exec2"), GRAPH, 0)
+cudaGraphInstantiateWithParams(&NEW(cudaGraphExec_t, "exec3"), GRAPH, OUT(cudaGraphInstantiateParams)) => e.Value(api::filled<cudaGraphInstantiateParams>().result_out)
+cudaGraphNodeSetParams(NODE, api::any(e, 15))
+cudaGraphDebugDotPrint(GRAPH, "/dev/null", 0)
+cudaGraphExecDestroy(EXEC)
+cudaGraphDestroyNode(NODE2)
+cudaGraphDestroy(GRAPH)
+
+[graphCopies]
+! D, F, H, R, VARIABLE; cudaMemcpyToSymbol(VARIABLE, H, 256, 0, cudaMemcpyHostToDevice);
+cudaGraphAddMemcpyNode1D(&NODE, GRAPH, nullptr, 0, F, D, 400, cudaMemcpyDeviceToDevice)
+cudaGraphMemcpyNodeSetParams1D(NODE, F, D + 1, 400, cudaMemcpyDeviceToDevice)
+cudaGraphAddMemcpyNode(&NODE2, GRAPH, &NODE, 1, api::copy3D(e, cudaMemcpyDeviceToHost))
+cudaGraphMemcpyNodeGetParams(NODE2, OUT(cudaMemcpy3DParms)) => SHOW(cudaMemcpy3DParms)
+cudaGraphMemcpyNodeSetParams(NODE2, api::copy3D(e, cudaMemcpyDeviceToHost))
+cudaGraphAddMemcpyNodeToSymbol(&NEW(cudaGraphNode_t, "to"), GRAPH, &NODE2, 1, VARIABLE, D + 7, 64, 0, cudaMemcpyDeviceToDevice)
+cudaGraphMemcpyNodeSetParamsToSymbol(NEW(cudaGraphNode_t, "to"), VARIABLE, D + 8, 64, 0, cudaMemcpyDeviceToDevice)
+cudaGraphAddMemcpyNodeFromSymbol(&NEW(cudaGraphNode_t, "from"), GRAPH, &NEW(cudaGraphNode_t, "to"), 1, F + 500, VARIABLE, 256, 0, cudaMemcpyDeviceToDevice)
+cudaGraphMemcpyNodeSetParamsFromSymbol(NEW(cudaGraphNode_t, "from"), F + 600, VARIABLE, 256, 0, cudaMemcpyDeviceToDevice)
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphLaunch(EXEC, STREAM)
+cudaGraphExecMemcpyNodeSetParams1D(EXEC, NODE, F, D + 2, 400, cudaMemcpyDeviceToDevice)
+cudaGraphExecMemcpyNodeSetParams(EXEC, NODE2, api::copy3D(e, cudaMemcpyDeviceToHost))
+cudaGraphExecMemcpyNodeSetParamsToSymbol(EXEC, NEW(cudaGraphNode_t, "to"), VARIABLE, D + 9, 64, 0, cudaMemcpyDeviceToDevice)
+cudaGraphExecMemcpyNodeSetParamsFromSymbol(EXEC, NEW(cudaGraphNode_t, "from"), F + 700, VARIABLE, 256, 0, cudaMemcpyDeviceToDevice)
+cudaGraphLaunch(EXEC, STREAM)
+
+[graphHostCopies]
+! D, F, H, R;
+cudaGraphAddMemcpyNode1D(&NODE, GRAPH, nullptr, 0, F, H, 400, cudaMemcpyHostToDevice)
+cudaGraphAddMemcpyNode1D(&NODE2, GRAPH, &NODE, 1, R, F, 400, cudaMemcpyDeviceToHost)
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+! for (int i = 0; i < 100; i++) H[i] = i;
+cudaGraphLaunch(EXEC, STREAM)
+
+[graphEvents]
+! D, F; EVENT; OBJ(cudaEvent_t, "event2");
+cudaGraphAddEventRecordNode(&NODE, GRAPH, nullptr, 0, EVENT)
+cudaGraphAddEventWaitNode(&NODE2, GRAPH, &NODE, 1, EVENT)
+cudaGraphEventRecordNodeGetEvent(NODE, &NEW(cudaEvent_t, "got")) => e.Note(NEW(cudaEvent_t, "got") == EVENT)
+cudaGraphEventRecordNodeSetEvent(NODE, OBJ(cudaEvent_t, "event2"))
+cudaGraphEventWaitNodeGetEvent(NODE2, &NEW(cudaEvent_t, "got")) => e.Note(NEW(cudaEvent_t, "got") == EVENT)
+cudaGraphEventWaitNodeSetEvent(NODE2, OBJ(cudaEvent_t, "event2"))
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphExecEventRecordNodeSetEvent(EXEC, NODE, EVENT)
+cudaGraphExecEventWaitNodeSetEvent(EXEC, NODE2, EVENT)
+cudaGraphLaunch(EXEC, STREAM)
+cudaEventQuery(EVENT)
+
+[graphChildren]
+! D, F;
+! cudaGraphAddMemsetNode(&NEW(cudaGraphNode_t, "inner"), OBJ(cudaGraph_t, "child"), nullptr, 0, api::fill(e, 21));
+cudaGraphAddChildGraphNode(&NODE, GRAPH, nullptr, 0, OBJ(cudaGraph_t, "child"))
+cudaGraphChildGraphNodeGetGraph(NODE, &NEW(cudaGraph_t, "embedded")) => e.Note(NEW(cudaGraph_t, "embedded") != nullptr)
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphLaunch(EXEC, STREAM)
+! cudaGraphMemsetNodeSetParams(NEW(cudaGraphNode_t, "inner"), api::fill(e, 22));
+cudaGraphExecChildGraphNodeSetParams(EXEC, NODE, OBJ(cudaGraph_t, "child"))
+cudaGraphLaunch(EXEC, STREAM)
+
+[graphMemory]
+cudaGraphAddMemAllocNode(&NODE, GRAPH, nullptr, 0, api::allocation()) => P = api::allocation()->dptr
+cudaGraphMemAllocNodeGetParams(NODE, OUT(cudaMemAllocNodeParams)) => SHOW(cudaMemAllocNodeParams), P = api::filled<cudaMemAllocNodeParams>().dptr
+cudaGraphAddMemFreeNode(&NODE2, GRAPH, &NODE, 1, P)
+cudaGraphMemFreeNodeGetParams(NODE2, &NEW(void *, "freed")) => e.Note(NEW(void *, "freed") == P)
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphLaunch(EXEC, STREAM)
+cudaDeviceGetGraphMemAttribute(0, cudaGraphMemAttrUsedMemCurrent, U)
+cudaDeviceSetGraphMemAttribute(0, cudaGraphMemAttrUsedMemHigh, e.Given<unsigned long long>("zero", {0}))
+cudaDeviceGraphMemTrim(0)
+
+[graphNodes]
+! D, F;
+cudaGraphAddNode(&NODE, GRAPH, nullptr, 0, api::any(e, 31))
+cudaGraphAddNode(&NODE2, GRAPH, &NODE, nullptr, 1, api::any(e, 31))
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphLaunch(EXEC, STREAM)
+cudaGraphConditionalHandleCreate(&NEW(cudaGraphConditionalHandle, "condition"), GRAPH, 1, cudaGraphCondAssignDefault)
+
+[userObjects]
+! static int destroyed; destroyed = 0;
+cudaUserObjectCreate(&NEW(cudaUserObject_t, "user"), &destroyed, api::called, 1, cudaUserObjectNoDestructorSync)
+cudaUserObjectRetain(NEW(cudaUserObject_t, "user"), 2)
+cudaGraphRetainUserObject(GRAPH, NEW(cudaUserObject_t, "user"), 1, 0)
+cudaGraphReleaseUserObject(GRAPH, NEW(cudaUserObject_t, "user"), 1)
+cudaUserObjectRelease(NEW(cudaUserObject_t, "user"), 2)
+
+[capture]
+! D, F, H, R, I, L, U; STREAM; I[0] = 0; cudaMemset(F, 0, 16); cudaMemcpyAsync(F, D, 16, cudaMemcpyDeviceToDevice, STREAM); cudaStreamSynchronize(STREAM);
+cudaStreamBeginCapture(STREAM, cudaStreamCaptureModeThreadLocal) => e.capturing = status == 0
+cudaStreamIsCapturing(STREAM, (cudaStreamCaptureStatus *)I + 3)
+cudaStreamGetCaptureInfo(STREAM, (cudaStreamCaptureStatus *)I + 4, U) => U[0] = 0
+cudaStreamGetCaptureInfo(STREAM, (cudaStreamCaptureStatus *)I + 4, nullptr, nullptr, nullptr, nullptr)
+cudaStreamGetCaptureInfo(STREAM, (cudaStreamCaptureStatus *)I + 4, nullptr, nullptr, nullptr, nullptr, nullptr)
+cudaMemcpyAsync(F, D + 3, 400, cudaMemcpyDeviceToDevice, STREAM)
+cudaLaunchKernel(KERNEL, {1, 1, 1}, {64, 1, 1}, api::arguments(e, 9), 0, STREAM)
+cudaMemsetAsync(F + 300, 1, 64, STREAM)
+cudaLaunchHostFunc(STREAM, api::called, I)
+cudaMemcpyAsync(R, F, 1600, cudaMemcpyDeviceToHost, STREAM)
+cudaStreamUpdateCaptureDependencies(STREAM, nullptr, 0, cudaStreamAddCaptureDependencies)
+cudaStreamUpdateCaptureDependencies(STREAM, nullptr, nullptr, 0, cudaStreamAddCaptureDependencies)
+cudaStreamEndCapture(STREAM, &GRAPH) => e.capturing = false
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphLaunch(EXEC, STREAM)
+cudaGraphLaunch(EXEC, STREAM)
+
+[captureMode]
+cudaThreadExchangeStreamCaptureMode(e.Given<cudaStreamCaptureMode>("mode", {cudaStreamCaptureModeThreadLocal}))
+cudaThreadExchangeStreamCaptureMode(e.Given<cudaStreamCaptureMode>("mode", {cudaStreamCaptureModeThreadLocal}))
+
+[recapture: CUDART_VERSION >= 13050]
+! F, D, H, I; STREAM; GRAPH; KERNEL; cudaMemset(F, 0, 256);
+cudaStreamBeginCaptureToGraph(STREAM, GRAPH, nullptr, nullptr, 0, cudaStreamCaptureModeThreadLocal) => e.capturing = status == 0
+! cudaMemsetAsync(F, 5, 64, STREAM); cudaLaunchKernel(KERNEL, {1, 1, 1}, {64, 1, 1}, api::arguments(e, 9), 0, STREAM); cudaLaunchHostFunc(STREAM, api::called, I); cudaMemcpyAsync(F + 400, H, 64, cudaMemcpyHostToDevice, STREAM);
+cudaStreamEndCapture(STREAM, &NEW(cudaGraph_t, "captured")) => e.capturing = false
+cudaStreamBeginRecaptureToGraph(STREAM, cudaStreamCaptureModeThreadLocal, GRAPH, nullptr) => e.capturing = status == 0
+! cudaMemsetAsync(F, 5, 64, STREAM); cudaLaunchKernel(KERNEL, {1, 1, 1}, {64, 1, 1}, api::arguments(e, 9), 0, STREAM); cudaLaunchHostFunc(STREAM, api::called, I); cudaMemcpyAsync(F + 400, H, 64, cudaMemcpyHostToDevice, STREAM);
+cudaStreamEndCapture(STREAM, &NEW(cudaGraph_t, "captured")) => e.capturing = false
+cudaStreamBeginRecaptureToGraph(STREAM, cudaStreamCaptureModeThreadLocal, GRAPH, api::changes(e)) => e.capturing = status == 0
+! cudaMemsetAsync(F, 7, 64, STREAM); cudaLaunchKernel(KERNEL, {1, 1, 1}, {32, 1, 1}, api::arguments(e, 5), 0, STREAM); cudaLaunchHostFunc(STREAM, api::called, I + 1); cudaMemcpyAsync(F + 400, H + 1, 64, cudaMemcpyHostToDevice, STREAM);
+cudaStreamEndCapture(STREAM, &NEW(cudaGraph_t, "captured")) => e.capturing = false, api::changed(e)
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphLaunch(EXEC, STREAM)
+
+[captureToGraph]
+! D, F, H, R, I; STREAM; GRAPH; cudaMemset(F, 0, 16);
+cudaStreamBeginCaptureToGraph(STREAM, GRAPH, nullptr, nullptr, 0, cudaStreamCaptureModeThreadLocal) => e.capturing = status == 0
+cudaMemsetAsync(F, 5, 64, STREAM)
+cudaStreamEndCapture(STREAM, &NEW(cudaGraph_t, "captured")) => e.capturing = false, e.Note(NEW(cudaGraph_t, "captured") == GRAPH)
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphLaunch(EXEC, STREAM)
+
+[contexts]
+cudaDeviceGetExecutionCtx(&NEW(cudaExecutionContext_t, "context"), 0)
+cudaExecutionCtxGetDevice(I, NEW(cudaExecutionContext_t, "context"))
+cudaExecutionCtxGetId(NEW(cudaExecutionContext_t, "context"), U) => e.Loosely(), U[0] = 0
+cudaExecutionCtxStreamCreate(&NEW(cudaStream_t, "stream"), NEW(cudaExecutionContext_t, "context"), 0, 0)
+cudaMemsetAsync(F, 5, 64, STREAM)
+cudaExecutionCtxRecordEvent(NEW(cudaExecutionContext_t, "context"), EVENT)
+cudaExecutionCtxWaitEvent(NEW(cudaExecutionContext_t, "context"), EVENT)
+cudaExecutionCtxSynchronize(NEW(cudaExecutionContext_t, "context"))
+cudaDeviceGetDevResource(0, OUT(cudaDevResource), cudaDevResourceTypeSm) => e.Value(api::filled<cudaDevResource>().type)
+cudaExecutionCtxGetDevResource(NEW(cudaExecutionContext_t, "context"), OUT(cudaDevResource), cudaDevResourceTypeSm)
+cudaStreamGetDevResource(STREAM, OUT(cudaDevResource), cudaDevResourceTypeSm)
+cudaGraphConditionalHandleCreate_v2(&NEW(cudaGraphConditionalHandle, "condition"), GRAPH, NEW(cudaExecutionContext_t, "context"), 1, cudaGraphCondAssignDefault)
+cudaExecutionCtxDestroy(NEW(cudaExecutionContext_t, "context"))
+
+[partitions: CUDART_VERSION >= 13000]
+cudaDeviceGetDevResource(0, e.Object<cudaDevResource *>("whole") = OUT(cudaDevResource), cudaDevResourceTypeSm)
+! static cudaDevResource parts[2], rest; static unsigned count; memset(parts, 0, sizeof(parts)); count = 2;
+cudaDevSmResourceSplitByCount(parts, &count, &api::filled<cudaDevResource>(), &rest, 0, 8) => e.Note(count)
+! static cudaDevSmResourceGroupParams groups[1]; memset(groups, 0, sizeof(groups)); groups[0].smCount = 8;
+cudaDevSmResourceSplit(parts, 1, &api::filled<cudaDevResource>(), &rest, 0, groups) => e.Note(groups[0].smCount)
+cudaDevResourceGenerateDesc(&NEW(cudaDevResourceDesc_t, "description"), parts, 1)
+cudaGreenCtxCreate(&NEW(cudaExecutionContext_t, "green"), NEW(cudaDevResourceDesc_t, "description"), 0, 0)
+cudaExecutionCtxStreamCreate(&NEW(cudaStream_t, "stream"), NEW(cudaExecutionContext_t, "green"), 0, 0)
+cudaMemsetAsync(F, 6, 64, STREAM)
+! cudaStreamDestroy(STREAM);
+cudaExecutionCtxDestroy(NEW(cudaExecutionContext_t, "green"))
+
+[logs]
+cudaLogsCurrent(&NEW(cudaLogIterator, "log"), 0)
+! L[0] = 4096; cudaSetDevice(9999);
+cudaLogsDumpToMemory(&NEW(cudaLogIterator, "log"), (char *)e.HostWork(), L, 0) => e.Loosely(), L[0] = 0
+cudaLogsDumpToFile(&NEW(cudaLogIterator, "log"), "/dev/null", 0)
+cudaLogsRegisterCallback([](void *, cudaLogLevel, char *, size_t) {}, nullptr, (cudaLogsCallbackHandle *)&P)
+cudaLogsUnregisterCallback((cudaLogsCallbackHandle)P)
+
+[foreign]
+# Nothing to share with: what matters is that both refuse.
+cudaImportExternalMemory(&NEW(cudaExternalMemory_t, "external"), OUT(cudaExternalMemoryHandleDesc))
+cudaImportExternalSemaphore(&NEW(cudaExternalSemaphore_t, "semaphore"), OUT(cudaExternalSemaphoreHandleDesc))
+cudaGraphicsMapResources(0, nullptr, STREAM)
+cudaGraphicsUnmapResources(0, nullptr, STREAM)
+cudaDeviceRegisterAsyncNotification(0, nullptr, nullptr, (cudaAsyncCallbackHandle_t *)&P)
+
+[notifications: CUDART_VERSION >= 12040]
+# It would say that the process exceeds a budget of memory, which this system does not have.
+cudaDeviceRegisterAsyncNotification(0, [](cudaAsyncNotificationInfo_t *, void *, cudaAsyncCallbackHandle_t) {}, nullptr, (cudaAsyncCallbackHandle_t *)&P) => e.Note(P != nullptr)
+cudaDeviceUnregisterAsyncNotification(0, (cudaAsyncCallbackHandle_t)P)
+
+[foreignObjects]
+# Of another programming interface. None exists on a machine without its library, and none could reach the server:
+# what is compared is how wrong descriptions and handles are refused.
+cudaImportExternalMemory(&NEW(cudaExternalMemory_t, "external"), api::no_memory(e))
+cudaImportExternalSemaphore(&NEW(cudaExternalSemaphore_t, "semaphore"), api::no_semaphore(e))
+
+[noExternalMemory]
+cudaExternalMemoryGetMappedBuffer(&P, nullptr, OUT(cudaExternalMemoryBufferDesc))
+cudaExternalMemoryGetMappedMipmappedArray(&NEW(cudaMipmappedArray_t, "levels"), nullptr, OUT(cudaExternalMemoryMipmappedArrayDesc))
+cudaDestroyExternalMemory(nullptr)
+
+[noExternalSemaphore]
+cudaDestroyExternalSemaphore(nullptr)
+
+[noSemaphores]
+# Lists without elements.
+cudaSignalExternalSemaphoresAsync(&NEW(cudaExternalSemaphore_t, "semaphore"), api::Zeros(), 0, STREAM)
+cudaWaitExternalSemaphoresAsync(&NEW(cudaExternalSemaphore_t, "semaphore"), api::Zeros(), 0, STREAM)
+
+[noSemaphoresInGraph]
+cudaGraphAddExternalSemaphoresSignalNode(&NODE, GRAPH, nullptr, 0, OUT(cudaExternalSemaphoreSignalNodeParams))
+cudaGraphExternalSemaphoresSignalNodeGetParams(NODE, OUT(cudaExternalSemaphoreSignalNodeParams)) => e.Value(api::filled<cudaExternalSemaphoreSignalNodeParams>().numExtSems)
+cudaGraphExternalSemaphoresSignalNodeSetParams(NODE, OUT(cudaExternalSemaphoreSignalNodeParams))
+cudaGraphAddExternalSemaphoresWaitNode(&NODE2, GRAPH, &NODE, 1, OUT(cudaExternalSemaphoreWaitNodeParams))
+cudaGraphExternalSemaphoresWaitNodeGetParams(NODE2, OUT(cudaExternalSemaphoreWaitNodeParams)) => e.Value(api::filled<cudaExternalSemaphoreWaitNodeParams>().numExtSems)
+cudaGraphExternalSemaphoresWaitNodeSetParams(NODE2, OUT(cudaExternalSemaphoreWaitNodeParams))
+cudaGraphInstantiate(&EXEC, GRAPH, 0)
+cudaGraphExecExternalSemaphoresSignalNodeSetParams(EXEC, NODE, OUT(cudaExternalSemaphoreSignalNodeParams))
+cudaGraphExecExternalSemaphoresWaitNodeSetParams(EXEC, NODE2, OUT(cudaExternalSemaphoreWaitNodeParams))
+cudaGraphLaunch(EXEC, STREAM)
+
+[noGraphics]
+cudaGraphicsUnregisterResource(nullptr)
+cudaGraphicsResourceSetMapFlags(nullptr, 0)
+cudaGraphicsSubResourceGetMappedArray(&NEW(cudaArray_t, "mapped"), nullptr, 0, 0)
+cudaGraphicsResourceGetMappedMipmappedArray(&NEW(cudaMipmappedArray_t, "levels"), nullptr)
+cudaGraphicsResourceGetMappedPointer(&P, L, nullptr)
+
+[threads]
+# The first names of functions that the device has now.
+cudaThreadGetCacheConfig((cudaFuncCache *)I)
+cudaThreadSetCacheConfig(cudaFuncCachePreferL1)
+cudaThreadGetLimit(L, cudaLimitPrintfFifoSize)
+cudaThreadSetLimit(cudaLimitPrintfFifoSize, 1 << 20)
+cudaThreadSynchronize()
+
+[devices: CUDART_VERSION < 13000]
+! static cudaLaunchParams launches[1]; memset(launches, 0, sizeof(launches)); launches[0].func = (void *)KERNEL, launches[0].gridDim = {1, 1, 1}, launches[0].blockDim = {64, 1, 1}, launches[0].args = api::arguments(e, 9), launches[0].stream = STREAM;
+cudaLaunchCooperativeKernelMultiDevice(launches, 1, 0)
+
+[locations: CUDART_VERSION >= 13050]
+! cudaMallocManaged(&P, 1 << 22); memset(P, 1, 1 << 22);
+cudaMemGetLocationInfo(P, 1 << 22, 1 << 20, 0, (cudaMemLocation *)e.Host<int>("locations", api::Junk))
+
+[threadExit]
+cudaThreadExit() => e.Forget()
+cudaMalloc(&P, 1000) => e.Note(P != nullptr)
+
+[reset]
+# The environment starts again from nothing.
+cudaDeviceReset() => e.Forget()
+cudaMalloc(&P, 1000) => e.Note(P != nullptr)
+cudaMemset(P, 5, 1000) => api::content(e, P, 1000)

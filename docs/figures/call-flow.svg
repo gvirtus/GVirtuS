@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Life of the calls</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><rect x="25" y="16" width="170" height="38" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="110" y="40" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Program</text>
+<path d="M110 54 L110 645" stroke="#9a9a9a" stroke-width="1.2" stroke-dasharray="4 4"/>
+<rect x="285" y="16" width="170" height="38" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="370" y="40" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Client library</text>
+<path d="M370 54 L370 645" stroke="#9a9a9a" stroke-width="1.2" stroke-dasharray="4 4"/>
+<rect x="545" y="16" width="170" height="38" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="630" y="40" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Session</text>
+<path d="M630 54 L630 645" stroke="#9a9a9a" stroke-width="1.2" stroke-dasharray="4 4"/>
+<rect x="805" y="16" width="170" height="38" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="890" y="40" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">CUDA and GPU</text>
+<path d="M890 54 L890 645" stroke="#9a9a9a" stroke-width="1.2" stroke-dasharray="4 4"/>
+<rect x="12" y="71" width="344" height="20" fill="#ffffff"/>
+<text x="16" y="86" font-size="13" fill="#191919" text-anchor="start" font-weight="600">One-way: work that only has to be submitted</text>
+<path d="M114 118 L366 118" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="240" y="111" font-size="12" fill="#666666" text-anchor="middle">cudaMemcpyAsync</text>
+<path d="M374 128 L626 128" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="500" y="121" font-size="12" fill="#666666" text-anchor="middle">request 41, one-way</text>
+<path d="M366 144 L114 144" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<text x="240" y="137" font-size="12" fill="#666666" text-anchor="middle">success</text>
+<path d="M634 144 L886 144" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="760" y="137" font-size="12" fill="#666666" text-anchor="middle">copy</text>
+<path d="M114 172 L366 172" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="240" y="165" font-size="12" fill="#666666" text-anchor="middle">cudaLaunchKernel</text>
+<path d="M374 182 L626 182" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="500" y="175" font-size="12" fill="#666666" text-anchor="middle">request 42, one-way</text>
+<path d="M366 198 L114 198" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<text x="240" y="191" font-size="12" fill="#666666" text-anchor="middle">success</text>
+<path d="M634 198 L886 198" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="760" y="191" font-size="12" fill="#666666" text-anchor="middle">launch, fails</text>
+<path d="M16 222 L984 222" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="12" y="231" width="216" height="20" fill="#ffffff"/>
+<text x="16" y="246" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Two-way: the answer matters</text>
+<path d="M114 278 L366 278" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="240" y="271" font-size="12" fill="#666666" text-anchor="middle">cudaStreamSynchronize</text>
+<path d="M374 288 L626 288" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="500" y="281" font-size="12" fill="#666666" text-anchor="middle">request, after 42</text>
+<path d="M634 304 L886 304" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="760" y="297" font-size="12" fill="#666666" text-anchor="middle">wait</text>
+<path d="M886 330 L634 330" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<text x="760" y="323" font-size="12" fill="#666666" text-anchor="middle">done</text>
+<path d="M626 346 L374 346" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<text x="500" y="339" font-size="12" fill="#666666" text-anchor="middle">status, error of 42</text>
+<path d="M366 362 L114 362" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<text x="240" y="355" font-size="12" fill="#666666" text-anchor="middle">the error of the launch</text>
+<path d="M16 384 L984 384" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="12" y="393" width="304" height="20" fill="#ffffff"/>
+<text x="16" y="408" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Answered by the client: nothing to ask</text>
+<path d="M114 440 L366 440" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="240" y="433" font-size="12" fill="#666666" text-anchor="middle">cudaGetDevice</text>
+<path d="M366 462 L114 462" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<text x="240" y="455" font-size="12" fill="#666666" text-anchor="middle">known value</text>
+<path d="M16 482 L984 482" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="12" y="491" width="408" height="20" fill="#ffffff"/>
+<text x="16" y="506" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Memory written by the GPU and read without any call</text>
+<path d="M114 538 L366 538" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="240" y="531" font-size="12" fill="#666666" text-anchor="middle">reads x: page fault</text>
+<path d="M374 548 L626 548" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="500" y="541" font-size="12" fill="#666666" text-anchor="middle">content of the block</text>
+<path d="M634 564 L886 564" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="760" y="557" font-size="12" fill="#666666" text-anchor="middle">wait, read</text>
+<path d="M626 590 L374 590" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<text x="500" y="583" font-size="12" fill="#666666" text-anchor="middle">content</text>
+<path d="M366 606 L114 606" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<text x="240" y="599" font-size="12" fill="#666666" text-anchor="middle">the read continues</text></svg>

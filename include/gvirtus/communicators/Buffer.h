@@ -56,6 +56,9 @@ namespace gvirtus::communicators {
  */
 class Buffer {
  public:
+  /** Sizes arrive from the network: with larger ones the sums below would wrap around. */
+  static constexpr size_t kLimit = size_t{1} << 62;
+
   Buffer(size_t initial_size = 0, size_t block_size = BLOCK_SIZE);
   Buffer(const Buffer &orig);
   Buffer(std::istream &in);
@@ -67,7 +70,7 @@ class Buffer {
     if ((mLength + (sizeof(T))) >= mSize) {
       mSize = ((mLength + (sizeof(T))) / mBlockSize + 1) * mBlockSize;
       if ((mpBuffer = (char *)realloc(mpBuffer, mSize)) == NULL)
-        throw "Buffer::Add(item): Can't reallocate memory.";
+        throw std::string("Buffer::Add(item): Can't reallocate memory.");
     }
     memmove(mpBuffer + mLength, (char *)&item, sizeof(T));
     mLength += sizeof(T);
@@ -85,7 +88,7 @@ class Buffer {
     if ((mLength + size) >= mSize) {
       mSize = ((mLength + size) / mBlockSize + 1) * mBlockSize;
       if ((mpBuffer = (char *)realloc(mpBuffer, mSize)) == NULL)
-        throw "Buffer::Add(item, n): Can't reallocate memory.";
+        throw std::string("Buffer::Add(item, n): Can't reallocate memory.");
     }
     memmove(mpBuffer + mLength, (char *)item, size);
     mLength += size;
@@ -97,7 +100,7 @@ class Buffer {
     if ((mLength + (sizeof(T))) >= mSize) {
       mSize = ((mLength + (sizeof(T))) / mBlockSize + 1) * mBlockSize;
       if ((mpBuffer = (char *)realloc(mpBuffer, mSize)) == NULL)
-        throw "Buffer::AddConst(item): Can't reallocate memory.";
+        throw std::string("Buffer::AddConst(item): Can't reallocate memory.");
     }
     memmove(mpBuffer + mLength, (char *)&item, sizeof(T));
     mLength += sizeof(T);
@@ -115,7 +118,7 @@ class Buffer {
     if ((mLength + size) >= mSize) {
       mSize = ((mLength + size) / mBlockSize + 1) * mBlockSize;
       if ((mpBuffer = (char *)realloc(mpBuffer, mSize)) == NULL)
-        throw "Buffer::AddConst(item, n): Can't reallocate memory.";
+        throw std::string("Buffer::AddConst(item, n): Can't reallocate memory.");
     }
     memmove(mpBuffer + mLength, (char *)item, size);
     mLength += size;
@@ -139,23 +142,25 @@ class Buffer {
     if (required_size >= mSize) {
       mSize = (required_size / mBlockSize + 1) * mBlockSize;
       if ((mpBuffer = (char *)realloc(mpBuffer, mSize)) == NULL)
-        throw "Buffer::Read(*c) Can't reallocate memory.";
+        throw std::string("Buffer::Read(*c) Can't reallocate memory.");
     }
-    c->Read(mpBuffer + mLength, sizeof(T));
+    c->ReadExact(mpBuffer + mLength, sizeof(T));
     mLength += sizeof(T);
     mBackOffset = mLength;
   }
 
   template <class T>
   void Read(Communicator *c, size_t n = 1) {
-    auto required_size = mLength + sizeof(T) * n;
-    if (required_size >= mSize) {
-      mSize = (required_size / mBlockSize + 1) * mBlockSize;
-      if ((mpBuffer = (char *)realloc(mpBuffer, mSize)) == NULL)
-        throw "Buffer::Read(*c, n): Can't reallocate memory.";
+    if (n > kLimit / sizeof(T)) throw std::string("Buffer::Read(*c, n): malformed size.");
+    // The memory grows with what arrives, not with what the peer announces.
+    constexpr size_t kPiece = size_t{16} << 20;
+    for (size_t left = sizeof(T) * n; left > 0;) {
+      const size_t piece = left < kPiece || left < mLength ? left : mLength > kPiece ? mLength : kPiece;
+      Reserve(piece);
+      c->ReadExact(mpBuffer + mLength, piece);
+      mLength += piece;
+      left -= piece;
     }
-    c->Read(mpBuffer + mLength, sizeof(T) * n);
-    mLength += sizeof(T) * n;
     mBackOffset = mLength;
   }
 
@@ -170,7 +175,7 @@ class Buffer {
 
   template <class T>
   T BackGet() {
-    if (mBackOffset - sizeof(T) > mLength)
+    if (sizeof(T) > mBackOffset)
       throw "Buffer::BackGet(): Can't read  " + std::string(typeid(T).name()) + ".";
     T result = *((T *)(mpBuffer + mBackOffset - sizeof(T)));
     mBackOffset -= sizeof(T);
@@ -195,7 +200,7 @@ class Buffer {
     if ((mLength + size) >= mSize) {
       mSize = ((mLength + size) / mBlockSize + 1) * mBlockSize;
       if ((mpBuffer = (char *)realloc(mpBuffer, mSize)) == NULL)
-        throw "Buffer::Delegate(n): Can't reallocate memory.";
+        throw std::string("Buffer::Delegate(n): Can't reallocate memory.");
     }
     T *dst = (T *)(mpBuffer + mLength);
     mLength += size;
@@ -207,7 +212,7 @@ class Buffer {
   T *Assign(size_t n = 1) {
     if (Get<size_t>() == 0) return NULL;
 
-    if (mOffset + sizeof(T) * n > mLength) {
+    if (n > (mLength - mOffset) / sizeof(T)) {
       throw "Buffer::Assign(n): Can't read  " + std::string(typeid(T).name()) + ".";
     }
     T *result = (T *)(mpBuffer + mOffset);
@@ -234,7 +239,7 @@ class Buffer {
 
   template <class T>
   T *BackAssign(size_t n = 1) {
-    if (mBackOffset - sizeof(T) * n > mLength)
+    if (sizeof(T) * n + sizeof(size_t) > mBackOffset)
       throw "Buffer::BackAssign(n): Can't read  " + std::string(typeid(T).name()) + ".";
     T *result = (T *)(mpBuffer + mBackOffset - sizeof(T) * n);
     mBackOffset -= sizeof(T) * n + sizeof(size_t);
@@ -247,6 +252,44 @@ class Buffer {
   }
 
   inline bool Empty() { return mOffset == mLength; }
+
+  /** Ensures room for size more bytes without moving the content afterwards. */
+  void Reserve(size_t size) {
+    if (size > kLimit) throw std::string("Buffer::Reserve(): malformed size.");
+    if (mLength + size < mSize) return;
+    // Geometric growth keeps a long sequence of small additions linear.
+    const size_t wanted = mLength + size > 2 * mSize ? mLength + size : 2 * mSize;
+    const size_t grown_size = (wanted / mBlockSize + 1) * mBlockSize;
+    char *grown = (char *)realloc(mpBuffer, grown_size);
+    if (grown == NULL) throw std::string("Buffer::Reserve(): Can't reallocate memory.");
+    mpBuffer = grown;
+    mSize = grown_size;
+  }
+
+  /**
+   * Appends size uninitialised bytes, 16-byte aligned, and returns them. shift
+   * counts the bytes of the message that are kept outside of this buffer.
+   */
+  char *AppendAligned(size_t size, size_t shift = 0) {
+    const size_t padding = (16 - (mLength + shift) % 16) % 16;
+    Reserve(padding + size);
+    memset(mpBuffer + mLength, 0, padding);
+    char *result = mpBuffer + mLength + padding;
+    mLength += padding + size;
+    mBackOffset = mLength;
+    return result;
+  }
+
+  /** Consumes size bytes written by AppendAligned(). */
+  char *ConsumeAligned(size_t size) {
+    const size_t start = mOffset + (16 - mOffset % 16) % 16;
+    if (start > mLength || size > mLength - start)
+      throw std::string("Buffer::ConsumeAligned(): message too short.");
+    mOffset = start + size;
+    return mpBuffer + start;
+  }
+
+  char *Data() { return mpBuffer; }
 
   void Reset();
   void Reset(Communicator *c);

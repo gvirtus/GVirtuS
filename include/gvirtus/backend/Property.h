@@ -48,10 +48,14 @@ class Property {
 
   inline bool &secure() { return _secure; }
 
+  /** Directories whose CUDA libraries replace those found when GVirtuS was built. */
+  inline std::vector<std::string> &libraries() { return _libraries; }
+
  private:
   std::vector<std::vector<std::string>> _plugins;
-  int _endpoints;
-  bool _secure;
+  int _endpoints = 0;
+  bool _secure = false;
+  std::vector<std::string> _libraries;
 };
 
 /**
@@ -69,6 +73,7 @@ inline void from_json(const nlohmann::json &j, Property &p) {
   }
 
   p.endpoints(ends);
-  p.secure(j["secure_application"].get<bool>());
+  p.secure(j.value("secure_application", false));
+  p.libraries() = j.value("cuda_libraries", std::vector<std::string>());
 }
 }  // namespace gvirtus::backend

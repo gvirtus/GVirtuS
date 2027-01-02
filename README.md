@@ -4,7 +4,56 @@ The GPU Virtualization Service (GVirtuS) presented in this work tries to fill th
 
 **[Click here to read the official GVirtuS paper.](https://link.springer.com/chapter/10.1007/978-3-642-15277-1_37)**
 
+## What it does today ##
+
+![Architecture](docs/figures/architecture.svg)
+
+* **Unmodified programs**: CUDA applications, PyTorch and TensorFlow run on a GPU that is on another machine.
+* **All the CUDA libraries**: runtime, driver, NVML, cuBLAS, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP, nvJPEG. The wrappers are generated from the installed toolkit; tested with CUDA 12.0, 12.8, 13.2 and 13.5. See [what is covered, and what is not](docs/cuda-coverage.md).
+* **Everywhere**: cluster nodes, containers and virtual machines without access to the GPU, ARM64 single-board computers, macOS.
+* **Sharing**: many clients on one GPU, each isolated in a process of its own.
+* **TCP, InfiniBand RDMA and UCX**, with parallel transfers and optional [authentication and encryption](docs/security.md).
+* **Close to native**: [measured on each system](docs/performance.md), with charts and tables.
+
+**[Read the documentation](docs/README.md)**: architecture, data flow, deployment, security, performance, evaluation.
+
+## Quick start ##
+
+You need Linux, CMake 3.17, a C++17 compiler, Python 3, and the CUDA toolkit. On Ubuntu:
+
+```bash
+sudo apt-get install build-essential cmake git python3 liblog4cplus-dev libssl-dev
+```
+
+Build and install, on the machine with the GPU:
+
+```bash
+git clone https://github.com/gvirtus/GVirtuS.git && cd GVirtuS
+```
+
+```bash
+export GVIRTUS_HOME=$HOME/GVirtuS-install && cmake -S . -B build && cmake --build build -j 8 && cmake --install build
+```
+
+Start the server:
+
+```bash
+$GVIRTUS_HOME/bin/gvirtus-backend $GVIRTUS_HOME/etc/properties.json
+```
+
+In another terminal run a program through it. Compile with the shared runtime:
+
+```bash
+nvcc -cudart shared program.cu -o program && $GVIRTUS_HOME/bin/gvirtus-run ./program
+```
+
+This uses the loopback interface. **Before listening on any other address, enable [security](docs/security.md)**: whoever reaches an unprotected server can run code on it. Then follow the [deployment guide](docs/deployment.md) for remote machines, containers, virtual machines, Raspberry Pi, macOS, PyTorch and TensorFlow.
+
 ## How to cite GVirtuS in your scientific papers ##
+
+* Yu, W., Aslanidis, T., Gowda, D. K. T., Luo, X., Chatzopoulos, D., Montella, R., & Kosta, S. (2026, May). [Virtualized GPU Offloading for AI Inference: Enabling Deep Learning Frameworks on GPU-less Devices](https://doi.org/10.1109/icc59461.2026.11587741). In ICC 2026 - IEEE International Conference on Communications (pp. 1-6). IEEE.
+
+* Montella, R., Di Luccio, D., De Vita, C. G., Mellone, G., Lapegna, M., Laccetti, G., Kosta, S., & Giunta, G. (2022, May). [Enabling the CUDA Unified Memory model in Edge, Cloud and HPC offloaded GPU kernels](https://doi.org/10.1109/ccgrid54584.2022.00099). In 2022 22nd IEEE International Symposium on Cluster, Cloud and Internet Computing (CCGrid) (pp. 834-841). IEEE.
 
 * Montella, R., Ferraro, C., Kosta, S., Pelliccia, V., & Giunta, G. (2016, December). [Enabling android-based devices to high-end gpgpus](https://link.springer.com/chapter/10.1007%2F978-3-319-49583-5_9). In International Conference on Algorithms and Architectures for Parallel Processing (pp. 118-125). Springer, Cham.
 
@@ -39,224 +88,3 @@ The GPU Virtualization Service (GVirtuS) presented in this work tries to fill th
 * Di Lauro, R., Lucarelli, F., & Montella, R. (2012, July). SIaaS-sensing instrument as a service using cloud computing to turn physical instrument into ubiquitous service. In 2012 IEEE 10th International Symposium on Parallel and Distributed Processing with Applications (pp. 861-862). IEEE.
 
 * Di Lauro, R., Giannone, F., Ambrosio, L., & Montella, R. (2012, July). Virtualizing general purpose GPUs for high performance cloud computing: an application to a fluid simulator. In 2012 IEEE 10th International Symposium on Parallel and Distributed Processing with Applications (pp. 863-864). IEEE.
-
-# How To install GVirtuS framework and plugins #
-## Prerequisites: ##
-
-* **Compilers:** GCC, G++ with C++17 extension (Version 7 or above)
-
-* **CMake:** Version 3.17 or above
-
-* **OS:** CentOS 7.3 or Ubuntu 18.04 (note that those are tested OSes, but GVirtuS could be virtually installed anywhere)
-
-* **CUDA Toolkit:** Version 10.2 or above
-
-Furthermore, those packages are required:
-
-```
-build-essential 
-autotools-dev 
-automake 
-git 
-libtool 
-libxmu-dev 
-libxi-dev 
-libgl-dev 
-libosmesa-dev 
-liblog4cplus-dev
-```
-
-The required packages can be installed with the following commands:
-
-Ubuntu:
-
-```
-sudo apt-get install build-essential libxmu-dev libxi-dev libgl-dev libosmesa-dev git liblog4cplus-dev
-```
-
-CentOS:
-
-```
-sudo yum install centos-release-scl
-sudo yum install devtoolset-8-gcc
-scl enable devtoolset-8 bash
-```
-
-Now we can install GVirtuS.
-
-## Installation: ##
-
-1) `git clone` the **GVirtuS** main repository: 
-
-```   
-git clone https://github.com/gvirtus/GVirtuS.git 
-```
-
-2) Compile and install **GVirtuS** using `cmake`:
-
-```
-cd GVirutS
-mkdir build
-cd build
-cmake ..
-make
-make install
-```    
-
-By default **GVirtuS** will be installed in `${HOME}/GVirtuS`. To override this behavior **export the GVIRTUS_HOME variable BEFORE RUNNING CMAKE**, i.e.:
-
-```
-export GVIRTUS_HOME=/Your/GVirtuS/Path 
-```
-
-`GVIRTUS_HOME` should be exported if **GVirtuS** is desired to be installed in a different path.
-
-If everything worked properly, **GVirtuS** is now installed. This step **must** be performed on both the remote and client machines.
-
-## Running GVirtuS: ##
-### Backend machine (physical GPU and Cuda required) ###
-
-These steps are aimed to the machine where the CUDA executables will be executed. 
-
-GVirtuS can be run in both local _(for testing purposes)_ or remote setups.
-
-GVirtuS backend configuration file `$GVIRTUS_HOME/etc/properties.json` should be modified if the default port `9999` is occupied or the machine is remote, changing the localhost IP with the IP of the machine:
-
-```
-{
-  "communicator": [
-    {
-      "endpoint": {
-        "suite": "tcp/ip",
-        "protocol": "tcp",
-        "server_address": "127.0.0.1",
-        "port": "9999"
-      },
-      "plugins": [
-        "cudart",
-        "cublas",
-        "curand",
-        "cudnn"
-      ]
-    }
-  ],
-  "secure_application": false
-}
-```
-
-Currently supported transmission means are:
-* **TCP/IP**: 
-``` 
-"suite": "tcp/ip",
-"protocol": "tcp", 
-```
-* **RDMA over Infiniband**
-``` 
-"suite": "infiniband-rdma",
-"protocol": "ib", 
-```
-
-To run `gvirtus-backend` server application, perform the following command:
-
-```
-LD_LIBRARY_PATH=${GVIRTUS_HOME}/lib:${LD_LIBRARY_PATH} $GVIRTUS_HOME/bin/gvirtus-backend ${GVIRTUS_HOME}/etc/properties.json
-```
-The terminal should now prompt a similar message:
-
-```
-INFO - ? - GVirtuS backend version
-INFO - ? - Configuration: /home/m.aponte/GVirtuS_fork/etc/properties.json
-INFO - ? - Up and running
-```
-
-If everything of the above worked correctly, `gvirtus-backend` is now running, waiting for requests.
-
-### Frontend machine (No GPU or Cuda required) ###
-
-These steps are aimed to the client machine that cannot perform CUDA operations.
-
-GVirtuS frontend configuration file `$GVIRTUS_HOME/etc/properties.json` should be modified if the default port `9999` is occupied or the machine is remote, changing the localhost IP with the IP of the remote machine:
-
-```
-{
-  "communicator": [
-    {
-      "endpoint": {
-        "suite": "tcp/ip",
-        "protocol": "tcp",
-        "server_address": "127.0.0.1",
-        "port": "9999"
-      },
-      "plugins": [
-        "cudart",
-        "cublas",
-        "curand",
-        "cudnn"
-      ]
-    }
-  ],
-  "secure_application": false
-}
-```
-
-**Note that In the local configuration, GVirtuS Backend and Frontend share the same configuration files.**
-
-Optionally, a different configuration file could be set:
-
-```
-export GVIRTUS_CONFIG=$HOME/dev/properties.json
-```
-
-Now we have to compile our CUDA application.
-
-If `nvcc` is being used, **be sure to compile using shared libraries**:
-
-```
-export EXTRA_NVCCFLAGS="--cudart=shared"
-```
-
-Now compile the CUDA application. A potential `nvcc` command could be:
-```
-nvcc example.cu -o example --cudart=shared
-```
-
-In order to tell your applications to use GVirtuS libraries, export the **dynamic GVirtuS library** with the following command. **THIS STEP IS FUNDAMENTAL**:
-
-```
-export LD_LIBRARY_PATH=${GVIRTUS_HOME}/lib:${GVIRTUS_HOME}/lib/frontend:${LD_LIBRARY_PATH}
-```
-
-`ldd`command could be useful to check whether the CUDA application is using GVirtuS libraries.
-
-If everything is correctly set up, the cuda application can be eventually run through GVirtuS, in a transparent fashion:
-
-```
-./example
-```
-
-If `GVIRTUS_LOGLEVEL` environment variable is set on `DEBUG_LOG_LEVEL`, debug logs on terminal are expected on both backend and frontend applications. 
-
-## Logging ##
-
-In order to change the logging level, the `GVIRTUS_LOGLEVEL` environment variable should be defined as follows:
-
-```
-export GVIRTUS_LOGLEVEL=<loglevel>
-```
-
-The `<loglevel>` value is defined as follows:
-```
-OFF_LOG_LEVEL     = 60000
-
-FATAL_LOG_LEVEL   = 50000
-
-ERROR_LOG_LEVEL   = 40000
-
-WARN_LOG_LEVEL    = 30000
-
-INFO_LOG_LEVEL    = 20000
-
-DEBUG_LOG_LEVEL   = 10000
-
-TRACE_LOG_LEVEL   = 0
-```

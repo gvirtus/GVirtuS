@@ -12,13 +12,7 @@
 #include "log4cplus/logger.h"
 #include "log4cplus/loggingmacros.h"
 
-#define DEBUG
-
 namespace gvirtus::backend {
-
-    static int activeChilds = 0;
-
-    static void sigint_handler(int sig) {}
 
 /**
  * Backend is the main object of gvirtus-backend. It is responsible of accepting
@@ -30,10 +24,10 @@ namespace gvirtus::backend {
         Backend(const fs::path &path);
 
         /**
-         * Starts the Backend. The call to Start() will make the Backend to serve
-         * forever.
+         * Serves until SIGINT, SIGTERM or SIGHUP. Returns false if every endpoint
+         * failed instead.
          */
-        void Start();
+        bool Start();
 
         void EventOccurred(std::string &event, void *object);
 

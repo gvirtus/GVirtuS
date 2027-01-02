@@ -1,0 +1,275 @@
+#include <gvirtus/frontend/AddressSpace.h>
+#include <gvirtus/frontend/Call.h>
+#include <gvirtus/frontend/HostFunctions.h>
+#include <gvirtus/frontend/HostMemory.h>
+
+#include <sys/mman.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <vector>
+
+using gvirtus::communicators::Buffer;
+using gvirtus::frontend::AddressSpace;
+using gvirtus::frontend::Call;
+using gvirtus::frontend::Frontend;
+using gvirtus::frontend::ManagedMemory;
+namespace host_memory = gvirtus::frontend::host_memory;
+
+namespace {
+enum { kSuccess = 0, kInvalidValue = 1, kOutOfMemory = 2, kAlreadyRegistered = 712, kNotRegistered = 713 };
+constexpr gvirtus::frontend::ErrorCodes kErrors{801, 999, 999};
+constexpr size_t kPage = 65536;  // enough for every page size in use
+constexpr unsigned kRegistered = 1u << 31;
+constexpr unsigned kMapped = 2;  // cudaHostAllocMapped
+
+// Coherence of memory shared with the device. These run while another request is
+// being prepared or decoded, so they only use buffers of their own.
+bool exchange(const char *routine, const Buffer &input, const std::vector<Frontend::External> &externals,
+              void *destination, size_t size, ManagedMemory::Store store = nullptr) {
+    Frontend *frontend = Frontend::GetFrontend();
+    size_t payload = 0;
+    const int previous = frontend->GetExitCode();  // of a call still being completed
+    if (!frontend->Send(routine, input, externals, false) || !frontend->ReceiveHeader(routine, payload)) return false;
+    if (payload != size) {
+        frontend->Fail(routine, "unexpected reply");
+        return false;
+    }
+    try {
+        if (size > 0 && store == nullptr) frontend->Stream()->ReadExact(static_cast<char *>(destination), size);
+        if (size > 0 && store != nullptr) {
+            constexpr size_t kPiece = size_t{1} << 20;
+            std::vector<char> piece(std::min(size, kPiece));
+            for (size_t done = 0; done < size; done += piece.size()) {
+                piece.resize(std::min(size - done, kPiece));
+                frontend->Stream()->ReadExact(piece.data(), piece.size());
+                store(static_cast<char *>(destination) + done, piece.data(), piece.size());
+            }
+        }
+    } catch (const std::string &e) {
+        frontend->Fail(routine, e);
+        return false;
+    }
+    const bool ok = frontend->GetExitCode() == 0;
+    frontend->SetExitCode(previous);
+    return ok;
+}
+
+bool push(void *remote, const void *host, size_t size) {
+    Buffer input;
+    input.Add<std::uint64_t>(reinterpret_cast<std::uint64_t>(remote));
+    input.Add<std::uint64_t>(size);
+    return exchange("gvirtusHostWrite", input, {{input.GetBufferSize(), host, size}}, nullptr, 0);
+}
+
+bool patch(void *remote, const void *host, const std::vector<std::pair<size_t, size_t>> &parts) {
+    Buffer input;
+    input.Add<std::uint64_t>(reinterpret_cast<std::uint64_t>(remote));
+    input.Add<std::uint64_t>(parts.size());
+    for (const auto &part : parts) {
+        input.Add<std::uint64_t>(part.first);
+        input.Add<std::uint64_t>(part.second);
+    }
+    for (const auto &part : parts)
+        memcpy(input.AppendAligned(part.second), static_cast<const char *>(host) + part.first, part.second);
+    return exchange("gvirtusHostPatch", input, {}, nullptr, 0);
+}
+
+bool pull(void *host, const void *remote, size_t size, bool wait, ManagedMemory::Store store) {
+    Buffer input;
+    input.Add<std::uint64_t>(reinterpret_cast<std::uint64_t>(remote));
+    input.Add<std::uint64_t>(size);
+    // Inside a host function the device is waiting for this process.
+    // To wait for the device invalidates the capture of a stream: nor could the program be waiting for a result then.
+    wait = wait && !Frontend::Unordered() && gvirtus::frontend::graph_memory::NoCapture();
+    return exchange(wait ? "gvirtusHostRead" : "gvirtusHostReadNow", input, {}, host, size, store);
+}
+
+unsigned long activity() {
+    // See pull(): without waiting there is nothing to wait for outside the lock.
+    if (!gvirtus::frontend::host_functions::InUse() || Frontend::Unordered() ||
+        !gvirtus::frontend::graph_memory::NoCapture())
+        return 0;
+    return Frontend::Activity();
+}
+bool wait_for_device() {
+    Buffer input;  // no bytes, once the device is idle
+    input.Add<std::uint64_t>(0);
+    input.Add<std::uint64_t>(0);
+    return exchange("gvirtusHostRead", input, {}, nullptr, 0);
+}
+
+int release(const void *pointer) {
+    AddressSpace::Range range;
+    if (!AddressSpace::Remove(pointer, &range)) return kInvalidValue;
+    if (range.remote == 0) return kSuccess;
+    ManagedMemory::Unmap(const_cast<void *>(pointer));
+    AddressSpace::Remove(reinterpret_cast<void *>(range.remote));
+    Call call("cudaFreeHost");
+    call.Remote(range.remote);
+    call.Invoke();
+    return call.Status(kErrors);
+}
+}  // namespace
+
+void host_memory::EnableCoherence() {
+    static std::once_flag once;
+    std::call_once(once, [] { ManagedMemory::SetCallbacks({push, pull, patch, activity, wait_for_device}); });
+}
+
+int host_memory::Allocate(void **pointer, size_t size, unsigned flags) {
+    if (pointer == nullptr) return kInvalidValue;
+    *pointer = nullptr;
+    if (size == 0) return kSuccess;
+    // Whole pages, so that their protection can change without side effects.
+    if (size > ~size_t{0} - kPage || posix_memalign(pointer, kPage, (size + kPage - 1) / kPage * kPage) != 0)
+        return kOutOfMemory;
+    // As the driver says: pinned memory always is mapped too.
+    AddressSpace::Add(*pointer, size, AddressSpace::Kind::PinnedHost, flags | kMapped);
+    return kSuccess;
+}
+
+int host_memory::Free(void *pointer) {
+    if (pointer == nullptr) return kSuccess;
+    const int error = release(pointer);
+    if (error == kSuccess) free(pointer);
+    return error;
+}
+
+int host_memory::Register(void *pointer, size_t size, unsigned flags) {
+    if (pointer == nullptr || size == 0) return kInvalidValue;
+    if (AddressSpace::Find(pointer)) return kAlreadyRegistered;
+    AddressSpace::Add(pointer, size, AddressSpace::Kind::PinnedHost, flags | kMapped | kRegistered);
+    return kSuccess;
+}
+
+int host_memory::Unregister(void *pointer) {
+    AddressSpace::Range range;
+    if (!AddressSpace::Find(pointer, &range) || !(range.flags & kRegistered)) return kNotRegistered;
+    return release(reinterpret_cast<void *>(range.base));
+}
+
+int host_memory::Flags(unsigned *flags, void *pointer) {
+    AddressSpace::Range range;
+    if (flags == nullptr || !AddressSpace::Find(pointer, &range) || range.kind != AddressSpace::Kind::PinnedHost)
+        return kInvalidValue;
+    *flags = range.flags & ~kRegistered;
+    return kSuccess;
+}
+
+int host_memory::DevicePointer(void **device, void *host) {
+    AddressSpace::Range range;
+    if (device == nullptr || !AddressSpace::Find(host, &range) || range.kind != AddressSpace::Kind::PinnedHost)
+        return kInvalidValue;
+    static auto *creation = new std::recursive_mutex();
+    std::unique_lock<std::recursive_mutex> lock(*creation, std::defer_lock);
+    if (range.remote == 0) {
+        lock.lock();
+        AddressSpace::Find(host, &range);  // another thread may have been faster
+    }
+    if (range.remote == 0) {
+        EnableCoherence();
+        void *remote = nullptr;
+        // The program allocated it before, perhaps not during the capture of a stream as now: cudaHostAlloc would
+        // invalidate the capture.
+        Call call("gvirtusHostLink");
+        call.InOut(&remote, sizeof(remote));
+        call.Value<std::uint64_t>(range.size);
+        call.Invoke();
+        const int error = call.Status(kErrors);
+        if (error != kSuccess) return error;
+        range.remote = reinterpret_cast<std::uintptr_t>(remote);
+        AddressSpace::SetRemote(reinterpret_cast<void *>(range.base), remote);
+        AddressSpace::Add(remote, range.size, AddressSpace::Kind::Device);
+        ManagedMemory::Attach(reinterpret_cast<void *>(range.base), remote, range.size, !(range.flags & kRegistered));
+    }
+    *device = reinterpret_cast<void *>(range.remote + (reinterpret_cast<std::uintptr_t>(host) - range.base));
+    return kSuccess;
+}
+
+int host_memory::AllocateManaged(void **pointer, size_t size, unsigned flags) {
+    if (pointer == nullptr || size == 0) return kInvalidValue;
+    EnableCoherence();
+    // Both sides must use the same address. If this process already uses the one
+    // chosen by the backend, keep that block and ask for another.
+    std::vector<void *> unusable;
+    int error;
+    for (;;) {
+        *pointer = nullptr;
+        Call call("cudaMallocManaged");
+        call.InOut(pointer, sizeof(*pointer));
+        call.Value(size);
+        call.Value(flags);
+        call.Invoke();
+        error = call.Status(kErrors);
+        if (error != kSuccess || ManagedMemory::Map(*pointer, size)) break;
+        unusable.push_back(*pointer);
+        if (unusable.size() == 32) {
+            Frontend::Warn("managed memory: no address is free on both sides");
+            error = kOutOfMemory;
+            break;
+        }
+    }
+    for (void *address : unusable) {
+        Call call("cudaFree");
+        call.Opaque(address);
+        call.Invoke();
+    }
+    if (error == kSuccess) AddressSpace::Add(*pointer, size, AddressSpace::Kind::Managed);
+    return error;
+}
+
+void host_memory::TranslateParameters(char *parameters, size_t size) {
+    if (!AddressSpace::HasPinned()) return;
+    for (size_t i = 0; i + sizeof(void *) <= size; i += sizeof(void *)) {
+        void *value;
+        memcpy(&value, parameters + i, sizeof(value));
+        AddressSpace::Range range;
+        if (value == nullptr || !AddressSpace::Find(value, &range) || range.kind != AddressSpace::Kind::PinnedHost)
+            continue;
+        void *device = nullptr;
+        if (DevicePointer(&device, value) == kSuccess) memcpy(parameters + i, &device, sizeof(device));
+    }
+}
+
+int host_memory::ExportShared(int *descriptor, std::uint64_t object, bool pool, unsigned long long flags) {
+    if (descriptor == nullptr) return kInvalidValue;
+    char name[33] = {};
+    Call call("gvirtusExportHandle");
+    call.Value<int>(pool);
+    call.Value(object);
+    call.Value(flags);
+    call.InOut(name, sizeof(name));
+    call.Invoke();
+    const int error = call.Status(kErrors);
+    if (error != kSuccess) return error;
+    // A real file, so that the program can pass it to another process.
+#ifdef __linux__
+    const int file = memfd_create("gvirtus-shared", MFD_CLOEXEC);
+#else
+    FILE *temporary = tmpfile();
+    const int file = temporary == nullptr ? -1 : dup(fileno(temporary));
+    if (temporary != nullptr) fclose(temporary);
+#endif
+    if (file < 0 || pwrite(file, name, sizeof(name), 0) != static_cast<ssize_t>(sizeof(name))) return 304;  // OS error
+    *descriptor = file;
+    return kSuccess;
+}
+
+int host_memory::ImportShared(std::uint64_t *object, int descriptor, bool pool, unsigned long long flags) {
+    char name[33] = {};
+    if (object == nullptr) return kInvalidValue;
+    if (pread(descriptor, name, sizeof(name), 0) != static_cast<ssize_t>(sizeof(name)) || strlen(name) != 32)
+        return 400;  // not a handle exported through GVirtuS
+    Call call("gvirtusImportHandle");
+    call.Value<int>(pool);
+    call.InOut(object, sizeof(*object));
+    call.In(name, sizeof(name));
+    call.Value(flags);
+    call.Invoke();
+    return call.Status(kErrors);
+}

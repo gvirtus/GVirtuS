@@ -35,13 +35,11 @@
 
 #pragma once
 
-#ifdef _WIN32
-#include <fstream>
-#else
-#include <ext/stdio_filebuf.h>
-#endif
-
 #include "gvirtus/communicators/Communicator.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
 
 namespace gvirtus::communicators {
 /**
@@ -51,34 +49,50 @@ class TcpCommunicator : public Communicator {
  public:
   TcpCommunicator() = default;
   TcpCommunicator(const std::string &communicator);
-  TcpCommunicator(const char *hostname, short port);
+  TcpCommunicator(const char *hostname, std::uint16_t port);
   TcpCommunicator(int fd, const char *hostname);
-  virtual ~TcpCommunicator();
-  void Serve();
-  const Communicator *const Accept() const;
-  void Connect();
-  size_t Read(char *buffer, size_t size);
-  size_t Write(const char *buffer, size_t size);
-  void Sync();
-  void Close();
+  ~TcpCommunicator() override;
+  void Serve() override;
+  const Communicator *Accept() const override;
+  void Connect() override;
+  size_t Read(char *buffer, size_t size) override;
+  size_t Write(const char *buffer, size_t size) override;
+  void Sync() override;
+  void SetPatience(int seconds) override;
+  bool PeerClosed() const override;
+  void Close() override;
+  void StopListening() override { CloseDescriptor(); }
 
   std::string to_string() override { return "tcpcommunicator"; }
 
+  /** Descriptor of the connected (or listening) socket. */
+  int NativeHandle() const override { return mSocketFd; }
+  std::unique_ptr<Communicator> Adopt(int fd) const override;
+
+  /**
+   * Coalesces small writes until Sync(), Read() or Close(). One GVirtuS request
+   * is several Write() calls; without coalescing each becomes its own packet.
+   */
+  void SetBuffered(bool buffered);
+
  private:
-  void InitializeStream();
-  std::istream *mpInput;
-  std::ostream *mpOutput;
+  void Look() const;
+  int mPatience = 0;
+  /** Releases the descriptor without shutting down a socket shared after fork(). */
+  void CloseDescriptor();
+  void WriteFully(const char *buffer, size_t size);
+  void Flush();
+  size_t Receive(char *buffer, size_t size);
+
+  bool mBuffered = false;
+  std::vector<char> mPending;
+  std::vector<char> mInbound;  // read-ahead, valid in [mInboundHead, mInboundTail)
+  size_t mInboundHead = 0;
+  size_t mInboundTail = 0;
   std::string mHostname;
-  char *mInAddr;
-  int mInAddrSize;
-  short mPort;
-  int mSocketFd;
-#ifdef _WIN32
-  std::filebuf *mpInputBuf;
-  std::filebuf *mpOutputBuf;
-#else
-  __gnu_cxx::stdio_filebuf<char> *mpInputBuf;
-  __gnu_cxx::stdio_filebuf<char> *mpOutputBuf;
-#endif
+  char *mInAddr = nullptr;
+  int mInAddrSize = 0;
+  std::uint16_t mPort = 0;
+  int mSocketFd = -1;
 };
 }  // namespace gvirtus::communicators
