@@ -6,7 +6,7 @@ CUDA ?= /usr/local/cuda
 MPI ?=
 BIN ?= bin
 NVCC = $(CUDA)/bin/nvcc -O3 -std=c++17 -cudart shared -Wno-deprecated-declarations
-LIBS = -lcublas -lcufft -lpthread
+LIBS = -lcublas -lcufft -lcuda -lpthread
 PROGRAMS = jacobi nbody copies features
 
 all: $(PROGRAMS:%=$(BIN)/%) $(if $(MPI),$(PROGRAMS:%=$(BIN)/%_mpi))

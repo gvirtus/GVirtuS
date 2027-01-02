@@ -267,6 +267,7 @@ small tests did not have.
   directly. In the parameters of `torch.cat` (a structure of offsets and sizes in 32-bit integers) two integers
   side by side fell into a block of pinned memory, and were "translated": the kernel wrote elsewhere. Now only a
   parameter of the size of a pointer is replaced, as the layout of the parameters says.
+  Later not even those: [pinned memory has the same address on both sides](../../../docs/data-flow.md).
 
 A probe (the same model, DDP with Gloo, 2 processes on two nodes, a few steps) gives after the fix the weights of
 the native execution to the last digit: with 2, 4 and 22 layers, with buckets of 1 and 25 MB, for 3, 8 and 12

@@ -37,7 +37,7 @@ A bond does not make one process faster than one GPU: it shares processes out.
 | [`jacobi`](src/jacobi.cu) | heat on a plate, in double precision. At each iteration neighbours exchange a row, and the largest change is read | short kernels, many small copies, waits: the hard case |
 | [`nbody`](src/nbody.cu) | gravity, each body with each other. At each step all positions are exchanged | long kernels: the easy case |
 | [`copies`](src/copies.cu) | bandwidth of all the GPUs together, with random bytes; time of a small read and of an empty kernel; copies between GPUs | the network |
-| [`features`](src/features.cu) | 28 things that programs do with CUDA, one GPU or several, with and without MPI. Each prints a result that must be the native one | correctness |
+| [`features`](src/features.cu) | 30 things that programs do with CUDA, one GPU or several, with and without MPI. Each prints a result that must be the native one | correctness |
 
 Each is built twice, for one process and, with `_mpi`, for several. `jacobi` and `nbody` print a digest of all their output, bit by bit,
 which does not depend on how many GPUs were used: one number says that a run is right.
@@ -207,7 +207,7 @@ at the native speed.
 | | `each` | `bond` | `all` | `pool` |
 | --- | --- | --- | --- | --- |
 | 15 features of one GPU, and threads of the host: copies, kernels, streams, events, textures, atomics, managed and mapped memory, pools, graphs, functions of the host, `printf`, errors, cuFFT, cuBLAS | native | native | native | native |
-| Several devices: different ones, all, a thread for each, copies, large copies, copies for a stream of another one, events from one to another | native | one device | native | one device |
+| Several devices: different ones, all, a thread for each, copies, large copies, copies for a stream of another one, the stack of contexts, pinned memory used from two, events from one to another | native | one device | native | one device |
 | A kernel that reads the memory of another GPU | native | one device | not offered between machines | one device |
 | Memory shared by two processes | native | native | native | **only if both are on one machine** |
 | MPI with pageable, pinned and device memory | native | native | native | native |
@@ -257,7 +257,7 @@ it works and scales, not a difference of some percent.
 
 * Sixteen GPUs, and more than three in one machine.
 * UCX, and encryption, with several back-ends.
-* The version of today. The times above are of the one before the client was made safe for threads, OpenMP and MPI; the features
-  were checked again after it.
+* The speed of the version of today. The times above are of the one before the client was made safe for threads, OpenMP and MPI, and
+  before pinned memory had one address on both sides; the features were checked again after both.
 * Machines with different GPUs, and programs other than these with the GPUs of several machines, apart from the
   [tests of correctness](../../docs/evaluation.md#gpus-of-several-machines).

@@ -22,12 +22,14 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/communicators/Pack.h` | lossless packing of the parts of large copies |
 | `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST, MCX and GROMACS: how to build them, measure them and check their results |
 | `examples/multigpu` | front-ends without a GPU, back-ends with several, MPI or not: features and scaling |
+| `examples/openacc` | miniWeather and POT3D, written with OpenACC: how to build them, run them and check their results |
 | `examples/ollama` | language models with Ollama on the processor, on a native GPU and through GVirtuS: scripts, measures, charts |
 | `examples/llm` | a language model of one billion parameters in PyTorch, trained and run natively and through GVirtuS |
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake, described in `docs/protocol.md` |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `include/gvirtus/frontend/Caches.h` | answers that the client keeps: state of the primary contexts, math mode of cuBLAS |
 | `include/gvirtus/frontend/Threads.h` | what the client keeps for each thread, and the threads of its own |
+| `include/gvirtus/common/HostPlaces.h` | memory of the server at the addresses of the client, for pinned memory |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
 | `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
 | `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
@@ -65,6 +67,10 @@ overrides is not finished until these pass:
   program that the server runs, host memory, or the objects of cuSPARSE and cuDNN: the output
   must be the native one;
 * `device_reset.cpp`, if you touched the copies of the server, or what releases a context;
+* `kernel_numbers.cu`, if you touched pinned memory, the parameters of a launch, or which calls wait: the output must be
+  the native one;
+* `remembered_answers.cpp`, if you touched `Caches`, or what allocates, releases or selects a context or a block: the
+  output must be the native one;
 * `unified_memory.cu`, if you touched `AddressSpace`, `HostMemory`, `Call` or `SystemCalls`, several
   times: it looks for races between threads; and `registered_heap.cpp`. `ancillary_libraries.cpp`, if you touched cuFFTW, NVBLAS
   or what the libraries of the toolkit call;
@@ -104,7 +110,7 @@ Report what you ran and what you did not. "It compiles" is not a test result.
 * **`Post` is for calls whose result nobody needs now.** A call that returns a value,
   or whose failure the program handles at once, must use `Invoke`.
 * **What the server allocates dies with the context.** A function that releases one must be in the list of `Session.cpp`
-  that changes the generation of the blocks: `cudaThreadExit` does it too.
+  that changes the generation of the blocks: `cudaThreadExit` does it too. And it must call `caches::ForgetContexts`.
 * **A benchmark with constant content measures packing, not the network.** Use random bytes, or real data, and say which.
 * **A block of the ring is free only when the GPU has finished with it**, also after an asynchronous copy, and the
   lanes write into the free ones as soon as `Transfer::Begin` is called.
@@ -115,7 +121,9 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   to those that use `caches::Forget`. After `fork()` nothing that was kept is valid.
 * **With several servers, a call has one.** It is that of its arguments (`servers::Scope`, and the tables of the generator), or of
   the selected device. An object that outlives a call must not keep the server of its thread: see `Call::Leave`. A new kind of
-  handle needs an entry in the tables, or its calls go to the wrong machine. What needs two servers is refused.
+  handle needs an entry in the tables, or its calls go to the wrong machine. An override does by itself what the tables do for the
+  generated functions: `Call::Device` for the number of a device, `servers::Pushed` and the like for the context. What needs two
+  servers is refused.
 * **Order is global in a process.** Do not send requests around `Frontend`: the order
   numbers would have holes, and the server would wait for ever.
 * **The thread that runs functions for the server is one.** While it runs a function,
@@ -135,6 +143,8 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   another layout and the same names.
 * **An address is of the client or of the device, never of both.** The driver places device memory near what its process
   uses: nothing may call CUDA in a session before `gvirtusAddresses`, and no allocator may return an address of the client.
+* **A number may look like an address.** Never replace a value because it lies in a block: pinned memory has the same address on
+  both sides (`common/HostPlaces.h`), so that nothing needs to be replaced. The server maps there only what it reserved, or what is free.
 * **A page becomes accessible only when its content is complete.** Otherwise another thread reads
   half of it, and its changes are lost. Write behind the protection (`Behind` in `AddressSpace.cpp`).
 * **A capture of a stream is fragile.** While one is in progress (`graph_memory::NoCapture()`

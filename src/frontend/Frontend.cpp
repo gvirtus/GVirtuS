@@ -640,6 +640,11 @@ void *&Frontend::CurrentContext() {
     return context;
 }
 
+Frontend::Covered &Frontend::CoveredContexts() {
+    static thread_local Covered covered{};  // without a destructor: used until the end of the process
+    return covered;
+}
+
 namespace {
 std::atomic<int> unreported_errors{0};
 void report_errors() {

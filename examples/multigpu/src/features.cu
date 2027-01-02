@@ -11,6 +11,7 @@
 #include "common.h"
 
 #include <cublas_v2.h>
+#include <cuda.h>
 #include <cufft.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -461,6 +462,65 @@ static std::string other_stream() {
     TRY(cudaStreamDestroy(stream));
     return result(from_device(first));
 }
+/** What programs ask the driver again and again, and the stack of contexts, as UCX uses it: it changes the device. */
+static std::string contexts() {
+    const int last = several() - 1;
+    const auto expected = numbers();
+    for (int round = 0; round < 2; round++)
+        for (int d = 0; d <= last; d++) {
+            int driver = -1, runtime = -2;
+            expect(cuDeviceGetAttribute(&driver, CU_DEVICE_ATTRIBUTE_PCI_BUS_ID, d) == CUDA_SUCCESS, "an attribute");
+            TRY(cudaDeviceGetAttribute(&runtime, cudaDevAttrPciBusId, d));
+            expect(driver == runtime, "an attribute of a device");
+        }
+    TRY(cudaSetDevice(last));
+    int *there = on_device(expected);
+    CUcontext context = nullptr, popped = nullptr;
+    for (int round = 0; round < 3; round++) {
+        int ordinal = -1, device = -1;
+        const auto address = reinterpret_cast<CUdeviceptr>(there + round);
+        TRY(cudaSetDevice(0));
+        expect(cuPointerGetAttribute(&ordinal, CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL, address) == CUDA_SUCCESS &&
+                   ordinal == last,
+               "the device of an address");
+        expect(cuPointerGetAttribute(&context, CU_POINTER_ATTRIBUTE_CONTEXT, address) == CUDA_SUCCESS, "its context");
+        expect(cuCtxPushCurrent(context) == CUDA_SUCCESS, "a context on the stack");
+        TRY(cudaGetDevice(&device));
+        expect(device == last, "the device of the context on the stack");
+        int *more = on_device(expected);  // without an address that tells the device
+        add<<<blocks(kCount), 256>>>(more, kCount, round);
+        TRY(cudaGetLastError());
+        expect(from_device(more)[5] == expected[5] + round, "a kernel in the context on the stack");
+        TRY(cudaFree(more));
+        expect(cuCtxPopCurrent(&popped) == CUDA_SUCCESS && popped == context, "a context taken from the stack");
+        TRY(cudaGetDevice(&device));
+        expect(device == 0, "the device after that");
+    }
+    const auto out = from_device(there);
+    TRY(cudaFree(there));
+    return result(out);
+}
+/** Pinned memory that a device uses, then again with another one selected. */
+static std::string pinned_elsewhere() {
+    const int last = several() - 1;
+    int *host, *device;
+    TRY(cudaSetDevice(0));
+    TRY(cudaHostAlloc(&host, kCount * sizeof(int), cudaHostAllocMapped));
+    for (int i = 0; i < kCount; i++) host[i] = i;
+    TRY(cudaHostGetDevicePointer(&device, host, 0));
+    add<<<blocks(kCount), 256>>>(device, kCount, 3);
+    TRY(cudaDeviceSynchronize());
+    expect(host[10] == 13, "pinned memory");
+    TRY(cudaSetDevice(last));
+    TRY(cudaMemset(device + kCount / 2, 1, kCount / 4 * sizeof(int)));
+    TRY(cudaDeviceSynchronize());
+    expect(host[kCount / 2] == 0x01010101 && host[10] == 13, "pinned memory filled with another device selected");
+    int *copy = on_device(std::vector<int>(host, host + kCount));
+    const std::vector<int> out = from_device(copy);
+    TRY(cudaFree(copy));
+    TRY(cudaFreeHost(host));
+    return result(out);
+}
 /** Copies large enough to take another way than small ones, and after each a kernel without a stream: on the device
  * selected. */
 static std::string large_copies() {
@@ -613,6 +673,8 @@ int main(int argc, char **argv) {
         {"copy_between_devices", "several", copy_between},
         {"large_copies_between_devices", "several", large_copies},
         {"copy_with_stream_of_other_device", "several", other_stream},
+        {"context_stack", "several", contexts},
+        {"pinned_memory_elsewhere", "several", pinned_elsewhere},
         {"kernel_reads_peer", "several", peer_kernel},
         {"event_between_devices", "several", event_between},
         {"memory_between_processes", "several", between_processes},

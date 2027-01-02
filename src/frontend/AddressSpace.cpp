@@ -637,7 +637,7 @@ void AddressSpace::Add(const void *base, size_t size, Kind kind, unsigned flags)
     if (kind == Kind::Device) reserve_device(address, size == 0 ? 1 : size, true);
     std::unique_lock<std::shared_mutex> lock(ranges_mutex());
     if (kind == Kind::PinnedHost) pinned_count++;
-    ranges()[address] = {address, size == 0 ? 1 : size, kind, device, flags, 0, servers::Current()};
+    ranges()[address] = {address, size == 0 ? 1 : size, kind, device, flags, 0, servers::Current(), 0};
 }
 
 bool AddressSpace::AddDevice(const void *base, size_t size) {
@@ -646,8 +646,9 @@ bool AddressSpace::AddDevice(const void *base, size_t size) {
     if (of_another_server(address, size == 0 ? 1 : size)) return false;
     if (!reserve_device(address, size == 0 ? 1 : size, false)) return false;
     const int device = Frontend::CurrentDevice() < 0 ? 0 : Frontend::CurrentDevice();
+    static std::atomic<std::uint64_t> last{0};
     std::unique_lock<std::shared_mutex> lock(ranges_mutex());
-    ranges()[address] = {address, size == 0 ? 1 : size, Kind::Device, device, 0, 0, servers::Current()};
+    ranges()[address] = {address, size == 0 ? 1 : size, Kind::Device, device, 0, 0, servers::Current(), ++last};
     return true;
 }
 

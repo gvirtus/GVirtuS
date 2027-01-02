@@ -43,6 +43,8 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/ancillary_libraries.cpp` | compilers, linkers, cuFFTW, cuSOLVER-Mg, NVTX, cuFile and, with `-DWITH_NVBLAS`, NVBLAS |
 | `tests/acceptance/frontend_only/portable_client.c` | clients without toolkit: ARM64, macOS |
 | `tests/acceptance/device_reset.cpp` | large copies before and after the program releases all that it had on the GPU |
+| `tests/acceptance/kernel_numbers.cu` | numbers given to kernels that are equal to addresses of pinned memory, and such addresses, one by one, packed by the program and in structures; copies to and from that memory, seen at once |
+| `tests/acceptance/remembered_answers.cpp` | what the client answers by itself: attributes of devices and addresses, stack and flags of contexts, each asked again after what may change it |
 | `tests/acceptance/concurrent_copies.cu` | copies of every size by several threads at once, each with its content verified |
 | `tests/acceptance/posix_threads.cu` | threads that end, are cancelled, block signals, install handlers, or use CUDA in destructors and after the first thread |
 | `tests/acceptance/openmp_threads.cu` | teams, nested teams and tasks of OpenMP, each thread with a stream; memory used by threads and kernels in turn |

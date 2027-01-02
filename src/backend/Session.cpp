@@ -4,6 +4,7 @@
 #include <gvirtus/backend/Streaming.h>
 #include <gvirtus/backend/Transfer.h>
 #include <gvirtus/common/ClientFunctions.h>
+#include <gvirtus/common/HostPlaces.h>
 #include <gvirtus/common/Session.h>
 #include <gvirtus/common/Wire.h>
 
@@ -585,7 +586,10 @@ void Session::Avoid(Buffer &request) {
             void *const wanted = reinterpret_cast<void *>(begin);
             void *const result = mmap(wanted, stop - begin, PROT_NONE,
                                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | kExactly, -1, 0);
-            if (result != MAP_FAILED && result != wanted) munmap(result, stop - begin);
+            if (result == wanted)
+                common::host_places::Reserve(begin, stop);
+            else if (result != MAP_FAILED)
+                munmap(result, stop - begin);
         }
 }
 

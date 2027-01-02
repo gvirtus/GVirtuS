@@ -151,6 +151,11 @@ and only the process that owns them can look at them:
 | Addresses of the device given to an MPI that uses UCX, when GVirtuS uses UCX too | the program stops with a segmentation fault if it calls CUDA before `MPI_Init`: both share the library, which was loaded without its part for CUDA. Use the transport `ib` or `tcp`, or `--mca pml ob1` |
 | With the transport `ucx`, threads that call CUDA for the first time after the first thread left with `pthread_exit` | the call fails: UCX looks into `/proc/self`, which then is empty. The other transports work |
 
+Addresses of device memory can be given to an MPI built for CUDA. It copies them with functions of CUDA, which reach the
+remote GPU. One process of [POT3D](../examples/openacc/README.md) does it with the Open MPI and UCX of HPC-X 2.24. Several processes of an
+OpenACC program, and transfers straight between the adapter and the GPU, were not tested. The MPI must be that of the version of
+CUDA of the program, or it takes those addresses for memory of the host and the program crashes, natively too.
+
 ### Not possible at this level
 
 | Feature | Behaviour |
@@ -171,7 +176,7 @@ one server, and is refused between two, with an error and a warning.
 | A kernel that reads the memory of the other GPU | `cudaDeviceCanAccessPeer` answers no, so that programs choose copies. A kernel launched with such an address is not executed; if the address is inside a structure there is only a warning, and the kernel fails if it uses it |
 | One library call on several GPUs | `cublasXt`, `cufftXt`, and launches of a kernel on several devices. A plan of cuFFT for one GPU works on any |
 | Managed memory | usable by the GPUs of the server where it was allocated, and by the program. So are `__managed__` variables: the code that declares them runs on one server |
-| Pinned memory used directly by kernels | by those of one server. Copies from and to it work with all |
+| Pinned memory used directly by kernels | by those of one server, the first that needs it. Copies from and to it work with all. A number of eight bytes given to a kernel of another server is refused if it is equal to an address of the block: nothing tells them apart |
 | A graph with nodes on both, and memory shared between two processes | the two processes must use the same server |
 | Arrays | copies of `cudaArray` from one to the other: pass through ordinary memory |
 | `cudaDeviceGetP2PAttribute` for the performance of the link | there is none. The other attributes answer that the access is not supported |

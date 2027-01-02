@@ -72,6 +72,25 @@ exactly unless the program declares a tolerance.
 The missing program, `compiled`, fails natively on the cluster too: `torch.compile`
 needs the header files of Python, which are not installed there.
 
+### OpenACC programs
+
+[miniWeather and POT3D](../examples/openacc/README.md), compiled with the NVIDIA HPC SDK 25.9, V100, a client without a GPU, InfiniBand: in each of
+three runs of four cases the files with the solution are the native ones, those of miniWeather byte by byte, and POT3D
+passes the validation of its authors. The second gives device memory to MPI.
+
+They showed two defects:
+
+* **A number changed into an address.** The large grid of POT3D failed in 3 of 18 runs, on two nodes: a stride was equal to an address of
+  pinned memory, and the client replaced it. Such memory now has [the same address on both sides](data-flow.md), nothing is
+  replaced, and none of 71 runs failed.
+  `tests/acceptance/kernel_numbers.cu` makes the coincidence certain: before, the first number was wrong and the program failed; now
+  its 111 lines are the native ones, for programs that are position-independent and for those that are not. `HostPlacesTest.cpp` checks
+  without a GPU that the server never takes memory that it uses for something else.
+* **Too many questions**: 580 000 requests in four seconds, half of them about what could not have changed. What the client
+  now [remembers](data-flow.md) has two tests: `CachesTest.cpp`, without a GPU, for what must be forgotten and when, and
+  `tests/acceptance/remembered_answers.cpp`, which asks again after blocks are freed, contexts destroyed and blocks of other sizes
+  allocated. Its 333 lines are the native ones, on two V100.
+
 ### Clients of other kinds
 
 | Client | Connection | Programs, all correct |
@@ -612,26 +631,29 @@ GPU of the first server and one of a second. The reference is the native executi
 | --- | --- |
 | `functions.py`, one server, all twelve libraries, NPP, cuDNN and NVML included | no function differs from the native execution |
 | `functions.py`, far: runtime, driver, cuBLAS, cuBLASLt, cuFFT, cuRAND, cuSPARSE, cuSOLVER, nvJPEG | the libraries give the native results. Runtime and driver differ in the identity of the GPU, which is another one, and in the access between GPUs |
-| Samples of the toolkit, one server | 131 of 147 as natively, 7 that print times or random data differ, 7 fail natively too, 2 fail |
+| Samples of the toolkit, one server | 132 of 147 as natively, 6 that print times or random data differ, 7 fail natively too, 2 fail |
 | The same, mixed | 120, 11, 7 and 9. The additional failures need what [is refused between two servers](cuda-coverage.md#gpus-of-several-machines): access between GPUs, memory shared by processes on two GPUs, `cublasXt` and `cufftXt`, the performance of the link |
 | PyTorch, TensorFlow | 11 of 12, and 7 of 7. The program of PyTorch that fails needs headers of Python that the node does not have |
 | `graph_host_memory`, `host_callbacks`, `sparse_host_memory`, `device_reset`, `registered_heap`, `captured_host_memory`, `shared_memory_io`, `concurrent_copies` | native output with one server, mixed, with three, and far |
-| `posix_threads`, `openmp_threads`, `mapped_copies` | native output with one server and mixed; with `OMP_PROC_BIND=close`, tested with one server |
+| `posix_threads`, `openmp_threads`, `mapped_copies`, `remembered_answers`, `kernel_numbers` with and without `-no-pie` | native output with one server and mixed; with `OMP_PROC_BIND=close`, tested with one server |
 | `mpi_openmp`, 6 processes on two computers, 3 threads | native output for each way to expose the GPUs, those of two machines included |
-| `unified_memory`, 4 times | native output with one server. Far, only the line on devices that take turns on a managed block differs: refused, with a warning |
-| The 28 features of [the example](../examples/multigpu/README.md#features), with and without MPI | as natively, except memory shared between processes that a bond placed on two machines |
+| `unified_memory`, 4 times | native output with one server. Far and mixed, only the line on devices that take turns on a managed block differs: refused, with a warning |
+| The 30 features of [the example](../examples/multigpu/README.md#features), with and without MPI | as natively, except memory shared between processes that a bond placed on two machines |
 | One of two servers killed during a program, over RDMA and TCP | the program ends with an error within half a second |
 | `protocol_faults.py`, with `authenticate`, over TCP and RDMA | passed. Its test `vanished`, and UCX, were not run on this version |
 
 The runs on three servers, far, and mixed for the samples are of the version before
-[threads and MPI](#threads-openmp-and-mpi) were made safe; the others were repeated after the two were joined, except NVML.
-This found a copy that was refused although it is possible: between the host and a GPU, for a stream of another server. MPI does it with
-managed memory, and the example now tests it.
+[threads and MPI](#threads-openmp-and-mpi) were made safe and [OpenACC](#openacc-programs) was added, and so are NVML and the server killed
+among two; the others were repeated after all three were joined. Two things were corrected then, which the example now tests:
 
-Programs on one server did not become slower, except for launches that nobody waits for. Before and after, on the same GPU and
-nodes, in turns, medians of three rounds, over RDMA: a launch with its wait takes 11.9 µs in both versions, and a query 12.2 and 12.0;
-each launch of a burst 2.9 and 3.0 µs (3.1 and 3.3 over TCP); copies differ by 2.2% at most, in both directions, those of 4 MiB or
-more by 0.7%, and ten steps of n-body by 0.1%.
+* a copy between the host and a GPU, for a stream of another server, was refused although it is possible. MPI does it with managed memory;
+* the client remembers attributes and the stack of contexts, and pinned memory has one address on both sides: with several servers, both
+  have to say which server is meant.
+
+Programs on one server did not become slower. Without and with this work, on the same GPU and nodes, in turns, medians of three
+rounds, over RDMA: a launch with its wait takes 11.8 µs in both versions, each launch of a burst 2.9 and 3.0, and a query 12.2 and 12.6;
+copies of 4 KiB or more differ by 3.1% at most, in both directions, those of 256 KiB or more by 0.3%, and ten steps of n-body by less
+than 0.1%. Differences of two or three per cent are those of the nodes.
 
 Not tested across servers: cuDNN, NPP and NVML function by function, and machines with different GPUs or versions of CUDA.
 

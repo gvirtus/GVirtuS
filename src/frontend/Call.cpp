@@ -82,6 +82,11 @@ void Call::Only(servers::Set set) {
 }
 
 void Call::BelongsAddress(const void *address) {
+    AddressSpace::Range range;
+    // Pinned memory as the device sees it: usually it has the address of the host, and only one server has it there.
+    if (AddressSpace::Find(address, &range) && range.kind == AddressSpace::Kind::PinnedHost &&
+        range.remote == range.base)
+        return Only(servers::Set{1} << range.server);
     if (const int server = servers::OfAddress(address); server >= 0) Only(servers::Set{1} << server);
 }
 void Call::Belongs(const void *value) {
@@ -345,7 +350,7 @@ std::uint64_t Call::PinnedAddress(std::uint64_t address) {
     AddressSpace::Range range;
     if (!AddressSpace::Find(host, &range)) return address;
     if (range.kind == AddressSpace::Kind::PinnedHost || range.flags == AddressSpace::kMirror) Translations()++;
-    if (range.kind != AddressSpace::Kind::PinnedHost) return address;
+    if (range.kind != AddressSpace::Kind::PinnedHost || range.remote == range.base) return address;
     return host_memory::DevicePointer(&device, host) == 0 ? reinterpret_cast<std::uint64_t>(device) : address;
 }
 
@@ -373,7 +378,7 @@ std::unique_ptr<Call> Call::Bulk(const void *target, const void *source, size_t 
         AddressSpace::Range range;
         return !AddressSpace::Find(address, &range) ||
                (range.kind == AddressSpace::Kind::PinnedHost &&
-                                                      (range.remote == 0 || range.server != servers::Current()));
+                (range.remote == 0 || (servers::Several() && range.server != servers::Current())));
     };
     const bool upload = on_host(source);
     if (upload == on_host(target)) return nullptr;

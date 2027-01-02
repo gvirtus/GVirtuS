@@ -35,6 +35,7 @@ add_library(gvirtus-common SHARED
         src/common/DeviceStage.cpp
         src/common/Decoder.cpp
         src/common/Encoder.cpp
+        src/common/HostPlaces.cpp
         src/common/JSON.cpp
         src/common/LD_Lib.cpp
         src/common/MessageDispatcher.cpp
@@ -159,6 +160,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             src/backend/Property.cpp
             src/backend/Session.cpp)
     target_link_libraries(gvirtus-backend gvirtus-communicators ${LIBLOG4CPLUS} ${GVIRTUS_FILESYSTEM_LIBRARY} Threads::Threads)
+    # The low addresses are of the clients, whose programs often are at a fixed place: see common/HostPlaces.h.
+    include(CheckPIESupported)
+    check_pie_supported(LANGUAGES CXX)
+    set_target_properties(gvirtus-backend PROPERTIES POSITION_INDEPENDENT_CODE ON)
     gvirtus_install_target(gvirtus-backend)
 endif()
 

@@ -101,6 +101,7 @@ memory, callbacks, arrays, large copies.
 | One server process for each client process | isolation, exact CUDA semantics, no state to clean after a crash |
 | Launches, asynchronous copies and most library calls have no reply | the round trip dominates remote execution; see [data flow](data-flow.md) |
 | Errors of these calls are reported by the next call that waits | CUDA itself reports asynchronous errors this way |
+| The client remembers what cannot have changed: attributes of devices and of ordinary blocks, the stack of contexts | programs ask again before each kernel or message. An answer belongs to the block, which has a number of its own, not to the address, which the driver gives again; it goes with the context |
 | Managed memory has the same address on both sides | kernels can follow pointers stored in it |
 | The client says which addresses it uses, and the server keeps device memory away from them | an address tells on which side the memory is only if it belongs to one side: see [data flow](data-flow.md#device-memory) |
 | The client keeps the answers that only its own calls can change | frameworks ask the same questions around every launch, and each would cost a round trip |
@@ -110,7 +111,7 @@ memory, callbacks, arrays, large copies.
 | An array in host memory that a kernel needs is copied to the device for one call | kernels of the server cannot reach the client. The call waits for them, so that nothing keeps the address of the copy |
 | The arrays of a cuSPARSE object in host memory have a copy on the device as long as the object, or a graph that uses it, lives | the library keeps their addresses, and uses them in later calls. The copy is updated before each call that uses the object, and read back after those that write it. The states of a dropout descriptor of cuDNN are treated in the same way |
 | The size of a tensor in host memory is asked to the library, when it is needed | the formats of descriptors are private, and change with the version |
-| Pinned memory has another address for the device | the pages of the client are not those of the server; programs that ask for the address (`cudaHostGetDevicePointer`) work, those that assume it is the same are handled when the address is an argument of a call |
+| Pinned memory has the same address for the device, if the server has nothing there | a number given to a kernel can look like such an address: if nothing has to be replaced, [none is by mistake](data-flow.md). With several servers, one has the block, and the calls that give this address to the device go to it |
 | What the client keeps for a thread is released after the destructors of the program | a program may call CUDA there, and from functions given to `atexit()` |
 | The threads of the client take no signals, and use all the processors of the process | signals are for the program; OpenMP and MPI bind the thread that starts ours to one core |
 | The client has no library that starts threads of its own, such as one for logs | a child made by `fork()` has one thread: at its end it would wait for the others for ever |

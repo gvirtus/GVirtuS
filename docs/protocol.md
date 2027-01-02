@@ -282,7 +282,7 @@ A pointer is a tag, an aligned `u32`, followed by what the tag requires, each it
 or of the program. A `double *` of cuBLAS is `Opaque` if it points to device memory, and `In` if it is a number
 of the program. Any other tag ends the call with an error.
 
-The address of pinned memory of the program is replaced by that of its counterpart on the server. The address of
+The address of pinned memory of the program is that of its counterpart on the server too or, if the server has something else there, is replaced by it. The address of
 managed memory is the same on both sides.
 
 Tags 8 to 10 are for [arrays that a kernel needs](data-flow.md#arrays-for-the-kernels-in-host-memory) and the
@@ -495,7 +495,8 @@ form use a routine of GVirtuS, whose name starts with `gvirtus`. These belong to
 | `gvirtusSynchronizeOwner` | waits for all the work of the device that owns an address: before a copy between two servers |
 | `gvirtusLost` | tells that a one-way request [did not leave](#order) |
 | `gvirtusMemcpyUpload`, `gvirtusMemcpyDownload` | [large copies](#large-copies) |
-| `gvirtusHostLink` | allocates on the server the counterpart of a block of pinned memory |
+| `gvirtusHostLink` | makes on the server the counterpart of a block of pinned memory. The client sends the address that it would like, its own, or null; the reply has the one that was given |
+| `gvirtusHostUnlink` | releases a counterpart that has the address of the client. The others are released by `cudaFreeHost` |
 | `gvirtusHostWrite`, `gvirtusHostPatch` | memory shared with the GPU: the content of a block, or the parts that changed |
 | `gvirtusHostRead`, `gvirtusHostReadNow` | the content of a block, after waiting for the GPU or at once |
 | `gvirtusHostPoke`, `gvirtusHostPeek`, `gvirtusWorkLink`, `gvirtusWorkPoke`, `gvirtusWorkPeek`, `gvirtusWorkUnlink` | host memory and work areas that a [graph](data-flow.md#arrays-for-the-kernels-in-host-memory) uses |
