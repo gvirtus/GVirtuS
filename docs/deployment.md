@@ -202,6 +202,18 @@ Three rules avoid surprises:
 The GPU must be one the package supports. Recent cuDNN has no kernels for Volta, for
 example, natively as well as remotely.
 
+## Ollama
+
+Ollama brings its CUDA libraries in `lib/ollama/cuda_v12`. Name that directory in `cuda_libraries` on the server, and
+start the service through GVirtuS:
+
+```bash
+OLLAMA_LLM_LIBRARY=cuda_v12 LLAMA_ARG_BACKEND_SAMPLING=1 gvirtus-run -b gpu-server:9999 ollama serve
+```
+
+The second variable lets the GPU choose the tokens: otherwise half a megabyte of scores travels for each token. The
+[example](../examples/ollama/README.md) has the scripts, a container for a Mac, and the measures.
+
 ## When something is wrong
 
 | Symptom | Cause |

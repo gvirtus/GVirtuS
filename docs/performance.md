@@ -258,6 +258,9 @@ connections, and this weighs more than the work. Those below 0.1 s natively are 
 [the data](data/frameworks.csv), and small differences are noise. On gigabit Ethernet most programs take two to six times as
 long, and those that read many small results much more.
 
+Language models are measured apart, in the [example of Ollama](../examples/ollama/README.md): tokens per
+second on the processor, on the native GPU and through GVirtuS, on each system and from a Mac.
+
 ## Reliability
 
 A protocol is fast only if its results are right. `protocol_faults.py` runs these cases against a
@@ -294,5 +297,5 @@ the harmlessness of the probes was verified, not that they notice a node that di
 * RoCE, and InfiniBand faster than 56 Gb/s.
 * A virtual machine with a bridged network.
 * Several clients that compete for one GPU, except copies of [one program](../examples/applications/README.md#results).
-* Clients on ARM64 and macOS: they work, but reached the server through a tunnel on a public network,
-  whose speed says nothing of GVirtuS.
+* Clients on ARM64 and macOS on a local network: they work, but reached the server through a public network,
+  whose speed says little of GVirtuS.
