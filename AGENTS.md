@@ -20,7 +20,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/frontend/Servers.h` | with several servers: the one where a call goes, decided from its arguments |
 | `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
 | `include/gvirtus/communicators/Pack.h` | lossless packing of the parts of large copies |
-| `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST, MCX and GROMACS: how to build them, measure them and check their results |
+| `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST, MCX, GROMACS, AutoDock-GPU and WaComM++: how to build them, measure them and check their results |
 | `examples/multigpu` | front-ends without a GPU, back-ends with several, MPI or not: features and scaling |
 | `examples/openacc` | miniWeather and POT3D, written with OpenACC: how to build them, run them and check their results |
 | `examples/ollama` | language models with Ollama on the processor, on a native GPU and through GVirtuS: scripts, measures, charts |

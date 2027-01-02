@@ -8,6 +8,9 @@
 #     bash setup.sh env_nr      # the database of GPU-BLAST: after fetch, and after blast
 #     bash setup.sh mcx         # its sources too, if fetch did not get them
 #     bash setup.sh gromacs     # the same, and its two inputs: 3 minutes on 32 processors. Needs CMake 3.28, $CMAKE
+#     bash setup.sh autodock    # its sources too, with the molecules: 1 minute
+#     bash setup.sh sarno       # the sea of WaComM++, 17 GB: not part of fetch
+#     bash setup.sh wacomm      # its sources and libraries too, then the sea in its own format: after sarno. Needs $CMAKE
 #
 # Settings: $R, where everything goes; $CUDA, the toolkit; $GCC12, a compiler with all of C++17.
 R=${R:-$HOME/gvirtus-eval}; CUDA=${CUDA:-/usr/local/cuda}; GCC12=${GCC12:-/opt/rh/gcc-toolset-12/root/usr/bin}; J=${J:-16}
@@ -21,6 +24,20 @@ MCX_COMMIT=0fd6fcc91d61d336dd8271663b364e43aa5cce5b  # of 28 December 2026
 mcx_sources() {
     [ -d $R/src/mcx ] || git clone -q https://github.com/fangq/mcx $R/src/mcx
     git -C $R/src/mcx checkout -q $MCX_COMMIT
+}
+
+AUTODOCK_COMMIT=e28e6318fbb437db47262baba3bd920bbba60f43  # of 22 December 2026
+autodock_sources() {
+    [ -d $R/src/autodock ] || git clone -q https://github.com/ccsb-scripps/AutoDock-GPU $R/src/autodock
+    git -C $R/src/autodock checkout -q $AUTODOCK_COMMIT
+    [ -d $R/src/autodock-exact ] || cp -r $R/src/autodock $R/src/autodock-exact
+}
+
+WACOMM_COMMIT=297ebd717588c219389184fc711753209427cac6  # of 2 December 2026
+SARNO=https://data.meteo.uniparthenope.it/files/rms3/d03/history/2021/07/01
+wacomm_sources() {
+    [ -d $R/src/wacomm ] || git clone -q https://github.com/WaComM/wacommplusplus $R/src/wacomm
+    git -C $R/src/wacomm checkout -q $WACOMM_COMMIT
 }
 
 GROMACS=gromacs-2026.4 GROMACS_SITE=https://ftp.gromacs.org
@@ -39,6 +56,8 @@ fetch)
     cd $R/src
     mcx_sources &
     (gromacs_sources) &
+    autodock_sources &
+    wacomm_sources &
     git clone https://github.com/asbschmidt/CUDASW4 && git -C CUDASW4 checkout -q $CUDASW_COMMIT &
     git clone -q --depth 1 -b stable https://github.com/lammps/lammps &
     curl -sSfO $NCBI/executables/blast+/2.2.28/ncbi-blast-2.2.28+-src.tar.gz &
@@ -114,5 +133,41 @@ gromacs)
 	water pme.mdp water-cut1.0_GMX50_bare/1536
 	END
     ldd $R/tools/gromacs/lib*/libgromacs.so | grep libcudart;;  # fails if the runtime is not shared
-*) sed -n '2,13s/^# \{0,1\}//p' $0;;
+autodock)
+    # Twice: as its authors build it, and with REPRO, slower, whose results are always the same. Its makefile links the shared
+    # runtime. The programs use std::filesystem, which GCC 8 does not link by itself.
+    autodock_sources || exit
+    for x in autodock: autodock-exact:YES; do
+        GPU_INCLUDE_PATH=$CUDA/include GPU_LIBRARY_PATH=$CUDA/lib64 make -C $R/src/${x%:*} DEVICE=GPU NUMWI=128 \
+            TARGETS=${SM:-70} CPP=$GCC12/g++ REPRO=${x#*:} || exit
+        ldd $R/src/${x%:*}/bin/autodock_gpu_128wi | grep libcudart || exit
+    done;;
+sarno)
+    # The sea in front of the Sarno river, by the model ROMS: 1 July 2021, from 9 to 15. There is no file for 12.
+    mkdir -p $R/data/sarno/roms && cd $R/data/sarno/roms || exit
+    for h in 09 10 11 13 14 15; do
+        f=rms3_d03_20210701Z${h}00.nc; [ -s $f ] || { curl -sSfo $f.part $SARNO/$f && mv $f.part $f; } || exit
+    done;;
+wacomm)
+    # It builds its own NetCDF, HDF5 and OpenSSL: the last one needs all the modules of Perl (perl-core).
+    # It checks the archives that it gets: one that this computer cannot download may be put in $R/src/wacomm-archives.
+    wacomm_sources || exit
+    export MAKEFLAGS=-j$J CMAKE_BUILD_PARALLEL_LEVEL=$J
+    $CMAKE -S $R/src/wacomm -B $R/src/wacomm-build -DCMAKE_BUILD_TYPE=Release -DUSE_CUDA=ON -DUSE_OMP=ON -DUSE_MPI=OFF \
+        -DWACOMM_BOOTSTRAP_DEPENDENCIES=ON -DWACOMM_DEPENDENCY_DOWNLOAD_DIR=$R/src/wacomm-archives \
+        -DCMAKE_CUDA_RUNTIME_LIBRARY=Shared -DCMAKE_CUDA_ARCHITECTURES=${SM:-70} \
+        -DCMAKE_C_COMPILER=$GCC12/gcc -DCMAKE_CXX_COMPILER=$GCC12/g++ -DCMAKE_CUDA_HOST_COMPILER=$GCC12/g++ &&
+        $CMAKE --build $R/src/wacomm-build --parallel $J || exit
+    ldd $R/src/wacomm-build/wacommplusplus | grep libcudart || exit  # fails if the runtime is not shared
+    # Without particles ("dry") it only turns the files of ROMS into its own.
+    cd $R/data/sarno && mkdir -p native && python3 - $R/src/wacomm/examples/wacomm-sarno-lite/wacomm-sarno-lite.json <<-END || exit
+	import json, sys
+	c = json.load(open(sys.argv[1]))
+	c['simulation']['dry'] = True
+	c['sources'] = {'active': False}
+	c['io'].update(base_path='roms/', save_input=True, nc_input_root='native/ocm3_d03_')
+	json.dump(c, open('convert.json', 'w'), indent=1)
+	END
+    LD_LIBRARY_PATH=$CUDA/lib64 CUDA_VISIBLE_DEVICES= $R/src/wacomm-build/wacommplusplus convert.json && ls -l native;;
+*) sed -n '2,16s/^# \{0,1\}//p' $0;;
 esac

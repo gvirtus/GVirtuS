@@ -50,7 +50,7 @@ Each example is an experiment of its own, with programs, scripts, data and discu
 
 | Example | What it shows |
 | --- | --- |
-| [Five applications](../examples/applications/README.md) | CUDASW++, LAMMPS, GPU-BLAST, MCX and GROMACS with the GPU in another computer |
+| [Seven applications](../examples/applications/README.md) | CUDASW++, LAMMPS, GPU-BLAST, MCX, GROMACS, AutoDock-GPU and WaComM++ with the GPU in another computer |
 | [A language model in PyTorch](../examples/llm/README.md) | training and generation with one billion parameters, on one GPU and on several nodes |
 | [Ollama](../examples/ollama/README.md) | how fast a language model answers without a GPU, with a local one and with a remote one |
 | [Several GPUs](../examples/multigpu/README.md) | programs on nodes without a GPU that use one, several, or those of several machines |

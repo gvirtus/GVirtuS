@@ -1,21 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 556" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Time of whole applications on a remote Tesla V100, native = 1</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Time of whole applications on a remote Tesla V100, native = 1</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 668" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Time of whole applications on a remote Tesla V100, native = 1</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Time of whole applications on a remote Tesla V100, native = 1</text>
 <rect x="19" y="38" width="12" height="12" rx="3" fill="#00b894"/>
 <text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">InfiniBand, RDMA</text>
 <rect x="168.2" y="38" width="12" height="12" rx="3" fill="#f2a600"/>
 <text x="189.2" y="48" font-size="12" fill="#191919" text-anchor="start">InfiniBand, TCP</text>
-<path d="M230 64 V520" stroke="#e6e6e6" stroke-width="1"/>
-<text x="230" y="536" font-size="11" fill="#666666" text-anchor="middle">0</text>
-<path d="M348 64 V520" stroke="#e6e6e6" stroke-width="1"/>
-<text x="348" y="536" font-size="11" fill="#666666" text-anchor="middle">0.25</text>
-<path d="M466 64 V520" stroke="#e6e6e6" stroke-width="1"/>
-<text x="466" y="536" font-size="11" fill="#666666" text-anchor="middle">0.5</text>
-<path d="M584 64 V520" stroke="#e6e6e6" stroke-width="1"/>
-<text x="584" y="536" font-size="11" fill="#666666" text-anchor="middle">0.75</text>
-<path d="M702 64 V520" stroke="#e6e6e6" stroke-width="1"/>
-<text x="702" y="536" font-size="11" fill="#666666" text-anchor="middle">1</text>
-<path d="M820 64 V520" stroke="#e6e6e6" stroke-width="1"/>
-<text x="820" y="536" font-size="11" fill="#666666" text-anchor="middle">1.25</text>
-<text x="820" y="552" font-size="11" fill="#666666" text-anchor="end">multiple of the native time</text>
+<path d="M230 64 V632" stroke="#e6e6e6" stroke-width="1"/>
+<text x="230" y="648" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M348 64 V632" stroke="#e6e6e6" stroke-width="1"/>
+<text x="348" y="648" font-size="11" fill="#666666" text-anchor="middle">0.25</text>
+<path d="M466 64 V632" stroke="#e6e6e6" stroke-width="1"/>
+<text x="466" y="648" font-size="11" fill="#666666" text-anchor="middle">0.5</text>
+<path d="M584 64 V632" stroke="#e6e6e6" stroke-width="1"/>
+<text x="584" y="648" font-size="11" fill="#666666" text-anchor="middle">0.75</text>
+<path d="M702 64 V632" stroke="#e6e6e6" stroke-width="1"/>
+<text x="702" y="648" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<path d="M820 64 V632" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="648" font-size="11" fill="#666666" text-anchor="middle">1.25</text>
+<text x="820" y="664" font-size="11" fill="#666666" text-anchor="end">multiple of the native time</text>
 <text x="220" y="96" font-size="12" fill="#191919" text-anchor="end">CUDASW++</text>
 <path d="M230 74 h437.226 q4 0 4 4 v8 q0 4 -4 4 h-437.226 z" fill="#00b894"/>
 <text x="677.226" y="86" font-size="11" fill="#191919" text-anchor="start">0.93</text>
@@ -55,4 +55,14 @@
 <path d="M230 466 h488.774 q4 0 4 4 v8 q0 4 -4 4 h-488.774 z" fill="#00b894"/>
 <text x="728.774" y="478" font-size="11" fill="#191919" text-anchor="start">1.04</text>
 <path d="M230 484 h492.448 q4 0 4 4 v8 q0 4 -4 4 h-492.448 z" fill="#f2a600"/>
-<text x="732.448" y="496" font-size="11" fill="#191919" text-anchor="start">1.05</text></svg>
+<text x="732.448" y="496" font-size="11" fill="#191919" text-anchor="start">1.05</text>
+<text x="220" y="544" font-size="12" fill="#191919" text-anchor="end">AutoDock-GPU, 20 ligands</text>
+<path d="M230 522 h482.685 q4 0 4 4 v8 q0 4 -4 4 h-482.685 z" fill="#00b894"/>
+<text x="722.685" y="534" font-size="11" fill="#191919" text-anchor="start">1.03</text>
+<path d="M230 540 h483.72 q4 0 4 4 v8 q0 4 -4 4 h-483.72 z" fill="#f2a600"/>
+<text x="723.72" y="552" font-size="11" fill="#191919" text-anchor="start">1.03</text>
+<text x="220" y="600" font-size="12" fill="#191919" text-anchor="end">WaComM++, 10 000 per hour</text>
+<path d="M230 578 h476.965 q4 0 4 4 v8 q0 4 -4 4 h-476.965 z" fill="#00b894"/>
+<text x="716.965" y="590" font-size="11" fill="#191919" text-anchor="start">1.02</text>
+<path d="M230 596 h473.039 q4 0 4 4 v8 q0 4 -4 4 h-473.039 z" fill="#f2a600"/>
+<text x="713.039" y="608" font-size="11" fill="#191919" text-anchor="start">1.01</text></svg>

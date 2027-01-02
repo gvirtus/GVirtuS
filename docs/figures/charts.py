@@ -135,7 +135,8 @@ def applications():
         times = {(r['experiment'], r['case'], r['path']): float(r['median_s']) for r in csv.DictReader(f)}
     cases = [('CUDASW++', 'cudasw', None), ('GPU-BLAST', 'blast', None), ('LAMMPS in.eam', 'lammps', 'eam'),
              ('LAMMPS in.lj', 'lammps', 'lj'), ('MCX skinvessel', 'mcx', 'skinvessel'), ('MCX spherebox', 'mcx', 'spherebox'),
-             ('GROMACS adh, GPU steps', 'gromacs', 'adh-gpu'), ('GROMACS water, GPU steps', 'gromacs', 'water-gpu')]
+             ('GROMACS adh, GPU steps', 'gromacs', 'adh-gpu'), ('GROMACS water, GPU steps', 'gromacs', 'water-gpu'),
+             ('AutoDock-GPU, 20 ligands', 'autodock', 'screen'), ('WaComM++, 10 000 per hour', 'wacomm', '10000')]
 
     def time(experiment, case, path):
         return sum(v for (e, c, p), v in times.items() if (e, p) == (experiment, path) and case in (None, c))

@@ -140,7 +140,7 @@ to read them.
 
 | Experiment | What it adds |
 | --- | --- |
-| [Five applications](../examples/applications/README.md) | CUDASW++, LAMMPS, GPU-BLAST, MCX, GROMACS: time, energy, sharing |
+| [Seven applications](../examples/applications/README.md) | CUDASW++, LAMMPS, GPU-BLAST, MCX, GROMACS, AutoDock-GPU, WaComM++: time, energy, sharing |
 | [A language model in PyTorch](../examples/llm/docs/README.md) | training and generation with a billion parameters, on one and several nodes |
 | [Ollama](../examples/ollama/README.md) | tokens per second against the processor and the native GPU |
 | [Several GPUs](../examples/multigpu/README.md) | each way to expose them, with and without MPI |

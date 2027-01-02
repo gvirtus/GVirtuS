@@ -4,8 +4,8 @@
     collect.py DIRECTORY [--logs WORK]   # DIRECTORY has the files cudasw.csv, lammps.csv, ...
 
 Writes summary.csv: for each experiment, case and path, the median of the time, its least and greatest value, and the
-overhead: median over that of native execution, less one. Fails if a result is not that of native execution; for GROMACS,
-whose native runs differ from each other, if its energies are too far from the native ones. With --logs it also writes
+overhead: median over that of native execution, less one. Fails if a result is not that of native execution; for GROMACS
+and AutoDock-GPU, whose native runs differ from each other, if the energies are too far from the native ones. With --logs it also writes
 phases.csv, from what CUDASW++, LAMMPS and GROMACS print about themselves.
 """
 import argparse
@@ -28,9 +28,16 @@ PHASES = {'cudasw': [('transfer', r'transfer DB to GPUs\): ([\d.e-]+)s'), ('comp
 # rest of the run only averages can be compared. That of the pressure changes too much to say anything. The first pressure is
 # a small difference of large terms, and its limit is in bar: five standard deviations of 20 native starts, see
 # data/gromacs-starts.csv.
-PRESSURE = 0.07
-ENERGIES = [('first potential energy', 2e-5), ('first conserved energy', 2e-5), ('first temperature', 2e-5),
-            ('first pressure', None), ('potential energy', 1e-3), ('conserved energy', 1e-4), ('temperature', 2e-3)]
+ENERGIES = [('first potential energy', 2e-5, 0), ('first conserved energy', 2e-5, 0), ('first temperature', 2e-5, 0),
+            ('first pressure', 0, 0.07), ('potential energy', 1e-3, 0), ('conserved energy', 1e-4, 0), ('temperature', 2e-3, 0)]
+# AutoDock-GPU as its authors build it: also there the threads add in any order. The limits are five standard deviations of 10
+# native runs, see data/autodock-native.csv, in kcal/mol; for the best energies, printed with two digits, at least 0.05.
+DOCKINGS = {'3ce3-long': [('best energy', 0, 0.05), ('average energy', 0, 0.021)],
+            'screen': [('best energy of 1stp', 0, 0.074), ('average energy of 1stp', 0, 0.037),
+                       ('best energy of 3ce3', 0, 0.05), ('average energy of 3ce3', 0, 0.007)]}
+# Quantities compared within a limit: a part of the native value, or an absolute one. All other results must be equal.
+LIMITS = {('gromacs', case): ENERGIES for case in ('adh-gpu', 'adh-cpu', 'water-gpu', 'water-cpu')}
+LIMITS.update({('autodock', case): limits for case, limits in DOCKINGS.items()})
 
 
 def write(path, header, rows):
@@ -39,17 +46,13 @@ def write(path, header, rows):
     print('%s: %d rows' % (path, len(rows)))
 
 
-def far(result, native):
-    """The energies of a run of GROMACS that are not the native ones."""
+def far(result, native, limits):
+    """The quantities of a run that are too far from the median of the native ones."""
     native = [[float(v) for v in r['digest'].split()] for r in native if r['digest'] != 'failed']
     if result == 'failed' or not native:
         return ['failed, or no native run']
-    wrong = []
-    for (name, part), found, value in zip(ENERGIES, result.split(), map(median, zip(*native))):
-        limit = PRESSURE if part is None else part * abs(value)
-        if not abs(float(found) - value) <= limit:
-            wrong.append('%s %s, native %g' % (name, found, value))
-    return wrong
+    return ['%s %s, native %g' % (name, found, value) for (name, part, least), found, value in
+            zip(limits, result.split(), map(median, zip(*native))) if not abs(float(found) - value) <= part * abs(value) + least]
 
 
 def main():
@@ -58,7 +61,7 @@ def main():
     parser.add_argument('--logs')
     args = parser.parse_args()
     rows, wrong = [], 0
-    for experiment in ('cudasw', 'lammps', 'blast', 'mcx', 'gromacs', 'shared', 'idle'):
+    for experiment in ('cudasw', 'lammps', 'blast', 'mcx', 'gromacs', 'autodock', 'wacomm', 'shared', 'idle'):
         path = os.path.join(args.directory, experiment + '.csv')
         if not os.path.exists(path):
             continue
@@ -71,8 +74,8 @@ def main():
             expected = {r['digest'] for r in native or group}
             different = [r for r in group if r['digest'] not in expected or r['digest'] == 'failed']
             found = sorted({r['digest'] for r in group} | expected) if len(expected) != 1 or different else []
-            if experiment == 'gromacs':
-                found = [f for r in group for f in far(r['digest'], native)]
+            if (experiment, case) in LIMITS:
+                found = [f for r in group for f in far(r['digest'], native, LIMITS[experiment, case])]
             if found:
                 print('%s %s %s: results differ: %s' % (experiment, case, where, found))
                 wrong += 1
