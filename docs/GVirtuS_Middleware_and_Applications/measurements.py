@@ -77,7 +77,7 @@ def queries(paper, name, groups, cases, label):
 
 
 def applications(paper):
-    data = {n: runs(n) for n in ('cudasw', 'blast', 'lammps', 'mcx', 'gromacs', 'autodock', 'wacomm', 'shared')}
+    data = {n: runs(n) for n in ('cudasw', 'blast', 'lammps', 'mcx', 'gromacs', 'autodock', 'wacomm', 'hashcat', 'shared')}
     total = {'cudasw': queries(paper, 'cudasw', data['cudasw'], [str(i) for i in range(20)], lambda c: QUERIES[int(c)]),
              'blast': queries(paper, 'blast', data['blast'], ['2'] + [str(i) for i in range(100, 1500, 100)], str)}
     for name, t in total.items():
@@ -97,7 +97,9 @@ def applications(paper):
               ('AutoDock-GPU', '3ce3-exact', case('autodock', '3ce3-exact')),
               ('AutoDock-GPU', '3ce3-long', case('autodock', '3ce3-long')),
               ('AutoDock-GPU', 'screen', case('autodock', 'screen')),
-              ('WaComM++', '10000', case('wacomm', '10000')), ('WaComM++', '1000000', case('wacomm', '1000000'))]
+              ('WaComM++', '10000', case('wacomm', '10000')), ('WaComM++', '1000000', case('wacomm', '1000000')),
+              ('hashcat', 'md5', case('hashcat', 'md5')), ('hashcat', 'sha256', case('hashcat', 'sha256')),
+              ('hashcat', 'sha512crypt', case('hashcat', 'sha512crypt'))]
     lines, chart = [], []
     for i, (program, c, t) in enumerate(listed):
         size = {'10000': '10\\,000 particles', '1000000': '1\\,000\\,000 particles'}.get(c)
@@ -113,6 +115,10 @@ def applications(paper):
     count = {p: sum(len(g) for d in data.values() for (_, path), g in d.items() if path == p) for p in PATHS + ['before']}
     paper.macro('remoteruns', thousands(sum(n for p, n in count.items() if p != 'native')))
     paper.macro('olderruns', count['before'])
+    for c, short in (('md5', 'md'), ('sha256', 'sha'), ('sha512crypt', 'crypt')):
+        t = case('hashcat', c)
+        for p in ('fdr', 'ipoib', 'eth'):
+            paper.macro('hashcat' + short + p, signed(over(t[p], t['native'])))
 
     rows = []
     for i, c in enumerate(['eam', 'lj']):

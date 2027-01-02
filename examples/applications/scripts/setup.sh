@@ -11,6 +11,7 @@
 #     bash setup.sh autodock    # its sources too, with the molecules: 1 minute
 #     bash setup.sh sarno       # the sea of WaComM++, 17 GB: not part of fetch
 #     bash setup.sh wacomm      # its sources and libraries too, then the sea in its own format: after sarno. Needs $CMAKE
+#     bash setup.sh hashcat     # its sources and a build, then five test hashes of each kind: needs no GPU and no CUDA
 #
 # Settings: $R, where everything goes; $CUDA, the toolkit; $GCC12, a compiler with all of C++17.
 R=${R:-$HOME/gvirtus-eval}; CUDA=${CUDA:-/usr/local/cuda}; GCC12=${GCC12:-/opt/rh/gcc-toolset-12/root/usr/bin}; J=${J:-16}
@@ -40,6 +41,12 @@ wacomm_sources() {
     git -C $R/src/wacomm checkout -q $WACOMM_COMMIT
 }
 
+HASHCAT_COMMIT=b09d6f32499d820a69fbf52c762e3f941dc19d2b  # v8.1.0
+hashcat_sources() {
+    [ -d $R/src/hashcat ] || git clone -q https://github.com/hashcat/hashcat $R/src/hashcat
+    git -C $R/src/hashcat checkout -q $HASHCAT_COMMIT
+}
+
 GROMACS=gromacs-2026.4 GROMACS_SITE=https://ftp.gromacs.org
 gromacs_sources() {
     local f; cd $R/src
@@ -58,6 +65,7 @@ fetch)
     (gromacs_sources) &
     autodock_sources &
     wacomm_sources &
+    hashcat_sources &
     git clone https://github.com/asbschmidt/CUDASW4 && git -C CUDASW4 checkout -q $CUDASW_COMMIT &
     git clone -q --depth 1 -b stable https://github.com/lammps/lammps &
     curl -sSfO $NCBI/executables/blast+/2.2.28/ncbi-blast-2.2.28+-src.tar.gz &
@@ -169,5 +177,23 @@ wacomm)
 	json.dump(c, open('convert.json', 'w'), indent=1)
 	END
     LD_LIBRARY_PATH=$CUDA/lib64 CUDA_VISIBLE_DEVICES= $R/src/wacomm-build/wacommplusplus convert.json && ls -l native;;
-*) sed -n '2,16s/^# \{0,1\}//p' $0;;
+hashcat)
+    # hashcat dlopens the driver, NVRTC and NVML at run time, and compiles its kernels with NVRTC; through GVirtuS that
+    # happens here, for the remote GPU. It needs neither a GPU nor CUDA to build.
+    hashcat_sources || exit
+    make -C $R/src/hashcat -j$J || exit
+    # Five passwords of each kind to recover. The last of each is the final candidate of its mask in evaluate.sh, so the
+    # whole keyspace is searched. sha512crypt has a fixed salt, so the file is the same every time.
+    mkdir -p $R/data/hashcat && python3 - $R/data/hashcat <<-'END' || exit
+	import crypt, hashlib, sys
+	salt = '$6$GViRtuSsalt9xTz$'
+	sets = {'md5':         (hashlib.md5,    ['aardvark1', 'computer5', 'security9', 'virtuoso0', 'zzzzzzzz9']),
+	        'sha256':      (hashlib.sha256, ['aardvark', 'computer', 'security', 'vacation', 'zzzzzzzz']),
+	        'sha512crypt': (None,           ['eagle', 'storm', 'brave', 'vivid', 'zzzzz'])}
+	for name, (fn, passwords) in sets.items():
+	    lines = [crypt.crypt(p, salt) if fn is None else fn(p.encode()).hexdigest() for p in passwords]
+	    open('%s/%s.hash' % (sys.argv[1], name), 'w').write('\n'.join(lines) + '\n')
+	END
+    ls -l $R/data/hashcat;;
+*) sed -n '2,17s/^# \{0,1\}//p' $0;;
 esac
