@@ -555,6 +555,13 @@ bool NumbersOnDevice(const void *handle);
 
 /** Records device memory of unknown extent, after asking the backend. */
 void AdoptDeviceMemory(const void *address);
+/**
+ * Allocates device memory with `allocate`, which returns a status, and records it. An allocation at addresses that
+ * this process uses for memory of its own is kept while another is asked for, then given back with `release`: the
+ * program must never see an address that is both.
+ */
+int AllocateDevice(void **pointer, size_t size, const std::function<int(void **)> &allocate,
+                   const std::function<void(void *)> &release);
 /** A variable shared with the device that belongs to code loaded by the program. */
 void AdoptManagedMemory(void *address, size_t size);
 /**

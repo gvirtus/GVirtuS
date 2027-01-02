@@ -18,7 +18,9 @@ export GVIRTUS_HOME=/opt/gvirtus && cmake -S . -B build -DGVIRTUS_CUDA_ROOT=/usr
 ```
 
 The result contains both sides and can be copied to the clients that have the same
-architecture.
+architecture. The build directory remembers `GVIRTUS_HOME`: later builds, and the
+configurations they start by themselves, install there even without the variable.
+Without it the first time, the default is `$HOME/GVirtuS`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |

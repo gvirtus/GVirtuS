@@ -23,6 +23,11 @@ class AddressSpace {
   };
 
   static void Add(const void *base, size_t size, Kind kind, unsigned flags = 0);
+  /**
+   * Device memory that the backend has just allocated. False, and nothing is recorded, if this process uses some of
+   * its addresses for memory of its own: a pointer there could not say which of the two it means.
+   */
+  static bool AddDevice(const void *base, size_t size);
   /** Removes the range starting at base; returns false if there is none. */
   static bool Remove(const void *base, Range *range = nullptr);
   /** Puts back what Remove() took away. */

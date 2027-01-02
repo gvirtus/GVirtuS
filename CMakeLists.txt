@@ -18,14 +18,15 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_EXTENSIONS ON)
 
-if("$ENV{GVIRTUS_HOME}" STREQUAL "")
-    message(STATUS "Setting GVIRTUS_HOME=$ENV{HOME}/GVirtuS")
-    set(GVIRTUS_HOME "$ENV{HOME}/GVirtuS")
-    set(ENV{GVIRTUS_HOME} "${GVIRTUS_HOME}")
-else()
-    message(STATUS "Using GVIRTUS_HOME=$ENV{GVIRTUS_HOME}")
-    set(GVIRTUS_HOME "$ENV{GVIRTUS_HOME}")
+# The installation directory is kept in the cache. The build configures again by itself when the generator or
+# its rules change, and the environment of that build may lack GVIRTUS_HOME: it must not install elsewhere.
+if(NOT "$ENV{GVIRTUS_HOME}" STREQUAL "")
+    set(GVIRTUS_HOME "$ENV{GVIRTUS_HOME}" CACHE PATH "Installation directory" FORCE)
+elseif(NOT GVIRTUS_HOME)
+    set(GVIRTUS_HOME "$ENV{HOME}/GVirtuS" CACHE PATH "Installation directory")
 endif()
+set(ENV{GVIRTUS_HOME} "${GVIRTUS_HOME}")
+message(STATUS "Using GVIRTUS_HOME=${GVIRTUS_HOME}")
 
 include(cmake/GVirtuS.cmake)
 
@@ -132,6 +133,7 @@ endif()
 
 add_library(gvirtus-frontend SHARED
         src/frontend/AddressSpace.cpp
+        src/frontend/Caches.cpp
         src/frontend/Call.cpp
         src/frontend/Frontend.cpp
         src/frontend/GraphMemory.cpp

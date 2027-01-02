@@ -41,6 +41,17 @@ std::shared_mutex &ranges_mutex() {
     return *mutex;
 }
 std::atomic<int> pinned_count{0};
+bool reserve_device(std::uintptr_t base, size_t size, bool warn);
+// Addresses of device memory reserved in this process: see reserve_device().
+std::mutex &reserved_mutex() {
+    static auto *mutex = new std::mutex();
+    return *mutex;
+}
+std::map<std::uintptr_t, std::uintptr_t> &reserved() {  // first page -> page after, disjoint
+    static auto *map = new std::map<std::uintptr_t, std::uintptr_t>();
+    return *map;
+}
+
 std::map<std::uintptr_t, AddressSpace::Range> &ranges() {
     static auto *map = new std::map<std::uintptr_t, AddressSpace::Range>();
     return *map;
@@ -514,13 +525,16 @@ void before_fork() {
     regions_mutex().lock();
     ranges_mutex().lock();
     extents().mutex.lock();
+    reserved_mutex().lock();
 }
 void after_fork_in_parent() {
+    reserved_mutex().unlock();
     extents().mutex.unlock();
     ranges_mutex().unlock();
     regions_mutex().unlock();
 }
 void after_fork_in_child() {
+    new (&reserved_mutex()) std::mutex();
     new (&extents().mutex) std::mutex();
     new (&ranges_mutex()) std::shared_mutex();
     new (&regions_mutex()) std::recursive_mutex();
@@ -569,9 +583,20 @@ void AddressSpace::Add(const void *base, size_t size, Kind kind, unsigned flags)
     const auto address = reinterpret_cast<std::uintptr_t>(base);
     if (address == 0) return;
     const int device = Frontend::CurrentDevice() < 0 ? 0 : Frontend::CurrentDevice();
+    if (kind == Kind::Device) reserve_device(address, size == 0 ? 1 : size, true);
     std::unique_lock<std::shared_mutex> lock(ranges_mutex());
     if (kind == Kind::PinnedHost) pinned_count++;
     ranges()[address] = {address, size == 0 ? 1 : size, kind, device, flags, 0};
+}
+
+bool AddressSpace::AddDevice(const void *base, size_t size) {
+    const auto address = reinterpret_cast<std::uintptr_t>(base);
+    if (address == 0) return true;
+    if (!reserve_device(address, size == 0 ? 1 : size, false)) return false;
+    const int device = Frontend::CurrentDevice() < 0 ? 0 : Frontend::CurrentDevice();
+    std::unique_lock<std::shared_mutex> lock(ranges_mutex());
+    ranges()[address] = {address, size == 0 ? 1 : size, Kind::Device, device, 0, 0};
+    return true;
 }
 
 bool AddressSpace::FindRemote(const void *remote, Range *range) {
@@ -652,7 +677,16 @@ std::uintptr_t page_of(const void *address) {
 std::uintptr_t page_after(const void *address, size_t size) {
     return (reinterpret_cast<std::uintptr_t>(address) + size + page_size() - 1) / page_size() * page_size();
 }
-bool map_pages(std::uintptr_t first, std::uintptr_t last) {
+/*
+ * Addresses of device memory of the server, reserved in this process without memory behind them. Natively the
+ * driver gives host and device memory different addresses, and programs and libraries tell one from the other by
+ * the address alone; so does AddressSpace. Here the server chooses the addresses of the device and the client
+ * those of the host: without the reservation a block of pinned memory of the client could be placed over device
+ * memory, and the address of a kernel argument be taken for the wrong one. Never released: the server gives the
+ * same addresses again.
+ */
+enum class Mapping { Done, InUse, Unknown };
+Mapping map_new(std::uintptr_t first, std::uintptr_t last, int protection) {
     int flags = MAP_PRIVATE | MAP_ANONYMOUS;
 #ifdef MAP_NORESERVE
     flags |= MAP_NORESERVE;
@@ -661,10 +695,106 @@ bool map_pages(std::uintptr_t first, std::uintptr_t last) {
     flags |= MAP_FIXED_NOREPLACE;
 #endif
     void *address = reinterpret_cast<void *>(first);
-    void *result = mmap(address, last - first, PROT_READ, flags, -1, 0);
-    if (result == address) return true;
-    if (result != MAP_FAILED) munmap(result, last - first);  // the address was only a hint for this system
+    void *result = mmap(address, last - first, protection, flags, -1, 0);
+    if (result == address) return Mapping::Done;
+    const int error = errno;
+    if (result != MAP_FAILED) {  // the address was only a hint for this system: in use, or out of reach
+        munmap(result, last - first);
+        return Mapping::Unknown;
+    }
+    return error == EEXIST ? Mapping::InUse : Mapping::Unknown;
+}
+
+/** Reserves the free pages of [first, last) and records them; false if the client uses some of them. */
+bool reserve_free(std::uintptr_t first, std::uintptr_t last) {
+    switch (map_new(first, last, PROT_NONE)) {
+        case Mapping::Done:
+            reserved()[first] = last;
+            return true;
+        case Mapping::Unknown:  // beyond the addresses of this process, or a system that cannot say
+            return true;
+        case Mapping::InUse:
+            break;
+    }
+    if (last - first <= page_size()) return false;
+    const std::uintptr_t middle = first + (last - first) / page_size() / 2 * page_size();
+    const bool lower = reserve_free(first, middle);
+    return reserve_free(middle, last) && lower;
+}
+
+/** Makes [first, last) reserved here, where it is not yet; false if the client uses a part of it. */
+bool cover(std::uintptr_t first, std::uintptr_t last) {
+    bool clear = true;
+    auto it = reserved().upper_bound(first);
+    if (it != reserved().begin() && std::prev(it)->second > first) --it;
+    for (std::uintptr_t at = first; at < last;) {
+        if (it != reserved().end() && it->first <= at) {
+            at = std::max(at, it->second);
+            ++it;
+            continue;
+        }
+        const std::uintptr_t end = it == reserved().end() ? last : std::min(last, it->first);
+        clear = reserve_free(at, end) && clear;  // what it adds lies before it: the iterator stays valid
+        at = end;
+    }
+    return clear;
+}
+
+/** Whether every page of [first, last) is reserved here. */
+bool covered(std::uintptr_t first, std::uintptr_t last) {
+    auto it = reserved().upper_bound(first);
+    if (it == reserved().begin()) return false;
+    for (--it; it != reserved().end() && it->first <= first; ++it) {
+        if (it->second <= first) return false;  // a gap: the intervals are disjoint and in order
+        first = it->second;
+        if (first >= last) return true;
+    }
     return false;
+}
+
+/** Forgets the reservation of [first, last), all of which is reserved. */
+void uncover(std::uintptr_t first, std::uintptr_t last) {
+    auto it = reserved().upper_bound(first);
+    if (it != reserved().begin()) --it;
+    while (it != reserved().end() && it->first < last) {
+        const std::uintptr_t from = it->first, to = it->second;
+        it = reserved().erase(it);
+        if (from < first) reserved()[from] = first;
+        if (to > last) reserved()[last] = to;
+    }
+}
+
+bool reserve_device(std::uintptr_t base, size_t size, bool warn) {
+    const std::uintptr_t first = base / page_size() * page_size();
+    const std::uintptr_t last = base + size < base ? 0 : (base + size + page_size() - 1) / page_size() * page_size();
+    if (last <= first) return true;
+    bool clear;
+    {
+        std::lock_guard<std::mutex> lock(reserved_mutex());
+        clear = cover(first, last);
+    }
+    static std::atomic<bool> warned{false};
+    if (!clear && warn && !warned.exchange(true))
+        Frontend::Warn("the server placed device memory at addresses that this process uses for its own memory: a "
+                       "pointer there may be taken for the wrong one");
+    return clear;
+}
+
+/** Managed memory has the same address on both sides: it may replace a reservation, never memory in use. */
+bool map_pages(std::uintptr_t first, std::uintptr_t last) {
+    const Mapping mapping = map_new(first, last, PROT_READ);
+    if (mapping == Mapping::Done) return true;
+    if (mapping == Mapping::Unknown) return false;
+    std::lock_guard<std::mutex> lock(reserved_mutex());
+    if (!cover(first, last) || !covered(first, last)) return false;  // MAP_FIXED replaces only what is ours
+    int flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED;
+#ifdef MAP_NORESERVE
+    flags |= MAP_NORESERVE;
+#endif
+    void *address = reinterpret_cast<void *>(first);
+    if (mmap(address, last - first, PROT_READ, flags, -1, 0) != address) return false;  // still reserved
+    uncover(first, last);
+    return true;
 }
 }  // namespace
 
@@ -794,9 +924,11 @@ void ManagedMemory::Unmap(void *address) {
     region.blocks.erase(block);
     if (!region.blocks.empty()) return;
     if (!region.owned) pinned_in_use--;
-    if (region.owned)
+    if (region.owned) {
         munmap(base, region.mapped);
-    else
+        std::lock_guard<std::mutex> lock(reserved_mutex());
+        cover(it->first, it->first + region.mapped);  // an address of the server, which may give it again
+    } else
         mprotect(base, region.mapped, PROT_READ | PROT_WRITE);
     extents().Remove(it->first, it->first + region.mapped);
     accessible().erase(it->first);

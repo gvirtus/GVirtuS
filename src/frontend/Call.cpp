@@ -578,6 +578,27 @@ void gvirtus::frontend::AdoptDeviceMemory(const void *address) {
     AddressSpace::Add(reinterpret_cast<const void *>(base), size, AddressSpace::Kind::Device);
 }
 
+int gvirtus::frontend::AllocateDevice(void **pointer, size_t size, const std::function<int(void **)> &allocate,
+                                      const std::function<void(void *)> &release) {
+    if (pointer == nullptr) return allocate(pointer);
+    constexpr size_t kAttempts = 8;
+    std::vector<void *> unusable;
+    int error;
+    for (;;) {
+        error = allocate(pointer);
+        if (error != 0 || *pointer == nullptr || AddressSpace::AddDevice(*pointer, size)) break;
+        unusable.push_back(*pointer);
+        if (unusable.size() == kAttempts) break;
+    }
+    for (void *address : unusable) release(address);
+    if (unusable.size() == kAttempts || (error != 0 && !unusable.empty())) {
+        // No other address, or no memory for another block while keeping the others: as the backend gives it.
+        error = allocate(pointer);
+        if (error == 0) AddressSpace::Add(*pointer, size, AddressSpace::Kind::Device);  // says it once
+    }
+    return error;
+}
+
 void gvirtus::frontend::AdoptManagedMemory(void *address, size_t size) {
     if (address == nullptr || size == 0 || AddressSpace::Find(address)) return;
     host_memory::EnableCoherence();

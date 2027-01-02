@@ -33,7 +33,9 @@ ERRORS = {
 NUMBERS = r'cu(Float|Double)?Complex|__half|__nv_bfloat16|float2|double2'
 
 # What the clients of a library need besides Call.h.
-CLIENT_HEADERS = {'cusparse': ['<gvirtus/frontend/SparseObjects.h>'], 'cudnn': ['"cudnn_client.h"']}
+CLIENT_HEADERS = {'cusparse': ['<gvirtus/frontend/SparseObjects.h>'], 'cudnn': ['"cudnn_client.h"'],
+                  'cuda': ['<gvirtus/frontend/Caches.h>'], 'cudart': ['<gvirtus/frontend/Caches.h>'],
+                  'cublas': ['<gvirtus/frontend/Caches.h>']}
 
 # Libraries whose non-const pointers usually are arrays.
 ARRAY_LIBRARIES = {'cublas', 'cublasLt', 'cufft', 'curand', 'cusolver', 'cusolverMg', 'cusparse', 'nvjpeg', 'npp'}
@@ -68,9 +70,10 @@ def one_way(library, name):
 
 
 # Programs that look for the fastest algorithm try them all, and skip those that
-# are refused: with an explicit choice they need the answer at once.
+# are refused: with an explicit choice they need the answer at once. The defaults are
+# not a choice; PyTorch gives CUBLAS_GEMM_DEFAULT_TENSOR_OP to each product in half precision.
 def one_way_condition(parameters):
-    return 'algo == CUBLAS_GEMM_DEFAULT' if 'algo' in parameters else None
+    return 'algo == CUBLAS_GEMM_DEFAULT || algo == CUBLAS_GEMM_DEFAULT_TENSOR_OP' if 'algo' in parameters else None
 
 
 # The stream of a function is the one of its handle: see Call::On().
@@ -457,6 +460,7 @@ AFTER = {
     'cublas': [
         (r'cublasSetPointerMode(_v2)?', 'PointerMode({0}, {1} == CUBLAS_POINTER_MODE_DEVICE)'),
         (r'cublasCreate(_v2)?', 'PointerMode(*{0}, false)'),
+        (r'cublasDestroy(_v2)?', 'gvirtus::frontend::caches::ForgetHandle({0})'),
     ],
     'cusparse': [
         (r'cusparseSetPointerMode', 'PointerMode({0}, {1} == CUSPARSE_POINTER_MODE_DEVICE)'),
@@ -504,7 +508,9 @@ AFTER = {
         (r'cudaLibraryGetManaged', 'if ({0} && {1}) AdoptManagedMemory(*{0}, *{1})'),
         (r'cudaGetDeviceProperties(_v2)?', 'HideSharedMemory({0})'),
         (r'cudaDeviceGetAttribute', 'HideSharedMemory({0}, static_cast<int>({1}))'),
-        (r'cudaDeviceReset|cudaThreadExit', 'Frontend::ForgetCurrent()'),
+        (r'cudaDeviceReset|cudaThreadExit',
+         'Frontend::ForgetCurrent(), gvirtus::frontend::caches::ForgetPrimaryContexts()'),
+        (r'cudaSetDeviceFlags|cudaInitDevice', 'gvirtus::frontend::caches::ForgetPrimaryContexts()'),
     ],
     'cuda': [
         UNIFIED,
@@ -514,7 +520,9 @@ AFTER = {
         (r'cuMemMap', DEVICE % ('{0}', '{1}')),
         (r'cuLibraryGetGlobal', 'if ({0} != nullptr) ' + DEVICE % ('*{0}', '{1} ? *{1} : 1')),
         (r'cuLibraryGetManaged', 'if ({0} && {1}) AdoptManagedMemory(reinterpret_cast<void *>(*{0}), *{1})'),
-        (r'cuCtx\w*(Current\w*|Create\w*|Destroy\w*)|cuDevicePrimaryCtxRe\w+', 'Frontend::ForgetCurrent()'),
+        (r'cuDevicePrimaryCtxRe\w+', 'Frontend::ForgetCurrent(), gvirtus::frontend::caches::ForgetPrimaryContexts()'),
+        (r'cuDevicePrimaryCtxSetFlags\w*|cuCtxSetFlags', 'gvirtus::frontend::caches::ForgetPrimaryContexts()'),
+        (r'cuCtx\w*(Current\w*|Create\w*|Destroy\w*)', 'Frontend::ForgetCurrent()'),
         (r'cuIpcOpenMemHandle\w*|cuMemPoolImportPointer', 'AdoptDeviceMemory(reinterpret_cast<void *>(*{0}))'),
     ],
 }

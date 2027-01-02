@@ -1,4 +1,5 @@
 /** Functions of the program that cuBLAS calls: the logger, and the products that cublasXt leaves to the CPU. */
+#include <gvirtus/frontend/Caches.h>
 #include <gvirtus/frontend/Call.h>
 #include <gvirtus/frontend/HostFunctions.h>
 
@@ -70,6 +71,40 @@ int multiply(void *function, int, const char *message, size_t) {
     return 0;
 }
 }  // namespace
+
+// PyTorch sets the math mode of its handle before each product, and reads it, sets it and restores it around
+// those in half precision: three or four requests that would each wait for an answer. The mode of a handle is
+// kept here. Setting the mode it has does nothing; setting one it has already accepted cannot fail, and does not
+// wait. cublasDestroy forgets the handle, through its generated wrapper.
+OVERRIDE(cublasStatus_t, cublasGetMathMode, cublasHandle_t handle, cublasMath_t *mode) {
+    int known;
+    if (mode != nullptr && gvirtus::frontend::caches::MathMode(handle, &known)) {
+        *mode = static_cast<cublasMath_t>(known);
+        return CUBLAS_STATUS_SUCCESS;
+    }
+    Call call("cublasGetMathMode");
+    call.Value(handle);
+    call.InOut(mode, sizeof(*mode));
+    call.Invoke();
+    const auto result = static_cast<cublasStatus_t>(call.Status(kErrors));
+    if (result == CUBLAS_STATUS_SUCCESS && mode != nullptr) gvirtus::frontend::caches::RememberMathMode(handle, *mode);
+    return result;
+}
+OVERRIDE(cublasStatus_t, cublasSetMathMode, cublasHandle_t handle, cublasMath_t mode) {
+    int known;
+    if (gvirtus::frontend::caches::MathMode(handle, &known) && known == static_cast<int>(mode))
+        return CUBLAS_STATUS_SUCCESS;
+    Call call("cublasSetMathMode");
+    call.Value(handle);
+    call.Value(mode);
+    if (gvirtus::frontend::caches::AcceptedMathMode(handle, mode))
+        call.Post();
+    else
+        call.Invoke();
+    const auto result = static_cast<cublasStatus_t>(call.Status(kErrors));
+    if (result == CUBLAS_STATUS_SUCCESS) gvirtus::frontend::caches::RememberMathMode(handle, mode);
+    return result;
+}
 
 OVERRIDE(cublasStatus_t, cublasLoggerConfigure, int on, int to_output, int to_errors, const char *name) {
     Call call("cublasLoggerConfigure");

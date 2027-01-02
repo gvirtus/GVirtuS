@@ -25,10 +25,6 @@ In short:
   a kernel wrote to an illegal address, or a module was not loaded. All came from addresses of the client taken
   for those of the server, and all are fixed.
 
-> **Not merged yet.** The changes and the three fixes described on this page are not in GVirtuS yet: they will be
-> committed separately. Until then, eager generation and the copy of the weights perform as in the rows "before",
-> and data-parallel training through GVirtuS can fail or give wrong weights.
-
 ## Test bed
 
 | | |

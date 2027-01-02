@@ -51,7 +51,4 @@ On several nodes, one process each, through GVirtuS with Gloo (GVirtuS does not 
 RANK=0 WORLD_SIZE=2 LOCAL_RANK=0 MASTER_ADDR=node1 MASTER_PORT=29500 $GVIRTUS_HOME/bin/gvirtus-run -b gpu1:9999 python3 train.py --backend gloo --accumulate 4
 ```
 
-Training on several nodes through GVirtuS needs fixes that are not merged yet: see the note in
-[docs](docs/README.md).
-
 Without a GPU, `--size tiny` runs the same code on the processor, in a few seconds.
