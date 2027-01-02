@@ -6,6 +6,7 @@ result is [GVirtuS_Middleware_and_Applications.pdf](../GVirtuS_Middleware_and_Ap
 | File | Content |
 | --- | --- |
 | `main.tex` | the text, and the description of the charts |
+| `references.bib` | the publications cited, with metadata from Crossref and arXiv. Look up a new one by its DOI, never write it from memory |
 | `measurements.py` | writes `data/` from the measurements of [`examples`](../../examples) and [`docs/data`](../data) |
 | `data/` | written by the script: do not edit. It is kept here so that the directory can be given to Overleaf as it is |
 | `build.py` | `data/`, then the PDF, if something changed |
@@ -28,5 +29,5 @@ concerns, the questions and the limitations, and the few numbers written in `mai
 
 The workflow [`paper.yml`](../../.github/workflows/paper.yml) runs when a push to `development` changes this directory or
 the measurements. If the PDF was not made from the sources that are there, it makes it and commits it. The PDF contains
-a digest of `main.tex` and of `data/`, which says so, whatever the version of TeX. After such a commit, `git pull` before
+a digest of `main.tex`, `references.bib` and `data/`, which says so, whatever the version of TeX. After such a commit, `git pull` before
 you go on.

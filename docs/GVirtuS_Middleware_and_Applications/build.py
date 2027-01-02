@@ -28,7 +28,8 @@ BUILD = os.path.join(HERE, 'build')
 
 def digest(data):
     h = hashlib.sha256()
-    for path in [os.path.join(HERE, 'main.tex')] + sorted(glob.glob(os.path.join(data, '*'))):
+    sources = [os.path.join(HERE, name) for name in ('main.tex', 'references.bib')]
+    for path in sources + sorted(glob.glob(os.path.join(data, '*'))):
         with open(path, 'rb') as f:
             content = f.read()
         h.update(b'%s %d\n' % (os.path.basename(path).encode(), len(content)) + content)
@@ -73,7 +74,7 @@ def main():
     if result.returncode != 0:
         sys.exit(result.stdout.decode(errors='replace')[-4000:] + '\nlatexmk failed: see build/main.log')
     with open(os.path.join(BUILD, 'main.log'), errors='replace') as f:
-        undefined = re.findall(r'LaTeX Warning: (?:Reference|Citation) .* undefined', f.read())
+        undefined = re.findall(r'(?:LaTeX|Package natbib) Warning: (?:Reference|Citation) .* undefined', f.read())
     if undefined:
         sys.exit('\n'.join(undefined))
     shutil.copyfile(os.path.join(BUILD, 'main.pdf'), PDF)
