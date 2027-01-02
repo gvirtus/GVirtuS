@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 276" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Data-parallel generation, CUDA graphs, batch of 32 per GPU, tokens per second</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Data-parallel generation, CUDA graphs, batch of 32 per GPU, tokens per second</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Native, Gloo</text>
+<rect x="141.4" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="162.4" y="48" font-size="12" fill="#191919" text-anchor="start">GVirtuS, Gloo</text>
+<path d="M110 64 V240" stroke="#e6e6e6" stroke-width="1"/>
+<text x="110" y="256" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M228.333 64 V240" stroke="#e6e6e6" stroke-width="1"/>
+<text x="228.333" y="256" font-size="11" fill="#666666" text-anchor="middle">2500</text>
+<path d="M346.667 64 V240" stroke="#e6e6e6" stroke-width="1"/>
+<text x="346.667" y="256" font-size="11" fill="#666666" text-anchor="middle">5000</text>
+<path d="M465 64 V240" stroke="#e6e6e6" stroke-width="1"/>
+<text x="465" y="256" font-size="11" fill="#666666" text-anchor="middle">7500</text>
+<path d="M583.333 64 V240" stroke="#e6e6e6" stroke-width="1"/>
+<text x="583.333" y="256" font-size="11" fill="#666666" text-anchor="middle">10000</text>
+<path d="M701.667 64 V240" stroke="#e6e6e6" stroke-width="1"/>
+<text x="701.667" y="256" font-size="11" fill="#666666" text-anchor="middle">12500</text>
+<path d="M820 64 V240" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="256" font-size="11" fill="#666666" text-anchor="middle">15000</text>
+<text x="820" y="272" font-size="11" fill="#666666" text-anchor="end">tokens/s</text>
+<text x="100" y="96" font-size="12" fill="#191919" text-anchor="end">1 GPU</text>
+<path d="M110 74 h144.843 q4 0 4 4 v8 q0 4 -4 4 h-144.843 z" fill="#00b894"/>
+<text x="264.843" y="86" font-size="11" fill="#191919" text-anchor="start">3145</text>
+<path d="M110 92 h141.376 q4 0 4 4 v8 q0 4 -4 4 h-141.376 z" fill="#f47230"/>
+<text x="261.376" y="104" font-size="11" fill="#191919" text-anchor="start">3071</text>
+<text x="100" y="152" font-size="12" fill="#191919" text-anchor="end">2 GPUs</text>
+<path d="M110 130 h293.608 q4 0 4 4 v8 q0 4 -4 4 h-293.608 z" fill="#00b894"/>
+<text x="413.608" y="142" font-size="11" fill="#191919" text-anchor="start">6288</text>
+<path d="M110 148 h286.588 q4 0 4 4 v8 q0 4 -4 4 h-286.588 z" fill="#f47230"/>
+<text x="406.588" y="160" font-size="11" fill="#191919" text-anchor="start">6139</text>
+<text x="100" y="208" font-size="12" fill="#191919" text-anchor="end">4 GPUs</text>
+<path d="M110 186 h591.43 q4 0 4 4 v8 q0 4 -4 4 h-591.43 z" fill="#00b894"/>
+<text x="711.43" y="198" font-size="11" fill="#191919" text-anchor="start">12580</text>
+<path d="M110 204 h577.689 q4 0 4 4 v8 q0 4 -4 4 h-577.689 z" fill="#f47230"/>
+<text x="697.689" y="216" font-size="11" fill="#191919" text-anchor="start">12289</text></svg>

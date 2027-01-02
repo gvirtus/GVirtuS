@@ -1,6 +1,7 @@
 /** Hand-written part of the CUDA driver client. */
 #include "cuda_client.h"
 #include <dlfcn.h>
+#include <gvirtus/frontend/Caches.h>
 #include <gvirtus/frontend/Call.h>
 #include <gvirtus/frontend/HostFunctions.h>
 #include <gvirtus/frontend/HostMemory.h>
@@ -219,12 +220,12 @@ std::shared_ptr<const Layout> layout_of(CUfunction function, CUresult &error) {
 namespace {
 /** Appends the parameters, given one by one or already packed by the caller. */
 CUresult pack(Call &call, const Layout *layout, void **params, void **extra) {
-    if (layout != nullptr) {
+    if (layout != nullptr && (params != nullptr || extra == nullptr)) {
         call.Value<std::uint64_t>(layout->total);
         char *destination = call.Bytes(layout->total);
         for (size_t i = 0; i < layout->sizes.size(); i++)
             memcpy(destination + layout->offsets[i], params[i], layout->sizes[i]);
-        host_memory::TranslateParameters(destination, layout->total);
+        host_memory::TranslateParameters(destination, layout->offsets, layout->sizes);
         return CUDA_SUCCESS;
     }
     const void *buffer = nullptr;
@@ -241,7 +242,11 @@ CUresult pack(Call &call, const Layout *layout, void **params, void **extra) {
     if (size > 0) {
         char *destination = call.Bytes(size);
         memcpy(destination, buffer, size);
-        host_memory::TranslateParameters(destination, size);
+        // Packed as the layout says: with it, the pointers among them can be told from the rest.
+        if (layout != nullptr && layout->total <= size)
+            host_memory::TranslateParameters(destination, layout->offsets, layout->sizes);
+        else
+            host_memory::TranslateParameters(destination, size);
     }
     return CUDA_SUCCESS;
 }
@@ -252,6 +257,9 @@ CUresult launch(int mode, const CUlaunchConfig &config, CUfunction function, voi
         CUresult error;
         layout = layout_of(function, error);
         if (layout == nullptr) return error;
+    } else if (extra != nullptr && AddressSpace::HasPinned()) {
+        CUresult error;
+        layout = layout_of(function, error);  // only to find the pointers: without it none is replaced
     }
     Call call("gvirtusDriverLaunch");
     call.Value<int>(mode);
@@ -667,6 +675,25 @@ OVERRIDE(CUresult, cuCtxGetCurrent, CUcontext *context) {
     return result;
 }
 
+// Frameworks ask whether the primary context is active around every launch, PyTorch about three times. Once
+// active, it stays so until this process releases, resets or changes it: the generated wrappers of those
+// functions, and cudaDeviceReset, forget what is kept here.
+OVERRIDE(CUresult, cuDevicePrimaryCtxGetState, CUdevice device, unsigned *flags, int *active) {
+    if (flags != nullptr && active != nullptr && gvirtus::frontend::caches::ActivePrimaryContext(device, flags)) {
+        *active = 1;
+        return CUDA_SUCCESS;
+    }
+    Call call("cuDevicePrimaryCtxGetState");
+    call.Value(device);
+    call.InOut(flags, sizeof(*flags));
+    call.InOut(active, sizeof(*active));
+    call.Invoke();
+    const CUresult result = status(call);
+    if (result == CUDA_SUCCESS && flags != nullptr && active != nullptr && *active != 0)
+        gvirtus::frontend::caches::RememberActivePrimaryContext(device, *flags);
+    return result;
+}
+
 #ifdef GVIRTUS_HAS_cuCtxCreate_v4
 OVERRIDE(CUresult, cuCtxCreate_v4, CUcontext *context, CUctxCreateParams *params, unsigned flags, CUdevice device) {
     if (params != nullptr && params->cigParams != nullptr) return CUDA_ERROR_NOT_SUPPORTED;  // Direct3D
@@ -722,6 +749,24 @@ bool is_host(CUdeviceptr p) {
            (range.kind == AddressSpace::Kind::PinnedHost && range.remote == 0);
 }
 }  // namespace gvirtus::cuda
+OVERRIDE(CUresult, cuMemAlloc_v2, CUdeviceptr *pointer, size_t size) {
+    // Device memory never at an address that the client uses too: see AllocateDevice.
+    const auto allocate = [size](void **p) {
+        Call call("cuMemAlloc_v2");
+        call.InOut(p, sizeof(CUdeviceptr));
+        call.Value(size);
+        call.Invoke();
+        return call.DriverStatus(kErrors);
+    };
+    const auto release = [](void *p) {
+        Call call("cuMemFree_v2");
+        call.Value(Call::DeviceAddress(reinterpret_cast<CUdeviceptr>(p)));
+        call.Invoke();
+    };
+    static_assert(sizeof(CUdeviceptr) == sizeof(void *), "a device address is a pointer");
+    return static_cast<CUresult>(
+        gvirtus::frontend::AllocateDevice(reinterpret_cast<void **>(pointer), size, allocate, release));
+}
 OVERRIDE(CUresult, cuMemAllocHost_v2, void **p, size_t size) { return result(host_memory::Allocate(p, size, 0)); }
 OVERRIDE(CUresult, cuMemHostAlloc, void **p, size_t size, unsigned flags) {
     return result(host_memory::Allocate(p, size, flags));

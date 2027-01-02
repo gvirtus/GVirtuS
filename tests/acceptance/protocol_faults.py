@@ -225,7 +225,7 @@ def request(name, payload=b'', after=0, order=0):
 
 def joining(session):
     text = session.encode() + b'\0'
-    return request(b'gvirtusSession', struct.pack('<QQ', len(text), len(text)) + text + struct.pack('<I', 9))
+    return request(b'gvirtusSession', struct.pack('<QQ', len(text), len(text)) + text + struct.pack('<I', 10))
 
 
 def session_names():
@@ -272,10 +272,12 @@ def strangers(b):
     p = b.client(4, 8, 64)
     mine = [name for name in session_names() if name[1] not in before]
     if b.args.mode != 'none' and mine:
+        begin = time.time()
         crowd = [call(joining(mine[0][1])) for _ in range(200)]
         code, out = b.finish(p, 60)
         b.check('200 strangers in the session of a client', code == 0, out)
-        b.sessions_end('strangers in a session: it ends without them', 8)
+        # A stranger has 15 s from its connection, and a program that started before them may end in less than 7.
+        b.sessions_end('strangers in a session: it ends without them', max(8, 17 - (time.time() - begin)))
         for s in crowd:
             s.close()
     else:

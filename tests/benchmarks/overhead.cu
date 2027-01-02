@@ -57,8 +57,15 @@ int main() {
     char *device, *pinned;
     check(cudaMalloc(&device, largest));
     check(cudaMallocHost(&pinned, largest));
-    std::vector<char> pageable(largest, 1);
-    memset(pinned, 1, largest);
+    std::vector<char> pageable(largest);
+    // Random, or the lanes would pack it to nothing: these are the bandwidths of the worst content.
+    unsigned long long x = 88172645463325252ULL;
+    for (size_t i = 0; i < largest; i += sizeof(x)) {
+        x ^= x << 13, x ^= x >> 7, x ^= x << 17;
+        memcpy(pinned + i, &x, sizeof(x));
+    }
+    memcpy(pageable.data(), pinned, largest);
+    check(cudaMemcpy(device, pinned, largest, cudaMemcpyHostToDevice));
 
     printf("metric,size,value,unit\n");
     printf("query,0,%.3f,us\n", 1e6 * median([&] { check(cudaMemGetInfo(&free_bytes, &total)); }));

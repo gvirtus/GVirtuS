@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 412" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Copy of the weights to the GPU, 1.94 GB (higher is better)</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Copy of the weights to the GPU, 1.94 GB (higher is better)</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">GB/s</text>
+<path d="M230 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="230" y="392" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M377.5 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="377.5" y="392" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<path d="M525 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="525" y="392" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<path d="M672.5 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="672.5" y="392" font-size="11" fill="#666666" text-anchor="middle">6</text>
+<path d="M820 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="392" font-size="11" fill="#666666" text-anchor="middle">8</text>
+<text x="820" y="408" font-size="11" fill="#666666" text-anchor="end">GB/s</text>
+<text x="220" y="87" font-size="12" fill="#191919" text-anchor="end">Native</text>
+<path d="M230 74 h329.453 q4 0 4 4 v8 q0 4 -4 4 h-329.453 z" fill="#00b894"/>
+<text x="569.453" y="86" font-size="11" fill="#191919" text-anchor="start">4.52</text>
+<text x="220" y="125" font-size="12" fill="#191919" text-anchor="end">Same node, TCP</text>
+<path d="M230 112 h526.525 q4 0 4 4 v8 q0 4 -4 4 h-526.525 z" fill="#00b894"/>
+<text x="766.525" y="124" font-size="11" fill="#191919" text-anchor="start">7.19</text>
+<text x="220" y="163" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA</text>
+<path d="M230 150 h291.83 q4 0 4 4 v8 q0 4 -4 4 h-291.83 z" fill="#00b894"/>
+<text x="531.83" y="162" font-size="11" fill="#191919" text-anchor="start">4.01</text>
+<text x="220" y="201" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA, before</text>
+<path d="M230 188 h112.953 q4 0 4 4 v8 q0 4 -4 4 h-112.953 z" fill="#00b894"/>
+<text x="352.953" y="200" font-size="11" fill="#191919" text-anchor="start">1.59</text>
+<text x="220" y="239" font-size="12" fill="#191919" text-anchor="end">InfiniBand, UCX</text>
+<path d="M230 226 h110.917 q4 0 4 4 v8 q0 4 -4 4 h-110.917 z" fill="#00b894"/>
+<text x="350.917" y="238" font-size="11" fill="#191919" text-anchor="start">1.56</text>
+<text x="220" y="277" font-size="12" fill="#191919" text-anchor="end">InfiniBand, TCP</text>
+<path d="M230 264 h325.632 q4 0 4 4 v8 q0 4 -4 4 h-325.632 z" fill="#00b894"/>
+<text x="565.632" y="276" font-size="11" fill="#191919" text-anchor="start">4.47</text>
+<text x="220" y="315" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA, encrypted</text>
+<path d="M230 302 h246.044 q4 0 4 4 v8 q0 4 -4 4 h-246.044 z" fill="#00b894"/>
+<text x="486.044" y="314" font-size="11" fill="#191919" text-anchor="start">3.39</text>
+<text x="220" y="353" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet</text>
+<path d="M230 340 h4.61275 q4 0 4 4 v8 q0 4 -4 4 h-4.61275 z" fill="#00b894"/>
+<text x="244.613" y="352" font-size="11" fill="#191919" text-anchor="start">0.12</text></svg>

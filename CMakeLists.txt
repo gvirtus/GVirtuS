@@ -18,14 +18,15 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_EXTENSIONS ON)
 
-if("$ENV{GVIRTUS_HOME}" STREQUAL "")
-    message(STATUS "Setting GVIRTUS_HOME=$ENV{HOME}/GVirtuS")
-    set(GVIRTUS_HOME "$ENV{HOME}/GVirtuS")
-    set(ENV{GVIRTUS_HOME} "${GVIRTUS_HOME}")
-else()
-    message(STATUS "Using GVIRTUS_HOME=$ENV{GVIRTUS_HOME}")
-    set(GVIRTUS_HOME "$ENV{GVIRTUS_HOME}")
+# The installation directory is kept in the cache. The build configures again by itself when the generator or
+# its rules change, and the environment of that build may lack GVIRTUS_HOME: it must not install elsewhere.
+if(NOT "$ENV{GVIRTUS_HOME}" STREQUAL "")
+    set(GVIRTUS_HOME "$ENV{GVIRTUS_HOME}" CACHE PATH "Installation directory" FORCE)
+elseif(NOT GVIRTUS_HOME)
+    set(GVIRTUS_HOME "$ENV{HOME}/GVirtuS" CACHE PATH "Installation directory")
 endif()
+set(ENV{GVIRTUS_HOME} "${GVIRTUS_HOME}")
+message(STATUS "Using GVIRTUS_HOME=${GVIRTUS_HOME}")
 
 include(cmake/GVirtuS.cmake)
 
@@ -46,7 +47,7 @@ add_library(gvirtus-common SHARED
 
 add_dependencies(gvirtus-common log4cplus)
 
-target_link_libraries(gvirtus-common ${GVIRTUS_FILESYSTEM_LIBRARY} Threads::Threads ${CMAKE_DL_LIBS} ${LIBLOG4CPLUS})
+target_link_libraries(gvirtus-common Threads::Threads ${CMAKE_DL_LIBS} ${LIBLOG4CPLUS})
 
 gvirtus_install_target(gvirtus-common)
 if(GVIRTUS_BUNDLED_JSON)
@@ -68,6 +69,7 @@ add_library(gvirtus-communicators SHARED
         src/communicators/Result.cpp
         src/communicators/Security.cpp
         src/communicators/Streaming.cpp
+        src/communicators/Pack.cpp
         src/communicators/Transfer.cpp
         )
 target_link_libraries(gvirtus-communicators gvirtus-common Threads::Threads ${CMAKE_DL_LIBS})
@@ -90,6 +92,10 @@ if(NOT GVIRTUS_SECURITY STREQUAL "OFF")
     if(OPENSSL_FOUND)
         add_library(gvirtus-communicators-secure SHARED src/communicators/secure/SecureCommunicator.cpp)
         target_link_libraries(gvirtus-communicators-secure PRIVATE gvirtus-communicators OpenSSL::SSL OpenSSL::Crypto)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            # Headers of another OpenSSL, such as one in /usr/local/include, must stop the build, not the server.
+            target_link_options(gvirtus-communicators-secure PRIVATE -Wl,--no-undefined)
+        endif()
         gvirtus_install_target(gvirtus-communicators-secure)
     else()
         message(STATUS "OpenSSL not found: connections cannot be authenticated or encrypted")
@@ -127,6 +133,7 @@ endif()
 
 add_library(gvirtus-frontend SHARED
         src/frontend/AddressSpace.cpp
+        src/frontend/Caches.cpp
         src/frontend/Call.cpp
         src/frontend/Frontend.cpp
         src/frontend/GraphMemory.cpp
@@ -146,7 +153,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             src/backend/Process.cpp
             src/backend/Property.cpp
             src/backend/Session.cpp)
-    target_link_libraries(gvirtus-backend gvirtus-communicators Threads::Threads)
+    target_link_libraries(gvirtus-backend gvirtus-communicators ${GVIRTUS_FILESYSTEM_LIBRARY} Threads::Threads)
     gvirtus_install_target(gvirtus-backend)
 endif()
 

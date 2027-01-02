@@ -439,6 +439,13 @@ To see whether an object of a library keeps the address of an array after the ca
 copy no longer exists, the tests in ordinary memory were repeated with CUDA 13.5 and a server
 that overwrote each copy before releasing it, and did not reuse it soon. No result changed.
 
+### Registered blocks of the heap
+
+`tests/acceptance/registered_heap.cpp` registers blocks that share their first and last page with other
+blocks of the heap, allocates and frees while the device owns them, and copies into them in parts while
+another thread gives work to the device. It reproduces what stopped [Ollama](../examples/ollama/README.md):
+without the correction it does not end. The output is the native one with CUDA 12.8 on the V100.
+
 ### Functions without their objects
 
 An object of Vulkan or a file descriptor of another program cannot reach the server, so
@@ -530,6 +537,18 @@ The tests of parallel copies and of [failures](performance.md#reliability) found
 * with UCX, memory that the GPU owned could not be sent, because the adapter cannot register a protected page;
 * with UCX, two threads waited for each other: one for a transfer, and one, of UCX, for a lock that the
   first held while it waited.
+
+The [three applications](../examples/applications/README.md) of 2013 to 2026 in `examples` found two more, since corrected:
+
+* the client used and exported `std::filesystem`, whose layout changed with GCC 9. A program that exports the functions of a
+  later version, as those linked with `-rdynamic`, replaced ours with its own and crashed at the first call. The
+  client no longer contains it, and the unit test `client-symbols` checks it;
+* `cudaThreadExit`, the old name of `cudaDeviceReset`, released the blocks that the server uses for copies without telling
+  it, and the next large copy ended the session. `tests/acceptance/device_reset.cpp` does both, between copies.
+
+Repeating the tests of failures for this work found a third. A connection that waited to enter a session, when the session
+ended, opened a new one in its place: without the key it was refused, but only after another 15 seconds. It is now refused
+at once. A fourth is not corrected: with UCX a program may [wait for ever](performance.md#reliability) for a server that was killed.
 
 ## Published evaluations
 

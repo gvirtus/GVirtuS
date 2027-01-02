@@ -78,13 +78,13 @@
 <rect x="596" y="320" width="192" height="46" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
 <text x="692" y="340.5" font-size="11" fill="#191919" text-anchor="middle">size</text>
 <text x="692" y="356.5" font-size="12" fill="#666666" text-anchor="middle">8</text>
-<rect x="788" y="320" width="96" height="46" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
-<text x="836" y="340.5" font-size="11" fill="#191919" text-anchor="middle">check</text>
+<rect x="788" y="320" width="96" height="46" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="836" y="340.5" font-size="11" fill="#191919" text-anchor="middle">packed</text>
 <text x="836" y="356.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
 <rect x="884" y="320" width="96" height="46" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
-<text x="932" y="340.5" font-size="11" fill="#191919" text-anchor="middle">0</text>
+<text x="932" y="340.5" font-size="11" fill="#191919" text-anchor="middle">check</text>
 <text x="932" y="356.5" font-size="12" fill="#666666" text-anchor="middle">4</text>
 <text x="20" y="386" font-size="12" fill="#666666" text-anchor="start">then</text>
 <rect x="60" y="372" width="920" height="34" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
 <text x="520" y="394" font-size="12" fill="#191919" text-anchor="middle">content of the part</text>
-<text x="500" y="448" font-size="13" fill="#666666" text-anchor="middle">Numbers are bytes. Each header has 40; the checksum covers the first 32.</text></svg>
+<text x="500" y="448" font-size="13" fill="#666666" text-anchor="middle">Numbers are bytes. Each header has 40; the checksum covers what precedes it.</text></svg>

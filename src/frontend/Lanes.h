@@ -16,8 +16,11 @@ namespace gvirtus::frontend::lanes {
 /** Opens a connection of this session that is a lane. Throws. */
 using Open = std::function<std::shared_ptr<communicators::Communicator>()>;
 void Configure(Open open);
-/** What the server accepts, 0 until it is known; what is best for this connection, and the smallest copy worth it. */
-void SetLimit(unsigned lanes, unsigned best = 4, size_t least = size_t{4} << 20);
+/**
+ * What the server accepts, 0 until it is known; what is best for this connection, the smallest copy worth it, and
+ * whether the network is so slow that the content should be packed, see communicators/Pack.h.
+ */
+void SetLimit(unsigned lanes, unsigned best = 4, size_t least = size_t{4} << 20, bool pack = false);
 
 /** The right to use the lanes for one copy. */
 class Turn {

@@ -485,6 +485,9 @@ class Call {
   bool Exchange();
   void Tag(common::PointerTag tag) { Value(tag); }
   bool Direct(const void *pointer);
+  /** The copy of Bulk(), once it is known which side is the host. */
+  static std::unique_ptr<Call> Transfer(const void *target, const void *source, size_t size, bool upload, bool driver,
+                                        bool per_thread, bool async, const void *stream, bool lanes);
   void Stage(const void *source, void *destination, Extent extent, bool unsure = false);
   /** The same during a capture; without an address of the program, a work area. */
   void Share(const void *source, std::int64_t start, size_t size, bool written, bool unsure);
@@ -552,6 +555,13 @@ bool NumbersOnDevice(const void *handle);
 
 /** Records device memory of unknown extent, after asking the backend. */
 void AdoptDeviceMemory(const void *address);
+/**
+ * Allocates device memory with `allocate`, which returns a status, and records it. An allocation at addresses that
+ * this process uses for memory of its own is kept while another is asked for, then given back with `release`: the
+ * program must never see an address that is both.
+ */
+int AllocateDevice(void **pointer, size_t size, const std::function<int(void **)> &allocate,
+                   const std::function<void(void *)> &release);
 /** A variable shared with the device that belongs to code loaded by the program. */
 void AdoptManagedMemory(void *address, size_t size);
 /**

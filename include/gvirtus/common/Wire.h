@@ -83,7 +83,8 @@ constexpr const char *kLaneRoutine = "gvirtusLane";
 /**
  * Message of a lane. For a copy to the device the client sends any number of parts, each followed by its content.
  * For one from the device it sends Fetch, and the server answers with parts and then End. Any lane can carry any part.
- * The numbers of the transfers of a session only grow.
+ * The numbers of the transfers of a session only grow. The content of a part may be packed, see communicators/Pack.h:
+ * the client decides for both directions, and says in Fetch whether it wants it.
  */
 struct LaneHeader {
   static constexpr std::uint32_t kMagic = 0x4c535647;  // "GVSL"
@@ -92,11 +93,12 @@ struct LaneHeader {
   std::uint32_t kind;
   std::uint64_t transfer;
   std::uint64_t offset, size;  ///< of a part
+  std::uint32_t packed;        ///< of a part: length of its packed content, or 0 as it is. Of Fetch: 1 if wanted
   std::uint32_t check;
-  std::uint32_t reserved;
 
-  static LaneHeader Make(Kind kind, std::uint64_t transfer, std::uint64_t offset = 0, std::uint64_t size = 0) {
-    LaneHeader h{kMagic, kind, transfer, offset, size, 0, 0};
+  static LaneHeader Make(Kind kind, std::uint64_t transfer, std::uint64_t offset = 0, std::uint64_t size = 0,
+                         std::uint32_t packed = 0) {
+    LaneHeader h{kMagic, kind, transfer, offset, size, packed, 0};
     h.check = HeaderCheck(&h, offsetof(LaneHeader, check));
     return h;
   }

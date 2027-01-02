@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Distributed training, tokens per second (higher is better)</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Distributed training, tokens per second (higher is better)</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Native, NCCL</text>
+<rect x="141.4" y="38" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="162.4" y="48" font-size="12" fill="#191919" text-anchor="start">Native, Gloo</text>
+<rect x="263.8" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="284.8" y="48" font-size="12" fill="#191919" text-anchor="start">GVirtuS, Gloo</text>
+<path d="M110 64 V294" stroke="#e6e6e6" stroke-width="1"/>
+<text x="110" y="310" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M228.333 64 V294" stroke="#e6e6e6" stroke-width="1"/>
+<text x="228.333" y="310" font-size="11" fill="#666666" text-anchor="middle">5000</text>
+<path d="M346.667 64 V294" stroke="#e6e6e6" stroke-width="1"/>
+<text x="346.667" y="310" font-size="11" fill="#666666" text-anchor="middle">10000</text>
+<path d="M465 64 V294" stroke="#e6e6e6" stroke-width="1"/>
+<text x="465" y="310" font-size="11" fill="#666666" text-anchor="middle">15000</text>
+<path d="M583.333 64 V294" stroke="#e6e6e6" stroke-width="1"/>
+<text x="583.333" y="310" font-size="11" fill="#666666" text-anchor="middle">20000</text>
+<path d="M701.667 64 V294" stroke="#e6e6e6" stroke-width="1"/>
+<text x="701.667" y="310" font-size="11" fill="#666666" text-anchor="middle">25000</text>
+<path d="M820 64 V294" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="310" font-size="11" fill="#666666" text-anchor="middle">30000</text>
+<text x="820" y="326" font-size="11" fill="#666666" text-anchor="end">tokens/s</text>
+<text x="100" y="105" font-size="12" fill="#191919" text-anchor="end">1 GPU</text>
+<path d="M110 74 h185.837 q4 0 4 4 v8 q0 4 -4 4 h-185.837 z" fill="#257de0"/>
+<text x="305.837" y="86" font-size="11" fill="#191919" text-anchor="start">8021</text>
+<path d="M110 92 h184.754 q4 0 4 4 v8 q0 4 -4 4 h-184.754 z" fill="#00b894"/>
+<text x="304.754" y="104" font-size="11" fill="#191919" text-anchor="start">7976</text>
+<path d="M110 110 h185.268 q4 0 4 4 v8 q0 4 -4 4 h-185.268 z" fill="#f47230"/>
+<text x="305.268" y="122" font-size="11" fill="#191919" text-anchor="start">7997</text>
+<text x="100" y="179" font-size="12" fill="#191919" text-anchor="end">2 GPUs</text>
+<path d="M110 148 h304.393 q4 0 4 4 v8 q0 4 -4 4 h-304.393 z" fill="#257de0"/>
+<text x="424.393" y="160" font-size="11" fill="#191919" text-anchor="start">13031</text>
+<path d="M110 166 h183.199 q4 0 4 4 v8 q0 4 -4 4 h-183.199 z" fill="#00b894"/>
+<text x="303.199" y="178" font-size="11" fill="#191919" text-anchor="start">7910</text>
+<path d="M110 184 h152.741 q4 0 4 4 v8 q0 4 -4 4 h-152.741 z" fill="#f47230"/>
+<text x="272.741" y="196" font-size="11" fill="#191919" text-anchor="start">6623</text>
+<text x="100" y="253" font-size="12" fill="#191919" text-anchor="end">4 GPUs</text>
+<path d="M110 222 h620.736 q4 0 4 4 v8 q0 4 -4 4 h-620.736 z" fill="#257de0"/>
+<text x="740.736" y="234" font-size="11" fill="#191919" text-anchor="start">26397</text>
+<path d="M110 240 h300.715 q4 0 4 4 v8 q0 4 -4 4 h-300.715 z" fill="#00b894"/>
+<text x="420.715" y="252" font-size="11" fill="#191919" text-anchor="start">12875</text>
+<path d="M110 258 h276.807 q4 0 4 4 v8 q0 4 -4 4 h-276.807 z" fill="#f47230"/>
+<text x="396.807" y="270" font-size="11" fill="#191919" text-anchor="start">11865</text></svg>

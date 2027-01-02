@@ -346,10 +346,16 @@ bool Session::Join(Communicator &client, const std::string &id, std::uint16_t &p
 
     sockaddr_un address;
     const socklen_t length = session_address(address, mServerPid, id);
-    const int out = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-    const timeval limit{kPatience, 0};  // the queue of the session may be full
-    setsockopt(out, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof(limit));
-    if (out >= 0 && connect(out, reinterpret_cast<sockaddr *>(&address), length) == 0) {
+    const int out = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    bool joined = out >= 0 && connect(out, reinterpret_cast<sockaddr *>(&address), length) == 0;
+    const bool full = out >= 0 && !joined && errno == EAGAIN;  // the session exists, and its queue has no room
+    if (out >= 0) fcntl(out, F_SETFL, fcntl(out, F_GETFL) & ~O_NONBLOCK);
+    if (full) {
+        const timeval limit{kPatience, 0};
+        setsockopt(out, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof(limit));
+        joined = connect(out, reinterpret_cast<sockaddr *>(&address), length) == 0;
+    }
+    if (joined) {
         const bool sent = same_user(out) && send_descriptor(out, client.NativeHandle());
         close(out);
         if (sent) {
@@ -359,6 +365,8 @@ bool Session::Join(Communicator &client, const std::string &id, std::uint16_t &p
         throw std::string("cannot hand the connection over to its session");
     }
     if (out >= 0) close(out);
+    // It must not become the session that it waited for: a stranger would have all its time again.
+    if (full) throw std::string("its session has ended, or takes no more connections");
 
     const int in = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (in < 0 || bind(in, reinterpret_cast<sockaddr *>(&address), length) != 0 || listen(in, 64) != 0)
@@ -454,7 +462,8 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
                 }
                 continue;
             }
-            for (const char *name : {"DeviceReset", "CtxDestroy", "PrimaryCtx"})
+            // cudaThreadExit is the old name of cudaDeviceReset.
+            for (const char *name : {"DeviceReset", "cudaThreadExit", "CtxDestroy", "PrimaryCtx"})
                 if (routine.find(name) != std::string::npos) mGeneration++;
             std::shared_ptr<Result> result;
             const auto start = std::chrono::steady_clock::now();

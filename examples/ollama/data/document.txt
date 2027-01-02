@@ -1,0 +1,113 @@
+# Data flow
+
+Remote execution is a problem of latency before it is one of bandwidth. A kernel
+launch takes about 2 µs on a local GPU; a round trip takes 12 µs on InfiniBand and
+more than 100 µs on gigabit Ethernet. A client that waited for the outcome of each
+call would be slow on any network. This chapter follows a call from the program to
+the GPU, and shows where GVirtuS avoids waiting.
+
+## Four kinds of calls
+
+
+**One-way.** Launches, asynchronous copies, `memset`, events, and the compute
+functions of cuBLAS, cuDNN, cuFFT and cuSPARSE only submit work. The client sends
+them and returns at once. If one fails, the server remembers the first error and
+attaches it to the next reply.
+
+**Two-way.** Calls that return a value, or that wait, need the reply. They are also
+the points where a deferred error emerges.
+
+**Answered by the client.** The current device, for example, is known already.
+
+**Page faults.** Memory shared by host and GPU is read by the program without any
+call; the access itself is intercepted.
+
+## Order
+
+A CUDA program may launch work from one thread, signal another thread, and expect
+the second one to see the effects. Each thread has its own connection, and
+connections do not preserve a common order. Every one-way request therefore carries
+a number that is unique in the client process, and every request states how many
+one-way requests it follows. The server delays a request until those are done. The
+price is one comparison when the order is already right, which is almost always.
+
+Processes that share memory through CUDA IPC have no common counter. After the
+first exchange of an IPC handle, all calls except launches become two-way.
+
+## Memory
+
+### Device memory
+
+Device addresses are those of the server, passed as they are. The client records
+every allocation, so that it can tell `cudaMemcpy(dst, src, n, cudaMemcpyDefault)`
+from host to device from its opposite, and an array in device memory from the same
+array on the host.
+
+### Large copies
+
+A copy of 256 KiB or more is split in blocks that travel through a ring of pinned
+buffers on the server. While a block is on the network the previous one is on the
+PCIe bus, so that the slower of the two sets the pace, not their sum.
+Measured, the overlap is worth a factor between
+1.5 and 2.6. With TCP the content goes directly from the memory of the program to the
+connection; RDMA and UCX copy it in buffers that the adapter can read.
+
+### Parallel copies
+
+
+One connection is served by one processor core at each end, and a core is slower than a fast
+network when it runs the TCP stack, encrypts, or copies what does not fit in its cache. Large
+copies therefore use several connections, called *lanes*, each with a thread of its own at both
+ends:
+
+* The request of the copy travels on the connection of the thread that asked, in its order.
+  Streams, contexts and errors are treated as for any other call.
+* The content is cut in parts of 1 MiB. A lane takes the next part when it is free, so a slow one
+  does not hold the others. Parts arrive in any order, and say where they belong.
+* The server puts them in a ring of 64 MiB of pinned memory. A block is used again only when
+  the GPU has finished with it, and the last one released is the first to be used: its memory is still in
+  the cache of the processor. On a desktop processor this made large copies to
+  the device 1.5 to 2 times as fast. If none is free the lanes stop reading, and the transport stops the client.
+* Lanes are opened at the first copy that deserves them, with the same security as the other
+  connections. Small programs do not pay for them.
+* One copy at a time uses the lanes. If another thread copies in the meantime it uses its own
+  connection, and so nobody waits.
+* If a lane fails the copy fails on both sides, and the program receives an error. A
+  copy is never completed in part and reported as good.
+
+| Connection | Lanes | From |
+| --- | ---: | ---: |
+| TCP | 4 | 4 MiB |
+| RDMA | 4 | 32 MiB |
+| UCX | 4 | 8 MiB |
+| any, encrypted | 8 | 4 MiB |
+
+They are at most half of the processors of the client. One RDMA connection already fills the
+network, and lanes help only when the content no longer fits in the cache of the processor that
+copies it. UCX needs more work for each message, and gains earlier. The thresholds were
+measured. `GVIRTUS_LANES` changes the number, and 0 disables them.
+
+### Memory shared by host and GPU
+
+
+Managed memory (`cudaMallocManaged`), pinned memory (`cudaMallocHost`) and
+registered memory (`cudaHostRegister`) can be accessed by both sides. Across a
+network there are two copies, kept coherent by the page protection of the client:
+
+* before any call that may start the GPU, the bytes changed by the host are sent,
+  and the pages are protected;
+* the first access of the program faults; the client waits for the GPU, receives
+  the content, and lets the access continue. The page stays protected until the whole
+  content is there, which is written behind the protection: another thread that reads in
+  the meantime waits too, and never sees half of it.
+
+Where a small block shares a page with others, or up to 64 MB, only the bytes that the host
+changed are sent. Two threads can therefore use two blocks in the same page while kernels
+write other parts of it.
+
+A block is the unit of transfer: the first access moves all of it, where the driver would
+only move the pages that are touched. A program that reads one element of a large block after
+each kernel pays for the whole block: it should copy the element, or keep it in a block of
+its own.
+
+A program that polls shared memory *withou

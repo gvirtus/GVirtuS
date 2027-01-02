@@ -137,11 +137,37 @@ GVirtuS can exceed 100%: the native driver copies the content through a pinned b
 | InfiniBand, TCP | 4.29 | 6.16 (×1.4) | 3.86 | 6.14 (×1.6) |
 | InfiniBand, TCP, encrypted | 1.82 | 6.10 (×3.4) | 1.61 | 6.03 (×3.7) |
 
-Copies of 4 MiB or more travel on several connections at once, [the lanes](data-flow.md#parallel-copies): four, or eight with
-encryption. One connection is served by one processor at each end, and where that is the limit the lanes
+Copies of 4 MiB or more travel on several connections at once, [the lanes](data-flow.md#parallel-copies): for this table
+four, or eight with encryption. One connection is served by one processor at each end, and where that is the limit the lanes
 multiply it. One RDMA connection already fills the network towards the device: there they only help in the
 other direction, where the processor of the client has to copy what arrives, and only from 32 MiB. With UCX they help from 8 MiB. Each
 byte returned was compared with the original, in all these configurations.
+
+## Packed copies and applications
+
+Between two computers the lanes [pack](data-flow.md#packing) what they carry. The tables above were measured before, and remain valid for contents
+that cannot be packed: the last row below. 96 MB from and to pinned memory of the program (positions: 71 MB), V100,
+authenticated, GB/s:
+
+| Content | Native | RDMA, before | RDMA | InfiniBand, TCP | Gigabit Ethernet |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Positions of atoms in LAMMPS | 12.39 and 13.16 | 6.26 and 6.32 | 9.64 and 10.68 | 9.10 and 10.04 | 0.229 and 0.229 |
+| Forces | 12.39 and 13.17 | 6.32 and 6.37 | 7.61 and 7.68 | 7.09 and 7.20 | 0.151 and 0.151 |
+| Random bytes | 12.39 and 13.17 | 6.32 and 6.38 | 6.23 and 6.34 | 5.97 and 6.07 | 0.118 and 0.118 |
+
+Three applications, unmodified, in seconds:
+
+| | Native | InfiniBand, RDMA | InfiniBand, TCP | Gigabit Ethernet |
+| --- | ---: | ---: | ---: | ---: |
+| CUDASW++, 20 queries | 70.2 | 65.7 (-6.5%) | 66.5 (-5.3%) | 106.8 (+52.0%) |
+| GPU-BLAST, 15 queries | 199.3 | 192.0 (-3.7%) | 190.7 (-4.3%) | 304.2 (+52.6%) |
+| LAMMPS `in.eam` | 17.6 | 18.6 (+6.2%) | 19.5 (+10.9%) | 126.1 (+618.5%) |
+| LAMMPS `in.lj` | 13.5 | 14.7 (+9.0%) | 15.0 (+10.8%) | 108.7 (+705.0%) |
+
+How they were measured, every run, energy, and several programs on one GPU:
+[examples/applications](../examples/applications/README.md). The remote runs had the quieter node: on equal nodes those of
+GPU-BLAST would take about as long as the native ones, and LAMMPS with RDMA about 11% and 8% more. The GPU is not faster because
+it is remote.
 
 ## On one machine: containers and virtual machines
 
@@ -232,6 +258,9 @@ connections, and this weighs more than the work. Those below 0.1 s natively are 
 [the data](data/frameworks.csv), and small differences are noise. On gigabit Ethernet most programs take two to six times as
 long, and those that read many small results much more.
 
+Language models are measured apart, in the [example of Ollama](../examples/ollama/README.md): tokens per
+second on the processor, on the native GPU and through GVirtuS, on each system and from a Mac.
+
 ## Reliability
 
 A protocol is fast only if its results are right. `protocol_faults.py` runs these cases against a
@@ -243,7 +272,7 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | 6 programs at once; 0, 1, 3 and 16 lanes | right | right | right |
 | client killed during copies | session ends, next client served | same | same |
 | session killed during copies | error after 0.1 s | error after 0.1 s | error after 0.1 s, or up to 20 s |
-| server killed, then started again | error after 0.1 s, next client served | same | same |
+| server killed, then started again | error after 0.1 s, next client served | same | error after 0.1 to 26 s, **or a program that does not end**; next client served |
 | client and server stopped for a while, then resumed | right | right | right |
 | 25 s without a request | right | right | right |
 | random bytes; connections that say nothing | dropped, other clients not disturbed | not tested: the test uses sockets | not tested: the test uses sockets |
@@ -254,7 +283,11 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | network absent for good | error after 46 s, session ends after 57 s | not testable here | not testable here |
 | a client of another version | refused, with the two versions | the same code, not repeated | the same code, not repeated |
 
-Each transport passes without security, with authentication and with encryption. The absence of
+**Known defect with UCX.** When the server was killed during copies, 2 programs of 47 did not end: a thread waited for an
+answer, and UCX did not report that the peer was dead. Client and server were on one machine, and packing was not in use in those
+two. Until it is corrected prefer RDMA on InfiniBand, which is also faster.
+
+The other cases pass on each transport without security, with authentication and with encryption. The absence of
 the network was obtained with network namespaces, which InfiniBand does not go through: for RDMA only
 the harmlessness of the probes was verified, not that they notice a node that disappears.
 
@@ -263,6 +296,6 @@ the harmlessness of the probes was verified, not that they notice a node that di
 * GPUDirect: no system had the kernel module that it needs.
 * RoCE, and InfiniBand faster than 56 Gb/s.
 * A virtual machine with a bridged network.
-* Several clients that compete for one GPU: only the correctness of their results was checked.
-* Clients on ARM64 and macOS: they work, but reached the server through a tunnel on a public network,
-  whose speed says nothing of GVirtuS.
+* Several clients that compete for one GPU, except copies of [one program](../examples/applications/README.md#results).
+* Clients on ARM64 and macOS on a local network: they work, but reached the server through a public network,
+  whose speed says little of GVirtuS.

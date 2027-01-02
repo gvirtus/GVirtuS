@@ -1,0 +1,982 @@
+client,gpu,path,variant,model,date,load_average,vram_mib,load_s,workload,round,prompt,tokens,tokens_per_s,first_token_ms,gap_ms_median,gap_ms_p99,sha256
+mac,none,cpu,plain,qwen2.5:1.5b,2027-01-02T03:24:19,2.9,0,1.03,chat,1,1,256,191.7,30.7,5.19,5.76,49d4982308ad9a51
+mac,none,cpu,plain,qwen2.5:1.5b,2027-01-02T03:24:19,2.9,0,1.03,chat,2,2,256,185.5,28.9,5.19,8.87,35c8d16b6f078426
+mac,none,cpu,plain,qwen2.5:1.5b,2027-01-02T03:24:19,2.9,0,1.03,chat,3,3,256,192.7,29.2,5.13,7.75,d182f6f3440699ce
+mac,none,cpu,plain,qwen2.5:1.5b,2027-01-02T03:24:19,2.9,0,1.03,document,1,1,64,164.0,1631.3,6.03,9.83,4d3713241dbe2a0e
+mac,none,cpu,plain,qwen2.5:1.5b,2027-01-02T03:24:19,2.9,0,1.03,document,2,2,64,167.4,1625.2,6.00,8.03,10b36ca7b758a422
+mac,none,cpu,plain,qwen2.5:1.5b,2027-01-02T03:24:19,2.9,0,1.03,document,3,3,64,168.2,1627.1,6.00,6.58,830e366af07a4e8c
+mac,none,cpu,plain,qwen2.5:1.5b,2027-01-02T03:24:19,2.9,0,1.03,parallel,1,1,889,305.5,,,,
+mac,none,cpu,plain,qwen2.5:1.5b,2027-01-02T03:24:19,2.9,0,1.03,parallel,2,2,1024,323.0,,,,
+mac,none,cpu,plain,qwen2.5:1.5b,2027-01-02T03:24:19,2.9,0,1.03,parallel,3,3,887,267.5,,,,
+mac,none,cpu,plain,qwen2.5:7b,2027-01-02T03:24:40,5.6,0,3.82,chat,1,1,256,54.6,115.5,18.16,29.07,970ddfe4083c5ee2
+mac,none,cpu,plain,qwen2.5:7b,2027-01-02T03:24:40,5.6,0,3.82,chat,2,2,256,55.0,107.1,18.24,19.12,dad7416a7e098b9d
+mac,none,cpu,plain,qwen2.5:7b,2027-01-02T03:24:40,5.6,0,3.82,chat,3,3,256,54.6,111.7,18.32,23.21,790a25970f392a96
+mac,none,cpu,plain,qwen2.5:7b,2027-01-02T03:24:40,5.6,0,3.82,document,1,1,64,49.7,7086.0,20.37,21.06,1b363f8c8e4ffde4
+mac,none,cpu,plain,qwen2.5:7b,2027-01-02T03:24:40,5.6,0,3.82,document,2,2,64,49.3,7662.2,20.57,24.27,c73d2410354aa43f
+mac,none,cpu,plain,qwen2.5:7b,2027-01-02T03:24:40,5.6,0,3.82,document,3,3,64,49.3,7669.5,20.53,23.74,c73d2410354aa43f
+mac,none,cpu,plain,qwen2.5:7b,2027-01-02T03:24:40,5.6,0,3.82,parallel,1,1,1024,106.0,,,,
+mac,none,cpu,plain,qwen2.5:7b,2027-01-02T03:24:40,5.6,0,3.82,parallel,2,2,1024,105.4,,,,
+mac,none,cpu,plain,qwen2.5:7b,2027-01-02T03:24:40,5.6,0,3.82,parallel,3,3,1024,105.7,,,,
+mac,M4Max,metal,plain,qwen2.5:1.5b,2027-01-02T03:26:05,10.1,1279,0.78,chat,1,1,256,256.5,21.8,3.91,4.18,3008b7e36d18c2a1
+mac,M4Max,metal,plain,qwen2.5:1.5b,2027-01-02T03:26:05,10.1,1279,0.78,chat,2,2,256,257.0,23.9,3.90,4.10,2d24894a4dcb11cf
+mac,M4Max,metal,plain,qwen2.5:1.5b,2027-01-02T03:26:05,10.1,1279,0.78,chat,3,3,256,259.1,24.6,3.90,4.12,17cc17606ab509fa
+mac,M4Max,metal,plain,qwen2.5:1.5b,2027-01-02T03:26:05,10.1,1279,0.78,document,1,1,64,250.4,332.5,4.05,4.60,509a2f0ac5636721
+mac,M4Max,metal,plain,qwen2.5:1.5b,2027-01-02T03:26:05,10.1,1279,0.78,document,2,2,64,252.0,333.9,4.03,4.21,3160b05dc6bd306c
+mac,M4Max,metal,plain,qwen2.5:1.5b,2027-01-02T03:26:05,10.1,1279,0.78,document,3,3,64,248.8,333.7,4.07,4.62,d3210aacffd27f99
+mac,M4Max,metal,plain,qwen2.5:1.5b,2027-01-02T03:26:05,10.1,1279,0.78,parallel,1,1,949,592.0,,,,
+mac,M4Max,metal,plain,qwen2.5:1.5b,2027-01-02T03:26:05,10.1,1279,0.78,parallel,2,2,889,428.8,,,,
+mac,M4Max,metal,plain,qwen2.5:1.5b,2027-01-02T03:26:05,10.1,1279,0.78,parallel,3,3,889,574.9,,,,
+mac,M4Max,metal,plain,qwen2.5:7b,2027-01-02T03:26:17,8.5,4870,0.79,chat,1,1,256,92.3,57.6,10.88,11.07,23534c2694a0059c
+mac,M4Max,metal,plain,qwen2.5:7b,2027-01-02T03:26:17,8.5,4870,0.79,chat,2,2,256,92.1,62.2,10.91,11.05,d36386762b2a7563
+mac,M4Max,metal,plain,qwen2.5:7b,2027-01-02T03:26:17,8.5,4870,0.79,chat,3,3,256,91.9,63.6,10.93,11.23,40d9e2ea8ac0a25a
+mac,M4Max,metal,plain,qwen2.5:7b,2027-01-02T03:26:17,8.5,4870,0.79,document,1,1,64,91.0,1512.2,11.15,11.65,f1448d5f632ac290
+mac,M4Max,metal,plain,qwen2.5:7b,2027-01-02T03:26:17,8.5,4870,0.79,document,2,2,64,90.8,1462.8,11.17,11.74,c73d2410354aa43f
+mac,M4Max,metal,plain,qwen2.5:7b,2027-01-02T03:26:17,8.5,4870,0.79,document,3,3,64,91.6,1587.4,11.17,12.09,c73d2410354aa43f
+mac,M4Max,metal,plain,qwen2.5:7b,2027-01-02T03:26:17,8.5,4870,0.79,parallel,1,1,1024,216.7,,,,
+mac,M4Max,metal,plain,qwen2.5:7b,2027-01-02T03:26:17,8.5,4870,0.79,parallel,2,2,1024,214.2,,,,
+mac,M4Max,metal,plain,qwen2.5:7b,2027-01-02T03:26:17,8.5,4870,0.79,parallel,3,3,1024,210.8,,,,
+mac,RTX4080,remote,gpu sampling,qwen2.5:1.5b,2027-01-02T04:11:06,1.5,1285,480.17,chat,1,1,256,3.4,3286.2,274.96,1092.77,304aa0a4f6da8e25
+mac,RTX4080,remote,gpu sampling,qwen2.5:1.5b,2027-01-02T04:11:06,1.5,1285,480.17,chat,2,2,256,3.4,6394.7,275.17,1031.86,abc21245ebe4fb47
+mac,RTX4080,remote,gpu sampling,qwen2.5:1.5b,2027-01-02T04:11:06,1.5,1285,480.17,chat,3,3,256,3.4,6388.4,275.17,1071.36,ce182da00abcf5e6
+mac,RTX4080,remote,gpu sampling,qwen2.5:1.5b,2027-01-02T04:11:06,1.5,1285,480.17,document,1,1,64,3.2,13266.0,276.75,1399.51,cf95bfd79e0976a7
+mac,RTX4080,remote,gpu sampling,qwen2.5:1.5b,2027-01-02T04:11:06,1.5,1285,480.17,document,2,2,64,3.3,9519.4,276.69,1400.21,4224eb9b27f084d2
+mac,RTX4080,remote,gpu sampling,qwen2.5:1.5b,2027-01-02T04:11:06,1.5,1285,480.17,document,3,3,64,3.2,9582.8,276.71,1402.83,3160b05dc6bd306c
+mac,RTX4080,remote,gpu sampling,qwen2.5:1.5b,2027-01-02T04:11:06,1.5,1285,480.17,parallel,1,1,883,3.7,,,,
+mac,RTX4080,remote,gpu sampling,qwen2.5:1.5b,2027-01-02T04:11:06,1.5,1285,480.17,parallel,2,2,968,3.8,,,,
+mac,RTX4080,remote,gpu sampling,qwen2.5:1.5b,2027-01-02T04:11:06,1.5,1285,480.17,parallel,3,3,890,3.8,,,,
+mac,RTX4080,remote,plain,qwen2.5:1.5b,2027-01-02T03:43:42,6.1,1285,699.91,chat,1,1,256,4.9,2153.0,191.11,801.97,304aa0a4f6da8e25
+mac,RTX4080,remote,plain,qwen2.5:1.5b,2027-01-02T03:43:42,6.1,1285,699.91,chat,2,2,256,4.9,5317.7,190.77,712.21,abc21245ebe4fb47
+mac,RTX4080,remote,plain,qwen2.5:1.5b,2027-01-02T03:43:42,6.1,1285,699.91,chat,3,3,256,4.8,5377.9,192.93,704.19,ce182da00abcf5e6
+mac,RTX4080,remote,plain,qwen2.5:1.5b,2027-01-02T03:43:42,6.1,1285,699.91,document,1,1,64,4.8,11196.4,191.99,825.51,cf95bfd79e0976a7
+mac,RTX4080,remote,plain,qwen2.5:1.5b,2027-01-02T03:43:42,6.1,1285,699.91,document,2,2,64,4.7,10212.5,194.12,857.00,4224eb9b27f084d2
+mac,RTX4080,remote,plain,qwen2.5:1.5b,2027-01-02T03:43:42,6.1,1285,699.91,document,3,3,64,4.7,8070.2,191.78,846.92,3160b05dc6bd306c
+mac,RTX4080,remote,plain,qwen2.5:1.5b,2027-01-02T03:43:42,6.1,1285,699.91,parallel,1,1,1002,5.0,,,,
+mac,RTX4080,remote,plain,qwen2.5:1.5b,2027-01-02T03:43:42,6.1,1285,699.91,parallel,2,2,973,5.4,,,,
+mac,RTX4080,remote,plain,qwen2.5:1.5b,2027-01-02T03:43:42,6.1,1285,699.91,parallel,3,3,902,3.1,,,,
+cluster,none,cpu,plain,qwen2.5:1.5b,2027-01-02T04:31:06,0.0,0,7.05,chat,1,1,256,41.9,90.8,23.97,26.15,7211488473545882
+cluster,none,cpu,plain,qwen2.5:1.5b,2027-01-02T04:31:06,0.0,0,7.05,document,1,1,64,35.4,2205.9,25.02,108.83,0ca969d0b6bdadaa
+cluster,none,cpu,plain,qwen2.5:1.5b,2027-01-02T04:31:06,0.0,0,7.05,parallel,1,1,903,82.3,,,,
+cluster,none,cpu,plain,qwen2.5:32b,2027-01-02T04:32:43,22.3,0,34.16,chat,1,1,256,3.5,786.7,279.75,362.65,0a0c06b2d187d9a9
+cluster,none,cpu,plain,qwen2.5:32b,2027-01-02T04:32:43,22.3,0,34.16,document,1,1,64,3.5,36944.3,283.01,341.19,1036e6bd4fbe2510
+cluster,none,cpu,plain,qwen2.5:32b,2027-01-02T04:32:43,22.3,0,34.16,parallel,1,1,1024,12.8,,,,
+cluster,none,cpu,plain,qwen2.5:7b,2027-01-02T04:31:36,9.1,0,11.58,chat,1,1,256,14.9,211.8,63.07,118.98,7fd5a1008b190cbd
+cluster,none,cpu,plain,qwen2.5:7b,2027-01-02T04:31:36,9.1,0,11.58,document,1,1,64,15.6,7921.0,62.17,107.57,78ffd093b2077ac5
+cluster,none,cpu,plain,qwen2.5:7b,2027-01-02T04:31:36,9.1,0,11.58,parallel,1,1,1024,46.9,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:12:56,0.1,1285,15.60,chat,1,1,256,203.8,23.2,4.81,10.78,3f1c553bf0510789
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:12:56,0.1,1285,15.60,chat,2,2,256,204.7,21.0,4.80,10.61,1358e51ec378be45
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:12:56,0.1,1285,15.60,chat,3,3,256,203.7,20.1,4.82,11.65,f2607a987bb4b790
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:12:56,0.1,1285,15.60,document,1,1,64,197.5,280.7,4.93,13.41,0ca969d0b6bdadaa
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:12:56,0.1,1285,15.60,document,2,2,64,198.2,217.3,4.90,12.96,b747be513e0c8feb
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:12:56,0.1,1285,15.60,document,3,3,64,197.3,221.8,4.96,12.94,509a2f0ac5636721
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:12:56,0.1,1285,15.60,parallel,1,1,966,375.4,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:12:56,0.1,1285,15.60,parallel,2,2,889,198.8,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:12:56,0.1,1285,15.60,parallel,3,3,951,263.4,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:18:59,0.1,1285,15.59,chat,1,6,256,203.9,22.6,4.81,11.15,c792673e27d2dab9
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:18:59,0.1,1285,15.59,chat,2,7,256,205.9,21.1,4.76,10.97,4165e86a34925494
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:18:59,0.1,1285,15.59,chat,3,8,256,206.4,20.4,4.74,11.91,638fc0bcb4d79044
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:18:59,0.1,1285,15.59,document,1,6,64,199.2,295.9,4.89,12.64,3160b05dc6bd306c
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:18:59,0.1,1285,15.59,document,2,7,64,200.6,217.5,4.87,12.75,5196bb34d3bffc44
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:18:59,0.1,1285,15.59,document,3,8,64,199.1,222.6,4.88,12.96,4224eb9b27f084d2
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:18:59,0.1,1285,15.59,parallel,1,6,889,200.4,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:18:59,0.1,1285,15.59,parallel,2,7,889,198.9,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:18:59,0.1,1285,15.59,parallel,3,8,889,199.9,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:14:42,0.1,20944,173.85,chat,1,1,256,30.5,118.4,32.89,35.91,2ea65b4c27cb9aa3
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:14:42,0.1,20944,173.85,chat,2,2,256,30.5,114.8,32.85,36.10,dc851ae53e386ab6
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:14:42,0.1,20944,173.85,chat,3,3,256,30.5,115.2,32.88,37.03,4e731462b770e69c
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:14:42,0.1,20944,173.85,document,1,1,64,29.9,2105.0,33.74,39.42,6b0c12903d6514c1
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:14:42,0.1,20944,173.85,document,2,2,64,30.0,1948.5,33.74,39.62,6b0c12903d6514c1
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:14:42,0.1,20944,173.85,document,3,3,64,30.0,1955.6,33.77,39.43,bb3db13d740b4260
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:14:42,0.1,20944,173.85,parallel,1,1,1024,74.4,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:14:42,0.1,20944,173.85,parallel,2,2,1024,74.3,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:14:42,0.1,20944,173.85,parallel,3,3,1024,74.6,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:20:48,0.1,20944,173.57,chat,1,6,256,30.3,117.0,33.01,36.02,7e2e65d415ee88dc
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:20:48,0.1,20944,173.57,chat,2,7,256,30.4,115.6,33.00,38.43,8703956281865256
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:20:48,0.1,20944,173.57,chat,3,8,256,30.3,117.2,33.02,36.10,d984efa056fbbb5c
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:20:48,0.1,20944,173.57,document,1,6,64,29.8,2101.1,33.87,40.09,6b0c12903d6514c1
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:20:48,0.1,20944,173.57,document,2,7,64,29.8,1953.8,33.89,39.88,6b0c12903d6514c1
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:20:48,0.1,20944,173.57,document,3,8,64,29.8,1958.7,33.90,39.59,6b0c12903d6514c1
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:20:48,0.1,20944,173.57,parallel,1,6,1024,73.9,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:20:48,0.1,20944,173.57,parallel,2,7,1024,74.1,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:20:48,0.1,20944,173.57,parallel,3,8,1024,73.9,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:13:31,0.2,4884,44.46,chat,1,1,256,103.7,35.2,9.61,11.65,f527318f2a0a88a9
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:13:31,0.2,4884,44.46,chat,2,2,256,103.9,32.4,9.60,11.99,d99504dd0a974fc9
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:13:31,0.2,4884,44.46,chat,3,3,256,104.1,33.5,9.59,11.66,e991aea058e76ec0
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:13:31,0.2,4884,44.46,document,1,1,64,101.6,703.4,9.85,15.88,e49c5a46b93b1c83
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:13:31,0.2,4884,44.46,document,2,2,64,101.6,560.0,9.87,15.88,c73d2410354aa43f
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:13:31,0.2,4884,44.46,document,3,3,64,101.0,555.3,9.94,15.57,c73d2410354aa43f
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:13:31,0.2,4884,44.46,parallel,1,1,1024,233.0,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:13:31,0.2,4884,44.46,parallel,2,2,1024,234.2,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:13:31,0.2,4884,44.46,parallel,3,3,1024,233.9,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:19:36,0.3,4884,44.46,chat,1,6,256,103.7,33.8,9.62,11.54,f527318f2a0a88a9
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:19:36,0.3,4884,44.46,chat,2,7,256,103.6,33.5,9.61,12.15,23534c2694a0059c
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:19:36,0.3,4884,44.46,chat,3,8,256,103.8,33.4,9.61,11.44,579c6dcf23e82e98
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:19:36,0.3,4884,44.46,document,1,6,64,101.0,711.1,9.95,15.75,c73d2410354aa43f
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:19:36,0.3,4884,44.46,document,2,7,64,100.7,563.6,9.96,15.94,c73d2410354aa43f
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:19:36,0.3,4884,44.46,document,3,8,64,100.6,557.7,9.98,16.32,c73d2410354aa43f
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:19:36,0.3,4884,44.46,parallel,1,6,1024,233.1,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:19:36,0.3,4884,44.46,parallel,2,7,1024,234.2,,,,
+cluster,V100,eth,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:19:36,0.3,4884,44.46,parallel,3,8,1024,233.9,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:46,0.3,1285,15.66,chat,1,1,256,204.8,57.4,4.80,10.43,3f1c553bf0510789
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:46,0.3,1285,15.66,chat,2,2,256,206.0,416.4,4.75,10.89,1358e51ec378be45
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:46,0.3,1285,15.66,chat,3,3,256,205.0,416.4,4.79,12.02,f2607a987bb4b790
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:46,0.3,1285,15.66,document,1,1,64,198.5,397.4,4.90,12.97,7a4ff8635fe933ca
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:46,0.3,1285,15.66,document,2,2,64,201.1,314.2,4.83,13.06,b747be513e0c8feb
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:46,0.3,1285,15.66,document,3,3,64,196.2,316.0,4.93,13.35,509a2f0ac5636721
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:46,0.3,1285,15.66,parallel,1,1,915,197.6,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:46,0.3,1285,15.66,parallel,2,2,890,316.6,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:46,0.3,1285,15.66,parallel,3,3,889,318.7,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:47:31,0.2,1285,15.63,chat,1,6,256,205.8,60.4,4.76,11.19,c792673e27d2dab9
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:47:31,0.2,1285,15.63,chat,2,7,256,210.7,423.5,4.63,11.46,4165e86a34925494
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:47:31,0.2,1285,15.63,chat,3,8,256,206.3,417.2,4.75,10.87,638fc0bcb4d79044
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:47:31,0.2,1285,15.63,document,1,6,64,202.9,403.8,4.77,12.31,3da3e0ec3d3cfe1d
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:47:31,0.2,1285,15.63,document,2,7,64,200.3,320.1,4.83,13.10,5196bb34d3bffc44
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:47:31,0.2,1285,15.63,document,3,8,64,202.6,320.7,4.80,12.53,4224eb9b27f084d2
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:47:31,0.2,1285,15.63,parallel,1,6,1024,339.1,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:47:31,0.2,1285,15.63,parallel,2,7,889,183.2,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:1.5b,2027-01-02T03:47:31,0.2,1285,15.63,parallel,3,8,869,319.7,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T03:40:06,0.1,20944,173.81,chat,1,1,256,30.5,318.4,32.82,35.51,2ea65b4c27cb9aa3
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T03:40:06,0.1,20944,173.81,chat,2,2,256,30.5,3592.2,32.79,37.02,dc851ae53e386ab6
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T03:40:06,0.1,20944,173.81,chat,3,3,256,30.6,3573.8,32.77,36.50,4e731462b770e69c
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T03:40:06,0.1,20944,173.81,document,1,1,64,30.0,3190.0,33.65,39.21,6ca3b3bc061e8a1e
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T03:40:06,0.1,20944,173.81,document,2,2,64,30.1,2707.3,33.56,39.68,6b0c12903d6514c1
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T03:40:06,0.1,20944,173.81,document,3,3,64,30.1,2698.9,33.65,39.37,bb3db13d740b4260
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T03:40:06,0.1,20944,173.81,parallel,1,1,1024,59.9,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T03:40:06,0.1,20944,173.81,parallel,2,2,1024,63.7,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T03:40:06,0.1,20944,173.81,parallel,3,3,1024,60.9,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T04:08:09,2.4,20944,173.53,chat,1,6,256,30.5,318.7,32.79,35.53,7e2e65d415ee88dc
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T04:08:09,2.4,20944,173.53,chat,2,7,256,30.4,3606.9,32.90,36.80,8703956281865256
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T04:08:09,2.4,20944,173.53,chat,3,8,256,30.5,3592.3,32.87,37.52,d984efa056fbbb5c
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T04:08:09,2.4,20944,173.53,document,1,6,64,30.0,3197.3,33.72,39.96,6b0c12903d6514c1
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T04:08:09,2.4,20944,173.53,document,2,7,64,30.0,2725.8,33.74,39.88,6b0c12903d6514c1
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T04:08:09,2.4,20944,173.53,document,3,8,64,30.0,2717.3,33.75,39.51,6b0c12903d6514c1
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T04:08:09,2.4,20944,173.53,parallel,1,6,1024,59.7,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T04:08:09,2.4,20944,173.53,parallel,2,7,1024,60.5,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:32b,2027-01-02T04:08:09,2.4,20944,173.53,parallel,3,8,1024,60.9,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:24:06,0.1,4884,44.53,chat,1,1,256,104.0,81.4,9.59,11.38,f527318f2a0a88a9
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:24:06,0.1,4884,44.53,chat,2,2,256,104.1,805.2,9.59,11.48,d99504dd0a974fc9
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:24:06,0.1,4884,44.53,chat,3,3,256,103.4,804.2,9.64,12.51,e991aea058e76ec0
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:24:06,0.1,4884,44.53,document,1,1,64,101.8,915.0,9.79,15.54,77dfc6b9d2ab6c97
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:24:06,0.1,4884,44.53,document,2,2,64,101.1,730.3,9.90,16.57,c73d2410354aa43f
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:24:06,0.1,4884,44.53,document,3,3,64,100.1,731.4,10.00,16.83,c73d2410354aa43f
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:24:06,0.1,4884,44.53,parallel,1,1,1024,198.7,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:24:06,0.1,4884,44.53,parallel,2,2,1024,200.3,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:24:06,0.1,4884,44.53,parallel,3,3,1024,200.3,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:52:48,0.1,4884,44.44,chat,1,6,256,103.6,80.4,9.63,11.66,f527318f2a0a88a9
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:52:48,0.1,4884,44.44,chat,2,7,256,103.9,803.5,9.59,11.35,23534c2694a0059c
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:52:48,0.1,4884,44.44,chat,3,8,256,103.7,804.2,9.61,11.57,579c6dcf23e82e98
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:52:48,0.1,4884,44.44,document,1,6,64,100.9,919.1,9.94,15.81,c73d2410354aa43f
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:52:48,0.1,4884,44.44,document,2,7,64,100.6,734.2,9.98,16.22,c73d2410354aa43f
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:52:48,0.1,4884,44.44,document,3,8,64,100.9,730.8,9.95,15.77,c73d2410354aa43f
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:52:48,0.1,4884,44.44,parallel,1,6,1024,199.5,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:52:48,0.1,4884,44.44,parallel,2,7,1024,200.6,,,,
+cluster,V100,eth,gpu sampling,qwen2.5:7b,2027-01-02T03:52:48,0.1,4884,44.44,parallel,3,8,1024,208.1,,,,
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:17:47,0.4,1285,15.64,chat,1,1,256,93.7,61.2,10.55,16.74,3f1c553bf0510789
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:17:47,0.4,1285,15.64,chat,2,2,256,95.9,418.4,10.32,16.35,1358e51ec378be45
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:17:47,0.4,1285,15.64,chat,3,3,256,97.2,416.2,10.17,16.61,f2607a987bb4b790
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:17:47,0.4,1285,15.64,document,1,1,64,94.9,411.5,10.42,18.54,7a4ff8635fe933ca
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:17:47,0.4,1285,15.64,document,2,2,64,96.5,318.6,10.26,18.59,b747be513e0c8feb
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:17:47,0.4,1285,15.64,document,3,3,64,96.7,316.1,10.29,17.68,509a2f0ac5636721
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:17:47,0.4,1285,15.64,parallel,1,1,915,97.0,,,,
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:17:47,0.4,1285,15.64,parallel,2,2,889,92.4,,,,
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:17:47,0.4,1285,15.64,parallel,3,3,890,91.7,,,,
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:46:36,0.2,1285,15.57,chat,1,6,256,93.7,57.9,10.59,16.51,c792673e27d2dab9
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:46:36,0.2,1285,15.57,chat,2,7,256,97.1,418.0,10.21,16.17,4165e86a34925494
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:46:36,0.2,1285,15.57,chat,3,8,256,96.9,418.7,10.21,16.95,638fc0bcb4d79044
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:46:36,0.2,1285,15.57,document,1,6,64,96.3,409.7,10.28,18.14,3da3e0ec3d3cfe1d
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:46:36,0.2,1285,15.57,document,2,7,64,96.5,315.4,10.32,17.87,5196bb34d3bffc44
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:46:36,0.2,1285,15.57,document,3,8,64,96.5,313.7,10.30,18.36,4224eb9b27f084d2
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:46:36,0.2,1285,15.57,parallel,1,6,1024,123.8,,,,
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:46:36,0.2,1285,15.57,parallel,2,7,889,94.2,,,,
+cluster,V100,eth,plain,qwen2.5:1.5b,2027-01-02T03:46:36,0.2,1285,15.57,parallel,3,8,869,121.3,,,,
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T03:35:10,1.1,20944,173.53,chat,1,1,256,26.2,312.5,38.25,41.18,2ea65b4c27cb9aa3
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T03:35:10,1.1,20944,173.53,chat,2,2,256,26.2,3584.7,38.26,42.50,dc851ae53e386ab6
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T03:35:10,1.1,20944,173.53,chat,3,3,256,26.2,3573.8,38.26,42.12,4e731462b770e69c
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T03:35:10,1.1,20944,173.53,document,1,1,64,25.9,3187.2,39.05,45.05,6ca3b3bc061e8a1e
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T03:35:10,1.1,20944,173.53,document,2,2,64,25.8,2703.9,39.17,44.85,6b0c12903d6514c1
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T03:35:10,1.1,20944,173.53,document,3,3,64,25.9,2719.8,39.05,44.92,bb3db13d740b4260
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T03:35:10,1.1,20944,173.53,parallel,1,1,1024,46.2,,,,
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T03:35:10,1.1,20944,173.53,parallel,2,2,1024,48.4,,,,
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T03:35:10,1.1,20944,173.53,parallel,3,3,1024,46.8,,,,
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T04:03:13,0.4,20944,173.69,chat,1,6,256,26.2,315.7,38.25,41.54,7e2e65d415ee88dc
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T04:03:13,0.4,20944,173.69,chat,2,7,256,26.2,3596.7,38.27,41.75,8703956281865256
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T04:03:13,0.4,20944,173.69,chat,3,8,256,26.2,3583.1,38.25,41.58,d984efa056fbbb5c
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T04:03:13,0.4,20944,173.69,document,1,6,64,25.9,3189.3,39.08,44.65,6b0c12903d6514c1
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T04:03:13,0.4,20944,173.69,document,2,7,64,25.9,2696.6,39.04,44.51,6b0c12903d6514c1
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T04:03:13,0.4,20944,173.69,document,3,8,64,25.9,2694.8,39.10,44.58,6b0c12903d6514c1
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T04:03:13,0.4,20944,173.69,parallel,1,6,1024,46.2,,,,
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T04:03:13,0.4,20944,173.69,parallel,2,7,1024,46.7,,,,
+cluster,V100,eth,plain,qwen2.5:32b,2027-01-02T04:03:13,0.4,20944,173.69,parallel,3,8,1024,46.8,,,,
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:22:28,0.3,4884,44.46,chat,1,1,256,66.7,82.6,14.95,17.40,f527318f2a0a88a9
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:22:28,0.3,4884,44.46,chat,2,2,256,66.5,803.6,15.01,17.41,d99504dd0a974fc9
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:22:28,0.3,4884,44.46,chat,3,3,256,66.5,803.1,15.01,17.41,e991aea058e76ec0
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:22:28,0.3,4884,44.46,document,1,1,64,65.2,921.5,15.42,22.03,77dfc6b9d2ab6c97
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:22:28,0.3,4884,44.46,document,2,2,64,65.2,737.3,15.40,22.75,c73d2410354aa43f
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:22:28,0.3,4884,44.46,document,3,3,64,65.4,758.0,15.35,21.80,c73d2410354aa43f
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:22:28,0.3,4884,44.46,parallel,1,1,1024,96.4,,,,
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:22:28,0.3,4884,44.46,parallel,2,2,1024,97.7,,,,
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:22:28,0.3,4884,44.46,parallel,3,3,1024,98.5,,,,
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:51:10,0.0,4884,44.45,chat,1,6,256,66.8,82.2,14.97,17.21,f527318f2a0a88a9
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:51:10,0.0,4884,44.45,chat,2,7,256,66.6,806.1,15.00,16.49,23534c2694a0059c
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:51:10,0.0,4884,44.45,chat,3,8,256,66.7,805.1,14.98,16.67,579c6dcf23e82e98
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:51:10,0.0,4884,44.45,document,1,6,64,65.6,927.0,15.35,21.09,c73d2410354aa43f
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:51:10,0.0,4884,44.45,document,2,7,64,65.6,733.8,15.37,20.99,c73d2410354aa43f
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:51:10,0.0,4884,44.45,document,3,8,64,65.5,735.6,15.34,21.09,c73d2410354aa43f
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:51:10,0.0,4884,44.45,parallel,1,6,1024,96.3,,,,
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:51:10,0.0,4884,44.45,parallel,2,7,1024,97.8,,,,
+cluster,V100,eth,plain,qwen2.5:7b,2027-01-02T03:51:10,0.0,4884,44.45,parallel,3,8,1024,99.1,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:17:27,,1285,6.94,chat,1,1,256,270.9,20.8,3.69,4.56,3f1c553bf0510789
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:17:27,,1285,6.94,chat,2,2,256,269.6,61.6,3.71,4.82,1358e51ec378be45
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:17:27,,1285,6.94,chat,3,3,256,269.3,58.2,3.70,4.68,f2607a987bb4b790
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:17:27,,1285,6.94,document,1,1,64,263.4,189.4,3.80,5.20,7a4ff8635fe933ca
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:17:27,,1285,6.94,document,2,2,64,262.8,142.1,3.83,5.08,b747be513e0c8feb
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:17:27,,1285,6.94,document,3,3,64,266.7,142.5,3.79,5.02,509a2f0ac5636721
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:17:27,,1285,6.94,parallel,1,1,915,445.4,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:17:27,,1285,6.94,parallel,2,2,889,412.4,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:17:27,,1285,6.94,parallel,3,3,890,605.2,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:46:18,0.2,1285,6.89,chat,1,6,256,265.5,21.4,3.76,4.72,c792673e27d2dab9
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:46:18,0.2,1285,6.89,chat,2,7,256,270.9,68.5,3.69,4.67,4165e86a34925494
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:46:18,0.2,1285,6.89,chat,3,8,256,270.9,64.7,3.68,4.64,638fc0bcb4d79044
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:46:18,0.2,1285,6.89,document,1,6,64,266.0,194.2,3.79,5.30,3da3e0ec3d3cfe1d
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:46:18,0.2,1285,6.89,document,2,7,64,263.1,144.0,3.85,5.11,5196bb34d3bffc44
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:46:18,0.2,1285,6.89,document,3,8,64,265.5,140.0,3.78,5.14,4224eb9b27f084d2
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:46:18,0.2,1285,6.89,parallel,1,6,1024,646.9,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:46:18,0.2,1285,6.89,parallel,2,7,1024,647.3,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:1.5b,2027-01-02T03:46:18,0.2,1285,6.89,parallel,3,8,909,437.5,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T03:33:39,0.9,20944,11.30,chat,1,1,256,31.7,146.4,31.65,33.94,2ea65b4c27cb9aa3
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T03:33:39,0.9,20944,11.30,chat,2,2,256,31.6,558.2,31.76,34.01,dc851ae53e386ab6
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T03:33:39,0.9,20944,11.30,chat,3,3,256,31.5,554.9,31.81,33.65,4e731462b770e69c
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T03:33:39,0.9,20944,11.30,document,1,1,64,31.1,1972.1,32.62,35.36,6ca3b3bc061e8a1e
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T03:33:39,0.9,20944,11.30,document,2,2,64,31.0,1884.7,32.65,35.07,6b0c12903d6514c1
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T03:33:39,0.9,20944,11.30,document,3,3,64,31.0,1870.8,32.63,36.85,bb3db13d740b4260
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T03:33:39,0.9,20944,11.30,parallel,1,1,1024,78.3,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T03:33:39,0.9,20944,11.30,parallel,2,2,1024,78.1,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T03:33:39,0.9,20944,11.30,parallel,3,3,1024,77.7,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T04:01:41,0.1,20944,11.29,chat,1,6,256,31.6,140.9,31.68,33.74,7e2e65d415ee88dc
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T04:01:41,0.1,20944,11.29,chat,2,7,256,31.5,505.0,31.77,34.59,8703956281865256
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T04:01:41,0.1,20944,11.29,chat,3,8,256,31.6,497.0,31.76,33.61,d984efa056fbbb5c
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T04:01:41,0.1,20944,11.29,document,1,6,64,31.0,1977.4,32.67,34.84,6b0c12903d6514c1
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T04:01:41,0.1,20944,11.29,document,2,7,64,31.0,1865.3,32.70,35.08,6b0c12903d6514c1
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T04:01:41,0.1,20944,11.29,document,3,8,64,31.0,1858.2,32.65,34.90,6b0c12903d6514c1
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T04:01:41,0.1,20944,11.29,parallel,1,6,1024,78.0,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T04:01:41,0.1,20944,11.29,parallel,2,7,1024,77.6,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:32b,2027-01-02T04:01:41,0.1,20944,11.29,parallel,3,8,1024,77.7,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.3,4884,7.74,chat,1,1,256,116.8,36.2,8.56,9.95,f527318f2a0a88a9
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.3,4884,7.74,chat,2,2,256,118.7,120.0,8.44,9.66,d99504dd0a974fc9
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.3,4884,7.74,chat,3,3,256,118.2,120.2,8.48,9.52,e991aea058e76ec0
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.3,4884,7.74,document,1,1,64,114.8,499.4,8.82,10.30,77dfc6b9d2ab6c97
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.3,4884,7.74,document,2,2,64,115.2,440.1,8.78,10.20,c73d2410354aa43f
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.3,4884,7.74,document,3,3,64,115.5,438.3,8.76,10.28,c73d2410354aa43f
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.3,4884,7.74,parallel,1,1,1024,306.2,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.3,4884,7.74,parallel,2,2,1024,300.3,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.3,4884,7.74,parallel,3,3,1024,302.0,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:50:40,0.1,4884,7.73,chat,1,6,256,116.5,37.0,8.59,9.63,f527318f2a0a88a9
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:50:40,0.1,4884,7.73,chat,2,7,256,118.1,121.7,8.49,9.55,23534c2694a0059c
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:50:40,0.1,4884,7.73,chat,3,8,256,118.0,127.1,8.48,9.36,579c6dcf23e82e98
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:50:40,0.1,4884,7.73,document,1,6,64,114.7,509.1,8.81,10.13,c73d2410354aa43f
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:50:40,0.1,4884,7.73,document,2,7,64,114.5,439.8,8.83,10.27,c73d2410354aa43f
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:50:40,0.1,4884,7.73,document,3,8,64,114.6,580.1,8.83,10.19,c73d2410354aa43f
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:50:40,0.1,4884,7.73,parallel,1,6,1024,299.5,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:50:40,0.1,4884,7.73,parallel,2,7,1024,300.8,,,,
+cluster,V100,ib,gpu sampling,qwen2.5:7b,2027-01-02T03:50:40,0.1,4884,7.73,parallel,3,8,1024,301.3,,,,
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:17:06,,1285,7.66,chat,1,1,256,246.3,18.8,4.04,5.36,3f1c553bf0510789
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:17:06,,1285,7.66,chat,2,2,256,249.3,72.4,4.01,4.99,1358e51ec378be45
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:17:06,,1285,7.66,chat,3,3,256,251.0,72.6,3.98,5.02,f2607a987bb4b790
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:17:06,,1285,7.66,document,1,1,64,241.0,189.0,4.16,5.43,7a4ff8635fe933ca
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:17:06,,1285,7.66,document,2,2,64,243.9,140.7,4.11,5.36,b747be513e0c8feb
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:17:06,,1285,7.66,document,3,3,64,247.2,142.0,4.06,5.63,509a2f0ac5636721
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:17:06,,1285,7.66,parallel,1,1,915,403.2,,,,
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:17:06,,1285,7.66,parallel,2,2,889,376.9,,,,
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:17:06,,1285,7.66,parallel,3,3,890,379.9,,,,
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:45:57,0.0,1285,6.87,chat,1,6,256,244.8,18.1,4.08,4.97,c792673e27d2dab9
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:45:57,0.0,1285,6.87,chat,2,7,256,249.4,64.1,4.00,5.02,4165e86a34925494
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:45:57,0.0,1285,6.87,chat,3,8,256,249.8,62.1,3.99,5.03,638fc0bcb4d79044
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:45:57,0.0,1285,6.87,document,1,6,64,246.4,191.6,4.09,5.59,3da3e0ec3d3cfe1d
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:45:57,0.0,1285,6.87,document,2,7,64,244.5,139.7,4.12,5.41,5196bb34d3bffc44
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:45:57,0.0,1285,6.87,document,3,8,64,244.5,137.1,4.11,5.65,4224eb9b27f084d2
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:45:57,0.0,1285,6.87,parallel,1,6,1024,554.4,,,,
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:45:57,0.0,1285,6.87,parallel,2,7,889,372.8,,,,
+cluster,V100,ib,plain,qwen2.5:1.5b,2027-01-02T03:45:57,0.0,1285,6.87,parallel,3,8,889,370.1,,,,
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T03:31:47,0.0,20944,29.78,chat,1,1,256,31.4,137.5,31.87,34.16,2ea65b4c27cb9aa3
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T03:31:47,0.0,20944,29.78,chat,2,2,256,31.3,519.0,31.98,34.05,dc851ae53e386ab6
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T03:31:47,0.0,20944,29.78,chat,3,3,256,31.3,509.9,32.03,34.11,4e731462b770e69c
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T03:31:47,0.0,20944,29.78,document,1,1,64,30.7,1958.9,32.89,35.04,6ca3b3bc061e8a1e
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T03:31:47,0.0,20944,29.78,document,2,2,64,30.8,1857.2,32.89,35.83,6b0c12903d6514c1
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T03:31:47,0.0,20944,29.78,document,3,3,64,30.8,1859.0,32.91,35.37,bb3db13d740b4260
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T03:31:47,0.0,20944,29.78,parallel,1,1,1024,77.1,,,,
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T03:31:47,0.0,20944,29.78,parallel,2,2,1024,76.3,,,,
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T03:31:47,0.0,20944,29.78,parallel,3,3,1024,76.2,,,,
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T04:00:08,0.2,20944,11.28,chat,1,6,256,31.4,135.6,31.98,34.18,7e2e65d415ee88dc
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T04:00:08,0.2,20944,11.28,chat,2,7,256,31.3,530.3,31.99,34.07,8703956281865256
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T04:00:08,0.2,20944,11.28,chat,3,8,256,31.3,528.0,32.00,33.97,d984efa056fbbb5c
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T04:00:08,0.2,20944,11.28,document,1,6,64,30.8,1952.1,32.87,35.38,6b0c12903d6514c1
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T04:00:08,0.2,20944,11.28,document,2,7,64,30.7,1852.7,32.96,35.46,6b0c12903d6514c1
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T04:00:08,0.2,20944,11.28,document,3,8,64,30.7,1905.5,32.94,36.50,6b0c12903d6514c1
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T04:00:08,0.2,20944,11.28,parallel,1,6,1024,76.8,,,,
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T04:00:08,0.2,20944,11.28,parallel,2,7,1024,76.3,,,,
+cluster,V100,ib,plain,qwen2.5:32b,2027-01-02T04:00:08,0.2,20944,11.28,parallel,3,8,1024,76.3,,,,
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:21:23,0.3,4884,11.75,chat,1,1,256,111.8,33.4,8.95,10.14,f527318f2a0a88a9
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:21:23,0.3,4884,11.75,chat,2,2,256,113.8,143.8,8.80,10.05,d99504dd0a974fc9
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:21:23,0.3,4884,11.75,chat,3,3,256,114.9,115.3,8.71,10.02,e991aea058e76ec0
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:21:23,0.3,4884,11.75,document,1,1,64,111.1,507.0,9.10,10.40,77dfc6b9d2ab6c97
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:21:23,0.3,4884,11.75,document,2,2,64,111.4,443.0,9.03,11.96,c73d2410354aa43f
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:21:23,0.3,4884,11.75,document,3,3,64,111.2,475.9,9.08,10.35,c73d2410354aa43f
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:21:23,0.3,4884,11.75,parallel,1,1,1024,288.1,,,,
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:21:23,0.3,4884,11.75,parallel,2,2,1024,282.4,,,,
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:21:23,0.3,4884,11.75,parallel,3,3,1024,282.4,,,,
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:50:09,0.1,4884,7.76,chat,1,6,256,112.4,31.1,8.90,10.39,f527318f2a0a88a9
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:50:09,0.1,4884,7.76,chat,2,7,256,114.4,117.0,8.74,9.99,23534c2694a0059c
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:50:09,0.1,4884,7.76,chat,3,8,256,114.6,115.3,8.73,9.74,579c6dcf23e82e98
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:50:09,0.1,4884,7.76,document,1,6,64,111.5,509.0,9.07,10.40,c73d2410354aa43f
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:50:09,0.1,4884,7.76,document,2,7,64,111.3,435.6,9.08,10.25,c73d2410354aa43f
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:50:09,0.1,4884,7.76,document,3,8,64,111.9,436.7,9.02,10.43,c73d2410354aa43f
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:50:09,0.1,4884,7.76,parallel,1,6,1024,286.7,,,,
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:50:09,0.1,4884,7.76,parallel,2,7,1024,282.4,,,,
+cluster,V100,ib,plain,qwen2.5:7b,2027-01-02T03:50:09,0.1,4884,7.76,parallel,3,8,1024,286.5,,,,
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:46,,1285,6.82,chat,1,1,256,270.2,21.9,3.66,5.35,3f1c553bf0510789
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:46,,1285,6.82,chat,2,2,256,262.8,69.7,3.77,6.24,1358e51ec378be45
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:46,,1285,6.82,chat,3,3,256,263.9,65.7,3.74,6.42,f2607a987bb4b790
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:46,,1285,6.82,document,1,1,64,255.0,302.8,3.87,7.90,7a4ff8635fe933ca
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:46,,1285,6.82,document,2,2,64,258.2,174.1,3.83,8.11,b747be513e0c8feb
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:46,,1285,6.82,document,3,3,64,258.7,181.8,3.87,6.40,509a2f0ac5636721
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:46,,1285,6.82,parallel,1,1,966,425.3,,,,
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:46,,1285,6.82,parallel,2,2,892,308.9,,,,
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:46,,1285,6.82,parallel,3,3,890,537.9,,,,
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:38,5.3,1285,6.83,chat,1,6,256,269.1,22.8,3.69,6.24,c792673e27d2dab9
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:38,5.3,1285,6.83,chat,2,7,256,271.1,63.9,3.66,5.05,4165e86a34925494
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:38,5.3,1285,6.83,chat,3,8,256,264.1,72.9,3.75,6.11,638fc0bcb4d79044
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:38,5.3,1285,6.83,document,1,6,64,263.5,224.3,3.77,6.49,3da3e0ec3d3cfe1d
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:38,5.3,1285,6.83,document,2,7,64,258.1,177.0,3.84,7.03,5196bb34d3bffc44
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:38,5.3,1285,6.83,document,3,8,64,259.4,192.4,3.81,8.30,4224eb9b27f084d2
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:38,5.3,1285,6.83,parallel,1,6,890,574.6,,,,
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:38,5.3,1285,6.83,parallel,2,7,1024,616.0,,,,
+cluster,V100,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:38,5.3,1285,6.83,parallel,3,8,890,339.3,,,,
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:30:16,4.8,20944,9.68,chat,1,1,256,31.5,136.0,31.79,33.78,2ea65b4c27cb9aa3
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:30:16,4.8,20944,9.68,chat,2,2,256,31.5,545.9,31.76,35.28,dc851ae53e386ab6
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:30:16,4.8,20944,9.68,chat,3,3,256,31.4,466.7,31.87,34.67,4e731462b770e69c
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:30:16,4.8,20944,9.68,document,1,1,64,31.0,2076.3,32.70,35.77,6ca3b3bc061e8a1e
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:30:16,4.8,20944,9.68,document,2,2,64,30.9,1889.8,32.72,35.88,6b0c12903d6514c1
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:30:16,4.8,20944,9.68,document,3,3,64,30.9,1887.6,32.72,36.44,bb3db13d740b4260
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:30:16,4.8,20944,9.68,parallel,1,1,1024,76.2,,,,
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:30:16,4.8,20944,9.68,parallel,2,2,1024,76.9,,,,
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:30:16,4.8,20944,9.68,parallel,3,3,1024,76.6,,,,
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:58:37,5.6,20944,9.74,chat,1,6,256,31.6,137.3,31.70,33.95,7e2e65d415ee88dc
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:58:37,5.6,20944,9.74,chat,2,7,256,31.5,494.4,31.76,34.87,8703956281865256
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:58:37,5.6,20944,9.74,chat,3,8,256,31.5,493.6,31.80,34.77,d984efa056fbbb5c
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:58:37,5.6,20944,9.74,document,1,6,64,31.0,2048.9,32.67,36.01,6b0c12903d6514c1
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:58:37,5.6,20944,9.74,document,2,7,64,31.0,1875.6,32.64,35.74,6b0c12903d6514c1
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:58:37,5.6,20944,9.74,document,3,8,64,31.0,1916.7,32.69,35.92,6b0c12903d6514c1
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:58:37,5.6,20944,9.74,parallel,1,6,1024,76.2,,,,
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:58:37,5.6,20944,9.74,parallel,2,7,1024,77.5,,,,
+cluster,V100,local,gpu sampling,qwen2.5:32b,2027-01-02T03:58:37,5.6,20944,9.74,parallel,3,8,1024,77.1,,,,
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:20:53,4.8,4884,7.26,chat,1,1,256,117.9,35.7,8.50,10.16,f527318f2a0a88a9
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:20:53,4.8,4884,7.26,chat,2,2,256,118.0,117.5,8.48,9.85,d99504dd0a974fc9
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:20:53,4.8,4884,7.26,chat,3,3,256,118.1,116.5,8.48,9.91,e991aea058e76ec0
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:20:53,4.8,4884,7.26,document,1,1,64,113.4,594.8,8.89,11.31,77dfc6b9d2ab6c97
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:20:53,4.8,4884,7.26,document,2,2,64,114.2,462.0,8.84,11.38,c73d2410354aa43f
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:20:53,4.8,4884,7.26,document,3,3,64,114.0,462.2,8.85,11.43,c73d2410354aa43f
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:20:53,4.8,4884,7.26,parallel,1,1,1024,293.6,,,,
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:20:53,4.8,4884,7.26,parallel,2,2,1024,294.8,,,,
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:20:53,4.8,4884,7.26,parallel,3,3,1024,294.4,,,,
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:49:39,5.3,4884,7.25,chat,1,6,256,116.8,34.9,8.55,10.61,f527318f2a0a88a9
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:49:39,5.3,4884,7.25,chat,2,7,256,117.1,106.0,8.55,9.70,23534c2694a0059c
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:49:39,5.3,4884,7.25,chat,3,8,256,116.9,106.3,8.56,9.77,579c6dcf23e82e98
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:49:39,5.3,4884,7.25,document,1,6,64,113.4,590.4,8.90,11.24,c73d2410354aa43f
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:49:39,5.3,4884,7.25,document,2,7,64,113.4,470.7,8.89,12.20,c73d2410354aa43f
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:49:39,5.3,4884,7.25,document,3,8,64,113.3,466.6,8.90,11.77,c73d2410354aa43f
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:49:39,5.3,4884,7.25,parallel,1,6,1024,293.3,,,,
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:49:39,5.3,4884,7.25,parallel,2,7,1024,294.7,,,,
+cluster,V100,local,gpu sampling,qwen2.5:7b,2027-01-02T03:49:39,5.3,4884,7.25,parallel,3,8,1024,296.1,,,,
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:16:24,,1285,6.59,chat,1,1,256,241.5,18.0,4.12,6.37,3f1c553bf0510789
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:16:24,,1285,6.59,chat,2,2,256,237.5,66.7,4.15,8.09,1358e51ec378be45
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:16:24,,1285,6.59,chat,3,3,256,240.5,66.7,4.11,6.86,f2607a987bb4b790
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:16:24,,1285,6.59,document,1,1,64,233.4,266.5,4.25,8.32,7a4ff8635fe933ca
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:16:24,,1285,6.59,document,2,2,64,233.3,198.2,4.25,8.24,b747be513e0c8feb
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:16:24,,1285,6.59,document,3,3,64,234.1,172.8,4.23,8.20,509a2f0ac5636721
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:16:24,,1285,6.59,parallel,1,1,915,298.9,,,,
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:16:24,,1285,6.59,parallel,2,2,889,269.9,,,,
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:16:24,,1285,6.59,parallel,3,3,890,454.6,,,,
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:45:18,5.7,1285,6.59,chat,1,6,256,249.4,19.1,3.97,5.58,c792673e27d2dab9
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:45:18,5.7,1285,6.59,chat,2,7,256,252.6,59.1,3.94,5.97,4165e86a34925494
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:45:18,5.7,1285,6.59,chat,3,8,256,241.4,65.4,4.11,6.60,638fc0bcb4d79044
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:45:18,5.7,1285,6.59,document,1,6,64,246.9,230.8,4.05,6.68,3da3e0ec3d3cfe1d
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:45:18,5.7,1285,6.59,document,2,7,64,236.2,177.6,4.18,8.03,5196bb34d3bffc44
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:45:18,5.7,1285,6.59,document,3,8,64,246.4,171.4,4.05,6.74,4224eb9b27f084d2
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:45:18,5.7,1285,6.59,parallel,1,6,890,485.6,,,,
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:45:18,5.7,1285,6.59,parallel,2,7,875,490.0,,,,
+cluster,V100,local,plain,qwen2.5:1.5b,2027-01-02T03:45:18,5.7,1285,6.59,parallel,3,8,890,335.9,,,,
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:28:45,4.9,20944,9.65,chat,1,1,256,31.3,132.4,31.99,35.15,2ea65b4c27cb9aa3
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:28:45,4.9,20944,9.65,chat,2,2,256,31.3,434.1,31.97,35.07,dc851ae53e386ab6
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:28:45,4.9,20944,9.65,chat,3,3,256,31.3,476.3,32.03,35.13,4e731462b770e69c
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:28:45,4.9,20944,9.65,document,1,1,64,30.8,2033.9,32.91,35.87,6ca3b3bc061e8a1e
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:28:45,4.9,20944,9.65,document,2,2,64,30.7,1871.9,32.90,35.84,6b0c12903d6514c1
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:28:45,4.9,20944,9.65,document,3,3,64,30.7,1873.0,32.94,35.94,bb3db13d740b4260
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:28:45,4.9,20944,9.65,parallel,1,1,1024,76.6,,,,
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:28:45,4.9,20944,9.65,parallel,2,2,1024,76.3,,,,
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:28:45,4.9,20944,9.65,parallel,3,3,1024,75.8,,,,
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:57:06,5.0,20944,9.63,chat,1,6,256,31.3,124.9,31.96,35.74,7e2e65d415ee88dc
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:57:06,5.0,20944,9.63,chat,2,7,256,31.1,429.5,32.20,35.53,8703956281865256
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:57:06,5.0,20944,9.63,chat,3,8,256,31.3,449.1,32.02,35.43,d984efa056fbbb5c
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:57:06,5.0,20944,9.63,document,1,6,64,30.3,2076.7,33.43,36.97,6b0c12903d6514c1
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:57:06,5.0,20944,9.63,document,2,7,64,30.6,1890.3,32.94,36.55,6b0c12903d6514c1
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:57:06,5.0,20944,9.63,document,3,8,64,30.7,1863.5,32.97,36.20,6b0c12903d6514c1
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:57:06,5.0,20944,9.63,parallel,1,6,1024,76.4,,,,
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:57:06,5.0,20944,9.63,parallel,2,7,1024,75.9,,,,
+cluster,V100,local,plain,qwen2.5:32b,2027-01-02T03:57:06,5.0,20944,9.63,parallel,3,8,1024,75.9,,,,
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:20:22,3.9,4884,7.24,chat,1,1,256,113.2,31.2,8.81,11.84,f527318f2a0a88a9
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:20:22,3.9,4884,7.24,chat,2,2,256,114.1,114.5,8.76,10.42,d99504dd0a974fc9
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:20:22,3.9,4884,7.24,chat,3,3,256,114.8,106.0,8.71,10.17,e991aea058e76ec0
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:20:22,3.9,4884,7.24,document,1,1,64,109.8,589.9,9.18,12.42,77dfc6b9d2ab6c97
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:20:22,3.9,4884,7.24,document,2,2,64,111.2,469.9,9.08,11.56,c73d2410354aa43f
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:20:22,3.9,4884,7.24,document,3,3,64,111.5,463.7,9.05,11.57,c73d2410354aa43f
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:20:22,3.9,4884,7.24,parallel,1,1,1024,274.0,,,,
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:20:22,3.9,4884,7.24,parallel,2,2,1024,272.5,,,,
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:20:22,3.9,4884,7.24,parallel,3,3,1024,266.6,,,,
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:49:08,5.6,4884,7.29,chat,1,6,256,114.4,32.1,8.72,10.78,f527318f2a0a88a9
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:49:08,5.6,4884,7.29,chat,2,7,256,114.9,118.5,8.70,10.10,23534c2694a0059c
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:49:08,5.6,4884,7.29,chat,3,8,256,114.7,117.3,8.71,10.23,579c6dcf23e82e98
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:49:08,5.6,4884,7.29,document,1,6,64,111.6,592.5,9.02,11.51,c73d2410354aa43f
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:49:08,5.6,4884,7.29,document,2,7,64,111.6,476.1,9.03,11.58,c73d2410354aa43f
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:49:08,5.6,4884,7.29,document,3,8,64,111.6,464.1,9.04,11.44,c73d2410354aa43f
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:49:08,5.6,4884,7.29,parallel,1,6,1024,275.2,,,,
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:49:08,5.6,4884,7.29,parallel,2,7,1024,273.7,,,,
+cluster,V100,local,plain,qwen2.5:7b,2027-01-02T03:49:08,5.6,4884,7.29,parallel,3,8,1024,271.2,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:32:22,3.2,1285,7.02,chat,1,1,256,291.1,20.1,3.42,4.53,3f1c553bf0510789
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:32:22,3.2,1285,7.02,chat,2,2,256,291.1,17.9,3.41,4.58,1358e51ec378be45
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:32:22,3.2,1285,7.02,chat,3,3,256,293.8,17.2,3.39,4.27,f2607a987bb4b790
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:32:22,3.2,1285,7.02,document,1,1,64,284.5,266.8,3.53,4.93,0ca969d0b6bdadaa
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:32:22,3.2,1285,7.02,document,2,2,64,285.7,153.7,3.52,4.62,b747be513e0c8feb
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:32:22,3.2,1285,7.02,document,3,3,64,287.5,149.1,3.50,4.62,509a2f0ac5636721
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:32:22,3.2,1285,7.02,parallel,1,1,1015,713.6,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:32:22,3.2,1285,7.02,parallel,2,2,889,667.3,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:32:22,3.2,1285,7.02,parallel,3,3,889,671.8,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:34:39,4.4,1285,7.08,chat,1,6,256,289.4,18.9,3.42,4.43,c792673e27d2dab9
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:34:39,4.4,1285,7.08,chat,2,7,256,295.1,17.4,3.38,4.43,4165e86a34925494
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:34:39,4.4,1285,7.08,chat,3,8,256,292.7,16.9,3.41,4.46,638fc0bcb4d79044
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:34:39,4.4,1285,7.08,document,1,6,64,286.7,216.3,3.51,4.82,3160b05dc6bd306c
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:34:39,4.4,1285,7.08,document,2,7,64,286.6,155.8,3.51,4.71,5196bb34d3bffc44
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:34:39,4.4,1285,7.08,document,3,8,64,287.0,162.3,3.50,4.85,4224eb9b27f084d2
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:34:39,4.4,1285,7.08,parallel,1,6,889,476.7,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:34:39,4.4,1285,7.08,parallel,2,7,883,664.7,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:1.5b,2027-01-02T04:34:39,4.4,1285,7.08,parallel,3,8,889,667.3,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:33:09,5.2,20944,12.47,chat,1,1,256,32.0,108.0,31.34,33.28,2ea65b4c27cb9aa3
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:33:09,5.2,20944,12.47,chat,2,2,256,32.0,111.1,31.32,33.32,dc851ae53e386ab6
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:33:09,5.2,20944,12.47,chat,3,3,256,32.0,109.5,31.36,33.26,4e731462b770e69c
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:33:09,5.2,20944,12.47,document,1,1,64,31.3,1897.2,32.34,34.26,6b0c12903d6514c1
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:33:09,5.2,20944,12.47,document,2,2,64,31.4,1783.6,32.23,34.43,6b0c12903d6514c1
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:33:09,5.2,20944,12.47,document,3,3,64,31.4,1782.6,32.26,35.14,bb3db13d740b4260
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:33:09,5.2,20944,12.47,parallel,1,1,1024,81.5,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:33:09,5.2,20944,12.47,parallel,2,2,1024,81.4,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:33:09,5.2,20944,12.47,parallel,3,3,1024,81.5,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:35:25,4.2,20944,12.21,chat,1,6,256,32.0,106.7,31.34,33.40,7e2e65d415ee88dc
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:35:25,4.2,20944,12.21,chat,2,7,256,31.9,108.3,31.38,33.45,8703956281865256
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:35:25,4.2,20944,12.21,chat,3,8,256,31.9,109.1,31.42,33.42,d984efa056fbbb5c
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:35:25,4.2,20944,12.21,document,1,6,64,31.4,1838.0,32.26,34.61,6b0c12903d6514c1
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:35:25,4.2,20944,12.21,document,2,7,64,31.3,1788.8,32.29,34.67,6b0c12903d6514c1
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:35:25,4.2,20944,12.21,document,3,8,64,31.4,1784.3,32.30,34.49,6b0c12903d6514c1
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:35:25,4.2,20944,12.21,parallel,1,6,1024,81.1,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:35:25,4.2,20944,12.21,parallel,2,7,1024,81.4,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:32b,2027-01-02T04:35:25,4.2,20944,12.21,parallel,3,8,1024,81.4,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:32:39,3.3,4884,8.15,chat,1,1,256,122.7,30.3,8.17,9.18,f527318f2a0a88a9
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:32:39,3.3,4884,8.15,chat,2,2,256,122.2,29.7,8.20,9.22,d99504dd0a974fc9
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:32:39,3.3,4884,8.15,chat,3,3,256,122.8,29.5,8.16,9.22,e991aea058e76ec0
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:32:39,3.3,4884,8.15,document,1,1,64,119.2,512.6,8.48,9.57,e49c5a46b93b1c83
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:32:39,3.3,4884,8.15,document,2,2,64,119.4,452.7,8.47,9.52,c73d2410354aa43f
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:32:39,3.3,4884,8.15,document,3,3,64,118.9,446.7,8.50,9.61,c73d2410354aa43f
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:32:39,3.3,4884,8.15,parallel,1,1,1024,326.1,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:32:39,3.3,4884,8.15,parallel,2,2,1024,325.0,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:32:39,3.3,4884,8.15,parallel,3,3,1024,324.8,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:34:56,4.3,4884,7.92,chat,1,6,256,122.8,29.7,8.16,9.18,f527318f2a0a88a9
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:34:56,4.3,4884,7.92,chat,2,7,256,122.6,28.9,8.16,9.23,23534c2694a0059c
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:34:56,4.3,4884,7.92,chat,3,8,256,122.3,28.7,8.18,9.54,579c6dcf23e82e98
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:34:56,4.3,4884,7.92,document,1,6,64,119.0,560.0,8.49,9.67,c73d2410354aa43f
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:34:56,4.3,4884,7.92,document,2,7,64,118.9,447.6,8.51,9.61,c73d2410354aa43f
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:34:56,4.3,4884,7.92,document,3,8,64,119.0,443.5,8.50,9.64,c73d2410354aa43f
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:34:56,4.3,4884,7.92,parallel,1,6,1024,324.0,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:34:56,4.3,4884,7.92,parallel,2,7,1024,324.0,,,,
+cluster,V100,native,"gpu sampling, no prompt cache",qwen2.5:7b,2027-01-02T04:34:56,4.3,4884,7.92,parallel,3,8,1024,324.2,,,,
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:06,,1285,7.09,chat,1,1,256,289.9,24.8,3.43,4.52,3f1c553bf0510789
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:06,,1285,7.09,chat,2,2,256,291.2,33.2,3.41,4.86,1358e51ec378be45
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:06,,1285,7.09,chat,3,3,256,292.2,32.1,3.42,4.53,f2607a987bb4b790
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:06,,1285,7.09,document,1,1,64,284.7,229.7,3.52,4.74,7a4ff8635fe933ca
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:06,,1285,7.09,document,2,2,64,286.1,170.6,3.51,4.69,b747be513e0c8feb
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:06,,1285,7.09,document,3,3,64,285.7,156.2,3.51,4.66,509a2f0ac5636721
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:06,,1285,7.09,parallel,1,1,911,672.0,,,,
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:06,,1285,7.09,parallel,2,2,890,664.9,,,,
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:16:06,,1285,7.09,parallel,3,3,889,467.6,,,,
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:01,6.2,1285,6.85,chat,1,6,256,293.4,20.1,3.40,4.51,c792673e27d2dab9
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:01,6.2,1285,6.85,chat,2,7,256,293.6,32.1,3.40,4.49,4165e86a34925494
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:01,6.2,1285,6.85,chat,3,8,256,293.9,32.0,3.39,4.41,638fc0bcb4d79044
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:01,6.2,1285,6.85,document,1,6,64,286.6,218.9,3.51,4.70,3da3e0ec3d3cfe1d
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:01,6.2,1285,6.85,document,2,7,64,287.8,155.0,3.49,4.68,5196bb34d3bffc44
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:01,6.2,1285,6.85,document,3,8,64,287.5,166.4,3.49,4.62,4224eb9b27f084d2
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:01,6.2,1285,6.85,parallel,1,6,1024,724.4,,,,
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:01,6.2,1285,6.85,parallel,2,7,1024,722.4,,,,
+cluster,V100,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:45:01,6.2,1285,6.85,parallel,3,8,890,477.3,,,,
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:27:14,4.9,20944,12.01,chat,1,1,256,32.0,116.2,31.33,33.17,2ea65b4c27cb9aa3
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:27:14,4.9,20944,12.01,chat,2,2,256,31.9,284.1,31.39,33.40,dc851ae53e386ab6
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:27:14,4.9,20944,12.01,chat,3,3,256,31.9,275.9,31.44,33.46,4e731462b770e69c
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:27:14,4.9,20944,12.01,document,1,1,64,31.4,1883.5,32.21,35.26,6ca3b3bc061e8a1e
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:27:14,4.9,20944,12.01,document,2,2,64,31.4,1818.9,32.29,34.66,6b0c12903d6514c1
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:27:14,4.9,20944,12.01,document,3,3,64,31.3,1826.4,32.33,34.65,bb3db13d740b4260
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:27:14,4.9,20944,12.01,parallel,1,1,1024,80.2,,,,
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:27:14,4.9,20944,12.01,parallel,2,2,1024,79.2,,,,
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:27:14,4.9,20944,12.01,parallel,3,3,1024,79.3,,,,
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:55:36,4.0,20944,11.89,chat,1,6,256,32.0,115.0,31.34,33.22,7e2e65d415ee88dc
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:55:36,4.0,20944,11.89,chat,2,7,256,31.9,278.6,31.38,33.34,8703956281865256
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:55:36,4.0,20944,11.89,chat,3,8,256,31.9,287.0,31.41,33.53,d984efa056fbbb5c
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:55:36,4.0,20944,11.89,document,1,6,64,31.4,1876.4,32.21,34.91,6b0c12903d6514c1
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:55:36,4.0,20944,11.89,document,2,7,64,31.3,1820.2,32.33,34.92,6b0c12903d6514c1
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:55:36,4.0,20944,11.89,document,3,8,64,31.4,1844.0,32.31,34.72,6b0c12903d6514c1
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:55:36,4.0,20944,11.89,parallel,1,6,1024,80.2,,,,
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:55:36,4.0,20944,11.89,parallel,2,7,1024,79.0,,,,
+cluster,V100,native,gpu sampling,qwen2.5:32b,2027-01-02T03:55:36,4.0,20944,11.89,parallel,3,8,1024,79.5,,,,
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:19:53,3.8,4884,8.07,chat,1,1,256,123.1,31.8,8.14,9.07,f527318f2a0a88a9
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:19:53,3.8,4884,8.07,chat,2,2,256,123.5,56.9,8.11,9.23,d99504dd0a974fc9
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:19:53,3.8,4884,8.07,chat,3,3,256,122.9,58.4,8.15,9.30,e991aea058e76ec0
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:19:53,3.8,4884,8.07,document,1,1,64,119.7,499.3,8.44,9.71,77dfc6b9d2ab6c97
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:19:53,3.8,4884,8.07,document,2,2,64,119.7,442.4,8.44,9.69,c73d2410354aa43f
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:19:53,3.8,4884,8.07,document,3,3,64,119.5,448.7,8.46,9.64,c73d2410354aa43f
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:19:53,3.8,4884,8.07,parallel,1,1,1024,325.1,,,,
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:19:53,3.8,4884,8.07,parallel,2,2,1024,319.3,,,,
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:19:53,3.8,4884,8.07,parallel,3,3,1024,319.4,,,,
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:48:38,6.7,4884,8.06,chat,1,6,256,122.7,32.5,8.16,8.99,f527318f2a0a88a9
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:48:38,6.7,4884,8.06,chat,2,7,256,122.8,68.0,8.16,9.23,23534c2694a0059c
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:48:38,6.7,4884,8.06,chat,3,8,256,122.7,68.0,8.16,9.28,579c6dcf23e82e98
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:48:38,6.7,4884,8.06,document,1,6,64,119.0,510.5,8.49,9.64,c73d2410354aa43f
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:48:38,6.7,4884,8.06,document,2,7,64,119.4,449.9,8.47,9.64,c73d2410354aa43f
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:48:38,6.7,4884,8.06,document,3,8,64,119.1,459.3,8.49,9.69,c73d2410354aa43f
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:48:38,6.7,4884,8.06,parallel,1,6,1024,323.8,,,,
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:48:38,6.7,4884,8.06,parallel,2,7,1024,318.4,,,,
+cluster,V100,native,gpu sampling,qwen2.5:7b,2027-01-02T03:48:38,6.7,4884,8.06,parallel,3,8,1024,318.5,,,,
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:15:46,,1285,7.89,chat,1,1,256,275.6,15.9,3.63,4.57,3f1c553bf0510789
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:15:46,,1285,7.89,chat,2,2,256,278.4,33.9,3.58,4.80,1358e51ec378be45
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:15:46,,1285,7.89,chat,3,3,256,278.7,28.5,3.58,4.67,f2607a987bb4b790
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:15:46,,1285,7.89,document,1,1,64,269.7,260.3,3.72,4.93,7a4ff8635fe933ca
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:15:46,,1285,7.89,document,2,2,64,271.8,153.4,3.70,4.86,b747be513e0c8feb
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:15:46,,1285,7.89,document,3,3,64,272.6,151.1,3.69,4.81,509a2f0ac5636721
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:15:46,,1285,7.89,parallel,1,1,966,525.8,,,,
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:15:46,,1285,7.89,parallel,2,2,890,587.4,,,,
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:15:46,,1285,7.89,parallel,3,3,889,587.4,,,,
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:44:41,4.2,1285,6.82,chat,1,6,256,276.4,17.2,3.62,4.54,c792673e27d2dab9
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:44:41,4.2,1285,6.82,chat,2,7,256,276.6,30.0,3.62,4.70,4165e86a34925494
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:44:41,4.2,1285,6.82,chat,3,8,256,276.7,29.5,3.62,4.66,638fc0bcb4d79044
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:44:41,4.2,1285,6.82,document,1,6,64,271.4,248.4,3.70,4.91,3da3e0ec3d3cfe1d
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:44:41,4.2,1285,6.82,document,2,7,64,270.9,151.8,3.72,4.88,5196bb34d3bffc44
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:44:41,4.2,1285,6.82,document,3,8,64,269.8,150.6,3.73,5.04,4224eb9b27f084d2
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:44:41,4.2,1285,6.82,parallel,1,6,889,434.5,,,,
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:44:41,4.2,1285,6.82,parallel,2,7,875,578.4,,,,
+cluster,V100,native,plain,qwen2.5:1.5b,2027-01-02T03:44:41,4.2,1285,6.82,parallel,3,8,890,431.7,,,,
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:25:23,3.6,20944,31.83,chat,1,1,256,31.8,111.0,31.56,33.60,2ea65b4c27cb9aa3
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:25:23,3.6,20944,31.83,chat,2,2,256,31.8,314.9,31.53,33.50,dc851ae53e386ab6
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:25:23,3.6,20944,31.83,chat,3,3,256,31.7,325.7,31.57,33.48,4e731462b770e69c
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:25:23,3.6,20944,31.83,document,1,1,64,31.3,1872.4,32.41,34.85,6ca3b3bc061e8a1e
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:25:23,3.6,20944,31.83,document,2,2,64,31.3,1814.6,32.41,34.83,6b0c12903d6514c1
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:25:23,3.6,20944,31.83,document,3,3,64,31.2,1819.8,32.48,35.55,bb3db13d740b4260
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:25:23,3.6,20944,31.83,parallel,1,1,1024,79.6,,,,
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:25:23,3.6,20944,31.83,parallel,2,2,1024,78.7,,,,
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:25:23,3.6,20944,31.83,parallel,3,3,1024,78.6,,,,
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:54:04,3.7,20944,12.44,chat,1,6,256,31.8,109.0,31.54,33.42,7e2e65d415ee88dc
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:54:04,3.7,20944,12.44,chat,2,7,256,31.8,280.7,31.53,33.58,8703956281865256
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:54:04,3.7,20944,12.44,chat,3,8,256,31.7,275.4,31.56,33.61,d984efa056fbbb5c
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:54:04,3.7,20944,12.44,document,1,6,64,31.2,1913.4,32.54,34.69,6b0c12903d6514c1
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:54:04,3.7,20944,12.44,document,2,7,64,31.2,1796.7,32.44,35.62,6b0c12903d6514c1
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:54:04,3.7,20944,12.44,document,3,8,64,31.2,1823.6,32.49,35.90,6b0c12903d6514c1
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:54:04,3.7,20944,12.44,parallel,1,6,1024,79.0,,,,
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:54:04,3.7,20944,12.44,parallel,2,7,1024,78.0,,,,
+cluster,V100,native,plain,qwen2.5:32b,2027-01-02T03:54:04,3.7,20944,12.44,parallel,3,8,1024,78.1,,,,
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:19:21,3.7,4884,8.56,chat,1,1,256,119.9,29.5,8.35,9.48,f527318f2a0a88a9
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:19:21,3.7,4884,8.56,chat,2,2,256,120.1,54.1,8.35,9.40,d99504dd0a974fc9
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:19:21,3.7,4884,8.56,chat,3,3,256,119.8,54.6,8.36,9.49,e991aea058e76ec0
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:19:21,3.7,4884,8.56,document,1,1,64,116.9,491.3,8.66,9.88,77dfc6b9d2ab6c97
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:19:21,3.7,4884,8.56,document,2,2,64,116.5,449.4,8.68,9.85,c73d2410354aa43f
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:19:21,3.7,4884,8.56,document,3,3,64,116.4,444.8,8.69,9.87,c73d2410354aa43f
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:19:21,3.7,4884,8.56,parallel,1,1,1024,301.8,,,,
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:19:21,3.7,4884,8.56,parallel,2,2,1024,296.0,,,,
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:19:21,3.7,4884,8.56,parallel,3,3,1024,300.8,,,,
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:48:07,4.7,4884,8.22,chat,1,6,256,120.2,29.6,8.34,9.19,f527318f2a0a88a9
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:48:07,4.7,4884,8.22,chat,2,7,256,119.7,63.0,8.37,9.42,23534c2694a0059c
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:48:07,4.7,4884,8.22,chat,3,8,256,120.0,76.9,8.34,9.54,579c6dcf23e82e98
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:48:07,4.7,4884,8.22,document,1,6,64,116.3,497.7,8.70,9.84,c73d2410354aa43f
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:48:07,4.7,4884,8.22,document,2,7,64,116.7,450.2,8.65,9.87,c73d2410354aa43f
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:48:07,4.7,4884,8.22,document,3,8,64,116.4,446.0,8.69,9.83,c73d2410354aa43f
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:48:07,4.7,4884,8.22,parallel,1,6,1024,302.0,,,,
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:48:07,4.7,4884,8.22,parallel,2,7,1024,298.3,,,,
+cluster,V100,native,plain,qwen2.5:7b,2027-01-02T03:48:07,4.7,4884,8.22,parallel,3,8,1024,300.0,,,,
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:19,11.4,1222,10.06,chat,1,1,256,275.7,45.6,2.86,10.08,f577bec107281df9
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:19,11.4,1222,10.06,chat,2,2,256,274.4,389.7,2.87,10.61,065d9c2126487826
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:19,11.4,1222,10.06,chat,3,3,256,275.5,390.9,2.86,10.17,902137676f53261d
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:19,11.4,1222,10.06,document,1,1,64,225.5,341.0,2.89,95.29,15b4dd15f67bd76b
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:19,11.4,1222,10.06,document,2,2,64,228.7,325.1,2.89,93.53,d3210aacffd27f99
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:19,11.4,1222,10.06,document,3,3,64,217.9,286.4,2.96,99.92,3da3e0ec3d3cfe1d
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:19,11.4,1222,10.06,parallel,1,1,972,304.7,,,,
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:19,11.4,1222,10.06,parallel,2,2,966,293.1,,,,
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:19,11.4,1222,10.06,parallel,3,3,890,184.3,,,,
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:11,11.4,1222,10.06,chat,1,6,256,276.3,86.1,2.86,10.08,e5caa482a0c597a5
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:11,11.4,1222,10.06,chat,2,7,256,269.0,388.4,2.87,29.68,3d52d58996c2c278
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:11,11.4,1222,10.06,chat,3,8,256,274.8,393.0,2.87,10.34,62b83c6d5809118b
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:11,11.4,1222,10.06,document,1,6,64,224.0,403.2,2.89,95.52,0c019d1d63e4233a
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:11,11.4,1222,10.06,document,2,7,64,227.3,291.7,2.89,95.41,d3210aacffd27f99
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:11,11.4,1222,10.06,document,3,8,64,227.4,289.1,2.89,95.09,a81a95cd0ffb13f0
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:11,11.4,1222,10.06,parallel,1,6,889,340.0,,,,
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:11,11.4,1222,10.06,parallel,2,7,883,192.0,,,,
+workstation1,RTXPRO6000,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:11,11.4,1222,10.06,parallel,3,8,889,196.5,,,,
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:23:16,11.5,1222,10.05,chat,1,1,256,114.6,90.7,8.00,15.52,f577bec107281df9
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:23:16,11.5,1222,10.05,chat,2,2,256,115.1,394.5,7.98,15.67,065d9c2126487826
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:23:16,11.5,1222,10.05,chat,3,3,256,115.2,392.8,7.97,15.34,902137676f53261d
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:23:16,11.5,1222,10.05,document,1,1,64,107.2,501.0,8.00,93.94,15b4dd15f67bd76b
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:23:16,11.5,1222,10.05,document,2,2,64,107.0,317.5,8.00,94.99,d3210aacffd27f99
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:23:16,11.5,1222,10.05,document,3,3,64,106.8,284.0,7.99,96.11,3da3e0ec3d3cfe1d
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:23:16,11.5,1222,10.05,parallel,1,1,873,95.0,,,,
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:23:16,11.5,1222,10.05,parallel,2,2,966,123.7,,,,
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:23:16,11.5,1222,10.05,parallel,3,3,889,100.7,,,,
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:31:08,11.9,1222,10.06,chat,1,6,256,115.2,49.9,7.97,15.20,e5caa482a0c597a5
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:31:08,11.9,1222,10.06,chat,2,7,256,115.2,393.4,7.98,15.15,3d52d58996c2c278
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:31:08,11.9,1222,10.06,chat,3,8,256,115.2,392.2,7.97,15.04,62b83c6d5809118b
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:31:08,11.9,1222,10.06,document,1,6,64,107.2,429.1,7.99,93.37,0c019d1d63e4233a
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:31:08,11.9,1222,10.06,document,2,7,64,107.0,420.7,7.99,95.06,d3210aacffd27f99
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:31:08,11.9,1222,10.06,document,3,8,64,106.9,281.2,8.00,94.74,a81a95cd0ffb13f0
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:31:08,11.9,1222,10.06,parallel,1,6,889,97.1,,,,
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:31:08,11.9,1222,10.06,parallel,2,7,890,95.3,,,,
+workstation1,RTXPRO6000,lan,plain,qwen2.5:1.5b,2027-01-02T03:31:08,11.9,1222,10.06,parallel,3,8,889,132.9,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:48,15.3,1285,1.03,chat,1,1,256,400.6,12.9,2.34,4.97,304aa0a4f6da8e25
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:48,15.3,1285,1.03,chat,2,2,256,423.5,27.5,2.34,3.38,abc21245ebe4fb47
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:48,15.3,1285,1.03,chat,3,3,256,412.8,27.8,2.34,4.70,ce182da00abcf5e6
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:48,15.3,1285,1.03,document,1,1,64,403.8,87.8,2.40,5.47,cf95bfd79e0976a7
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:48,15.3,1285,1.03,document,2,2,64,416.4,99.4,2.40,4.12,4224eb9b27f084d2
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:48,15.3,1285,1.03,document,3,3,64,401.2,103.3,2.40,5.98,3160b05dc6bd306c
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:48,15.3,1285,1.03,parallel,1,1,1002,966.9,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:48,15.3,1285,1.03,parallel,2,2,973,866.1,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:48,15.3,1285,1.03,parallel,3,3,890,1025.8,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:58,11.5,1285,1.04,chat,1,6,256,40.2,36.0,24.92,28.63,586c07ecc29dee10
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:58,11.5,1285,1.04,chat,2,7,256,41.3,55.2,24.48,28.16,dc74b30eb11a849a
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:58,11.5,1285,1.04,chat,3,8,256,39.6,54.8,25.27,30.15,5662582ec5eb1fff
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:58,11.5,1285,1.04,document,1,6,64,40.5,131.6,25.37,29.05,3160b05dc6bd306c
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:58,11.5,1285,1.04,document,2,7,64,41.3,148.8,24.29,29.97,509a2f0ac5636721
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:58,11.5,1285,1.04,document,3,8,64,42.1,137.4,23.99,28.99,4224eb9b27f084d2
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:58,11.5,1285,1.04,parallel,1,6,890,129.4,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:58,11.5,1285,1.04,parallel,2,7,889,130.6,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:58,11.5,1285,1.04,parallel,3,8,889,83.9,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:55,11.9,1285,1.29,chat,1,11,256,440.4,9.1,2.24,3.10,c0ad994202e45162
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:55,11.9,1285,1.29,chat,2,12,256,414.4,28.5,2.28,5.00,9656f903c1e0563a
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:55,11.9,1285,1.29,chat,3,13,256,432.7,30.5,2.29,3.30,5b719d1afc72301d
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:55,11.9,1285,1.29,document,1,11,64,433.0,135.4,2.31,3.21,b747be513e0c8feb
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:55,11.9,1285,1.29,document,2,12,64,365.6,82.0,2.43,5.97,830e366af07a4e8c
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:55,11.9,1285,1.29,document,3,13,64,429.7,91.2,2.31,4.21,509a2f0ac5636721
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:55,11.9,1285,1.29,parallel,1,11,912,1033.9,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:55,11.9,1285,1.29,parallel,2,12,1024,1184.4,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:55,11.9,1285,1.29,parallel,3,13,890,609.7,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:21:39,12.0,4884,1.54,chat,1,1,256,137.7,17.6,7.18,9.11,6254586555dfdc75
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:21:39,12.0,4884,1.54,chat,2,2,256,138.6,46.1,7.21,8.17,1eb85e41add6fb85
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:21:39,12.0,4884,1.54,chat,3,3,256,136.9,53.0,7.29,8.99,ba1b011c0eebc076
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:21:39,12.0,4884,1.54,document,1,1,64,137.3,223.8,7.37,10.02,f1448d5f632ac290
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:21:39,12.0,4884,1.54,document,2,2,64,137.0,230.2,7.36,9.23,c73d2410354aa43f
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:21:39,12.0,4884,1.54,document,3,3,64,135.4,204.5,7.45,8.77,c73d2410354aa43f
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:21:39,12.0,4884,1.54,parallel,1,1,1024,434.9,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:21:39,12.0,4884,1.54,parallel,2,2,1024,447.1,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:21:39,12.0,4884,1.54,parallel,3,3,1024,448.2,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:29:32,12.1,4884,1.54,chat,1,6,256,138.8,15.1,7.21,8.19,23534c2694a0059c
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:29:32,12.1,4884,1.54,chat,2,7,256,138.5,50.1,7.20,8.95,23534c2694a0059c
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:29:32,12.1,4884,1.54,chat,3,8,256,139.1,48.5,7.20,8.09,61c1dc3e751485dc
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:29:32,12.1,4884,1.54,document,1,6,64,135.1,265.2,7.38,10.10,c73d2410354aa43f
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:29:32,12.1,4884,1.54,document,2,7,64,134.4,280.8,7.43,9.06,c73d2410354aa43f
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:29:32,12.1,4884,1.54,document,3,8,64,134.5,222.0,7.37,10.39,c73d2410354aa43f
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:29:32,12.1,4884,1.54,parallel,1,6,1024,450.1,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:29:32,12.1,4884,1.54,parallel,2,7,1024,453.1,,,,
+workstation1,RTX4080,local,gpu sampling,qwen2.5:7b,2027-01-02T03:29:32,12.1,4884,1.54,parallel,3,8,1024,454.3,,,,
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:17:48,21.3,1285,1.04,chat,1,1,256,397.5,9.8,2.40,5.96,304aa0a4f6da8e25
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:17:48,21.3,1285,1.04,chat,2,2,256,410.5,29.1,2.41,3.84,abc21245ebe4fb47
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:17:48,21.3,1285,1.04,chat,3,3,256,400.9,27.6,2.46,4.26,ce182da00abcf5e6
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:17:48,21.3,1285,1.04,document,1,1,64,333.5,111.0,2.61,6.27,cf95bfd79e0976a7
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:17:48,21.3,1285,1.04,document,2,2,64,395.0,83.8,2.53,4.28,4224eb9b27f084d2
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:17:48,21.3,1285,1.04,document,3,3,64,391.3,84.9,2.55,4.25,3160b05dc6bd306c
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:17:48,21.3,1285,1.04,parallel,1,1,997,892.5,,,,
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:17:48,21.3,1285,1.04,parallel,2,2,890,556.3,,,,
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:17:48,21.3,1285,1.04,parallel,3,3,890,927.7,,,,
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:24:56,11.6,1285,1.03,chat,1,6,256,398.3,9.9,2.38,4.94,586c07ecc29dee10
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:24:56,11.6,1285,1.03,chat,2,7,256,370.4,31.6,2.48,5.39,dc74b30eb11a849a
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:24:56,11.6,1285,1.03,chat,3,8,256,398.9,26.3,2.50,3.61,5662582ec5eb1fff
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:24:56,11.6,1285,1.03,document,1,6,64,350.2,133.1,2.54,6.14,3160b05dc6bd306c
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:24:56,11.6,1285,1.03,document,2,7,64,365.4,83.7,2.56,5.94,509a2f0ac5636721
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:24:56,11.6,1285,1.03,document,3,8,64,394.2,144.0,2.46,7.94,4224eb9b27f084d2
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:24:56,11.6,1285,1.03,parallel,1,6,1024,962.7,,,,
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:24:56,11.6,1285,1.03,parallel,2,7,890,925.0,,,,
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:24:56,11.6,1285,1.03,parallel,3,8,866,870.6,,,,
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:33:46,11.7,1285,1.05,chat,1,11,256,415.9,11.3,2.38,3.42,c0ad994202e45162
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:33:46,11.7,1285,1.05,chat,2,12,256,411.1,34.8,2.39,4.11,9656f903c1e0563a
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:33:46,11.7,1285,1.05,chat,3,13,256,413.0,24.3,2.40,3.52,5b719d1afc72301d
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:33:46,11.7,1285,1.05,document,1,11,64,400.1,702.7,2.44,4.79,b747be513e0c8feb
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:33:46,11.7,1285,1.05,document,2,12,64,393.7,94.0,2.51,4.33,830e366af07a4e8c
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:33:46,11.7,1285,1.05,document,3,13,64,411.2,72.4,2.44,3.45,509a2f0ac5636721
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:33:46,11.7,1285,1.05,parallel,1,11,862,876.0,,,,
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:33:46,11.7,1285,1.05,parallel,2,12,1024,990.3,,,,
+workstation1,RTX4080,local,plain,qwen2.5:1.5b,2027-01-02T03:33:46,11.7,1285,1.05,parallel,3,13,890,565.9,,,,
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:19:37,13.5,4884,1.54,chat,1,1,256,136.9,13.9,7.31,8.22,6254586555dfdc75
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:19:37,13.5,4884,1.54,chat,2,2,256,136.6,50.0,7.33,8.33,1eb85e41add6fb85
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:19:37,13.5,4884,1.54,chat,3,3,256,134.9,53.7,7.41,8.83,ba1b011c0eebc076
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:19:37,13.5,4884,1.54,document,1,1,64,132.4,190.4,7.50,11.02,f1448d5f632ac290
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:19:37,13.5,4884,1.54,document,2,2,64,132.9,444.5,7.51,10.97,c73d2410354aa43f
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:19:37,13.5,4884,1.54,document,3,3,64,134.0,189.0,7.54,9.31,c73d2410354aa43f
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:19:37,13.5,4884,1.54,parallel,1,1,1024,431.0,,,,
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:19:37,13.5,4884,1.54,parallel,2,2,1024,415.6,,,,
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:19:37,13.5,4884,1.54,parallel,3,3,1024,427.7,,,,
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:27:33,12.3,4884,1.55,chat,1,6,256,134.9,14.7,7.42,8.39,23534c2694a0059c
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:27:33,12.3,4884,1.55,chat,2,7,256,136.4,50.4,7.34,8.22,23534c2694a0059c
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:27:33,12.3,4884,1.55,chat,3,8,256,136.5,51.2,7.34,8.12,61c1dc3e751485dc
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:27:33,12.3,4884,1.55,document,1,6,64,134.3,254.7,7.51,9.59,c73d2410354aa43f
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:27:33,12.3,4884,1.55,document,2,7,64,134.4,199.1,7.51,9.28,c73d2410354aa43f
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:27:33,12.3,4884,1.55,document,3,8,64,134.8,197.3,7.50,8.57,c73d2410354aa43f
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:27:33,12.3,4884,1.55,parallel,1,6,1024,433.5,,,,
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:27:33,12.3,4884,1.55,parallel,2,7,1024,432.9,,,,
+workstation1,RTX4080,local,plain,qwen2.5:7b,2027-01-02T03:27:33,12.3,4884,1.55,parallel,3,8,1024,427.6,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:40,15.6,1285,0.93,chat,1,1,256,461.9,8.6,2.16,2.75,304aa0a4f6da8e25
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:40,15.6,1285,0.93,chat,2,2,256,459.8,14.3,2.16,2.68,abc21245ebe4fb47
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:40,15.6,1285,0.93,chat,3,3,256,460.0,13.7,2.16,2.68,ce182da00abcf5e6
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:40,15.6,1285,0.93,document,1,1,64,453.3,70.4,2.22,2.76,cf95bfd79e0976a7
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:40,15.6,1285,0.93,document,2,2,64,448.6,81.6,2.23,3.39,4224eb9b27f084d2
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:40,15.6,1285,0.93,document,3,3,64,447.5,76.4,2.23,3.32,3160b05dc6bd306c
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:40,15.6,1285,0.93,parallel,1,1,963,1015.0,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:40,15.6,1285,0.93,parallel,2,2,890,785.7,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:40,15.6,1285,0.93,parallel,3,3,1024,1376.3,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:51,11.5,1285,0.93,chat,1,6,256,457.4,8.2,2.16,2.79,586c07ecc29dee10
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:51,11.5,1285,0.93,chat,2,7,256,456.4,14.6,2.17,4.29,dc74b30eb11a849a
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:51,11.5,1285,0.93,chat,3,8,256,459.8,16.9,2.17,2.42,5662582ec5eb1fff
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:51,11.5,1285,0.93,document,1,6,64,447.2,71.7,2.24,4.45,3160b05dc6bd306c
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:51,11.5,1285,0.93,document,2,7,64,441.6,100.1,2.26,4.81,509a2f0ac5636721
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:51,11.5,1285,0.93,document,3,8,64,442.8,102.2,2.26,2.96,4224eb9b27f084d2
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:51,11.5,1285,0.93,parallel,1,6,889,1223.2,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:51,11.5,1285,0.93,parallel,2,7,889,1221.1,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:25:51,11.5,1285,0.93,parallel,3,8,868,1123.9,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:38,11.7,1285,0.93,chat,1,11,256,467.8,9.6,2.14,2.42,c0ad994202e45162
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:38,11.7,1285,0.93,chat,2,12,256,463.6,14.6,2.16,2.47,9656f903c1e0563a
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:38,11.7,1285,0.93,chat,3,13,256,455.6,16.7,2.20,4.33,5b719d1afc72301d
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:38,11.7,1285,0.93,document,1,11,64,442.2,63.5,2.28,4.50,b747be513e0c8feb
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:38,11.7,1285,0.93,document,2,12,64,451.3,71.1,2.23,2.46,830e366af07a4e8c
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:38,11.7,1285,0.93,document,3,13,64,449.1,69.9,2.24,4.45,509a2f0ac5636721
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:38,11.7,1285,0.93,parallel,1,11,1024,1370.8,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:38,11.7,1285,0.93,parallel,2,12,889,1240.2,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:33:38,11.7,1285,0.93,parallel,3,13,1024,1314.6,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:21:21,12.1,4884,1.46,chat,1,1,256,140.5,13.8,7.12,7.54,6254586555dfdc75
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:21:21,12.1,4884,1.46,chat,2,2,256,140.9,26.1,7.10,8.25,1eb85e41add6fb85
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:21:21,12.1,4884,1.46,chat,3,3,256,141.3,25.3,7.09,7.43,ba1b011c0eebc076
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:21:21,12.1,4884,1.46,document,1,1,64,139.2,202.3,7.27,8.09,f1448d5f632ac290
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:21:21,12.1,4884,1.46,document,2,2,64,139.2,189.2,7.27,7.93,c73d2410354aa43f
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:21:21,12.1,4884,1.46,document,3,3,64,139.3,182.7,7.27,7.66,c73d2410354aa43f
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:21:21,12.1,4884,1.46,parallel,1,1,1024,468.5,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:21:21,12.1,4884,1.46,parallel,2,2,1024,478.5,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:21:21,12.1,4884,1.46,parallel,3,3,1024,478.4,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:29:15,11.7,4884,1.44,chat,1,6,256,141.8,15.7,7.06,7.46,23534c2694a0059c
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:29:15,11.7,4884,1.44,chat,2,7,256,141.4,25.8,7.09,7.46,23534c2694a0059c
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:29:15,11.7,4884,1.44,chat,3,8,256,140.6,28.1,7.09,7.50,61c1dc3e751485dc
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:29:15,11.7,4884,1.44,document,1,6,64,139.0,184.2,7.27,7.89,c73d2410354aa43f
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:29:15,11.7,4884,1.44,document,2,7,64,139.3,181.9,7.26,7.75,c73d2410354aa43f
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:29:15,11.7,4884,1.44,document,3,8,64,139.2,181.7,7.27,7.64,c73d2410354aa43f
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:29:15,11.7,4884,1.44,parallel,1,6,1024,469.5,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:29:15,11.7,4884,1.44,parallel,2,7,1024,476.7,,,,
+workstation1,RTX4080,native,gpu sampling,qwen2.5:7b,2027-01-02T03:29:15,11.7,4884,1.44,parallel,3,8,1024,475.4,,,,
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:17:41,22.1,1285,0.95,chat,1,1,256,449.8,8.0,2.21,2.84,304aa0a4f6da8e25
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:17:41,22.1,1285,0.95,chat,2,2,256,445.8,16.5,2.23,2.92,abc21245ebe4fb47
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:17:41,22.1,1285,0.95,chat,3,3,256,447.8,13.4,2.23,2.55,ce182da00abcf5e6
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:17:41,22.1,1285,0.95,document,1,1,64,423.0,90.7,2.30,4.85,cf95bfd79e0976a7
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:17:41,22.1,1285,0.95,document,2,2,64,427.7,85.7,2.35,4.56,4224eb9b27f084d2
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:17:41,22.1,1285,0.95,document,3,3,64,435.4,76.8,2.32,4.52,3160b05dc6bd306c
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:17:41,22.1,1285,0.95,parallel,1,1,963,954.9,,,,
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:17:41,22.1,1285,0.95,parallel,2,2,890,1038.6,,,,
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:17:41,22.1,1285,0.95,parallel,3,3,890,1029.6,,,,
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:24:48,11.3,1285,0.92,chat,1,6,256,445.4,7.0,2.22,2.88,586c07ecc29dee10
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:24:48,11.3,1285,0.92,chat,2,7,256,444.1,15.8,2.24,2.85,dc74b30eb11a849a
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:24:48,11.3,1285,0.92,chat,3,8,256,441.9,13.2,2.24,2.86,5662582ec5eb1fff
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:24:48,11.3,1285,0.92,document,1,6,64,426.5,76.9,2.30,2.87,3160b05dc6bd306c
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:24:48,11.3,1285,0.92,document,2,7,64,428.4,69.8,2.31,2.85,509a2f0ac5636721
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:24:48,11.3,1285,0.92,document,3,8,64,424.0,92.8,2.31,2.85,4224eb9b27f084d2
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:24:48,11.3,1285,0.92,parallel,1,6,889,1052.7,,,,
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:24:48,11.3,1285,0.92,parallel,2,7,904,755.4,,,,
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:24:48,11.3,1285,0.92,parallel,3,8,890,726.0,,,,
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:33:30,11.6,1285,0.91,chat,1,11,256,439.9,8.2,2.21,3.95,c0ad994202e45162
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:33:30,11.6,1285,0.91,chat,2,12,256,448.3,17.4,2.23,2.66,9656f903c1e0563a
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:33:30,11.6,1285,0.91,chat,3,13,256,433.3,15.2,2.29,4.48,5b719d1afc72301d
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:33:30,11.6,1285,0.91,document,1,11,64,419.9,66.9,2.30,5.79,b747be513e0c8feb
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:33:30,11.6,1285,0.91,document,2,12,64,425.2,86.4,2.30,3.62,830e366af07a4e8c
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:33:30,11.6,1285,0.91,document,3,13,64,412.9,83.2,2.32,4.14,509a2f0ac5636721
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:33:30,11.6,1285,0.91,parallel,1,11,889,1074.6,,,,
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:33:30,11.6,1285,0.91,parallel,2,12,889,716.6,,,,
+workstation1,RTX4080,native,plain,qwen2.5:1.5b,2027-01-02T03:33:30,11.6,1285,0.91,parallel,3,13,1024,1124.5,,,,
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:19:19,13.8,4884,1.45,chat,1,1,256,140.1,12.4,7.15,8.01,6254586555dfdc75
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:19:19,13.8,4884,1.45,chat,2,2,256,140.0,25.3,7.16,7.52,1eb85e41add6fb85
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:19:19,13.8,4884,1.45,chat,3,3,256,139.8,24.6,7.16,7.87,ba1b011c0eebc076
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:19:19,13.8,4884,1.45,document,1,1,64,137.9,191.4,7.35,7.90,f1448d5f632ac290
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:19:19,13.8,4884,1.45,document,2,2,64,138.1,225.2,7.34,7.38,c73d2410354aa43f
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:19:19,13.8,4884,1.45,document,3,3,64,138.1,179.1,7.34,7.87,c73d2410354aa43f
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:19:19,13.8,4884,1.45,parallel,1,1,1024,457.4,,,,
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:19:19,13.8,4884,1.45,parallel,2,2,1024,460.7,,,,
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:19:19,13.8,4884,1.45,parallel,3,3,1024,460.8,,,,
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:27:15,12.0,4884,1.41,chat,1,6,256,140.2,15.4,7.14,7.55,23534c2694a0059c
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:27:15,12.0,4884,1.41,chat,2,7,256,139.8,24.9,7.17,7.55,23534c2694a0059c
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:27:15,12.0,4884,1.41,chat,3,8,256,139.3,24.2,7.16,8.42,61c1dc3e751485dc
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:27:15,12.0,4884,1.41,document,1,6,64,135.7,180.6,7.37,12.58,c73d2410354aa43f
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:27:15,12.0,4884,1.41,document,2,7,64,137.8,203.5,7.35,7.71,c73d2410354aa43f
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:27:15,12.0,4884,1.41,document,3,8,64,137.9,178.6,7.35,7.98,c73d2410354aa43f
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:27:15,12.0,4884,1.41,parallel,1,6,1024,458.4,,,,
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:27:15,12.0,4884,1.41,parallel,2,7,1024,448.8,,,,
+workstation1,RTX4080,native,plain,qwen2.5:7b,2027-01-02T03:27:15,12.0,4884,1.41,parallel,3,8,1024,460.5,,,,
+workstation2,none,cpu,plain,qwen2.5:1.5b,2027-01-02T02:38:09,,0,0.77,chat,1,1,256,54.9,33.5,18.25,19.09,939a90f1180bfbdf
+workstation2,none,cpu,plain,qwen2.5:1.5b,2027-01-02T02:38:09,,0,0.77,chat,2,2,256,54.4,37.7,18.40,19.44,49c2ffc61689e6de
+workstation2,none,cpu,plain,qwen2.5:1.5b,2027-01-02T02:38:09,,0,0.77,chat,3,3,256,54.4,36.8,18.39,19.43,626f31233384fe5f
+workstation2,none,cpu,plain,qwen2.5:1.5b,2027-01-02T02:38:09,,0,0.77,document,1,1,64,50.6,1369.6,20.06,20.66,830e366af07a4e8c
+workstation2,none,cpu,plain,qwen2.5:1.5b,2027-01-02T02:38:09,,0,0.77,document,2,2,64,50.5,1375.7,20.07,20.70,b2895fed8cc5d3c5
+workstation2,none,cpu,plain,qwen2.5:1.5b,2027-01-02T02:38:09,,0,0.77,document,3,3,64,50.6,1372.5,20.07,20.40,971a57ba1444707d
+workstation2,none,cpu,plain,qwen2.5:1.5b,2027-01-02T02:38:09,,0,0.77,parallel,1,1,1024,182.5,,,,
+workstation2,none,cpu,plain,qwen2.5:1.5b,2027-01-02T02:38:09,,0,0.77,parallel,2,2,867,104.1,,,,
+workstation2,none,cpu,plain,qwen2.5:1.5b,2027-01-02T02:38:09,,0,0.77,parallel,3,3,880,108.7,,,,
+workstation2,none,cpu,plain,qwen2.5:7b,2027-01-02T02:38:56,,0,2.53,chat,1,1,256,12.8,128.3,78.15,80.98,9077e6d82236c844
+workstation2,none,cpu,plain,qwen2.5:7b,2027-01-02T02:38:56,,0,2.53,chat,2,2,256,12.8,124.6,78.07,80.94,0e6a4cdb0a91f102
+workstation2,none,cpu,plain,qwen2.5:7b,2027-01-02T02:38:56,,0,2.53,chat,3,3,256,12.8,126.7,78.13,80.62,884548470a32d0a8
+workstation2,none,cpu,plain,qwen2.5:7b,2027-01-02T02:38:56,,0,2.53,document,1,1,64,12.6,5815.7,80.84,82.11,e03c07e725e61cb8
+workstation2,none,cpu,plain,qwen2.5:7b,2027-01-02T02:38:56,,0,2.53,document,2,2,64,12.5,5899.0,80.86,81.79,d546cdd523d51ce0
+workstation2,none,cpu,plain,qwen2.5:7b,2027-01-02T02:38:56,,0,2.53,document,3,3,64,12.6,5902.9,80.81,82.92,c73d2410354aa43f
+workstation2,none,cpu,plain,qwen2.5:7b,2027-01-02T02:38:56,,0,2.53,parallel,1,1,1024,46.7,,,,
+workstation2,none,cpu,plain,qwen2.5:7b,2027-01-02T02:38:56,,0,2.53,parallel,2,2,1024,46.8,,,,
+workstation2,none,cpu,plain,qwen2.5:7b,2027-01-02T02:38:56,,0,2.53,parallel,3,3,1024,46.8,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:56,0.0,1285,10.05,chat,1,1,256,292.4,46.6,3.22,7.93,304aa0a4f6da8e25
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:56,0.0,1285,10.05,chat,2,2,256,289.1,391.7,3.24,8.52,abc21245ebe4fb47
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:56,0.0,1285,10.05,chat,3,3,256,280.0,389.7,3.24,7.98,ce182da00abcf5e6
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:56,0.0,1285,10.05,document,1,1,64,288.1,245.6,3.30,9.82,cf95bfd79e0976a7
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:56,0.0,1285,10.05,document,2,2,64,285.7,226.4,3.29,9.21,4224eb9b27f084d2
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:56,0.0,1285,10.05,document,3,3,64,281.5,220.1,3.29,9.16,3160b05dc6bd306c
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:56,0.0,1285,10.05,parallel,1,1,963,425.6,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:56,0.0,1285,10.05,parallel,2,2,968,416.0,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:18:56,0.0,1285,10.05,parallel,3,3,890,443.2,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:26:50,0.2,1285,9.80,chat,1,6,256,276.7,46.7,3.21,8.38,586c07ecc29dee10
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:26:50,0.2,1285,9.80,chat,2,7,256,279.5,390.2,3.23,7.98,dc74b30eb11a849a
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:26:50,0.2,1285,9.80,chat,3,8,256,275.2,389.7,3.21,7.88,5662582ec5eb1fff
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:26:50,0.2,1285,9.80,document,1,6,64,286.3,251.6,3.29,9.37,3160b05dc6bd306c
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:26:50,0.2,1285,9.80,document,2,7,64,283.2,220.1,3.29,9.19,509a2f0ac5636721
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:26:50,0.2,1285,9.80,document,3,8,64,274.7,222.7,3.28,9.17,4224eb9b27f084d2
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:26:50,0.2,1285,9.80,parallel,1,6,890,242.2,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:26:50,0.2,1285,9.80,parallel,2,7,890,446.0,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:1.5b,2027-01-02T03:26:50,0.2,1285,9.80,parallel,3,8,890,250.9,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.0,4884,38.86,chat,1,1,256,119.2,67.5,8.28,11.24,6254586555dfdc75
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.0,4884,38.86,chat,2,2,256,118.2,755.3,8.26,11.07,1eb85e41add6fb85
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.0,4884,38.86,chat,3,3,256,118.3,757.1,8.26,11.21,ba1b011c0eebc076
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.0,4884,38.86,document,1,1,64,118.8,502.4,8.43,12.15,f1448d5f632ac290
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.0,4884,38.86,document,2,2,64,114.8,461.4,8.43,13.37,c73d2410354aa43f
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.0,4884,38.86,document,3,3,64,117.5,464.0,8.43,12.16,c73d2410354aa43f
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.0,4884,38.86,parallel,1,1,1024,251.5,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.0,4884,38.86,parallel,2,2,1024,267.0,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:21:58,0.0,4884,38.86,parallel,3,3,1024,265.0,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:29:50,0.4,4884,38.87,chat,1,6,256,118.2,64.5,8.24,11.88,23534c2694a0059c
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:29:50,0.4,4884,38.87,chat,2,7,256,118.8,756.2,8.26,10.89,23534c2694a0059c
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:29:50,0.4,4884,38.87,chat,3,8,256,118.7,756.9,8.26,11.20,61c1dc3e751485dc
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:29:50,0.4,4884,38.87,document,1,6,64,117.2,503.9,8.45,12.21,c73d2410354aa43f
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:29:50,0.4,4884,38.87,document,2,7,64,118.0,463.9,8.43,13.91,c73d2410354aa43f
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:29:50,0.4,4884,38.87,document,3,8,64,113.1,461.5,8.44,12.76,c73d2410354aa43f
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:29:50,0.4,4884,38.87,parallel,1,6,1024,246.0,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:29:50,0.4,4884,38.87,parallel,2,7,1024,259.7,,,,
+workstation2,RTX4080,lan,gpu sampling,qwen2.5:7b,2027-01-02T03:29:50,0.4,4884,38.87,parallel,3,8,1024,264.8,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:17:57,0.0,1285,9.80,chat,1,1,256,116.6,50.3,8.48,13.14,304aa0a4f6da8e25
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:17:57,0.0,1285,9.80,chat,2,2,256,116.7,394.5,8.48,13.09,abc21245ebe4fb47
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:17:57,0.0,1285,9.80,chat,3,3,256,116.9,394.1,8.48,13.12,ce182da00abcf5e6
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:17:57,0.0,1285,9.80,document,1,1,64,115.4,262.8,8.54,14.33,cf95bfd79e0976a7
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:17:57,0.0,1285,9.80,document,2,2,64,116.4,229.0,8.56,14.33,4224eb9b27f084d2
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:17:57,0.0,1285,9.80,document,3,3,64,116.3,228.1,8.56,14.45,3160b05dc6bd306c
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:17:57,0.0,1285,9.80,parallel,1,1,963,136.5,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:17:57,0.0,1285,9.80,parallel,2,2,973,128.4,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:17:57,0.0,1285,9.80,parallel,3,3,1024,140.5,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:25:04,0.3,1285,9.80,chat,1,6,256,116.4,50.0,8.46,13.25,586c07ecc29dee10
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:25:04,0.3,1285,9.80,chat,2,7,256,116.5,393.8,8.49,13.18,dc74b30eb11a849a
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:25:04,0.3,1285,9.80,chat,3,8,256,116.7,395.4,8.49,13.28,5662582ec5eb1fff
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:25:04,0.3,1285,9.80,document,1,6,64,116.2,260.3,8.57,14.86,3160b05dc6bd306c
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:25:04,0.3,1285,9.80,document,2,7,64,115.0,227.3,8.56,14.34,509a2f0ac5636721
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:25:04,0.3,1285,9.80,document,3,8,64,115.6,227.8,8.54,14.33,4224eb9b27f084d2
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:25:04,0.3,1285,9.80,parallel,1,6,889,105.1,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:25:04,0.3,1285,9.80,parallel,2,7,889,110.7,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:1.5b,2027-01-02T03:25:04,0.3,1285,9.80,parallel,3,8,890,104.2,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:19:55,0.1,4884,39.11,chat,1,1,256,73.8,69.1,13.41,15.69,6254586555dfdc75
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:19:55,0.1,4884,39.11,chat,2,2,256,73.9,758.6,13.44,16.08,1eb85e41add6fb85
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:19:55,0.1,4884,39.11,chat,3,3,256,73.8,760.9,13.44,16.33,ba1b011c0eebc076
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:19:55,0.1,4884,39.11,document,1,1,64,73.7,511.5,13.61,17.78,f1448d5f632ac290
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:19:55,0.1,4884,39.11,document,2,2,64,73.7,467.1,13.61,17.23,c73d2410354aa43f
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:19:55,0.1,4884,39.11,document,3,3,64,73.2,465.1,13.62,18.57,c73d2410354aa43f
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:19:55,0.1,4884,39.11,parallel,1,1,1024,111.4,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:19:55,0.1,4884,39.11,parallel,2,2,1024,114.1,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:19:55,0.1,4884,39.11,parallel,3,3,1024,114.5,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:27:51,0.1,4884,38.63,chat,1,6,256,74.3,67.3,13.40,16.45,23534c2694a0059c
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:27:51,0.1,4884,38.63,chat,2,7,256,73.9,761.5,13.43,16.43,23534c2694a0059c
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:27:51,0.1,4884,38.63,chat,3,8,256,73.8,760.7,13.43,16.41,61c1dc3e751485dc
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:27:51,0.1,4884,38.63,document,1,6,64,73.7,508.7,13.63,17.91,c73d2410354aa43f
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:27:51,0.1,4884,38.63,document,2,7,64,73.8,466.8,13.63,17.31,c73d2410354aa43f
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:27:51,0.1,4884,38.63,document,3,8,64,73.8,465.8,13.61,18.26,c73d2410354aa43f
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:27:51,0.1,4884,38.63,parallel,1,6,1024,111.3,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:27:51,0.1,4884,38.63,parallel,2,7,1024,114.5,,,,
+workstation2,RTX4080,lan,plain,qwen2.5:7b,2027-01-02T03:27:51,0.1,4884,38.63,parallel,3,8,1024,114.0,,,,
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:12,0.4,1222,1.28,chat,1,1,256,524.6,8.1,1.85,2.20,f577bec107281df9
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:12,0.4,1222,1.28,chat,2,2,256,532.5,25.1,1.85,2.19,065d9c2126487826
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:12,0.4,1222,1.28,chat,3,3,256,529.8,24.4,1.85,2.24,902137676f53261d
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:12,0.4,1222,1.28,document,1,1,64,514.8,44.5,1.88,7.46,15b4dd15f67bd76b
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:12,0.4,1222,1.28,document,2,2,64,519.7,42.4,1.87,6.55,d3210aacffd27f99
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:12,0.4,1222,1.28,document,3,3,64,488.5,42.0,1.94,10.42,3da3e0ec3d3cfe1d
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:12,0.4,1222,1.28,parallel,1,1,956,1119.1,,,,
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:12,0.4,1222,1.28,parallel,2,2,890,1159.4,,,,
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:12,0.4,1222,1.28,parallel,3,3,890,850.5,,,,
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:03,0.2,1222,1.03,chat,1,6,256,529.5,7.7,1.86,2.36,e5caa482a0c597a5
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:03,0.2,1222,1.03,chat,2,7,256,528.6,24.5,1.86,2.22,3d52d58996c2c278
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:03,0.2,1222,1.03,chat,3,8,256,529.7,24.1,1.86,2.20,62b83c6d5809118b
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:03,0.2,1222,1.03,document,1,6,64,514.3,45.2,1.89,6.61,0c019d1d63e4233a
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:03,0.2,1222,1.03,document,2,7,64,517.4,41.7,1.88,6.42,d3210aacffd27f99
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:03,0.2,1222,1.03,document,3,8,64,517.1,42.5,1.88,6.49,a81a95cd0ffb13f0
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:03,0.2,1222,1.03,parallel,1,6,1024,1200.0,,,,
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:03,0.2,1222,1.03,parallel,2,7,889,838.6,,,,
+workstation2,RTXPRO6000,local,gpu sampling,qwen2.5:1.5b,2027-01-02T03:32:03,0.2,1222,1.03,parallel,3,8,889,842.5,,,,
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:23:08,0.1,1222,1.02,chat,1,1,256,506.5,7.0,1.93,2.39,f577bec107281df9
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:23:08,0.1,1222,1.02,chat,2,2,256,509.8,24.6,1.93,2.38,065d9c2126487826
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:23:08,0.1,1222,1.02,chat,3,3,256,507.2,24.0,1.93,2.55,902137676f53261d
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:23:08,0.1,1222,1.02,document,1,1,64,499.8,44.6,1.95,6.73,15b4dd15f67bd76b
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:23:08,0.1,1222,1.02,document,2,2,64,501.4,42.9,1.94,6.43,d3210aacffd27f99
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:23:08,0.1,1222,1.02,document,3,3,64,492.1,43.3,1.96,7.91,3da3e0ec3d3cfe1d
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:23:08,0.1,1222,1.02,parallel,1,1,1007,891.8,,,,
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:23:08,0.1,1222,1.02,parallel,2,2,890,795.6,,,,
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:23:08,0.1,1222,1.02,parallel,3,3,889,1057.7,,,,
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:31:00,0.2,1222,1.02,chat,1,6,256,511.8,7.4,1.92,2.43,e5caa482a0c597a5
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:31:00,0.2,1222,1.02,chat,2,7,256,511.0,24.1,1.92,2.37,3d52d58996c2c278
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:31:00,0.2,1222,1.02,chat,3,8,256,510.6,24.0,1.92,2.46,62b83c6d5809118b
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:31:00,0.2,1222,1.02,document,1,6,64,500.5,43.2,1.95,6.43,0c019d1d63e4233a
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:31:00,0.2,1222,1.02,document,2,7,64,501.5,42.0,1.94,6.39,d3210aacffd27f99
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:31:00,0.2,1222,1.02,document,3,8,64,502.4,41.8,1.94,6.44,a81a95cd0ffb13f0
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:31:00,0.2,1222,1.02,parallel,1,6,889,1017.3,,,,
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:31:00,0.2,1222,1.02,parallel,2,7,889,772.6,,,,
+workstation2,RTXPRO6000,local,plain,qwen2.5:1.5b,2027-01-02T03:31:00,0.2,1222,1.02,parallel,3,8,889,790.6,,,,
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:04,0.2,1222,1.44,chat,1,1,256,567.3,6.7,1.76,2.03,f577bec107281df9
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:04,0.2,1222,1.44,chat,2,2,256,564.3,14.1,1.77,2.05,065d9c2126487826
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:04,0.2,1222,1.44,chat,3,3,256,565.7,12.9,1.77,2.02,902137676f53261d
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:04,0.2,1222,1.44,document,1,1,64,549.1,38.7,1.80,4.37,15b4dd15f67bd76b
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:04,0.2,1222,1.44,document,2,2,64,564.3,38.3,1.79,2.05,d3210aacffd27f99
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:04,0.2,1222,1.44,document,3,3,64,564.3,38.1,1.79,2.03,3da3e0ec3d3cfe1d
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:04,0.2,1222,1.44,parallel,1,1,972,985.0,,,,
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:04,0.2,1222,1.44,parallel,2,2,890,956.5,,,,
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:24:04,0.2,1222,1.44,parallel,3,3,889,1270.8,,,,
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:31:56,0.2,1222,0.91,chat,1,6,256,568.9,7.3,1.76,2.03,e5caa482a0c597a5
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:31:56,0.2,1222,0.91,chat,2,7,256,564.3,14.0,1.77,2.09,3d52d58996c2c278
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:31:56,0.2,1222,0.91,chat,3,8,256,565.4,13.4,1.77,2.00,62b83c6d5809118b
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:31:56,0.2,1222,0.91,document,1,6,64,562.5,39.0,1.80,2.08,0c019d1d63e4233a
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:31:56,0.2,1222,0.91,document,2,7,64,564.0,38.9,1.79,2.03,d3210aacffd27f99
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:31:56,0.2,1222,0.91,document,3,8,64,563.2,37.5,1.79,2.05,a81a95cd0ffb13f0
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:31:56,0.2,1222,0.91,parallel,1,6,889,1295.5,,,,
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:31:56,0.2,1222,0.91,parallel,2,7,890,952.7,,,,
+workstation2,RTXPRO6000,native,gpu sampling,qwen2.5:1.5b,2027-01-02T03:31:56,0.2,1222,0.91,parallel,3,8,889,951.3,,,,
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:23:01,0.0,1222,0.90,chat,1,1,256,553.6,5.7,1.81,2.04,f577bec107281df9
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:23:01,0.0,1222,0.90,chat,2,2,256,551.4,12.9,1.82,2.10,065d9c2126487826
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:23:01,0.0,1222,0.90,chat,3,3,256,552.1,13.2,1.81,2.05,902137676f53261d
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:23:01,0.0,1222,0.90,document,1,1,64,551.1,39.0,1.83,2.12,15b4dd15f67bd76b
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:23:01,0.0,1222,0.90,document,2,2,64,551.0,37.0,1.83,2.09,d3210aacffd27f99
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:23:01,0.0,1222,0.90,document,3,3,64,551.0,37.7,1.83,2.17,3da3e0ec3d3cfe1d
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:23:01,0.0,1222,0.90,parallel,1,1,873,862.5,,,,
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:23:01,0.0,1222,0.90,parallel,2,2,966,1281.0,,,,
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:23:01,0.0,1222,0.90,parallel,3,3,889,895.4,,,,
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:30:54,0.1,1222,0.90,chat,1,6,256,553.9,6.7,1.81,2.04,e5caa482a0c597a5
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:30:54,0.1,1222,0.90,chat,2,7,256,552.5,12.8,1.81,2.05,3d52d58996c2c278
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:30:54,0.1,1222,0.90,chat,3,8,256,552.3,12.8,1.81,2.06,62b83c6d5809118b
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:30:54,0.1,1222,0.90,document,1,6,64,551.1,37.9,1.83,2.11,0c019d1d63e4233a
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:30:54,0.1,1222,0.90,document,2,7,64,552.0,38.1,1.83,2.09,d3210aacffd27f99
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:30:54,0.1,1222,0.90,document,3,8,64,548.8,37.1,1.83,2.36,a81a95cd0ffb13f0
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:30:54,0.1,1222,0.90,parallel,1,6,889,1166.2,,,,
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:30:54,0.1,1222,0.90,parallel,2,7,890,895.5,,,,
+workstation2,RTXPRO6000,native,plain,qwen2.5:1.5b,2027-01-02T03:30:54,0.1,1222,0.90,parallel,3,8,891,1197.3,,,,

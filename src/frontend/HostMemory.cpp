@@ -7,6 +7,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -223,17 +224,44 @@ int host_memory::AllocateManaged(void **pointer, size_t size, unsigned flags) {
     return error;
 }
 
-void host_memory::TranslateParameters(char *parameters, size_t size) {
+namespace {
+bool pinned(const char *word) {
+    void *value;
+    memcpy(&value, word, sizeof(value));
+    AddressSpace::Range range;
+    return value != nullptr && AddressSpace::Find(value, &range) && range.kind == AddressSpace::Kind::PinnedHost;
+}
+/** A word of a structure, or of parameters packed by the program, that looks like an address of pinned memory. */
+void unknown(const char *parameters, size_t begin, size_t end) {
+    static std::atomic<bool> warned{false};
+    if (warned) return;
+    for (size_t i = begin; i + sizeof(void *) <= end; i += sizeof(void *))
+        if (pinned(parameters + i) && !warned.exchange(true)) {
+            Frontend::Warn("a kernel parameter that is not a pointer holds a value in the range of pinned memory: "
+                           "it is passed as it is, and if it is an address the kernel cannot use it");
+            return;
+        }
+}
+}  // namespace
+
+void host_memory::TranslateParameters(char *parameters, const std::vector<std::uint32_t> &offsets,
+                                      const std::vector<std::uint32_t> &sizes) {
     if (!AddressSpace::HasPinned()) return;
-    for (size_t i = 0; i + sizeof(void *) <= size; i += sizeof(void *)) {
-        void *value;
-        memcpy(&value, parameters + i, sizeof(value));
-        AddressSpace::Range range;
-        if (value == nullptr || !AddressSpace::Find(value, &range) || range.kind != AddressSpace::Kind::PinnedHost)
+    for (size_t i = 0; i < offsets.size() && i < sizes.size(); i++) {
+        char *word = parameters + offsets[i];
+        if (sizes[i] != sizeof(void *)) {
+            unknown(parameters, offsets[i], offsets[i] + sizes[i]);
             continue;
-        void *device = nullptr;
-        if (DevicePointer(&device, value) == kSuccess) memcpy(parameters + i, &device, sizeof(device));
+        }
+        if (!pinned(word)) continue;
+        void *value, *device = nullptr;
+        memcpy(&value, word, sizeof(value));
+        if (DevicePointer(&device, value) == kSuccess) memcpy(word, &device, sizeof(device));
     }
+}
+
+void host_memory::TranslateParameters(char *parameters, size_t size) {
+    if (AddressSpace::HasPinned()) unknown(parameters, 0, size);
 }
 
 int host_memory::ExportShared(int *descriptor, std::uint64_t object, bool pool, unsigned long long flags) {

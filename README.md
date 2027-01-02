@@ -9,6 +9,7 @@ The GPU Virtualization Service (GVirtuS) presented in this work tries to fill th
 ![Architecture](docs/figures/architecture.svg)
 
 * **Unmodified programs**: CUDA applications, PyTorch and TensorFlow run on a GPU that is on another machine.
+* **Large language models**: [Ollama on a remote GPU](examples/ollama/README.md), measured against the processor and the native GPU, on a cluster, on workstations and from a Mac.
 * **All the CUDA libraries**: runtime, driver, NVML, cuBLAS, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP, nvJPEG. The wrappers are generated from the installed toolkit; tested with CUDA 12.0, 12.8, 13.2 and 13.5. See [what is covered, and what is not](docs/cuda-coverage.md).
 * **Everywhere**: cluster nodes, containers and virtual machines without access to the GPU, ARM64 single-board computers, macOS.
 * **Sharing**: many clients on one GPU, each isolated in a process of its own.

@@ -307,7 +307,7 @@ void pack(Call &call, const Layout &layout, void **args) {
     char *destination = call.Bytes(layout.total);
     for (size_t i = 0; i < layout.sizes.size(); i++)
         memcpy(destination + layout.offsets[i], args[i], layout.sizes[i]);
-    host_memory::TranslateParameters(destination, layout.total);
+    host_memory::TranslateParameters(destination, layout.offsets, layout.sizes);
 }
 }  // namespace gvirtus::cudart
 
@@ -480,6 +480,25 @@ OVERRIDE(cudaError_t, cudaSetDevice, int device) {
         Frontend::CurrentContext() = Frontend::UnknownContext();
     }
     return error;
+}
+
+// ---------------------------------------------------------------------------
+// Device memory: never at an address that the client uses too (see AllocateDevice)
+// ---------------------------------------------------------------------------
+OVERRIDE(cudaError_t, cudaMalloc, void **pointer, size_t size) {
+    const auto allocate = [size](void **p) {
+        Call call("cudaMalloc");
+        call.InOut(p, sizeof(*p));
+        call.Value(size);
+        call.Invoke();
+        return call.RuntimeStatus(kErrors);
+    };
+    const auto release = [](void *p) {
+        Call call("cudaFree");
+        call.Opaque(p);
+        call.Invoke();
+    };
+    return static_cast<cudaError_t>(gvirtus::frontend::AllocateDevice(pointer, size, allocate, release));
 }
 
 // ---------------------------------------------------------------------------

@@ -36,11 +36,13 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/sparse_host_memory.cpp` | a solver with all its arrays in host memory, changed by the program between two uses of the same cuSPARSE objects |
 | `tests/acceptance/cudnn_host_memory.cpp` | fused operations, graphs and captured functions of cuDNN with every array in host memory |
 | `tests/acceptance/captured_host_memory.cpp` | functions of cuBLAS, cuBLASLt, cuSPARSE, cuSOLVER and NPP on a captured stream, with every array in host memory |
+| `tests/acceptance/registered_heap.cpp` | registered blocks that share pages with the rest of the heap, which the program uses in the meantime |
 | `tests/acceptance/host_callbacks.cpp` | functions, files and memory of the program that libraries use: loggers, CPU routines, allocators, results of NPP |
 | `tests/acceptance/shared_memory_io.cu` | files and sockets on memory shared with the GPU |
 | `tests/acceptance/unified_memory.cu` | managed, pinned and registered memory used in turn by the program, by its threads, by kernels and by libraries |
 | `tests/acceptance/ancillary_libraries.cpp` | compilers, linkers, cuFFTW, cuSOLVER-Mg, NVTX, cuFile and, with `-DWITH_NVBLAS`, NVBLAS |
 | `tests/acceptance/frontend_only/portable_client.c` | clients without toolkit: ARM64, macOS |
+| `tests/acceptance/device_reset.cpp` | large copies before and after the program releases all that it had on the GPU |
 | `tests/acceptance/concurrent_copies.cu` | copies of every size by several threads at once, each with its content verified |
 | `tests/acceptance/protocol_faults.py` | the same program while processes are killed or stopped, strangers connect, one connection is cut, and the network disappears |
 | `tests/benchmarks/overhead.cu` | latency, bandwidth, a computation |

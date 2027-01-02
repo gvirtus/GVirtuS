@@ -17,6 +17,9 @@ the one of the native execution.** Speed comes second, coverage third.
 | `src/backend`, `include/gvirtus/backend` | server: `Backend` listens, `Session` serves one client process, `Arguments` decodes |
 | `src/communicators` | TCP, RDMA, UCX, security (TLS 1.3) |
 | `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
+| `include/gvirtus/communicators/Pack.h` | lossless packing of the parts of large copies |
+| `examples/applications` | CUDASW++, LAMMPS and GPU-BLAST: how to build them, measure them and check their results |
+| `examples/ollama` | language models with Ollama on the processor, on a native GPU and through GVirtuS: scripts, measures, charts |
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake, described in `docs/protocol.md` |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
@@ -55,8 +58,9 @@ overrides is not finished until these pass:
   `cudnn_host_memory.cpp` and `captured_host_memory.cpp` of `tests/acceptance`, if you touched graphs, functions of the
   program that the server runs, host memory, or the objects of cuSPARSE and cuDNN: the output
   must be the native one;
+* `device_reset.cpp`, if you touched the copies of the server, or what releases a context;
 * `unified_memory.cu`, if you touched `AddressSpace`, `HostMemory`, `Call` or `SystemCalls`, several
-  times: it looks for races between threads. `ancillary_libraries.cpp`, if you touched cuFFTW, NVBLAS
+  times: it looks for races between threads; and `registered_heap.cpp`. `ancillary_libraries.cpp`, if you touched cuFFTW, NVBLAS
   or what the libraries of the toolkit call;
 * `protocol_faults.py`, on each transport you can, if you touched `Frontend`, `Lanes`, `Transfer`, `Session` or a
   communicator; its test `vanished` runs alone and takes three minutes;
@@ -87,6 +91,9 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   [docs/protocol.md](docs/protocol.md).
 * **`Post` is for calls whose result nobody needs now.** A call that returns a value,
   or whose failure the program handles at once, must use `Invoke`.
+* **What the server allocates dies with the context.** A function that releases one must be in the list of `Session.cpp`
+  that changes the generation of the blocks: `cudaThreadExit` does it too.
+* **A benchmark with constant content measures packing, not the network.** Use random bytes, or real data, and say which.
 * **A block of the ring is free only when the GPU has finished with it**, also after an asynchronous copy, and the
   lanes write into the free ones as soon as `Transfer::Begin` is called.
 * **A wait must end.** A new one needs an answer to: what if the other side is dead?
@@ -103,6 +110,10 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   registered with an adapter. Libraries such as UCX have threads of their own, which call `read` and
   the like: these go through `SystemCalls.cpp`, and must not wait for a lock held during a
   transfer (`Extents` in `AddressSpace.cpp`).
+* **A page may hold the data of `malloc`.** Protect only pages that belong entirely to a block: otherwise `free`
+  faults with its lock taken, and the handler waits for ever.
+* **No `std::filesystem` in the client.** Programs bring a C++ library of their own, where its classes may have
+  another layout and the same names.
 * **A page becomes accessible only when its content is complete.** Otherwise another thread reads
   half of it, and its changes are lost. Write behind the protection (`Behind` in `AddressSpace.cpp`).
 * **A capture of a stream is fragile.** While one is in progress (`graph_memory::NoCapture()`
@@ -119,7 +130,8 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   never take its address, or the plugin does not load.
 * **An unsupported case returns an error and prints one warning.** It never returns
   success, and never guesses.
-* The client must build without CUDA libraries, on ARM64 and on macOS.
+* The client must build without CUDA libraries, on ARM64 and on macOS. It is loaded in programs made by any
+  compiler: it must not contain or export what changes between versions of GCC, such as `std::filesystem`.
 
 ## Security
 

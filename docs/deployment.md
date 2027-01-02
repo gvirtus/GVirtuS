@@ -18,7 +18,9 @@ export GVIRTUS_HOME=/opt/gvirtus && cmake -S . -B build -DGVIRTUS_CUDA_ROOT=/usr
 ```
 
 The result contains both sides and can be copied to the clients that have the same
-architecture.
+architecture. The build directory remembers `GVIRTUS_HOME`: later builds, and the
+configurations they start by themselves, install there even without the variable.
+Without it the first time, the default is `$HOME/GVirtuS`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -64,6 +66,7 @@ architecture.
 | `GVIRTUS_BACKEND` | `host:port`, in place of the address in the file |
 | `GVIRTUS_LOGLEVEL` | 0 (everything) to 60000 (nothing); 10000 is debug |
 | `GVIRTUS_LANES` | connections for a [large copy](data-flow.md#parallel-copies), at most 16; 0: none of them |
+| `GVIRTUS_PACK` | `0`: large copies are never [packed](data-flow.md#packing); `1`: also between programs of one computer |
 | `GVIRTUS_DUMP_STATS` | `1`: at the end, requests, bytes and seconds on the standard error |
 | `UCX_TLS`, `UCX_NET_DEVICES`, … | the settings of UCX, if it is used: which paths and adapters it may choose |
 | `GVIRTUS_SYNCHRONOUS` | `1`: every call waits, so that an error is reported by the call that caused it |
@@ -200,6 +203,18 @@ Three rules avoid surprises:
 
 The GPU must be one the package supports. Recent cuDNN has no kernels for Volta, for
 example, natively as well as remotely.
+
+## Ollama
+
+Ollama brings its CUDA libraries in `lib/ollama/cuda_v12`. Name that directory in `cuda_libraries` on the server, and
+start the service through GVirtuS:
+
+```bash
+OLLAMA_LLM_LIBRARY=cuda_v12 LLAMA_ARG_BACKEND_SAMPLING=1 gvirtus-run -b gpu-server:9999 ollama serve
+```
+
+The second variable lets the GPU choose the tokens: otherwise half a megabyte of scores travels for each token. The
+[example](../examples/ollama/README.md) has the scripts, a container for a Mac, and the measures.
 
 ## When something is wrong
 

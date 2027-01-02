@@ -1,0 +1,3 @@
+# Records of bench.py: collect.py makes data/runs.csv from them
+data/raw/
+__pycache__/
