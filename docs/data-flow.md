@@ -127,6 +127,14 @@ Where a small block shares a page with others, or up to 64 MB, only the bytes th
 changed are sent. Two threads can therefore use two blocks in the same page while kernels
 write other parts of it.
 
+A large registered block may begin or end in the middle of a page, whose other part belongs to
+another object of the program, or to the data of `malloc` itself. Protecting that page could stop
+`free`, and with it the handler of the fault, for ever. Only the pages that are entirely inside the block
+are protected; the two at the ends are compared with a copy, like small blocks.
+
+Pinned memory that the device has never used has no content to keep coherent. It is not sent when the program only
+waits, and a large copy from the device is received directly in it.
+
 A block is the unit of transfer: the first access moves all of it, where the driver would
 only move the pages that are touched. A program that reads one element of a large block after
 each kernel pays for the whole block: it should copy the element, or keep it in a block of

@@ -272,6 +272,18 @@ std::unique_ptr<Call> Call::Bulk(const void *target, const void *source, size_t 
                                  bool async, const void *stream) {
     constexpr size_t kLeast = 256 * 1024;
     static_assert(kLeast >= kDirectTransfer, "the content must be the end of the request");
+    if (size < kDirectTransfer) return nullptr;
+    // Results for memory that the device can access, but never saw.
+    AddressSpace::Range block, alias;
+    const bool shared = !shares_with_processes && graph_memory::NoCapture() && AddressSpace::IsDevice(source) &&
+                        AddressSpace::Find(target, &block) && block.kind == AddressSpace::Kind::PinnedHost &&
+                        block.remote != 0 && !AddressSpace::FindRemote(source, &alias);
+    if (shared) {
+        const ManagedMemory::Receiving receiving(target, size);
+        if (!receiving) return nullptr;
+        // Not by lanes: who has them may be waiting for the lock that this holds.
+        return Transfer(target, source, size, false, driver, per_thread, async, stream, false);
+    }
     if (size < kLeast) return nullptr;
     auto on_host = [&](const void *address) {
         AddressSpace::Range range;
@@ -282,6 +294,12 @@ std::unique_ptr<Call> Call::Bulk(const void *target, const void *source, size_t 
     const void *host = upload ? source : target;
     if (ManagedMemory::Overlaps(host, size)) return nullptr;
 
+    return Transfer(target, source, size, upload, driver, per_thread, async, stream, graph_memory::NoCapture());
+}
+
+std::unique_ptr<Call> Call::Transfer(const void *target, const void *source, size_t size, bool upload, bool driver,
+                                     bool per_thread, bool async, const void *stream, bool lanes) {
+    const void *host = upload ? source : target;
     auto call = std::make_unique<Call>(upload ? "gvirtusMemcpyUpload" : "gvirtusMemcpyDownload");
     common::BulkCopy copy{};
     copy.device = DeviceAddress(reinterpret_cast<std::uint64_t>(upload ? target : source));
@@ -289,7 +307,7 @@ std::unique_ptr<Call> Call::Bulk(const void *target, const void *source, size_t 
     copy.stream = reinterpret_cast<std::uint64_t>(stream);
     copy.driver = driver, copy.per_thread = per_thread, copy.async = async;
     lanes::Turn turn;
-    const bool by_lanes = graph_memory::NoCapture() && lanes::Turn::Take(turn, size);
+    const bool by_lanes = lanes && lanes::Turn::Take(turn, size);
     if (by_lanes) copy.transfer = turn.transfer(), copy.part = turn.part();
     memcpy(call->Bytes(sizeof(copy)), &copy, sizeof(copy));
     if (call->mInput->GetBufferSize() != common::BulkCopy::kOffset + sizeof(copy))
@@ -465,9 +483,9 @@ bool Call::Invoke() {
 bool Call::Exchange() {
     if (mRefused) return false;
     const struct Recall {
-        unsigned long released = ManagedMemory::ReleaseToDevice();
+        unsigned long released;
         ~Recall() { ManagedMemory::Recall(released); }
-    } recall;
+    } recall{ManagedMemory::ReleaseToDevice(strstr(mRoutine, "Synchronize") || strstr(mRoutine, "Query"))};
     memcpy(mInput->Data(), &mResultSize, sizeof(mResultSize));
     size_t payload = 0;
     if (!mFrontend->Send(mRoutine, *mInput, mExternals, false) || !mFrontend->ReceiveHeader(mRoutine, payload))

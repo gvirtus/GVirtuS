@@ -75,6 +75,23 @@ class ManagedMemory {
     Transport();
     ~Transport();
   };
+  /**
+   * While one exists, a copy from the device can be written straight into [target, target + size), which belongs to a
+   * shared block that the device never saw: what it holds is only here, and need not go there to come back. Converts
+   * to false if the block is in another state; then the copy has to be made on the server. The other blocks are not
+   * involved: no operation of another thread can protect this one meanwhile.
+   */
+  class Receiving {
+   public:
+    Receiving(const void *target, size_t size);
+    ~Receiving();
+    Receiving(const Receiving &) = delete;
+    Receiving &operator=(const Receiving &) = delete;
+    explicit operator bool() const { return mGood; }
+
+   private:
+    bool mGood = false;
+  };
   static void SetCallbacks(const Callbacks &callbacks);
   /**
    * Maps [address, address + size); false if the range is already in use. The
@@ -84,13 +101,17 @@ class ManagedMemory {
   static bool Map(void *address, size_t size, bool initialized = false);
   /**
    * Tracks an existing block, whose current content belongs to the host. Without
-   * `whole_pages` it may share its pages with anything, even with the stack: it
-   * is never protected, but compared before each launch and after each wait.
+   * `whole_pages` it may share its first and last page with anything, even with the
+   * stack or the lists of malloc(): these are never protected, but compared before
+   * each launch and after each wait. So is a small block as a whole.
    */
   static void Attach(void *host, void *remote, size_t size, bool whole_pages);
   static void Unmap(void *address);
-  /** Called before any operation that may let the device access memory. Its result is for Recall(). */
-  static unsigned long ReleaseToDevice();
+  /**
+   * Called before any operation that may let the device access memory. Its result is for Recall(). `only_waits`: the
+   * operation gives no work to the device, which then has no use for what it never saw.
+   */
+  static unsigned long ReleaseToDevice(bool only_waits = false);
   /**
    * Called when that operation has been requested. Meanwhile another thread may have
    * fetched a page that it shares with this one, without the effects of the request.

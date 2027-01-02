@@ -485,6 +485,9 @@ class Call {
   bool Exchange();
   void Tag(common::PointerTag tag) { Value(tag); }
   bool Direct(const void *pointer);
+  /** The copy of Bulk(), once it is known which side is the host. */
+  static std::unique_ptr<Call> Transfer(const void *target, const void *source, size_t size, bool upload, bool driver,
+                                        bool per_thread, bool async, const void *stream, bool lanes);
   void Stage(const void *source, void *destination, Extent extent, bool unsure = false);
   /** The same during a capture; without an address of the program, a work area. */
   void Share(const void *source, std::int64_t start, size_t size, bool written, bool unsure);

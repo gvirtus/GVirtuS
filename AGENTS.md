@@ -19,6 +19,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
 | `include/gvirtus/communicators/Pack.h` | lossless packing of the parts of large copies |
 | `examples/applications` | CUDASW++, LAMMPS and GPU-BLAST: how to build them, measure them and check their results |
+| `examples/ollama` | language models with Ollama on the processor, on a native GPU and through GVirtuS: scripts, measures, charts |
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake, described in `docs/protocol.md` |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
@@ -59,7 +60,7 @@ overrides is not finished until these pass:
   must be the native one;
 * `device_reset.cpp`, if you touched the copies of the server, or what releases a context;
 * `unified_memory.cu`, if you touched `AddressSpace`, `HostMemory`, `Call` or `SystemCalls`, several
-  times: it looks for races between threads. `ancillary_libraries.cpp`, if you touched cuFFTW, NVBLAS
+  times: it looks for races between threads; and `registered_heap.cpp`. `ancillary_libraries.cpp`, if you touched cuFFTW, NVBLAS
   or what the libraries of the toolkit call;
 * `protocol_faults.py`, on each transport you can, if you touched `Frontend`, `Lanes`, `Transfer`, `Session` or a
   communicator; its test `vanished` runs alone and takes three minutes;
@@ -109,6 +110,10 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   registered with an adapter. Libraries such as UCX have threads of their own, which call `read` and
   the like: these go through `SystemCalls.cpp`, and must not wait for a lock held during a
   transfer (`Extents` in `AddressSpace.cpp`).
+* **A page may hold the data of `malloc`.** Protect only pages that belong entirely to a block: otherwise `free`
+  faults with its lock taken, and the handler waits for ever.
+* **No `std::filesystem` in the client.** Programs bring a C++ library of their own, where its classes may have
+  another layout and the same names.
 * **A page becomes accessible only when its content is complete.** Otherwise another thread reads
   half of it, and its changes are lost. Write behind the protection (`Behind` in `AddressSpace.cpp`).
 * **A capture of a stream is fragile.** While one is in progress (`graph_memory::NoCapture()`

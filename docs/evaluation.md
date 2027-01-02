@@ -439,6 +439,13 @@ To see whether an object of a library keeps the address of an array after the ca
 copy no longer exists, the tests in ordinary memory were repeated with CUDA 13.5 and a server
 that overwrote each copy before releasing it, and did not reuse it soon. No result changed.
 
+### Registered blocks of the heap
+
+`tests/acceptance/registered_heap.cpp` registers blocks that share their first and last page with other
+blocks of the heap, allocates and frees while the device owns them, and copies into them in parts while
+another thread gives work to the device. It reproduces what stopped [Ollama](../examples/ollama/README.md):
+without the correction it does not end. The output is the native one with CUDA 12.8 on the V100.
+
 ### Functions without their objects
 
 An object of Vulkan or a file descriptor of another program cannot reach the server, so
