@@ -64,7 +64,7 @@ microseconds more on InfiniBand, and about one hundred and twenty on gigabit Eth
 
 **3:03, What applications cost.** With the GPU in another node, reached by RDMA, molecular dynamics with LAMMPS took
 six to nine percent more than native execution. The simulation of light with MCX, less than one percent. A language
-model of thirty-two billion parameters ran at ninety-eight percent of the native speed. Ordinary Ethernet is another
+model of thirty-two billion parameters ran at ninety-nine percent of the native speed. Ordinary Ethernet is another
 matter. Programs that move data at every step become many times slower. Those that send little, and compute much,
 remain practical.
 

@@ -60,7 +60,7 @@ SCRIPTS = {
         ('apps', [
             'With the GPU in another node, reached by RDMA, molecular dynamics with LAMMPS took six to nine percent more '
             'than native execution. The simulation of light with MCX, less than one percent.',
-            'A language model of thirty-two billion parameters ran at ninety-eight percent of the native speed.',
+            'A language model of thirty-two billion parameters ran at ninety-nine percent of the native speed.',
             'Ordinary Ethernet is another matter. Programs that move data at every step become many times slower. '
             'Those that send little, and compute much, remain practical.']),
         ('story', [
@@ -88,7 +88,7 @@ SCRIPTS = {
         ('s_how', ['Its libraries take the place of those of CUDA, send each call to a server next to the GPU, '
                    'and bring the result back.']),
         ('s_uses', ['It works from cluster nodes, virtual machines, containers, ARM boards, even from a Mac.']),
-        ('s_proof', ['Over InfiniBand, a language model of thirty-two billion parameters ran at ninety-eight percent '
+        ('s_proof', ['Over InfiniBand, a language model of thirty-two billion parameters ran at ninety-nine percent '
                      'of the native speed.', 'Slower networks cost more, and we publish those numbers too.']),
         ('s_story', ['Born in 2009 at the University of Naples Parthenope, it grew with universities and research centres '
                      'of many countries.']),

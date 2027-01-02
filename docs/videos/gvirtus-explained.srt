@@ -15,7 +15,7 @@ GVirtuS closes that distance. It lets an unmodified
 CUDA program use a GPU that is somewhere else.
 
 5
-00:00:14,445 --> 00:00:17,550
+00:00:14,445 --> 00:00:17,551
 This is what it solves, how it works, and who is behind it.
 
 6
@@ -35,7 +35,7 @@ or a container, often cannot reach the one of its host.
 A small board at the edge has no room for it.
 
 10
-00:00:34,531 --> 00:00:37,206
+00:00:34,532 --> 00:00:37,206
 And a GPU reserved for one program is idle
 
 11
@@ -51,7 +51,7 @@ The usual answers are to move the program,
 to rewrite it, or to buy more hardware.
 
 14
-00:00:47,346 --> 00:00:51,416
+00:00:47,347 --> 00:00:51,416
 GVirtuS, the GPU Virtualization Service, takes another way:
 
 15
@@ -67,7 +67,7 @@ The program calls the CUDA libraries, as always.
 In their place it finds the client libraries of GVirtuS,
 
 18
-00:01:01,561 --> 00:01:04,362
+00:01:01,561 --> 00:01:04,363
 with the same names and the same functions.
 
 19
@@ -79,11 +79,11 @@ They send each call to a server next to the GPU, which executes
 it on the original NVIDIA libraries, and returns the result.
 
 21
-00:01:13,683 --> 00:01:17,078
+00:01:13,683 --> 00:01:17,079
 The source code does not change. And the goal is strict:
 
 22
-00:01:17,078 --> 00:01:19,867
+00:01:17,079 --> 00:01:19,867
 the output must be that of a native execution.
 
 23
@@ -115,7 +115,7 @@ ARM boards, and even a Mac, can run CUDA programs.
 One program can use the GPUs of several machines,
 
 30
-00:01:43,896 --> 00:01:45,948
+00:01:43,896 --> 00:01:45,949
 as if they were in one computer.
 
 31
@@ -123,19 +123,19 @@ as if they were in one computer.
 And language models can answer on a workstation that has no GPU at all.
 
 32
-00:01:52,934 --> 00:01:55,046
+00:01:52,935 --> 00:01:55,046
 How does it work? Follow a single call.
 
 33
-00:01:55,587 --> 00:02:00,137
+00:01:55,587 --> 00:02:00,138
 The client library encodes the function and its arguments in a message.
 
 34
-00:02:00,137 --> 00:02:03,598
+00:02:00,138 --> 00:02:03,598
 On the server, a session, one process for each client,
 
 35
-00:02:03,598 --> 00:02:06,097
+00:02:03,598 --> 00:02:06,098
 decodes it, and calls the real library.
 
 36
@@ -147,7 +147,7 @@ Done naively, this would be slow:
 every call would cross the network, and come back.
 
 38
-00:02:13,264 --> 00:02:16,557
+00:02:13,265 --> 00:02:16,557
 So most calls travel one way. They only submit work,
 
 39
@@ -155,7 +155,7 @@ So most calls travel one way. They only submit work,
 and the program goes on. Only a call whose answer matters waits for it.
 
 40
-00:02:22,948 --> 00:02:27,326
+00:02:22,949 --> 00:02:27,326
 Large copies are cut into parts, which travel on several connections,
 
 41
@@ -171,15 +171,15 @@ Memory shared by the program and the GPU is kept coherent
 through the page protection of the operating system.
 
 44
-00:02:41,411 --> 00:02:43,881
+00:02:41,412 --> 00:02:43,882
 And the wrappers are not written by hand.
 
 45
-00:02:43,881 --> 00:02:47,195
+00:02:43,882 --> 00:02:47,195
 A generator reads the headers of the installed toolkit,
 
 46
-00:02:47,195 --> 00:02:50,689
+00:02:47,195 --> 00:02:50,690
 and writes both sides of about sixteen thousand functions.
 
 47
@@ -187,32 +187,32 @@ and writes both sides of about sixteen thousand functions.
 What does it cost? That depends on the network.
 
 48
-00:02:55,509 --> 00:02:59,631
+00:02:55,509 --> 00:02:59,632
 A call that waits takes about five microseconds more on InfiniBand,
 
 49
-00:02:59,631 --> 00:03:02,893
+00:02:59,632 --> 00:03:02,893
 and about one hundred and twenty on gigabit Ethernet.
 
 50
-00:03:04,788 --> 00:03:09,419
+00:03:04,789 --> 00:03:09,420
 With the GPU in another node, reached by RDMA, molecular dynamics
 
 51
-00:03:09,419 --> 00:03:13,979
+00:03:09,420 --> 00:03:13,980
 with LAMMPS took six to nine percent more than native execution.
 
 52
-00:03:13,979 --> 00:03:17,969
+00:03:13,980 --> 00:03:17,970
 The simulation of light with MCX, less than one percent.
 
 53
-00:03:18,511 --> 00:03:21,404
+00:03:18,511 --> 00:03:21,434
 A language model of thirty-two billion parameters
 
 54
-00:03:21,404 --> 00:03:24,238
-ran at ninety-eight percent of the native speed.
+00:03:21,434 --> 00:03:24,238
+ran at ninety-nine percent of the native speed.
 
 55
 00:03:24,779 --> 00:03:27,149
@@ -231,11 +231,11 @@ Those that send little, and compute much, remain practical.
 The story begins in 2009, at the University of Naples Parthenope, with
 
 59
-00:03:42,362 --> 00:03:47,647
+00:03:42,362 --> 00:03:47,646
 a question: how can a virtual machine in a scientific cloud use a GPU?
 
 60
-00:03:48,188 --> 00:03:52,025
+00:03:48,188 --> 00:03:52,024
 The first paper was presented at Euro-Par, in 2010.
 
 61
@@ -271,7 +271,7 @@ The authors of the original design are Giulio Giunta,
 Raffaele Montella, Giuseppe Agrillo,
 
 69
-00:04:23,538 --> 00:04:27,544
+00:04:23,538 --> 00:04:27,543
 and Giuseppe Coviello, who wrote the first implementation.
 
 70
