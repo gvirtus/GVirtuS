@@ -8,6 +8,7 @@
 
 #include <rdma/rdma_cma.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -52,11 +53,13 @@ class RdmaCommunicator : public Communicator {
     mDeadline = seconds > 0 ? std::chrono::steady_clock::now() + std::chrono::seconds(seconds)
                             : std::chrono::steady_clock::time_point::max();
   }
+  void SetSpin(std::chrono::microseconds time) override { mSpin = std::max(time, kLeastSpin); }
   std::unique_ptr<Communicator> SessionListener(std::uint16_t &port) const override;
 
  private:
-  static constexpr size_t kChunkSize = 256 * 1024;
-  static constexpr int kRingDepth = 32;  // data buffers per direction
+  // The content of a message is used when all of it has arrived: small ones make the steps of a copy overlap.
+  static constexpr size_t kChunkSize = 64 * 1024;
+  static constexpr int kRingDepth = 64;  // data buffers per direction
 
   struct Received {
     int slot;
@@ -100,6 +103,8 @@ class RdmaCommunicator : public Communicator {
   bool mConnected = false;
   bool mPeerClosed = false;
   bool mProbing = false;
+  static constexpr std::chrono::microseconds kLeastSpin{100};  // a round trip takes a few
+  std::chrono::microseconds mSpin = kLeastSpin;
   std::chrono::steady_clock::time_point mDeadline = std::chrono::steady_clock::time_point::max();
 };
 }  // namespace gvirtus::communicators

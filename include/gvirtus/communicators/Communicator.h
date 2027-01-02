@@ -2,6 +2,7 @@
 
 #include <poll.h>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -78,6 +79,12 @@ class Communicator {
    * hold more than a silent one. 0 removes the limit.
    */
   virtual void SetPatience(int /*seconds*/) {}
+
+  /**
+   * How long a wait for the peer looks for news without sleeping. To be woken takes longer than to serve most calls:
+   * worth it where the next message usually comes at once. Transports that cannot do it ignore it.
+   */
+  virtual void SetSpin(std::chrono::microseconds) {}
 
   /**
    * True once the peer has closed the connection or has died, even if data that

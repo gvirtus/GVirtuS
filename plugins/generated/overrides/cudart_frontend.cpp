@@ -23,6 +23,7 @@
 using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Call;
 using gvirtus::frontend::Frontend;
+using gvirtus::frontend::ThreadOwned;
 using gvirtus::frontend::ManagedMemory;
 namespace host_memory = gvirtus::frontend::host_memory;
 namespace images = gvirtus::images;
@@ -262,14 +263,20 @@ struct Configuration {
     size_t sharedMemory;
     cudaStream_t stream;
 };
-thread_local std::vector<Configuration> configurations;
+struct Configurations;
+std::vector<Configuration> &configurations() { return ThreadOwned<Configurations, std::vector<Configuration>>(); }
 }  // namespace
 
 namespace gvirtus::cudart {
 // Asked once to the driver.
 std::shared_ptr<const Layout> layout_of(const void *function) {
-    static thread_local const void *lastFunction = nullptr;
-    static thread_local std::shared_ptr<const Layout> last;
+    struct Last {
+        const void *function = nullptr;
+        std::shared_ptr<const Layout> layout;
+    };
+    Last &mine = ThreadOwned<Last, Last>();
+    const void *&lastFunction = mine.function;
+    std::shared_ptr<const Layout> &last = mine.layout;
     if (function == lastFunction && last != nullptr) return last;
     Registry &r = registry();
     {
@@ -282,7 +289,7 @@ std::shared_ptr<const Layout> layout_of(const void *function) {
     }
     need_symbol(function);
     constexpr std::uint32_t kCapacity = 1100;  // parameters take at most 32764 bytes
-    static thread_local std::vector<std::uint32_t> table(2 * kCapacity);
+    std::vector<std::uint32_t> table(2 * kCapacity);
     std::uint32_t count = kCapacity;
     Call call("gvirtusKernelParameters");
     call.Opaque(function);
@@ -365,14 +372,14 @@ OVERRIDE(cudaError_t, cudaOccupancyMaxPotentialClusterSize, int *value, const vo
 }
 
 OVERRIDE(unsigned, __cudaPushCallConfiguration, dim3 grid, dim3 block, size_t shared, void *stream) {
-    configurations.push_back({grid, block, shared, static_cast<cudaStream_t>(stream)});
+    configurations().push_back({grid, block, shared, static_cast<cudaStream_t>(stream)});
     return 0;
 }
 
 OVERRIDE(cudaError_t, __cudaPopCallConfiguration, dim3 *grid, dim3 *block, size_t *shared, void *stream) {
-    if (configurations.empty()) return report(cudaErrorMissingConfiguration);
-    const Configuration c = configurations.back();
-    configurations.pop_back();
+    if (configurations().empty()) return report(cudaErrorMissingConfiguration);
+    const Configuration c = configurations().back();
+    configurations().pop_back();
     *grid = c.grid;
     *block = c.block;
     *shared = c.sharedMemory;

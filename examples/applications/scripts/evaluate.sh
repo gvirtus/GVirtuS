@@ -5,6 +5,7 @@
 #     bash evaluate.sh lammps ROUNDS [PATH...]     # in.lj and in.eam with 4 000 000 atoms
 #     bash evaluate.sh blast  ROUNDS [PATH...]     # 15 queries against 6 031 291 sequences of env_nr
 #     bash evaluate.sh mcx    ROUNDS [PATH...]     # light in three volumes, $PHOTONS photons each
+#     bash evaluate.sh gromacs ROUNDS [PATH...]    # a protein and a box of water, with the steps on the GPU and off it
 #     bash evaluate.sh shared ROUNDS [PATH...]     # 1, 2 and 4 runs of in.lj on one GPU at the same time
 #     bash evaluate.sh copies ROUNDS [PATH...]     # bandwidth, with the contents of data/buffers and with random bytes
 #     bash evaluate.sh idle   ROUNDS               # 30 s without work, for the energy
@@ -12,7 +13,7 @@
 # PATH: native (on the GPU node), fdr (InfiniBand, RDMA), ipoib (InfiniBand, TCP), eth (gigabit Ethernet), and before:
 # RDMA with the installation in $BEFORE, to compare two versions. Each run adds a line to raw/EXPERIMENT.csv:
 #
-#     case, path, round, seconds of the whole process, digest of its results,
+#     case, path, round, seconds of the whole process, digest of its results (gromacs: energies, see collect.py),
 #     joules of the processors where the program ran, joules of the GPU, seconds to which the last refers
 #
 # The paths take turns within a round. A run waits until nobody else uses its GPU.
@@ -20,12 +21,13 @@
 # Settings: $GPUNODE, $GPU, $CLIENT; $IB and $ETH, addresses of the GPU node on the two networks; $R as in setup.sh;
 # $G and $BEFORE, installations of GVirtuS; $CUDA, the toolkit. Two campaigns can run together, on other nodes or GPUs, if
 # each has its $W, for logs and settings, $OUT, for results, and $PORT, the first of four. $PHOTONS, for mcx: 1e8.
+# $THREADS of the processor, for gromacs: 8.
 R=${R:-$HOME/gvirtus-eval}; CUDA=${CUDA:-/usr/local/cuda}; G=${G:-$R/inst}; BEFORE=${BEFORE:-$R/inst-base}
-GPU=${GPU:-0}; PHOTONS=${PHOTONS:-1e8}
+GPU=${GPU:-0}; PHOTONS=${PHOTONS:-1e8}; THREADS=${THREADS:-8}
 W=${W:-$R/work}; PORT=${PORT:-19801}; OUT=${OUT:-$R/raw}; S=$R/evaluate.sh; BLAST=$R/src/blast/ncbi-blast-2.2.28+-src/c++/GCC482-ReleaseMT64/bin
 mkdir -p $W $OUT; export CUDA_DEVICE_ORDER=PCI_BUS_ID
 settings="R=$R CUDA=$CUDA G=$G BEFORE=$BEFORE GPUNODE=$GPUNODE GPU=$GPU CLIENT=$CLIENT IB=$IB ETH=$ETH OUT=$OUT W=$W PORT=$PORT"
-settings="$settings PHOTONS=$PHOTONS"
+settings="$settings PHOTONS=$PHOTONS THREADS=$THREADS"
 on() { local h=$1; shift; ssh -o BatchMode=yes -o LogLevel=ERROR $h "env $settings bash $S $*" < /dev/null 2> >(grep -v -i load >&2); }
 
 # server PATH SUITE ADDRESS PORT HOME: on the GPU node
@@ -68,6 +70,7 @@ one() {
     blast) run $path $BLAST/blastp -query data/queries/SequenceLength_$(printf %08d $c).txt -db data/env_nr/sorted_env_nr \
                 -gpu t -out $log.out > $log 2>&1; status=$?;;
     mcx) mcx $path $c $x.$c.$path.$round > $log 2>&1; status=$?;;
+    gromacs) gromacs $path $c $x.$c.$path.$round > $log 2>&1; status=$?;;
     copies) run $path $W/copies data/buffers/* random > $log 2>&1; status=$?;;
     idle) sleep 30; status=0;;
     esac
@@ -78,6 +81,7 @@ one() {
     copies) result=$(grep -c ok $log); sed "s/^/$path,$round,/" $log >> $OUT/bandwidth.csv;;
     idle) result=-;;
     mcx) [ -s $log.mc2 ] || status=1; result=$(digest < $log.mc2); rm -f $log.mc2;;  # up to 43 MB
+    gromacs) result=$(energies < $log.files/md.log) || status=1; rm -rf $log.files;;
     *) result=$(digest < $log.out);;
     esac
     [ $status = 0 ] || result=failed
@@ -88,6 +92,26 @@ lammps() { cd $R/src/lammps/bench; run $1 $R/src/lammps-build/lmp -sf gpu -pk gp
 # photons from the start, and with the seed of the case the result is always the same. That is not so for the order of the
 # photons that reach a detector: -d 0 leaves them out.
 mcx() { cd $W && rm -f $3.log.mc2 && run $1 $R/src/mcx/bin/mcx -Q $2 -n $PHOTONS -A 2 -G 1 -d 0 -F mc2 -s $3.log; }
+# gromacs PATH CASE NAME: in $W/NAME.log.files. CASE is SYSTEM-UPDATE: where the atoms are moved at each step. The water has
+# no bonded forces that a GPU could compute. The balance of the work is fixed: it would change from run to run.
+gromacs() {
+    local system=${2%-*} update=${2#*-} steps=5000 bonded=gpu; [ $system = water ] && steps=400 bonded=auto
+    mkdir -p $W/$3.log.files && cd $W/$3.log.files && rm -f * && run $1 $R/tools/gromacs/bin/gmx mdrun -s $R/data/$system.tpr \
+        -ntmpi 1 -ntomp $THREADS -nb gpu -pme gpu -bonded $bonded -update $update -nsteps $steps -notunepme \
+        -g md.log -e e.edr -c c.gro -o t.trr -cpo s.cpt
+}
+# Potential energy, conserved energy, temperature and pressure: at the first step, then averages of the run.
+energies() {
+    python3 -c "
+import re, sys
+blocks = re.findall(r'Energies \(kJ/mol\)\n((?: .*\n)+)', sys.stdin.read())
+def values(block):
+    lines = block.rstrip('\n').split('\n')
+    cells = lambda line: [line[i:i + 15].strip() for i in range(0, len(line), 15)]
+    return {n: v for a, b in zip(lines[::2], lines[1::2]) for n, v in zip(cells(a), cells(b))}
+names = ['Potential', 'Conserved En.', 'Temperature', 'Pressure (bar)']
+print(' '.join(values(b)[n] for b in (blocks[0], blocks[-1]) for n in names))"
+}
 thermo() { grep -E '^ +(0|100) +-?[0-9]' | digest; }
 
 # Energy counter of each processor, in microjoules; or joules since those given: the counters start again from 0.
@@ -138,16 +162,17 @@ running() { kill -0 $(cat $W/$1.pid); }
 case $1 in
 server|running|run|one|wait_gpu|gpu_energy) "$@";;
 stop) [ -f $W/$2.pid ] && kill $(cat $W/$2.pid) 2> /dev/null; rm -f $W/$2.pid;;
-cudasw|lammps|blast|mcx|shared|copies|idle)
+cudasw|lammps|blast|mcx|gromacs|shared|copies|idle)
     : ${GPUNODE:?} ${CLIENT:?} ${IB:?} ${ETH:?}
     x=$1 rounds=${2:-3}; shift 2; [ $x != cudasw ] || queries; started=1; servers ${*:-fdr ipoib eth}
     case $x in
     cudasw) cases=${CASES:-$(seq 0 19)};; lammps) cases=${CASES:-"lj eam"};;
     blast) cases=${CASES:-"2 $(seq 100 100 1400)"};; shared) cases=${CASES:-"1 2 4"}; set -- ${*:-native fdr};;
     mcx) cases=${CASES:-"cube60 skinvessel spherebox"};;
+    gromacs) cases=${CASES:-"adh-gpu adh-cpu water-gpu water-cpu"};;
     copies) cases=all; g++ -O2 -I$CUDA/include $(dirname $0)/copies.cpp -L$CUDA/lib64 -lcudart -o $W/copies || exit;;
     idle) cases=30; set -- fdr;;  # on the client
     esac
     campaign $x $rounds "$cases" ${*:-native fdr ipoib eth};;
-*) sed -n '2,22s/^# \{0,1\}//p' $0;;
+*) sed -n '2,24s/^# \{0,1\}//p' $0;;
 esac

@@ -57,16 +57,47 @@ CUcontext context_of(const BulkCopy &copy) {
     return context;
 }
 
+/** The rings of the threads that have ended, for the next ones: programs may start thousands. */
+struct Spare {
+    std::mutex mutex;
+    std::uint64_t generation = 0;
+    std::multimap<CUcontext, Ring> rings;
+};
+Spare &spare() {
+    static auto *value = new Spare();
+    return *value;
+}
+struct Rings {
+    std::map<CUcontext, Ring> map;
+    std::uint64_t generation = 0;
+    ~Rings() {
+        Spare &all = spare();
+        std::lock_guard<std::mutex> lock(all.mutex);
+        if (generation < all.generation) return;  // freed with their contexts
+        if (generation > all.generation) all.rings.clear(), all.generation = generation;
+        for (const auto &[context, ring] : map)  // what the device still reads stays busy: see wait()
+            if (ring.data != nullptr) all.rings.emplace(context, ring);
+    }
+};
+
 /** One ring for each thread and context, kept for the next copies. */
 Ring *ring_of(const BulkCopy &copy, std::uint64_t generation) {
-    static thread_local std::map<CUcontext, Ring> rings;
-    static thread_local std::uint64_t current_generation = 0;
-    if (generation != current_generation) rings.clear();  // freed with their contexts
-    current_generation = generation;
+    static thread_local Rings mine;
+    if (generation != mine.generation) mine.map.clear();  // freed with their contexts
+    mine.generation = generation;
 
     const CUcontext context = context_of(copy);
     if (context == nullptr) return nullptr;
-    Ring &ring = rings[context];
+    Ring &ring = mine.map[context];
+    if (ring.data == nullptr) {
+        Spare &all = spare();
+        std::lock_guard<std::mutex> lock(all.mutex);
+        const auto found = all.generation == generation ? all.rings.find(context) : all.rings.end();
+        if (found != all.rings.end()) {
+            ring = found->second;
+            all.rings.erase(found);
+        }
+    }
     if (ring.data == nullptr) {
         if (cuCtxPushCurrent(context) != CUDA_SUCCESS) return nullptr;
         void *data = nullptr;

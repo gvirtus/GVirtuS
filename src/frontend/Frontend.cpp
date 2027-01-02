@@ -40,6 +40,7 @@
 #include <gvirtus/communicators/Security.h>
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
+#include <gvirtus/frontend/Threads.h>
 
 #include "Lanes.h"
 
@@ -110,7 +111,7 @@ struct Shared {
     std::uint16_t sessionPort = 0;
     bool joined = false;  // the session exists
     int live = 0;         // connections of threads that have not ended
-    bool parked = false;  // one of a thread that has ended keeps the session
+    Frontend *parked = nullptr;  // the one of a thread that has ended, which keeps the session
     std::atomic<bool> lost{false};
     std::atomic<bool> ending{false};  // the program is in exit(): what a new connection needs may be destroyed
     bool failureReported = false;
@@ -186,30 +187,40 @@ std::string configuration_path() {
 #endif
 }
 
-/** Owns the Frontend of a thread and closes its connection when it ends. */
+/** The Frontend of a thread. Its connection is closed when the thread has ended: see Threads.h. */
 struct ThreadSlot {
-    Frontend *frontend = nullptr;
-    pid_t owner = 0;
-    ~ThreadSlot() {
-        // The main thread keeps its connection: exit handlers still need it. A
-        // forked child shares the socket and must not touch it.
-        if (frontend != nullptr && owner == getpid() && !mainThread && !keep()) delete frontend;
-        frontend = nullptr;
-    }
-    bool mainThread = false;
-
- private:
-    /** The session, and the memory of the device with it, lasts as long as a connection: one must stay. */
-    bool keep() const {
-        if (frontend->Stream() == nullptr) return false;
-        Shared &s = shared();
-        std::lock_guard<std::mutex> lock(s.mutex);
-        if (--s.live > 0 || s.parked) return false;
-        return s.parked = true;
-    }
+    Frontend *frontend;
+    pid_t owner;
 };
+thread_local ThreadSlot slot{nullptr, 0};
 
-thread_local ThreadSlot slot;
+/** The session, and the memory of the device with it, lasts as long as a connection: one must stay. */
+bool keep(Frontend *frontend) {
+    if (frontend->Stream() == nullptr) return false;
+    Shared &s = shared();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (--s.live > 0 || s.parked != nullptr) return false;
+    s.parked = frontend;
+    return true;
+}
+
+/** Not for the first thread, whose connection exit handlers still need. */
+void thread_ended(void *) {
+    Frontend *const frontend = slot.frontend;
+    slot.frontend = nullptr;
+    // A forked child shares the socket and must not touch it.
+    if (frontend != nullptr && slot.owner == getpid() && !keep(frontend)) delete frontend;
+}
+
+/** During exit(), for a thread without a connection: what it needs to open one may have been destroyed. */
+Frontend *parked_one() {
+    Shared &s = shared();
+    if (!s.ending) return nullptr;  // before, the state of CUDA that belongs to the other thread would come with it
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (s.parked == nullptr || s.owner != getpid()) return nullptr;
+    s.live++;
+    return std::exchange(s.parked, nullptr);
+}
 }  // namespace
 
 std::string getEnvVar(std::string const &key) { return env(key.c_str()); }
@@ -448,12 +459,14 @@ void Frontend::Init(Communicator *) {
         // After a fork() this is a different client, with its own session.
         s.owner = getpid();
         s.session = s.session.substr(0, s.session.find('-')) + "-" + std::to_string(getpid());
-        s.joined = s.parked = s.lost = false;
+        s.joined = s.lost = false;
+        s.parked = nullptr;
         s.live = 0;
         s.sessionPort = 0;
         s.issued = 0;
     }
 
+    std::string failure;
     try {
         const bool first = !s.joined;
         mStream = connect(&_communicator);
@@ -465,9 +478,14 @@ void Frontend::Init(Communicator *) {
         static std::once_flag once;
         std::call_once(once, [] { atexit([] { shared().ending = true; }); });
     } catch (const std::string &e) {
+        failure = e;
+    } catch (const std::exception &e) {
+        failure = std::string("cannot connect: ") + e.what();
+    }
+    if (!failure.empty()) {
         // The application sees a CUDA initialisation error and decides what to
         // do: many programs fall back to the CPU. Never exit() on its behalf.
-        if (!s.failureReported) log(kError, std::ostringstream() << e);
+        if (!s.failureReported) log(kError, std::ostringstream() << failure);
         s.failureReported = true;
         mpInitialized = false;
     }
@@ -480,17 +498,16 @@ Frontend::~Frontend() {
 
 Frontend *Frontend::GetFrontend(Communicator *c) {
     if (slot.frontend != nullptr && slot.owner == getpid()) return slot.frontend;
+    const NotCancelled whole;
     // Either the first use in this thread or a forked child, whose inherited
     // object refers to the connection of the parent and is abandoned on purpose.
-    auto *frontend = new Frontend();
+    auto *frontend = parked_one();
+    const bool made = frontend == nullptr;
+    if (made) frontend = new Frontend();
     slot.frontend = frontend;
     slot.owner = getpid();
-#ifdef __linux__
-    slot.mainThread = syscall(SYS_gettid) == getpid();
-#else
-    slot.mainThread = pthread_main_np() != 0;
-#endif
-    frontend->Init(c);
+    AtThreadEnd(thread_ended, nullptr);
+    if (made) frontend->Init(c);
     return frontend;
 }
 

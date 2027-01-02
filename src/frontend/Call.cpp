@@ -75,6 +75,7 @@ bool Call::Direct(const void *pointer) {
         return true;
     }
     if (range.remote == 0) return false;
+    Translations()++;
     Remote(range.remote + (reinterpret_cast<std::uintptr_t>(pointer) - range.base));
     return true;
 }
@@ -264,7 +265,9 @@ std::int64_t gvirtus::frontend::Total(const int *counts, std::int64_t n) {
 std::uint64_t Call::PinnedAddress(std::uint64_t address) {
     void *host = reinterpret_cast<void *>(address), *device = nullptr;
     AddressSpace::Range range;
-    if (!AddressSpace::Find(host, &range) || range.kind != AddressSpace::Kind::PinnedHost) return address;
+    if (!AddressSpace::Find(host, &range)) return address;
+    if (range.kind == AddressSpace::Kind::PinnedHost || range.flags == AddressSpace::kMirror) Translations()++;
+    if (range.kind != AddressSpace::Kind::PinnedHost) return address;
     return host_memory::DevicePointer(&device, host) == 0 ? reinterpret_cast<std::uint64_t>(device) : address;
 }
 
@@ -366,10 +369,17 @@ void Call::Result(void *pointer, size_t size) {
         return Share(pointer, 0, size, true, false);
     }
     // Each thread has a block for its results, replaced by a larger one if necessary.
-    static thread_local struct {
+    struct Results {
         std::uint64_t address = 0;
         size_t size = 0, used = 0;
-    } block;
+        ~Results() {
+            if (address == 0) return;
+            Call call("cudaFreeHost");
+            call.Remote(address);
+            call.Invoke();
+        }
+    };
+    Results &block = ThreadOwned<Results, Results>();
     constexpr size_t kAlignment = 64;
     if (mResults.empty()) block.used = 0;
     if (block.used + size > block.size) {
@@ -380,7 +390,8 @@ void Call::Result(void *pointer, size_t size) {
         call.Value<std::uint64_t>(capacity);
         call.Invoke();
         if (call.Status({1, 1, 1}) != 0) return Refuse("a result in host memory");
-        block = {reinterpret_cast<std::uint64_t>(address), capacity, 0};
+        // The previous one may still hold results of this call: it stays as long as the session.
+        block.address = reinterpret_cast<std::uint64_t>(address), block.size = capacity, block.used = 0;
     }
     Remote(block.address + block.used);
     mResults.push_back({pointer, block.address + block.used, size});
@@ -433,7 +444,12 @@ void Call::Post() {
     const bool visible = shares_with_processes && strstr(mRoutine, "aunch") == nullptr;
     // During a capture the program learns at once which functions could not be a part of the graph.
     const bool captured = mStreamOf != nullptr && !graph_memory::NoCapture();
-    if (!mPending.empty() || captured || visible || synchronous()) {
+    // What a synchronous copy or cudaMemset() writes into pinned memory can be read at once, also where no page fault
+    // asks for it: see ManagedMemory::Attach().
+    const bool awaited = mTranslations != Translations() && ManagedMemory::Compares() &&
+                         strstr(mRoutine, "Async") == nullptr &&
+                         (strstr(mRoutine, "cpy") != nullptr || strstr(mRoutine, "emset") != nullptr);
+    if (!mPending.empty() || captured || visible || awaited || synchronous()) {
         Invoke();
         return;
     }
@@ -441,6 +457,11 @@ void Call::Post() {
     memcpy(mInput->Data(), &mResultSize, sizeof(mResultSize));
     mFrontend->Send(mRoutine, *mInput, mExternals, true);
     ManagedMemory::Recall(released);
+}
+
+unsigned &Call::Translations() {
+    static thread_local unsigned count = 0;
+    return count;
 }
 
 size_t &Call::Depth() {
@@ -454,7 +475,8 @@ gvirtus::communicators::Buffer *Call::Acquire(Frontend *frontend) {
         frontend->Prepare();
         return frontend->GetInputBuffer();
     }
-    static thread_local std::vector<std::unique_ptr<communicators::Buffer>> nested;
+    struct Nested;
+    auto &nested = ThreadOwned<Nested, std::vector<std::unique_ptr<communicators::Buffer>>>();
     while (nested.size() < depth) nested.push_back(std::make_unique<communicators::Buffer>());
     nested[depth - 1]->Reset();
     return nested[depth - 1].get();
@@ -471,7 +493,7 @@ bool Call::Invoke() {
         for (const auto &link : mShared) link->Pull();
     }
     // Calls after which the program may look at what the device wrote.
-    static const char *const waits[] = {"Synchronize", "Query", "cpy", "Wait"};
+    static const char *const waits[] = {"Synchronize", "Query", "cpy", "emset", "Wait"};
     for (const char *name : waits)
         if (strstr(mRoutine, name) != nullptr) {
             ManagedMemory::ReceiveFromDevice();

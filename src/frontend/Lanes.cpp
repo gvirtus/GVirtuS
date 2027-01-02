@@ -5,8 +5,8 @@
 #include <gvirtus/communicators/Pack.h>
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
+#include <gvirtus/frontend/Threads.h>
 
-#include <signal.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -14,7 +14,7 @@
 #include <condition_variable>
 #include <cstdlib>
 #include <mutex>
-#include <thread>
+#include <system_error>
 #include <vector>
 
 using gvirtus::common::LaneHeader;
@@ -56,7 +56,7 @@ int asked_number() {
 /** Wanted by the user, or as many as help without taking the processors of the program. */
 unsigned wanted() {
     const int asked = asked_number();
-    const unsigned number = asked >= 0 ? asked : std::min(best_number.load(), std::thread::hardware_concurrency() / 2);
+    const unsigned number = asked >= 0 ? asked : std::min(best_number.load(), gvirtus::frontend::Processors() / 2);
     return std::min(number, gvirtus::common::kLanesLimit);
 }
 
@@ -92,13 +92,14 @@ class Pool {
             mBroken = true;
             return false;
         }
-        sigset_t all, previous;  // the signals of the program are for its threads
-        sigfillset(&all);
-        for (int fault : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) sigdelset(&all, fault);
-        pthread_sigmask(SIG_SETMASK, &all, &previous);
-        for (const auto &connection : mConnections) std::thread([this, connection] { Work(*connection); }).detach();
-        pthread_sigmask(SIG_SETMASK, &previous, nullptr);
-        return true;
+        size_t started = 0;
+        try {
+            for (; started < mConnections.size(); started++)
+                gvirtus::frontend::StartHelperThread([this, connection = mConnections[started]] { Work(*connection); });
+        } catch (const std::system_error &) {  // no more threads: those that there are
+            mConnections.resize(started);
+        }
+        return !(mBroken = mConnections.empty());
     }
 
     size_t Run(char *host, size_t size, bool to_device, std::uint64_t transfer) {

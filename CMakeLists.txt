@@ -47,7 +47,9 @@ add_library(gvirtus-common SHARED
 
 add_dependencies(gvirtus-common log4cplus)
 
-target_link_libraries(gvirtus-common Threads::Threads ${CMAKE_DL_LIBS} ${LIBLOG4CPLUS})
+# Not log4cplus, which only the server uses: in the client its threads would be threads of the program, and a process
+# that the program makes with fork(), and ends with exit(), would wait for them for ever.
+target_link_libraries(gvirtus-common Threads::Threads ${CMAKE_DL_LIBS})
 
 gvirtus_install_target(gvirtus-common)
 if(GVIRTUS_BUNDLED_JSON)
@@ -140,7 +142,8 @@ add_library(gvirtus-frontend SHARED
         src/frontend/HostFunctions.cpp
         src/frontend/HostMemory.cpp
         src/frontend/Lanes.cpp
-        src/frontend/SparseObjects.cpp)
+        src/frontend/SparseObjects.cpp
+        src/frontend/Threads.cpp)
 target_link_libraries(gvirtus-frontend gvirtus-communicators Threads::Threads)
 gvirtus_install_target(gvirtus-frontend)
 
@@ -153,7 +156,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             src/backend/Process.cpp
             src/backend/Property.cpp
             src/backend/Session.cpp)
-    target_link_libraries(gvirtus-backend gvirtus-communicators ${GVIRTUS_FILESYSTEM_LIBRARY} Threads::Threads)
+    target_link_libraries(gvirtus-backend gvirtus-communicators ${LIBLOG4CPLUS} ${GVIRTUS_FILESYSTEM_LIBRARY} Threads::Threads)
     gvirtus_install_target(gvirtus-backend)
 endif()
 

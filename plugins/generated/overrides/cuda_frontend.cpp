@@ -813,11 +813,11 @@ CUresult copy(const char *unified, const char *down, const char *up, CUdeviceptr
     if (host_target)
         call.Out(pointer_of(target), size);
     else
-        call.Value(target);
+        call.Value(Call::DeviceAddress(target));  // also pinned memory that the device has seen
     if (host_source)
         call.In(pointer_of(source), size);
     else
-        call.Value(source);
+        call.Value(Call::DeviceAddress(source));
     call.Value(size);
     if (async) call.Value(stream);
     call.Post();
@@ -1005,6 +1005,32 @@ CUresult pointer_attribute(void *data, CUpointer_attribute attribute, CUdevicept
     return CUDA_SUCCESS;
 }
 }  // namespace
+// Questions about memory of this process must not move it to the device, as Call::DeviceAddress() would: libraries such
+// as UCX ask them for the buffers that they give to a network adapter, which does not see the protection of the pages.
+OVERRIDE(CUresult, cuMemRetainAllocationHandle, CUmemGenericAllocationHandle *handle, void *address) {
+    AddressSpace::Range range;
+    if (AddressSpace::Find(address, &range) && range.kind == AddressSpace::Kind::PinnedHost)
+        return CUDA_ERROR_INVALID_VALUE;  // not made by cuMemCreate()
+    Call call("cuMemRetainAllocationHandle");
+    call.InOut(handle, sizeof(*handle));
+    call.Opaque(address);
+    call.Invoke();
+    return settled(call);
+}
+OVERRIDE(CUresult, cuMemGetAddressRange_v2, CUdeviceptr *base, size_t *size, CUdeviceptr address) {
+    AddressSpace::Range range;
+    if (AddressSpace::Find(pointer_of(address), &range) && range.kind == AddressSpace::Kind::PinnedHost) {
+        if (base != nullptr) *base = range.base;
+        if (size != nullptr) *size = range.size;
+        return CUDA_SUCCESS;
+    }
+    Call call("cuMemGetAddressRange_v2");
+    call.InOut(base, sizeof(*base));
+    call.InOut(size, sizeof(*size));
+    call.Value(address);
+    call.Invoke();
+    return status(call);
+}
 OVERRIDE(CUresult, cuPointerGetAttribute, void *data, CUpointer_attribute attribute, CUdeviceptr p) {
     if (data == nullptr) return CUDA_ERROR_INVALID_VALUE;
     return pointer_attribute(data, attribute, p);

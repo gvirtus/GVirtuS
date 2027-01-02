@@ -44,6 +44,8 @@ namespace {
 constexpr size_t kMaxRoutineName = 512;
 constexpr int kPatience = 15;  // seconds, for the first request of a connection
 constexpr size_t kStrangers = 64;  // connections of a session that are not authenticated yet
+// A program that copies at each step leaves the server alone for less than this between two steps.
+constexpr std::chrono::microseconds kSpin{1000};
 constexpr std::chrono::seconds kGrace{1};  // that an honest client needs at most, even on a busy machine
 constexpr size_t kSessionRequest = 1024;   // bytes
 constexpr std::uint64_t kLargestRequest = std::uint64_t{1} << 40;  // what a machine could hold
@@ -427,6 +429,7 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
     try {
         if (!Welcome(client, stage)) return;
         welcome = true;
+        connection->SetSpin(kSpin);
         while (read_request(*client, header, routine)) {
             input->Reset();
             if (routine == common::kLostRoutine) throw std::string("the client could not deliver a request");
@@ -449,6 +452,7 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
             common::client_functions::Answering() = (header.flags & RequestHeader::kAnswering) != 0;
             if (routine == common::kLaneRoutine && !lane) {
                 lane = true;
+                connection->SetSpin(std::chrono::microseconds(0));  // there are many, used now and then
                 std::lock_guard<std::mutex> lock(mMutex);
                 mLanes++;
             }

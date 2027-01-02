@@ -18,12 +18,13 @@ the one of the native execution.** Speed comes second, coverage third.
 | `src/communicators` | TCP, RDMA, UCX, security (TLS 1.3) |
 | `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
 | `include/gvirtus/communicators/Pack.h` | lossless packing of the parts of large copies |
-| `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST and MCX: how to build them, measure them and check their results |
+| `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST, MCX and GROMACS: how to build them, measure them and check their results |
 | `examples/ollama` | language models with Ollama on the processor, on a native GPU and through GVirtuS: scripts, measures, charts |
 | `examples/llm` | a language model of one billion parameters in PyTorch, trained and run natively and through GVirtuS |
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake, described in `docs/protocol.md` |
 | `include/gvirtus/common/ClientFunctions.h` | functions of the program that the server asks the client to run |
 | `include/gvirtus/frontend/Caches.h` | answers that the client keeps: state of the primary contexts, math mode of cuBLAS |
+| `include/gvirtus/frontend/Threads.h` | what the client keeps for each thread, and the threads of its own |
 | `include/gvirtus/frontend/GraphMemory.h` | host memory used by graphs: exchanged at each launch |
 | `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
 | `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
@@ -64,6 +65,9 @@ overrides is not finished until these pass:
 * `unified_memory.cu`, if you touched `AddressSpace`, `HostMemory`, `Call` or `SystemCalls`, several
   times: it looks for races between threads; and `registered_heap.cpp`. `ancillary_libraries.cpp`, if you touched cuFFTW, NVBLAS
   or what the libraries of the toolkit call;
+* `posix_threads.cu`, `openmp_threads.cu` (also with `OMP_PROC_BIND=close`), `mpi_openmp.cu` with several processes
+  and threads, on one and two computers, and `mapped_copies.cpp`, if you touched `Threads`, `Frontend`, `Call`,
+  `AddressSpace`, `SystemCalls`, `HostMemory` or `gvirtus-run`;
 * `protocol_faults.py`, on each transport you can, if you touched `Frontend`, `Lanes`, `Transfer`, `Session` or a
   communicator; its test `vanished` runs alone and takes three minutes;
 * `tests/benchmarks/overhead.cu`, if performance may change, and `first_copy.cpp`, if the lanes or their ring changed: a
@@ -129,6 +133,14 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   is false) the server must not allocate without `cudaThreadExchangeStreamCaptureMode`, nor
   wait for the device: the capture of the program would fail. An array for a captured function
   is a `Link`, exchanged at each launch: see `Call::On`.
+* **No `thread_local` object with a destructor in the client**: the program may call CUDA later, in its own
+  destructors. Use `ThreadOwned`. For the same reason no static object may be destroyed at `exit()`.
+* **Threads of the client start with `StartHelperThread`**, or with all signals but faults blocked. No library of the
+  client may start others: a child of `fork()` would wait for them at its end. Hence no log library there.
+* **A question about an address must not move the memory to the device.** `DeviceAddress` and `Opaque` do so with
+  pinned memory.
+* **Another process, or an adapter, does not see protected pages**: it fails, or reads an old content. See
+  `gvirtus-run`.
 * **Signal handler and page faults**: no allocation, no locks that the interrupted
   code could hold.
 * **State shared by the server and its plugins must be defined in one library.** A

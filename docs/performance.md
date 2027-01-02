@@ -33,6 +33,7 @@ where they are not protected. N-body and training: difference from the native ti
 | | What works | Limits |
 | --- | --- | --- |
 | **Programs** | unmodified CUDA programs, PyTorch, TensorFlow | libraries of CUDA must be linked dynamically |
+| **Parallel programs** | [pthreads, OpenMP and MPI](deployment.md#mpi-and-openmp), also together, on one or more computers | tested with Open MPI only; its large messages are slower, because they are [copied](cuda-coverage.md#mpi) |
 | **CUDA versions** | tested with 12.0, 12.8, 13.2, 13.5 | client and server need the same major version |
 | **Libraries** | runtime, driver, NVML, cuBLAS, cuBLASLt, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP, nvJPEG: [16 109 functions](cuda-coverage.md) with CUDA 12.8; cuFFTW and NVBLAS on the client | 14 functions refuse some arguments in host memory |
 | **Unified memory** | managed, pinned and registered memory, also with several threads; coherent by page faults | kernels and the program cannot use the same page at the same time |
@@ -165,6 +166,21 @@ two rows: until then, copies use one connection and are not packed. `GVIRTUS_LAN
 first copy, because on a slow network they repay it at once. UCX and encryption were not measured here, and open at the first copy too. Every
 case, in both directions: `docs/data/first-copy.csv`, by `tests/benchmarks/first_copy.cpp`.
 
+### Copies at each step
+
+Simulations such as [GROMACS](../examples/applications/README.md#gromacs) copy 1 or 2 MB at each step: too little for the lanes. With RDMA such copies
+became faster with messages of 64 KiB instead of 256, and the server now [stays awake](data-flow.md#a-server-that-stays-awake) between two
+steps. Pinned memory, V100, authenticated, medians of three runs, GB/s. The tables above, measured before, have the old values for RDMA:
+
+| RDMA | 64 KiB | 256 KiB | 1 MiB | 4 MiB | 16 MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| To device, before | 1.27 | 2.31 | 4.32 | 5.61 | 5.95 |
+| To device | 1.30 | 3.01 (+30%) | 4.99 (+15%) | 5.85 (+4%) | 6.02 (+1%) |
+| To host, before | 1.25 | 2.27 | 4.20 | 5.53 | 5.96 |
+| To host | 1.26 | 3.06 (+35%) | 4.95 (+18%) | 5.85 (+6%) | 6.05 (+2%) |
+
+Calls, launches and larger copies did not change. Every run: `docs/data/rdma-messages.csv`, by `tests/benchmarks/overhead.cu`.
+
 ## Packed copies and applications
 
 Between two computers the lanes [pack](data-flow.md#packing) what they carry. The tables above were measured before, and remain valid for contents
@@ -177,7 +193,7 @@ authenticated, GB/s:
 | Forces | 12.39 and 13.17 | 6.32 and 6.37 | 7.61 and 7.68 | 7.09 and 7.20 | 0.151 and 0.151 |
 | Random bytes | 12.39 and 13.17 | 6.32 and 6.38 | 6.23 and 6.34 | 5.97 and 6.07 | 0.118 and 0.118 |
 
-Four applications, unmodified, in seconds:
+Five applications, unmodified, in seconds:
 
 | | Native | InfiniBand, RDMA | InfiniBand, TCP | Gigabit Ethernet |
 | --- | ---: | ---: | ---: | ---: |
@@ -188,6 +204,10 @@ Four applications, unmodified, in seconds:
 | MCX `cube60` | 1.63 | 1.68 (+2.7%) | 1.65 (+0.8%) | 1.99 (+21.8%) |
 | MCX `skinvessel` | 12.88 | 12.90 (+0.2%) | 12.91 (+0.2%) | 13.44 (+4.3%) |
 | MCX `spherebox` | 3.17 | 3.23 (+1.9%) | 3.21 (+1.3%) | 3.86 (+21.8%) |
+| GROMACS `adh`, steps on the GPU | 8.48 | 9.06 (+6.8%) | 9.81 (+15.7%) | 37.6 (+343.2%) |
+| GROMACS `adh`, steps on the processor | 11.36 | 13.22 (+16.4%) | 16.52 (+45.3%) | 159.3 (+1301.5%) |
+| GROMACS `water`, steps on the GPU | 10.02 | 10.46 (+4.4%) | 10.54 (+5.2%) | 32.0 (+218.9%) |
+| GROMACS `water`, steps on the processor | 12.02 | 14.14 (+17.6%) | 14.15 (+17.7%) | 126.5 (+951.7%) |
 
 How they were measured, every run, energy, and several programs on one GPU:
 [examples/applications](../examples/applications/README.md). The remote runs had the quieter node: on equal nodes those of

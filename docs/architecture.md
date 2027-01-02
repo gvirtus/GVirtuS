@@ -48,7 +48,8 @@ are a layer on top of each. What they carry is described in
 **Listener and sessions** (`src/backend`). The server forks a process for every
 client process. All the threads of the client reach the same process, each with a
 connection and a thread of its own, because CUDA objects belong to a process and
-are shared by its threads. The session is the unit of isolation: a client that
+are shared by its threads. OpenMP, pthreads and MPI need nothing else: see
+[threads](data-flow.md#threads-and-processes). The session is the unit of isolation: a client that
 crashes, leaks or corrupts its device memory loses only its own context. Several
 sessions on the same GPU are what makes *multiplexing*: the driver schedules them
 exactly as it schedules several local programs.
@@ -104,6 +105,9 @@ memory, callbacks, arrays, large copies.
 | The arrays of a cuSPARSE object in host memory have a copy on the device as long as the object, or a graph that uses it, lives | the library keeps their addresses, and uses them in later calls. The copy is updated before each call that uses the object, and read back after those that write it. The states of a dropout descriptor of cuDNN are treated in the same way |
 | The size of a tensor in host memory is asked to the library, when it is needed | the formats of descriptors are private, and change with the version |
 | Pinned memory has another address for the device | the pages of the client are not those of the server; programs that ask for the address (`cudaHostGetDevicePointer`) work, those that assume it is the same are handled when the address is an argument of a call |
+| What the client keeps for a thread is released after the destructors of the program | a program may call CUDA there, and from functions given to `atexit()` |
+| The threads of the client take no signals, and use all the processors of the process | signals are for the program; OpenMP and MPI bind the thread that starts ours to one core |
+| The client has no library that starts threads of its own, such as one for logs | a child made by `fork()` has one thread: at its end it would wait for the others for ever |
 | Functions of the program run in a thread of the client | the server cannot call them; it waits for the end of those that the stream must wait for. Listeners of the log of the driver are told later than they would be natively; those of the libraries before the call returns. When the server needs an answer, as from an allocator, or when a graph is captured again and a node has changed, it waits for it, and gives up if the client is gone |
 | Host memory used by a graph has a copy on the server | a graph is recorded once and launched many times: the copy is updated before each launch, and read back after it |
 

@@ -53,7 +53,7 @@ The failures with GVirtuS:
 | `UnifiedMemoryPerf` on Ethernet | exceeded the limit of 150 s: it moves managed memory back and forth, at 0.12 GB/s |
 
 Samples that need a display, MPI, or libraries that were not installed were not
-built.
+built. Programs with MPI are [tested apart](#threads-openmp-and-mpi).
 
 ### PyTorch and TensorFlow
 
@@ -559,6 +559,49 @@ The same tests, repeated after that correction, found two more, since corrected:
 * device memory could be placed where the client had memory of its own, and a program read wrong data. The server now
   [avoids those addresses](data-flow.md#device-memory); how often it happened is in [Reliability](performance.md#reliability).
 
+## Threads, OpenMP and MPI
+
+Four programs of `tests/acceptance` check programs with several threads and processes: `posix_threads.cu`,
+`openmp_threads.cu`, `mpi_openmp.cu` and `mapped_copies.cpp`. All pass natively, and passed through GVirtuS on V100s
+with CUDA 12.8, over TCP, RDMA and UCX, except one part with UCX described in [coverage](cuda-coverage.md#mpi). Before
+this work, none of the nine parts of the first passed.
+
+`mpi_openmp.cu` is a stencil of integers, compared with the same computation on the processor. It ran with Open MPI
+5.0.11:
+
+| Processes, threads | Where | Borders given to MPI |
+| --- | --- | --- |
+| 2 × 1, 2 × 4, 4 × 4, 4 × 8, 16 × 2 | one computer, one GPU | ordinary, pinned, mapped, managed memory |
+| 2 × 1, 4 × 3, 4 × 4 | two computers, one GPU | the same |
+| 3 × 4; 6 × 3 on two computers | three GPUs of one server | the same |
+| 4 × 1, 4 × 4 | one computer, one GPU | addresses of the device |
+
+The errors found, since corrected:
+
+* the library for the log started threads in the client. A child made by `fork()` then waited for them at its end, for
+  ever. The client no longer contains it, and the unit test `client-libraries` checks it;
+* objects of the client were destroyed before the last calls of the program, in destructors or after `exit()`: it
+  crashed;
+* a thread cancelled in the middle of a message stopped the others;
+* a thread with all signals blocked, as the workers of many programs, died at its first page fault; and so did every
+  thread after MPI or UCX had installed a handler of their own;
+* when several threads gave the same pinned block to a kernel for the first time, one could launch before the content
+  had arrived;
+* each thread that ended left 8 MB of pinned memory on the server, until the end of the program;
+* the threads for large copies were bound to the core of the thread that started them;
+* `cuMemcpy` and `cuMemcpyAsync` on pinned memory that the device had already used sent an address of the client: the
+  session crashed. After a synchronous copy or `cudaMemset` into registered memory the program could read the old
+  content;
+* a question about an address (`cuMemRetainAllocationHandle`) moved the memory to the device: MPI then sent what it
+  held before.
+
+MPI over RDMA also sent old contents of memory that it kept registered, which GVirtuS cannot see: hence the
+[settings](deployment.md#mpi-and-openmp) of `gvirtus-run`.
+
+After these corrections the samples were executed again on a V100 with CUDA 12.8, over TCP, RDMA and UCX: each time
+the only one that failed for a reason of GVirtuS was `simpleCUFFT_callback`. In an earlier execution over UCX,
+`simplePrintf` failed once. It then passed 300 times in a row, and the cause was not found.
+
 ## Published evaluations
 
 Two papers measured earlier versions of GVirtuS, on other programs. Their numbers are not
@@ -579,6 +622,8 @@ the address: see [Deployment](deployment.md#when-something-is-wrong).
 
 ## What was not evaluated
 
+* Other implementations of MPI than Open MPI, one-sided communication, and programs of MPI that use more than one GPU
+  server.
 * A physical Raspberry Pi, or other single-board computer.
 * Models larger than those of the examples ([one billion parameters](../examples/llm/docs/README.md) in training,
   [Ollama](../examples/ollama/README.md) in generation), and runs of many hours. Training on several GPUs works with

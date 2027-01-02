@@ -24,10 +24,11 @@ native) export CUDA_VISIBLE_DEVICES=${GPU:-0};;
 *) export GVIRTUS_CONFIG=$W/$path.json; unset CUDA_VISIBLE_DEVICES; run=$ROOT/inst/bin/gvirtus-run;;
 esac
 log=$W/ollama.${LABEL:-$path}.${model//:/-}.log
+rm -f $log  # the one of an earlier pass must not be taken for that of this start
 $run $ROOT/ollama/bin/ollama serve > $log 2>&1 &
 server=$!
 trap 'kill $server 2>/dev/null; wait $server 2>/dev/null' EXIT
-for _ in $(seq 120); do grep -q "inference compute" $log && break; sleep 0.25; done
+for _ in $(seq 120); do grep -qs "inference compute" $log && break; sleep 0.25; done
 if [ $path = cpu ] && grep "inference compute" $log | grep -qv "library=cpu"; then
     echo "cpu: Ollama found a GPU, see $log" >&2; exit 1
 fi

@@ -85,9 +85,15 @@ On the client:
 $GVIRTUS_HOME/bin/gvirtus-run -b gpu-server:9999 ./my_cuda_program
 ```
 
-`gvirtus-run` puts the client libraries before those of NVIDIA. For programs that
-do not record library paths, `LD_LIBRARY_PATH=$GVIRTUS_HOME/lib/frontend:$GVIRTUS_HOME/lib`
-is equivalent. Compile with the shared runtime, since a static one cannot be replaced:
+`gvirtus-run` puts the client libraries before those of NVIDIA, and before the C library. For many programs
+`LD_LIBRARY_PATH=$GVIRTUS_HOME/lib/frontend:$GVIRTUS_HOME/lib` is enough, but not for those that
+
+* record library paths, as PyTorch does;
+* use [MPI](#mpi-and-openmp), which needs other variables too;
+* block signals or install handlers for them, with a C library older than 2.34:
+  [the reason](data-flow.md#threads-and-processes).
+
+Compile with the shared runtime, since a static one cannot be replaced:
 
 ```bash
 nvcc -cudart shared program.cu -o program
@@ -108,6 +114,38 @@ and so does UCX; with TCP only the configured port is used.
 
 One server can expose several GPUs, and `CUDA_VISIBLE_DEVICES` in its environment
 selects which. Clients see them as local devices 0, 1, ….
+
+## MPI and OpenMP
+
+OpenMP and pthreads need nothing: every thread can use the GPU. With MPI, put `gvirtus-run` between `mpirun` and the
+program, so that each process has it:
+
+```bash
+mpirun -n 4 --bind-to none $GVIRTUS_HOME/bin/gvirtus-run -b gpu-server:9999 ./my_hybrid_program
+```
+
+Each process has a session of its own on the server, so the processes of one program can be on different computers and
+share GPUs, or choose different ones with `cudaSetDevice`. For more than one GPU server, give each process its own
+`GVIRTUS_BACKEND`, for example from `OMPI_COMM_WORLD_RANK` in a script.
+
+* **Binding.** `mpirun` binds each process to one core if there are few of them: then all the OpenMP threads share it,
+  natively too. Use `--bind-to none`, or `--map-by slot:PE=8` for eight threads. The number of
+  [lanes](data-flow.md#parallel-copies) is at most half of the processors that the process may use; with many
+  processes on a computer, `GVIRTUS_LANES=0` or `1` leaves them to the program.
+* **Levels.** If several threads call MPI, ask for `MPI_THREAD_MULTIPLE` and look at what `MPI_Init_thread` provides.
+* **Messages.** `gvirtus-run` sets these variables, unless they exist, so that MPI copies the messages instead of
+  letting others read them in place: [the reason](cuda-coverage.md#mpi). The `--mca` options of `mpirun` have the
+  precedence. With `LD_LIBRARY_PATH` alone, set them yourself.
+
+| Variable | Value | Effect |
+| --- | --- | --- |
+| `UCX_RNDV_THRESH` | `inf` | UCX copies the messages of any size |
+| `UCX_RCACHE_ENABLE` | `n` | UCX does not keep memory registered with the adapter |
+| `OMPI_MCA_btl` | `^uct,openib,ofi` | Open MPI without its UCX layer: TCP between computers, instead of RDMA |
+| `OMPI_MCA_smsc`, `OMPI_MCA_btl_vader_single_copy_mechanism` | `^xpmem,cma,knem`; `none` | Open MPI 5 and 4: messages between processes of a computer go through shared memory |
+
+They make large messages of MPI slower; GVirtuS itself does not use them. A program that gives MPI only ordinary memory
+can set them back, for example `UCX_RNDV_THRESH=auto`.
 
 ## Multiplexing
 
@@ -131,8 +169,8 @@ address of the bridge, with security enabled:
 docker run --rm -v $GVIRTUS_HOME:$GVIRTUS_HOME:ro -v /etc/gvirtus:/etc/gvirtus:ro -e GVIRTUS_BACKEND=172.17.0.1:9999 my-image $GVIRTUS_HOME/bin/gvirtus-run ./my_cuda_program
 ```
 
-The image must have the libraries GVirtuS depends on (`liblog4cplus`, and
-`libssl3` for security). The key must belong to the user inside the container.
+The image must have `libssl3` if security is used. The client needs no other library than those of C and C++:
+`liblog4cplus` is for the server only. The key must belong to the user inside the container.
 
 ## Virtual machines
 
@@ -220,6 +258,7 @@ The second variable lets the GPU choose the tokens: otherwise half a megabyte of
 
 | Symptom | Cause |
 | --- | --- |
+| a program with MPI stops with a bus error, or its results are wrong, with pinned or managed memory | MPI reads the messages in place: start it with `gvirtus-run`, and see [MPI and OpenMP](#mpi-and-openmp) |
 | `no answer from the backend` | server not running, address, firewall |
 | `the peer is not authenticated`, handshake errors | different `mode` or key: the log of the server tells |
 | `of another version`, `not a GVirtuS client` | client and server are of different versions: install the same |

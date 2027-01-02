@@ -13,10 +13,6 @@
 #include <cstdlib>
 #include <iostream>
 
-#include <log4cplus/configurator.h>
-#include <log4cplus/logger.h>
-#include <log4cplus/loggingmacros.h>
-
 namespace gvirtus::common {
 typedef enum { step_a, step_b, step_c, step_d } DecodeStep;
 
@@ -35,7 +31,6 @@ class Decoder {
   void Decode(std::istream &, std::ostream &);
 
  private:
-  log4cplus::Logger logger;
   int _buffersize;
   DecodeStep step;
   char plainchar;

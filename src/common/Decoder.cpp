@@ -15,11 +15,9 @@
 #include <iostream>
 
 using namespace std;
-using namespace log4cplus;
 using gvirtus::common::Decoder;
 
 Decoder::Decoder() {
-  logger = Logger::getInstance(LOG4CPLUS_TEXT("Decoder"));
   this->_buffersize = 1024;
   this->step = step_a;
   this->plainchar = 0;
@@ -33,7 +31,6 @@ int Decoder::Decode(char value_in) { return Value(value_in); }
 
 int Decoder::Decode(const char *code_in, const int length_in,
                     char *plaintext_out) {
-  LOG4CPLUS_DEBUG(logger, "Decoder::Decode(const char*, const int, char *)");
   return Block(code_in, length_in, plaintext_out);
 }
 
@@ -73,7 +70,6 @@ int Decoder::Value(char value_in) {
 
 int Decoder::Block(const char *code_in, const int length_in,
                    char *plaintext_out) {
-  LOG4CPLUS_DEBUG(logger, "Decoder::Block");
   const char *codechar = code_in;
   char *plainchar = plaintext_out;
   char fragment;

@@ -133,9 +133,23 @@ private to the driver. They are tested by `tests/acceptance/ancillary_libraries.
 
 `read`, `write`, `pread`, `pwrite`, `readv`, `writev`, `preadv`, `pwritev`, `fread`, `fwrite`,
 `send`, `recv`, `sendto`, `recvfrom`, `sendmsg` and `recvmsg` work on managed and pinned memory
-(on Linux), and so do the streams of C++. Other ways to hand such memory to the operating system
-or to a network adapter, like `io_uring` or an RDMA-capable MPI, may fail with `EFAULT` while the
-GPU owns it: use an ordinary buffer.
+(on Linux), and so do the streams of C++. So do `process_vm_readv` and `process_vm_writev` for the memory of
+the process that calls them. Other ways to hand such memory to the operating system or to a network
+adapter, like `io_uring`, may fail with `EFAULT` while the GPU owns it: use an ordinary buffer.
+
+### MPI
+
+Every kind of buffer can be given to MPI: ordinary, pinned, mapped and managed memory, and addresses of the device if
+the MPI accepts them natively. There are limits, because the pages that the GPU shares with the program are protected,
+and only the process that owns them can look at them:
+
+| Feature | Behaviour |
+| --- | --- |
+| Messages read in place by another process (XPMEM, CMA) or by a network adapter that keeps them registered | `gvirtus-run` [turns them off](deployment.md#mpi-and-openmp) for Open MPI and UCX. Without it, a program that gives pinned, mapped or managed memory to MPI can stop with a bus error, or **send an old content without an error** |
+| Other implementations of MPI | not tested. Turn off the same paths with their settings, or use ordinary buffers |
+| One-sided communication (`MPI_Put`, `MPI_Get`) on a window of pinned or managed memory | not tested, and the same danger: use ordinary memory |
+| Addresses of the device given to an MPI that uses UCX, when GVirtuS uses UCX too | the program stops with a segmentation fault if it calls CUDA before `MPI_Init`: both share the library, which was loaded without its part for CUDA. Use the transport `ib` or `tcp`, or `--mca pml ob1` |
+| With the transport `ucx`, threads that call CUDA for the first time after the first thread left with `pthread_exit` | the call fails: UCX looks into `/proc/self`, which then is empty. The other transports work |
 
 ### Not possible at this level
 

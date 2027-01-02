@@ -40,49 +40,49 @@
 <text x="533.017" y="190" font-size="11" fill="#191919" text-anchor="start">257</text>
 <text x="16" y="223" font-size="12" fill="#191919" text-anchor="start" font-weight="600">Tesla V100 (cluster)</text>
 <text x="290" y="242" font-size="12" fill="#191919" text-anchor="end">Native</text>
-<path d="M300 230 h240.374 q4 0 4 4 v8 q0 4 -4 4 h-240.374 z" fill="#257de0"/>
-<text x="550.374" y="242" font-size="11" fill="#191919" text-anchor="start">277</text>
+<path d="M300 230 h239.932 q4 0 4 4 v8 q0 4 -4 4 h-239.932 z" fill="#257de0"/>
+<text x="549.933" y="242" font-size="11" fill="#191919" text-anchor="start">276</text>
 <text x="290" y="262" font-size="12" fill="#191919" text-anchor="end">GVirtuS, same node</text>
-<path d="M300 250 h209.281 q4 0 4 4 v8 q0 4 -4 4 h-209.281 z" fill="#f47230"/>
-<text x="519.281" y="262" font-size="11" fill="#191919" text-anchor="start">241</text>
+<path d="M300 250 h216.259 q4 0 4 4 v8 q0 4 -4 4 h-216.259 z" fill="#f47230"/>
+<text x="526.259" y="262" font-size="11" fill="#191919" text-anchor="start">249</text>
 <text x="290" y="282" font-size="12" fill="#191919" text-anchor="end">GVirtuS, InfiniBand</text>
-<path d="M300 270 h216.259 q4 0 4 4 v8 q0 4 -4 4 h-216.259 z" fill="#00937a"/>
-<text x="526.259" y="282" font-size="11" fill="#191919" text-anchor="start">249</text>
+<path d="M300 270 h216.436 q4 0 4 4 v8 q0 4 -4 4 h-216.436 z" fill="#00937a"/>
+<text x="526.436" y="282" font-size="11" fill="#191919" text-anchor="start">250</text>
 <text x="290" y="302" font-size="12" fill="#191919" text-anchor="end">GVirtuS, gigabit Ethernet</text>
-<path d="M300 290 h81.1533 q4 0 4 4 v8 q0 4 -4 4 h-81.1533 z" fill="#9a4fc9"/>
-<text x="391.153" y="302" font-size="11" fill="#191919" text-anchor="start">96</text>
+<path d="M300 290 h81.7717 q4 0 4 4 v8 q0 4 -4 4 h-81.7717 z" fill="#9a4fc9"/>
+<text x="391.772" y="302" font-size="11" fill="#191919" text-anchor="start">97</text>
 <text x="290" y="322" font-size="12" fill="#191919" text-anchor="end">... and sampling on the GPU</text>
-<path d="M300 310 h177.878 q4 0 4 4 v8 q0 4 -4 4 h-177.878 z" fill="#9a4fc9"/>
-<text x="487.878" y="322" font-size="11" fill="#191919" text-anchor="start">206</text>
+<path d="M300 310 h179.689 q4 0 4 4 v8 q0 4 -4 4 h-179.689 z" fill="#9a4fc9"/>
+<text x="489.689" y="322" font-size="11" fill="#191919" text-anchor="start">208</text>
 <text x="16" y="355" font-size="12" fill="#191919" text-anchor="start" font-weight="600">RTX 4080 SUPER (workstation 1)</text>
 <text x="290" y="374" font-size="12" fill="#191919" text-anchor="end">Native</text>
-<path d="M300 362 h389.437 q4 0 4 4 v8 q0 4 -4 4 h-389.437 z" fill="#257de0"/>
-<text x="699.437" y="374" font-size="11" fill="#191919" text-anchor="start">445</text>
+<path d="M300 362 h391.689 q4 0 4 4 v8 q0 4 -4 4 h-391.689 z" fill="#257de0"/>
+<text x="701.689" y="374" font-size="11" fill="#191919" text-anchor="start">448</text>
 <text x="290" y="394" font-size="12" fill="#191919" text-anchor="end">GVirtuS, same machine</text>
-<path d="M300 382 h350.128 q4 0 4 4 v8 q0 4 -4 4 h-350.128 z" fill="#f47230"/>
-<text x="660.128" y="394" font-size="11" fill="#191919" text-anchor="start">401</text>
+<path d="M300 382 h350.04 q4 0 4 4 v8 q0 4 -4 4 h-350.04 z" fill="#f47230"/>
+<text x="660.04" y="394" font-size="11" fill="#191919" text-anchor="start">401</text>
 <text x="290" y="414" font-size="12" fill="#191919" text-anchor="end">GVirtuS, from workstation 2, gigabit</text>
-<path d="M300 402 h99.0408 q4 0 4 4 v8 q0 4 -4 4 h-99.0408 z" fill="#9a4fc9"/>
-<text x="409.041" y="414" font-size="11" fill="#191919" text-anchor="start">117</text>
+<path d="M300 402 h98.9083 q4 0 4 4 v8 q0 4 -4 4 h-98.9083 z" fill="#9a4fc9"/>
+<text x="408.908" y="414" font-size="11" fill="#191919" text-anchor="start">116</text>
 <text x="290" y="434" font-size="12" fill="#191919" text-anchor="end">... and sampling on the GPU</text>
-<path d="M300 422 h243.112 q4 0 4 4 v8 q0 4 -4 4 h-243.112 z" fill="#9a4fc9"/>
-<text x="553.112" y="434" font-size="11" fill="#191919" text-anchor="start">280</text>
+<path d="M300 422 h240.772 q4 0 4 4 v8 q0 4 -4 4 h-240.772 z" fill="#9a4fc9"/>
+<text x="550.772" y="434" font-size="11" fill="#191919" text-anchor="start">277</text>
 <text x="290" y="454" font-size="12" fill="#191919" text-anchor="end">GVirtuS, from the Mac, Internet</text>
-<path d="M300 442 h2.16417 q2.16417 0 2.16417 2.16417 v11.6717 q0 2.16417 -2.16417 2.16417 h-2.16417 z" fill="#9a4fc9"/>
-<text x="310.328" y="454" font-size="11" fill="#191919" text-anchor="start">5</text>
+<path d="M300 442 h1.50167 q1.50167 0 1.50167 1.50167 v12.9967 q0 1.50167 -1.50167 1.50167 h-1.50167 z" fill="#9a4fc9"/>
+<text x="309.003" y="454" font-size="11" fill="#191919" text-anchor="start">3</text>
 <text x="290" y="474" font-size="12" fill="#191919" text-anchor="end">... and sampling on the GPU</text>
-<path d="M300 462 h1.50167 q1.50167 0 1.50167 1.50167 v12.9967 q0 1.50167 -1.50167 1.50167 h-1.50167 z" fill="#9a4fc9"/>
-<text x="309.003" y="474" font-size="11" fill="#191919" text-anchor="start">3</text>
+<path d="M300 462 h1.10417 q1.10417 0 1.10417 1.10417 v13.7917 q0 1.10417 -1.10417 1.10417 h-1.10417 z" fill="#9a4fc9"/>
+<text x="308.208" y="474" font-size="11" fill="#191919" text-anchor="start">2</text>
 <text x="16" y="507" font-size="12" fill="#191919" text-anchor="start" font-weight="600">RTX PRO 6000 (workstation 2)</text>
 <text x="290" y="526" font-size="12" fill="#191919" text-anchor="end">Native</text>
-<path d="M300 514 h483.953 q4 0 4 4 v8 q0 4 -4 4 h-483.953 z" fill="#257de0"/>
-<text x="793.953" y="526" font-size="11" fill="#191919" text-anchor="start">552</text>
+<path d="M300 514 h483.909 q4 0 4 4 v8 q0 4 -4 4 h-483.909 z" fill="#257de0"/>
+<text x="793.909" y="526" font-size="11" fill="#191919" text-anchor="start">552</text>
 <text x="290" y="546" font-size="12" fill="#191919" text-anchor="end">GVirtuS, same machine</text>
-<path d="M300 534 h446.677 q4 0 4 4 v8 q0 4 -4 4 h-446.677 z" fill="#f47230"/>
-<text x="756.677" y="546" font-size="11" fill="#191919" text-anchor="start">510</text>
+<path d="M300 534 h447.825 q4 0 4 4 v8 q0 4 -4 4 h-447.825 z" fill="#f47230"/>
+<text x="757.825" y="546" font-size="11" fill="#191919" text-anchor="start">512</text>
 <text x="290" y="566" font-size="12" fill="#191919" text-anchor="end">GVirtuS, from workstation 1, gigabit</text>
-<path d="M300 554 h97.76 q4 0 4 4 v8 q0 4 -4 4 h-97.76 z" fill="#9a4fc9"/>
-<text x="407.76" y="566" font-size="11" fill="#191919" text-anchor="start">115</text>
+<path d="M300 554 h97.4508 q4 0 4 4 v8 q0 4 -4 4 h-97.4508 z" fill="#9a4fc9"/>
+<text x="407.451" y="566" font-size="11" fill="#191919" text-anchor="start">115</text>
 <text x="290" y="586" font-size="12" fill="#191919" text-anchor="end">... and sampling on the GPU</text>
-<path d="M300 574 h239.049 q4 0 4 4 v8 q0 4 -4 4 h-239.049 z" fill="#9a4fc9"/>
-<text x="549.049" y="586" font-size="11" fill="#191919" text-anchor="start">275</text></svg>
+<path d="M300 574 h238.343 q4 0 4 4 v8 q0 4 -4 4 h-238.343 z" fill="#9a4fc9"/>
+<text x="548.342" y="586" font-size="11" fill="#191919" text-anchor="start">274</text></svg>

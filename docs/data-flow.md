@@ -83,6 +83,19 @@ PCIe bus, so that the slower of the two sets the pace, not their sum.
 1.5 and 2.6. With TCP the content goes directly from the memory of the program to the
 connection; RDMA and UCX copy it in buffers that the adapter can read.
 
+With RDMA those buffers have 64 KiB. What arrives can be used only when a whole message is there, so that in a copy of
+1 MiB messages of 256 KiB left the steps waiting for each other: [smaller ones](performance.md#copies-at-each-step) let
+them overlap.
+
+### A server that stays awake
+
+A program that computes on the processor and on the GPU at each step sends nothing for some hundreds of microseconds,
+then a copy. If the thread of the server slept in the meantime, to wake it took longer than most calls. With RDMA
+it looks for the next request for 1 ms before it sleeps, and after the first 100 µs it offers the processor to others each time.
+A program that calls CUDA all the time thus keeps
+one processor of the server busy. An idle client still costs nothing, and the threads of the lanes sleep as before. With TCP the same was tried, and the gain was
+not larger than the differences between runs: there the server sleeps at once.
+
 ### Parallel copies
 
 ![A copy cut in parts, which travel on several lanes to a ring of pinned blocks and then to the GPU](figures/lanes.svg)
@@ -285,6 +298,25 @@ further threads of its client, and says so in the reply. The session lasts as lo
 connections: when the last thread that used CUDA ends, its connection stays open until the process ends, because
 device memory belongs to the process and not to the thread. The sequence is in
 [The communication protocol](protocol.md#opening-a-connection).
+
+## Threads and processes
+
+A program may call CUDA from any number of threads, made with pthreads, C++ or OpenMP, and from any number of
+processes, as with MPI. Each process has a session, and each thread a connection; the [order](protocol.md#order)
+between the threads is kept, so that barriers and locks mean what they mean natively. What the client does for
+threads:
+
+| The program | The client |
+| --- | --- |
+| ends a thread | releases its connection and buffers after the destructors of its `thread_local` objects and of `pthread_key_create`, which may still call CUDA. The blocks that the server used for its copies serve other threads |
+| calls `pthread_cancel` | the thread ends at the next point between two calls, never in the middle of a message |
+| blocks signals in all its threads | `SIGSEGV` and `SIGBUS` stay open, because page faults bring the content of shared memory. `pthread_sigmask` and `sigprocmask` succeed |
+| installs a handler for `SIGSEGV`, as MPI and UCX do | the handler is called for the faults that are not ours; `sigaction` returns the one of the program |
+| binds its threads to cores | the threads that the client adds for large copies use all the processors that the process had at the start, and their number depends on these |
+| calls `fork()` | the child can end with `exit()`. As natively, it cannot use the CUDA context of its parent |
+
+Signals are replaced by name, as `read` and `write` are: with a C library older than 2.34, a program that names
+`libpthread` before the CUDA runtime gets those of the system, unless it is started by `gvirtus-run`.
 
 ## When something fails
 

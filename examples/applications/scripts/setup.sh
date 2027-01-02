@@ -7,9 +7,11 @@
 #     bash setup.sh blast       # GPU-BLAST inside NCBI BLAST+ 2.2.28, about 20 minutes
 #     bash setup.sh env_nr      # the database of GPU-BLAST: after fetch, and after blast
 #     bash setup.sh mcx         # its sources too, if fetch did not get them
+#     bash setup.sh gromacs     # the same, and its two inputs: 3 minutes on 32 processors. Needs CMake 3.28, $CMAKE
 #
 # Settings: $R, where everything goes; $CUDA, the toolkit; $GCC12, a compiler with all of C++17.
 R=${R:-$HOME/gvirtus-eval}; CUDA=${CUDA:-/usr/local/cuda}; GCC12=${GCC12:-/opt/rh/gcc-toolset-12/root/usr/bin}; J=${J:-16}
+CMAKE=${CMAKE:-cmake}
 export PATH=$CUDA/bin:$PATH; mkdir -p $R/{src,data,work,tools}
 NCBI=https://ftp.ncbi.nlm.nih.gov/blast; GPUBLAST=https://sahinidis.coe.gatech.edu/public/content/gpublast
 CUDASW_COMMIT=8a3bec1 SEQUENCES=6031291  # of env_nr: as many as in the instructions of GPU-BLAST
@@ -21,10 +23,22 @@ mcx_sources() {
     git -C $R/src/mcx checkout -q $MCX_COMMIT
 }
 
+GROMACS=gromacs-2026.4 GROMACS_SITE=https://ftp.gromacs.org
+gromacs_sources() {
+    local f; cd $R/src
+    for f in gromacs/$GROMACS pub/benchmarks/ADH_bench_systems pub/benchmarks/water_GMX50_bare; do
+        [ -s $(basename $f).tar.gz ] || curl -sSfO $GROMACS_SITE/$f.tar.gz &
+    done; wait
+    [ -d $GROMACS ] || tar xzf $GROMACS.tar.gz
+    cd $R/data; [ -d ADH ] || tar xzf ../src/ADH_bench_systems.tar.gz
+    [ -d water-cut1.0_GMX50_bare/1536 ] || tar xzf ../src/water_GMX50_bare.tar.gz water-cut1.0_GMX50_bare/1536
+}
+
 case $1 in
 fetch)
     cd $R/src
     mcx_sources &
+    (gromacs_sources) &
     git clone https://github.com/asbschmidt/CUDASW4 && git -C CUDASW4 checkout -q $CUDASW_COMMIT &
     git clone -q --depth 1 -b stable https://github.com/lammps/lammps &
     curl -sSfO $NCBI/executables/blast+/2.2.28/ncbi-blast-2.2.28+-src.tar.gz &
@@ -82,5 +96,23 @@ mcx)
     # as by default, so that they do not depend on the order in which the threads of the GPU add.
     mcx_sources && make -C $R/src/mcx/src -j $J CUDA_HOME=$CUDA CUDART=-lcudart CUGENCODE=-arch=${ARCH:-sm_70} || exit
     LD_LIBRARY_PATH=$CUDA/lib64 ldd $R/src/mcx/bin/mcx | grep libcudart;;  # fails if the runtime is not shared
-*) sed -n '2,12s/^# \{0,1\}//p' $0;;
+gromacs)
+    (gromacs_sources) && cd $R/src || exit
+    # CMake would link the static runtime of CUDA, which GVirtuS cannot replace.
+    $CMAKE -S $GROMACS -B gromacs-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$R/tools/gromacs \
+        -DCMAKE_C_COMPILER=$GCC12/gcc -DCMAKE_CXX_COMPILER=$GCC12/g++ -DCMAKE_CUDA_HOST_COMPILER=$GCC12/g++ \
+        -DCMAKE_CUDA_COMPILER=$CUDA/bin/nvcc -DCUDAToolkit_ROOT=$CUDA -DCMAKE_CUDA_RUNTIME_LIBRARY=Shared \
+        -DGMX_GPU=CUDA -DGMX_CUDA_TARGET_SM=${SM:-70} -DGMX_MPI=OFF -DGMX_BUILD_OWN_FFTW=ON -DGMXAPI=OFF \
+        -DGMX_INSTALL_NBLIB_API=OFF && $CMAKE --build gromacs-build -j $J && $CMAKE --install gromacs-build || exit
+    # Older inputs: this version warns about them.
+    export LD_LIBRARY_PATH=$CUDA/lib64
+    while read name mdp directory; do
+        (cd $R/data/$directory && $R/tools/gromacs/bin/gmx -quiet grompp -f $mdp -c conf.gro -p topol.top -maxwarn 2 \
+            -po $R/work/$name.mdout -o $R/data/$name.tpr < /dev/null) || exit
+    done <<-END
+	adh pme_verlet.mdp ADH/adh_cubic
+	water pme.mdp water-cut1.0_GMX50_bare/1536
+	END
+    ldd $R/tools/gromacs/lib*/libgromacs.so | grep libcudart;;  # fails if the runtime is not shared
+*) sed -n '2,13s/^# \{0,1\}//p' $0;;
 esac

@@ -5,13 +5,13 @@ configurations as equivalent.
 
 ## Continuous integration
 
-`ci.yml` runs for pull requests and pushes to `master` and `development`. It
-configures the CPU-only, TCP-only build with CUDA plugins and RDMA disabled,
-then builds and runs the tests of the TCP communicator, of its security layer (when
-OpenSSL is present), of the arguments of a request, malformed ones included, of the functions that the server
-asks the client to run, of the coherence of shared memory, of parallel copies, with broken and slow
-connections, of their packing, and of the sessions of the server, strangers included, with GCC and Clang in Debug and
-Release modes. It also rejects whitespace errors in changed lines.
+`ci.yml` runs for pull requests and pushes to `master` and `development`. It configures the CPU-only, TCP-only build
+with CUDA plugins and RDMA disabled, then builds and runs the tests of the TCP communicator, of its security layer
+(when OpenSSL is present), of the arguments of a request, malformed ones included, of the functions that the server
+asks the client to run, of the coherence of shared memory, of parallel copies, with broken and slow connections, of
+their packing, of what the client keeps for threads that end or are cancelled, of the libraries that the client needs,
+and of the sessions of the server, strangers included, with GCC and Clang in Debug and Release modes. It also rejects
+whitespace errors in changed lines.
 
 `nightly.yml` runs the same hardware-independent regression under AddressSanitizer
 and UndefinedBehaviorSanitizer. It can also be started manually.
@@ -44,6 +44,10 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/frontend_only/portable_client.c` | clients without toolkit: ARM64, macOS |
 | `tests/acceptance/device_reset.cpp` | large copies before and after the program releases all that it had on the GPU |
 | `tests/acceptance/concurrent_copies.cu` | copies of every size by several threads at once, each with its content verified |
+| `tests/acceptance/posix_threads.cu` | threads that end, are cancelled, block signals, install handlers, or use CUDA in destructors and after the first thread |
+| `tests/acceptance/openmp_threads.cu` | teams, nested teams and tasks of OpenMP, each thread with a stream; memory used by threads and kernels in turn |
+| `tests/acceptance/mpi_openmp.cu` | processes of MPI with OpenMP threads that exchange borders in every kind of memory, compared with a loop on the processor |
+| `tests/acceptance/mapped_copies.cpp` | copies of the driver without a direction, on pinned memory that the device has used, as MPI makes them |
 | `tests/acceptance/protocol_faults.py` | the same program while processes are killed or stopped, strangers connect, one connection is cut, the network disappears, and client and server have the same addresses |
 | `tests/benchmarks/overhead.cu` | latency, bandwidth, a computation |
 | `tests/benchmarks/first_copy.cpp` | the first large copies of a process, which open the lanes |

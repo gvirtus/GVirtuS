@@ -57,6 +57,9 @@ ucp_context_h context() {
     if (instance != nullptr && owner == getpid()) return instance;
     ucp_config_t *config = nullptr;
     check("ucp_config_read", ucp_config_read(nullptr, nullptr, &config));
+    // The variables of UCX are also for the program, whose MPI may use it: gvirtus-run sets these, and not for us.
+    ucp_config_modify(config, "RNDV_THRESH", "auto");
+    ucp_config_modify(config, "RCACHE_ENABLE", "try");
     ucp_params_t parameters{};
     parameters.field_mask = UCP_PARAM_FIELD_FEATURES | UCP_PARAM_FIELD_MT_WORKERS_SHARED;
     parameters.features = UCP_FEATURE_TAG | UCP_FEATURE_WAKEUP;

@@ -6,11 +6,19 @@
  * between the two faults as any other access.
  *
  * The rest of the time the cost is the check of a counter.
+ *
+ * For the same reason the signals of page faults are never blocked, since the kernel would end the process, and who
+ * installs a handler for them later does not take the place of the one of GVirtuS. Programs with a thread that waits
+ * for the signals block all of them in the others; the libraries under MPI install such handlers.
  */
 #ifdef __linux__
 #include <gvirtus/frontend/AddressSpace.h>
+#include <gvirtus/frontend/Threads.h>
 
 #include <dlfcn.h>
+#include <pthread.h>
+#include <sched.h>
+#include <signal.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/uio.h>
@@ -122,6 +130,22 @@ ssize_t output(const iovec *parts, size_t count, F call) {
     detours.Gather();
     return call(detours.parts());
 }
+
+void WithoutFaults(sigset_t &set) {
+    sigdelset(&set, SIGSEGV);
+    sigdelset(&set, SIGBUS);
+}
+/** The signals that a thread may block. */
+struct Blockable {
+    sigset_t changed;
+    const sigset_t *set;
+    Blockable(int how, const sigset_t *wanted) : set(wanted) {
+        if (wanted == nullptr || how == SIG_UNBLOCK) return;
+        changed = *wanted;
+        WithoutFaults(changed);
+        set = &changed;
+    }
+};
 }  // namespace
 
 extern "C" {
@@ -228,6 +252,58 @@ size_t fwrite(const void *buffer, size_t size, size_t count, FILE *file) {
     if (!detour) return original(buffer, size, count, file);
     memcpy(detour.data(), buffer, size * count);
     return original(detour.data(), size, count, file);
+}
+
+// How the processes of MPI on a machine read the buffers of each other. Only the memory of this one can be given
+// another buffer: see gvirtus-run for that of the other.
+ssize_t process_vm_readv(pid_t pid, const iovec *parts, unsigned long count, const iovec *others, unsigned long number,
+                         unsigned long flags) noexcept {
+    ORIGINAL(process_vm_readv);
+    return input(parts, count, [&](const iovec *p) { return original(pid, p, count, others, number, flags); });
+}
+ssize_t process_vm_writev(pid_t pid, const iovec *parts, unsigned long count, const iovec *others, unsigned long number,
+                          unsigned long flags) noexcept {
+    ORIGINAL(process_vm_writev);
+    return output(parts, count, [&](const iovec *p) { return original(pid, p, count, others, number, flags); });
+}
+
+// Signals
+int sigaction(int number, const struct sigaction *action, struct sigaction *old) noexcept {
+    ORIGINAL(sigaction);
+    struct sigaction changed;
+    if (action != nullptr) {
+        changed = *action;
+        WithoutFaults(changed.sa_mask);
+        action = &changed;
+    }
+    return gvirtus::frontend::ManagedMemory::Handler(number, action, old) ? 0 : original(number, action, old);
+}
+sighandler_t signal(int number, sighandler_t handler) noexcept {
+    ORIGINAL(signal);
+    struct sigaction action {}, old {};
+    action.sa_handler = handler;
+    action.sa_flags = SA_RESTART;
+    return gvirtus::frontend::ManagedMemory::Handler(number, &action, &old) ? old.sa_handler : original(number, handler);
+}
+int pthread_sigmask(int how, const sigset_t *set, sigset_t *old) noexcept {
+    ORIGINAL(pthread_sigmask);
+    return original(how, Blockable(how, set).set, old);
+}
+int sigprocmask(int how, const sigset_t *set, sigset_t *old) noexcept {
+    ORIGINAL(sigprocmask);
+    return original(how, Blockable(how, set).set, old);
+}
+
+// Who binds the threads of the program, such as OpenMP, may do it before anything else runs.
+int sched_setaffinity(pid_t pid, size_t size, const cpu_set_t *set) noexcept {
+    ORIGINAL(sched_setaffinity);
+    gvirtus::frontend::RememberProcessors();
+    return original(pid, size, set);
+}
+int pthread_setaffinity_np(pthread_t thread, size_t size, const cpu_set_t *set) noexcept {
+    ORIGINAL(pthread_setaffinity_np);
+    gvirtus::frontend::RememberProcessors();
+    return original(thread, size, set);
 }
 
 // What the compiler calls instead of the above when it knows the size of the buffer.
