@@ -18,6 +18,7 @@
 
 #include "Session.h"
 
+using gvirtus::backend::Devices;
 using gvirtus::backend::Process;
 using gvirtus::common::LD_Lib;
 using gvirtus::communicators::Communicator;
@@ -85,8 +86,8 @@ class Newcomers {
 }  // namespace
 
 Process::Process(std::shared_ptr<LD_Lib<Communicator, std::shared_ptr<Endpoint>>> communicator,
-                 std::vector<std::string> &plugins, const communicators::Security &security)
-    : Observable(), mSecurity(security) {
+                 std::vector<std::string> &plugins, const communicators::Security &security, const Devices &devices)
+    : Observable(), mSecurity(security), mDevices(devices) {
     logger = log4cplus::Logger::getInstance(LOG4CPLUS_TEXT("Process"));
     const std::string level = getEnvVar("GVIRTUS_LOGLEVEL");
     logger.setLogLevel(level.empty() ? log4cplus::INFO_LOG_LEVEL : std::stoi(level));
@@ -119,7 +120,12 @@ void Process::RunSession(Communicator *client, int settled) {
     signal(SIGINT, SIG_IGN);  // Ctrl-C on the server must not corrupt running clients
     const int server = getppid();
     LOG4CPLUS_DEBUG(logger, "[Process " << getpid() << "] Session started");
-    Session session(_handlers, *_communicator->obj_ptr(), server, mSecurity, logger, [settled] { close(settled); });
+    Session session(_handlers, *_communicator->obj_ptr(), server, mSecurity, logger, [this, settled] {
+        close(settled);
+        mDevices.Expose();  // only now: a stranger must not take the place of a client
+        if (mDevices.Bonded())
+            LOG4CPLUS_INFO(logger, "[Process " << getpid() << "] Session on GPU " << mDevices.Chosen());
+    }, [this](communicators::Buffer &reply) { mDevices.Describe(reply); });
     session.Run(std::unique_ptr<Communicator>(client));
     LOG4CPLUS_DEBUG(logger, "[Process " << getpid() << "] Session ended");
     // Skip static destructors: the driver reclaims every resource of the client
@@ -236,7 +242,7 @@ void Process::ServeByReplacement() {
 
 void Process::Start() {
     LoadHandlers();
-    if (_handlers.empty()) {
+    if (_handlers.empty() && !mDevices.Elsewhere()) {
         LOG4CPLUS_ERROR(logger, "No plugin could be loaded: nothing to serve.");
         return;
     }

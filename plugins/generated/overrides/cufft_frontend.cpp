@@ -68,6 +68,7 @@ struct Shadow {
     cudaLibXtDesc library;
     cudaXtDesc data;
     std::uint64_t remote;
+    int server;
 };
 Shadow *shadow(void *descriptor) { return static_cast<Shadow *>(descriptor); }
 
@@ -84,7 +85,7 @@ cufftResult execute(int kind, cufftHandle plan, cudaLibXtDesc *input, cudaLibXtD
     if (input == nullptr || output == nullptr) return CUFFT_INVALID_VALUE;
     Call call("gvirtusXtExecute");
     call.Value(kind);
-    call.Value(plan);
+    call.Plan(plan);
     call.Value(direction);
     send(call, shadow(input));
     send(call, shadow(output));
@@ -126,7 +127,7 @@ OVERRIDE(cufftResult, cufftXtMalloc, cufftHandle plan, cudaLibXtDesc **descripto
     if (descriptor == nullptr) return CUFFT_INVALID_VALUE;
     auto *s = new Shadow{};
     Call call("gvirtusXtAllocate");
-    call.Value(plan);
+    call.Plan(plan);
     call.Value<int>(format);
     call.InOut(&s->remote, sizeof(s->remote));
     call.InOut(&s->library, sizeof(s->library));
@@ -137,6 +138,7 @@ OVERRIDE(cufftResult, cufftXtMalloc, cufftHandle plan, cudaLibXtDesc **descripto
         return result;
     }
     s->library.descriptor = &s->data;
+    s->server = gvirtus::frontend::servers::Current();
     for (int i = 0; i < s->data.nGPUs; i++)
         AddressSpace::Add(s->data.data[i], s->data.size[i], AddressSpace::Kind::Device);
     *descriptor = &s->library;
@@ -146,6 +148,7 @@ OVERRIDE(cufftResult, cufftXtMalloc, cufftHandle plan, cudaLibXtDesc **descripto
 OVERRIDE(cufftResult, cufftXtFree, cudaLibXtDesc *descriptor) {
     if (descriptor == nullptr) return CUFFT_SUCCESS;
     Shadow *s = shadow(descriptor);
+    const gvirtus::frontend::servers::Scope scope(s->server);
     Call call("gvirtusXtFree");
     call.Value(s->remote);
     const cufftResult result = finish(call);
@@ -157,7 +160,7 @@ OVERRIDE(cufftResult, cufftXtFree, cudaLibXtDesc *descriptor) {
 OVERRIDE(cufftResult, cufftXtMemcpy, cufftHandle plan, void *target, void *source, cufftXtCopyType type) {
     if (target == nullptr || source == nullptr) return CUFFT_INVALID_VALUE;
     Call call("gvirtusXtCopy");
-    call.Value(plan);
+    call.Plan(plan);
     call.Value<int>(type);
     if (type == CUFFT_COPY_DEVICE_TO_DEVICE) {
         send(call, shadow(target));
@@ -206,7 +209,7 @@ OVERRIDE(cufftResult, cufftXtExecDescriptor, cufftHandle plan, cudaLibXtDesc *in
 OVERRIDE(cufftResult, cufftXtSetJITCallback, cufftHandle plan, const char *name, const void *code, size_t size,
          cufftXtCallbackType type, void **information) {
     Call call("gvirtusJitCallback");
-    call.Value(plan);
+    call.Plan(plan);
     call.Value(type);
     call.String(name);
     call.Value(code != nullptr);

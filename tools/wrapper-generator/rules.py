@@ -456,6 +456,96 @@ FREES = {
     'cudart': r'cudaFree(Async)?|cudaIpcCloseMemHandle',
     'cuda': r'cuMemUnmap|cuMemFree(_v2|Async)|cuIpcCloseMemHandle',
 }
+# ---------------------------------------------------------------------------
+# Devices of more than one server, see include/gvirtus/frontend/Servers.h
+# ---------------------------------------------------------------------------
+DEVICE_NUMBERS = r'device|dev|deviceId|peerDevice|peerDev|srcDevice|dstDevice|ordinal'
+BY_INDEX = r'nvmlDeviceGetHandleByIndex(_v2)?'
+DEVICE_LISTS = r'device_arr|whichGPUs|deviceId'
+# Handles that are numbers.
+OBJECTS = {'cudaTextureObject_t', 'cudaSurfaceObject_t', 'CUtexObject', 'CUsurfObject', 'CUtexObject_v1', 'CUsurfObject_v1',
+           'CUmemGenericAllocationHandle'}
+PLACES = {'cudaMemLocation', 'CUmemLocation', 'CUmemLocation_v1', 'CUmemLocation_st'}
+WITH_PLACE = {'cudaMemPoolProps', 'cudaMemAccessDesc', 'CUmemPoolProps', 'CUmemAccessDesc', 'CUmemAllocationProp'}
+
+
+def _relay(source, rows, wait=''):
+    """A copy between GPUs of two servers, after the work of the stream or, without one, of both GPUs."""
+    copy = 'static_cast<cudaError_t>(Call::LastRuntimeError() = servers::Copy({0}, %s, {{%s}}, %s))' % (
+        source, rows, 'false' if wait else 'true')
+    if wait:
+        return ('if (servers::Between({0}, %s)) {{ const auto e = cudaStreamSynchronize{pt}(%s); return e != cudaSuccess ? e : %s; }}'
+                % (source, wait, copy))
+    return 'if (servers::Between({0}, %s)) return %s;' % (source, copy)
+
+
+# Before the call is made: cases that no server could handle alone.
+BEFORE = {
+    'cudart': [
+        (r'cudaDeviceCanAccessPeer', 'if ({0} && servers::DifferentServers({1}, {2})) return *{0} = 0, cudaSuccess;'),
+        (r'cudaDeviceEnablePeerAccess',
+         'if (servers::Elsewhere({0})) return static_cast<cudaError_t>(Call::LastRuntimeError() = cudaErrorPeerAccessUnsupported);'),
+        (r'cudaDeviceDisablePeerAccess',
+         'if (servers::Elsewhere({0})) return static_cast<cudaError_t>(Call::LastRuntimeError() = cudaErrorPeerAccessNotEnabled);'),
+        (r'cudaDeviceGetP2PAttribute', 'if ({0} && {1} != cudaDevP2PAttrPerformanceRank && '
+         'servers::DifferentServers({2}, {3})) return *{0} = 0, cudaSuccess;'),
+        # The host waits, instead of the stream: later, but after the same work.
+        (r'cudaStreamWaitEvent', 'if (servers::ApartFromStream({0}, {1})) return cudaEventSynchronize({1});'),
+        (r'cudaMemcpyPeer', _relay('{2}', '{4}, 1, 0, 0')),
+        (r'cudaMemcpyPeerAsync', _relay('{2}', '{4}, 1, 0, 0', '{5}')),
+        (r'cudaMemcpy2D', _relay('{2}', '{4}, {5}, {1}, {3}')),
+        (r'cudaMemcpy3DPeer', 'if ({0} && !{0}->srcArray && !{0}->dstArray && servers::Between({0}->dstPtr.ptr, {0}->srcPtr.ptr)) '
+         '{{ cudaMemcpy3DParms q{{}}; q.srcPos = {0}->srcPos, q.srcPtr = {0}->srcPtr, q.dstPos = {0}->dstPos, q.dstPtr = {0}->dstPtr, '
+         'q.extent = {0}->extent, q.kind = cudaMemcpyDeviceToDevice; return cudaMemcpy3D(&q); }}'),
+        (r'cudaMemcpy3DPeerAsync', 'if ({0} && !{0}->srcArray && !{0}->dstArray && servers::Between({0}->dstPtr.ptr, {0}->srcPtr.ptr)) '
+         '{{ cudaMemcpy3DParms q{{}}; q.srcPos = {0}->srcPos, q.srcPtr = {0}->srcPtr, q.dstPos = {0}->dstPos, q.dstPtr = {0}->dstPtr, '
+         'q.extent = {0}->extent, q.kind = cudaMemcpyDeviceToDevice; return cudaMemcpy3DAsync{pt}(&q, {1}); }}'),
+    ],
+    'cuda': [
+        (r'cuDeviceCanAccessPeer', 'if ({0} && servers::DifferentServers({1}, {2})) return *{0} = 0, CUDA_SUCCESS;'),
+        (r'cuCtxEnablePeerAccess', 'if (servers::Elsewhere({0})) return CUDA_ERROR_PEER_ACCESS_UNSUPPORTED;'),
+        (r'cuCtxDisablePeerAccess', 'if (servers::Elsewhere({0})) return CUDA_ERROR_PEER_ACCESS_NOT_ENABLED;'),
+        (r'cuDeviceGetP2PAttribute', 'if ({0} && {1} != CU_DEVICE_P2P_ATTRIBUTE_PERFORMANCE_RANK && '
+         'servers::DifferentServers({2}, {3})) return *{0} = 0, CUDA_SUCCESS;'),
+        (r'cuCtxDestroy(_v2)?', 'CUcontext current = nullptr; if (servers::Several()) cuCtxGetCurrent(&current);'),
+        (r'cuStreamWaitEvent', 'if (servers::ApartFromStream({0}, {1})) return cuEventSynchronize({1});'),
+        (r'cuMemcpyDtoD_v2', 'if (servers::Between((void *){0}, (const void *){1})) return static_cast<CUresult>('
+         'servers::Copy((void *){0}, (const void *){1}, {{{2}, 1, 0, 0}}, true));'),
+        (r'cuMemcpyPeer', 'if (servers::Between((void *){0}, (const void *){2})) return static_cast<CUresult>('
+         'servers::Copy((void *){0}, (const void *){2}, {{{4}, 1, 0, 0}}, true));'),
+        (r'cuMemcpyDtoDAsync_v2', 'if (servers::Between((void *){0}, (const void *){1})) {{ const auto e = cuStreamSynchronize{pt}({3}); '
+         'return e != CUDA_SUCCESS ? e : static_cast<CUresult>(servers::Copy((void *){0}, (const void *){1}, {{{2}, 1, 0, 0}}, false)); }}'),
+        (r'cuMemcpyPeerAsync', 'if (servers::Between((void *){0}, (const void *){2})) {{ const auto e = cuStreamSynchronize{pt}({5}); '
+         'return e != CUDA_SUCCESS ? e : static_cast<CUresult>(servers::Copy((void *){0}, (const void *){2}, {{{4}, 1, 0, 0}}, false)); }}'),
+    ],
+}
+# After it succeeded, and after AFTER.
+LOCATED = {
+    'cudart': [
+        (r'cudaGetDeviceCount', 'servers::Total({0})'),
+        (r'cudaMemRangeGetAttribute', 'servers::GlobalAttribute({0}, {1}, static_cast<int>({2}))'),
+    ],
+    'cuda': [
+        (r'cuDeviceGetCount', 'servers::Total({0})'),
+        (r'cuMemRangeGetAttribute', 'servers::GlobalAttribute({0}, {1}, static_cast<int>({2}))'),
+        (r'cuMemGetAllocationPropertiesFromHandle', 'servers::GlobalPlace(&{0}->location)'),
+        (r'cuCtxPushCurrent(_v2)?|cuCtxCreate(_v2|_v3)?', 'servers::Pushed()'),
+        (r'cuCtxPopCurrent(_v2)?', 'servers::Popped()'),
+        (r'cuCtxDestroy(_v2)?', 'if (current != nullptr && current == {0}) servers::Popped()'),
+    ],
+    'nvml': [
+        (r'nvmlDeviceGetCount(_v2)?', 'servers::Total({0})'),
+        (r'nvmlDeviceGetIndex', 'servers::GlobalHere({1})'),
+    ],
+    'npp': [(r'nppGetStreamContext', 'servers::GlobalHere(&{0}->nCudaDeviceId)')],
+}
+ON_SERVERS = {
+    'cudart': {'Search': r'cudaDeviceGetByPCIBusId'},
+    'cuda': {'Search': r'cuDeviceGetByPCIBusId'},
+    'nvml': {'Search': r'nvmlDeviceGetHandleBy(UUID|UUIDV|Serial|PciBusId(_v2)?)',
+             'Everywhere': r'nvmlInit(_v2|WithFlags)?|nvmlShutdown'},
+}
+
 AFTER = {
     'cublas': [
         (r'cublasSetPointerMode(_v2)?', 'PointerMode({0}, {1} == CUBLAS_POINTER_MODE_DEVICE)'),

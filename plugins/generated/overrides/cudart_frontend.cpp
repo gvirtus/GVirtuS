@@ -81,9 +81,11 @@ struct Module {
     std::vector<std::pair<const void *, Function>> functions;
     std::vector<Variable> variables;
     std::mutex mutex;
-    std::atomic<bool> loaded{false};
-    std::uint64_t remote = 0;
-    cudaError_t error = cudaSuccess;
+    struct Copy {  // on a server
+        std::atomic<bool> loaded{false};
+        std::uint64_t remote = 0;
+        cudaError_t error = cudaSuccess;
+    } copies[servers::kLimit];
 };
 struct Registry {
     std::shared_mutex mutex;
@@ -102,9 +104,20 @@ size_t fat_binary_size(const void *data) {
 }
 
 bool load(Module *module) {
-    if (module->loaded.load(std::memory_order_acquire)) return module->error == cudaSuccess;
+    servers::Discover();  // or the current one could be another than that of the request below
+    Module::Copy &copy = module->copies[servers::Current()];
+    if (copy.loaded.load(std::memory_order_acquire)) return copy.error == cudaSuccess;
     std::lock_guard<std::mutex> lock(module->mutex);
-    if (module->loaded) return module->error == cudaSuccess;
+    if (copy.loaded) return copy.error == cudaSuccess;
+    const bool managed =
+        std::any_of(module->variables.begin(), module->variables.end(), [](const auto &v) { return v.managed; });
+    if (managed && std::any_of(std::begin(module->copies), std::end(module->copies),
+                               [](const auto &c) { return c.loaded.load(); })) {
+        // Each server would have a variable of its own.
+        Frontend::Warn("the code that declares " + module->variables.front().name +
+                       ", or other __managed__ variables, can be used on the GPUs of one server only");
+        return false;
+    }
 
     std::vector<const void *> images;
     if (module->wrapper->version == 2 && module->wrapper->prelinked != nullptr)
@@ -137,9 +150,9 @@ bool load(Module *module) {
         call.Value<int>(v.managed);
     }
     call.Invoke();
-    module->error = status(call);
-    module->remote = remote;
-    if (module->error == cudaSuccess)
+    copy.error = status(call);
+    copy.remote = remote;
+    if (copy.error == cudaSuccess)
         for (size_t i = 0; i < module->variables.size(); i++) {
             const Variable &v = module->variables[i];
             if (!v.managed || addresses[i] == nullptr) continue;
@@ -148,8 +161,8 @@ bool load(Module *module) {
             AddressSpace::Add(addresses[i], v.size, AddressSpace::Kind::Managed);
             *static_cast<void **>(v.host) = addresses[i];
         }
-    module->loaded.store(true, std::memory_order_release);
-    return module->error == cudaSuccess;
+    copy.loaded.store(true, std::memory_order_release);
+    return copy.error == cudaSuccess;
 }
 
 Module *module_of(const void *symbol) {
@@ -212,9 +225,12 @@ OVERRIDE(void, __cudaUnregisterFatBinary, void **handle) {
         }
         for (const auto &v : module->variables) registry().symbols.erase(v.host);
     }
-    if (module->loaded && module->error == cudaSuccess) {
+    for (int server = 0; server < servers::kLimit; server++) {
+        const Module::Copy &copy = module->copies[server];
+        if (!copy.loaded || copy.error != cudaSuccess) continue;
+        const servers::Scope scope(server);
         Call call("gvirtusUnloadFatBinary");
-        call.Value(module->remote);
+        call.Value(copy.remote);
         call.Post();
     }
     // The module itself is leaked: another thread may still hold a reference.
@@ -277,6 +293,7 @@ std::shared_ptr<const Layout> layout_of(const void *function) {
     Last &mine = ThreadOwned<Last, Last>();
     const void *&lastFunction = mine.function;
     std::shared_ptr<const Layout> &last = mine.layout;
+    if (servers::Several()) need_symbol(function);  // known does not mean loaded on this server
     if (function == lastFunction && last != nullptr) return last;
     Registry &r = registry();
     {
@@ -314,6 +331,8 @@ void pack(Call &call, const Layout &layout, void **args) {
     char *destination = call.Bytes(layout.total);
     for (size_t i = 0; i < layout.sizes.size(); i++)
         memcpy(destination + layout.offsets[i], args[i], layout.sizes[i]);
+    if (!host_memory::Reachable(destination, layout.offsets, layout.sizes))
+        return call.Refuse("a kernel with memory of a GPU of another server");
     host_memory::TranslateParameters(destination, layout.offsets, layout.sizes);
 }
 }  // namespace gvirtus::cudart
@@ -321,6 +340,7 @@ void pack(Call &call, const Layout &layout, void **args) {
 namespace {
 cudaError_t launch(bool per_thread, const void *function, dim3 grid, dim3 block, void **args, size_t shared,
                    cudaStream_t stream) {
+    const servers::Scope scope(servers::Of(stream));
     const auto layout = layout_of(function);
     if (layout == nullptr) return Call::LastRuntimeError() != 0 ? static_cast<cudaError_t>(Call::LastRuntimeError())
                                                                : report(cudaErrorInvalidDeviceFunction);
@@ -338,6 +358,7 @@ cudaError_t launch(bool per_thread, const void *function, dim3 grid, dim3 block,
 
 cudaError_t launch_ex(const char *routine, const cudaLaunchConfig_t *config, const void *function, void **args) {
     if (config == nullptr) return report(cudaErrorInvalidConfiguration);
+    const servers::Scope scope(servers::Of(config->stream));
     const auto layout = layout_of(function);
     if (layout == nullptr) return report(cudaErrorInvalidDeviceFunction);
     Call call(routine);
@@ -426,6 +447,7 @@ OVERRIDE(cudaError_t, cudaLaunchCooperativeKernel, const void *function, dim3 gr
 #ifdef GVIRTUS_HAS_cudaLaunchCooperativeKernelMultiDevice
 OVERRIDE(cudaError_t, cudaLaunchCooperativeKernelMultiDevice, cudaLaunchParams *list, unsigned count, unsigned flags) {
     if (list == nullptr || count == 0) return report(cudaErrorInvalidValue);
+    const servers::Scope scope(servers::Of(list[0].stream));  // one on another server will be refused
     Call call("gvirtusRuntimeLaunchTogether");
     call.Value(count);
     call.Value(flags);
@@ -433,6 +455,7 @@ OVERRIDE(cudaError_t, cudaLaunchCooperativeKernelMultiDevice, cudaLaunchParams *
         const auto layout = layout_of(list[i].func);
         if (layout == nullptr) return report(cudaErrorInvalidDeviceFunction);
         if (list[i].args == nullptr && !layout->sizes.empty()) return report(cudaErrorInvalidValue);
+        call.Near(list[i].stream);
         call.Value(list[i]);
         pack(call, *layout, list[i].args);
     }
@@ -467,7 +490,7 @@ OVERRIDE(cudaError_t, cudaGetDevice, int *device) {
         return cudaSuccess;
     }
     Call call("cudaGetDevice");
-    call.InOut(device, sizeof(*device));
+    call.DeviceResult(device);
     call.Invoke();
     const cudaError_t error = status(call);
     if (error == cudaSuccess) current = *device;
@@ -478,11 +501,12 @@ OVERRIDE(cudaError_t, cudaSetDevice, int device) {
     static thread_local bool confirmed = false;  // the first call also initialises the context
     if (confirmed && current == device) return cudaSuccess;
     Call call("cudaSetDevice");
-    call.Value(device);
+    call.Device(device);
     call.Invoke();
     const cudaError_t error = status(call);
     if (error == cudaSuccess) {
         current = device;
+        servers::Follow();
         confirmed = true;
         Frontend::CurrentContext() = Frontend::UnknownContext();
     }
@@ -539,7 +563,7 @@ OVERRIDE(cudaError_t, cudaMallocManaged, void **pointer, size_t size, unsigned f
 /** Whether the kernel of the server lets its GPU use any memory: the library then describes pageable memory otherwise.
  */
 static bool pageable_access() {
-    static const bool answer = [] {
+    static const bool answer = [] {  // with more servers, the one of the device in use at the first question
         int value = 0;
         Call call("cudaDeviceGetAttribute");
         call.InOut(&value, sizeof(value));
@@ -643,6 +667,16 @@ cudaError_t copy_3d(const char *routine, const cudaMemcpy3DParms *parameters, bo
         if (array != nullptr || pointer.ptr == nullptr || device_kind) return false;
         return !AddressSpace::Find(pointer.ptr, &range) || range.kind == AddressSpace::Kind::PinnedHost;
     };
+    if (p.srcArray == nullptr && p.dstArray == nullptr && servers::Between(p.dstPtr.ptr, p.srcPtr.ptr)) {
+        if (has_stream)
+            if (const cudaError_t error = wait_stream(strstr(routine, "_pt") != nullptr, stream); error != cudaSuccess)
+                return error;
+        const size_t to = p.dstPtr.pitch * p.dstPtr.ysize, from = p.srcPtr.pitch * p.srcPtr.ysize;
+        return report(servers::Copy(
+            static_cast<char *>(p.dstPtr.ptr) + p.dstPos.z * to + p.dstPos.y * p.dstPtr.pitch + p.dstPos.x,
+            static_cast<const char *>(p.srcPtr.ptr) + p.srcPos.z * from + p.srcPos.y * p.srcPtr.pitch + p.srcPos.x,
+            {p.extent.width, p.extent.height, p.dstPtr.pitch, p.srcPtr.pitch}, p.extent.depth, to, from, !has_stream));
+    }
     const bool host_source =
         is_host(p.srcArray, p.srcPtr, p.kind == cudaMemcpyDeviceToHost || p.kind == cudaMemcpyDeviceToDevice);
     const bool host_target =
@@ -652,6 +686,8 @@ cudaError_t copy_3d(const char *routine, const cudaMemcpy3DParms *parameters, bo
     call.String(routine);
     call.Value<int>(has_stream);
     call.Value(stream);
+    if (!host_source) call.Near(p.srcArray != nullptr ? static_cast<const void *>(p.srcArray) : p.srcPtr.ptr);
+    if (!host_target) call.Near(p.dstArray != nullptr ? static_cast<const void *>(p.dstArray) : p.dstPtr.ptr);
     call.Value(p);
     call.Value<int>(host_source);
     call.Value<int>(host_target);
@@ -821,6 +857,9 @@ OVERRIDE(cudaError_t, cudaMemRangeGetAttributes, void **data, size_t *sizes, cud
     call.Invoke();
     const cudaError_t error = status(call);
     const char *source = all.data();
-    for (size_t i = 0; error == cudaSuccess && i < count; source += sizes[i++]) memcpy(data[i], source, sizes[i]);
+    for (size_t i = 0; error == cudaSuccess && i < count; source += sizes[i++]) {
+        memcpy(data[i], source, sizes[i]);
+        servers::GlobalAttribute(data[i], sizes[i], static_cast<int>(attributes[i]));
+    }
     return error;
 }

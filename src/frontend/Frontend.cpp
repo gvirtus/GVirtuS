@@ -40,6 +40,7 @@
 #include <gvirtus/communicators/Security.h>
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
+#include <gvirtus/frontend/Servers.h>
 #include <gvirtus/frontend/Threads.h>
 
 #include "Lanes.h"
@@ -75,6 +76,7 @@ using gvirtus::communicators::Communicator;
 using gvirtus::communicators::CommunicatorFactory;
 using gvirtus::communicators::EndpointFactory;
 using gvirtus::frontend::Frontend;
+namespace servers = gvirtus::frontend::servers;
 namespace common = gvirtus::common;
 namespace communicators = gvirtus::communicators;
 
@@ -100,6 +102,17 @@ double seconds_since(steady_clock::time_point start) {
 // threads in the application and touch its standard output.
 constexpr int kInfo = 20000, kWarning = 30000, kError = 40000;
 
+/** The session with one server. */
+struct Peer {
+    std::uint16_t port = 0;
+    bool joined = false;  // the session exists
+    int live = 0;         // connections of threads that have not ended
+    Frontend *parked = nullptr;  // the one of a thread that has ended, which keeps the session
+    bool failureReported = false;
+    std::atomic<bool> lost{false};
+    std::atomic<std::uint64_t> issued{0};
+};
+
 /**
  * State shared by the connections of this process. Never destroyed: CUDA
  * applications call the runtime from atexit() handlers and static destructors.
@@ -108,15 +121,15 @@ struct Shared {
     std::mutex mutex;
     pid_t owner = getpid();
     std::string session;
-    std::uint16_t sessionPort = 0;
-    bool joined = false;  // the session exists
-    int live = 0;         // connections of threads that have not ended
-    Frontend *parked = nullptr;  // the one of a thread that has ended, which keeps the session
-    std::atomic<bool> lost{false};
+    Peer peers[servers::kLimit];
     std::atomic<bool> ending{false};  // the program is in exit(): what a new connection needs may be destroyed
-    bool failureReported = false;
     bool statistics = false;
-    std::atomic<std::uint64_t> issued{0};
+    /** Two servers of this program can be the same process, if so configured: the names must differ. */
+    std::string SessionOf(int server) const {
+        char suffix[16] = "";
+        if (server > 0) snprintf(suffix, sizeof(suffix), "-%x", server);
+        return session + suffix;
+    }
     std::atomic<std::uint64_t> routines{0}, sent{0}, received{0};
     std::atomic<double> sending{0}, receiving{0}, executing{0};
     int logLevel = kWarning;
@@ -129,7 +142,7 @@ void add(std::atomic<double> &total, double value) {
 }
 
 void dump_statistics();
-std::vector<std::shared_ptr<Communicator>> open_lanes(unsigned count);
+std::vector<std::shared_ptr<Communicator>> open_lanes(int server, unsigned count);
 
 Shared &shared() {
     static Shared *instance = [] {
@@ -141,9 +154,9 @@ Shared &shared() {
         snprintf(id, sizeof(id), "%08x%08x%08x%08x", random(), random(), random(), random());
         s->session = id;
         s->statistics = enabled("GVIRTUS_DUMP_STATS");
-        gvirtus::frontend::lanes::Configure([](unsigned count) {
+        gvirtus::frontend::lanes::Configure([](int server, unsigned count) {
             std::lock_guard<std::mutex> lock(shared().mutex);
-            return open_lanes(count);
+            return open_lanes(server, count);
         });
         if (s->statistics) atexit(dump_statistics);
 #ifndef _WIN32
@@ -187,39 +200,44 @@ std::string configuration_path() {
 #endif
 }
 
-/** The Frontend of a thread. Its connection is closed when the thread has ended: see Threads.h. */
+/** The Frontends of a thread, one for each server it uses. Their connections are closed when it has ended: see
+ * Threads.h. */
 struct ThreadSlot {
-    Frontend *frontend;
+    Frontend *frontends[servers::kLimit];
     pid_t owner;
+    bool awaited;  // thread_ended() will be called
 };
-thread_local ThreadSlot slot{nullptr, 0};
+thread_local ThreadSlot slot{{}, 0, false};
 
 /** The session, and the memory of the device with it, lasts as long as a connection: one must stay. */
-bool keep(Frontend *frontend) {
+bool keep(Frontend *frontend, int server) {
     if (frontend->Stream() == nullptr) return false;
-    Shared &s = shared();
-    std::lock_guard<std::mutex> lock(s.mutex);
-    if (--s.live > 0 || s.parked != nullptr) return false;
-    s.parked = frontend;
+    std::lock_guard<std::mutex> lock(shared().mutex);
+    Peer &peer = shared().peers[server];
+    if (--peer.live > 0 || peer.parked != nullptr) return false;
+    peer.parked = frontend;
     return true;
 }
 
-/** Not for the first thread, whose connection exit handlers still need. */
+/** Not for the first thread, whose connections exit handlers still need. */
 void thread_ended(void *) {
-    Frontend *const frontend = slot.frontend;
-    slot.frontend = nullptr;
-    // A forked child shares the socket and must not touch it.
-    if (frontend != nullptr && slot.owner == getpid() && !keep(frontend)) delete frontend;
+    slot.awaited = false;
+    const bool mine = slot.owner == getpid();  // a forked child shares the sockets and must not touch them
+    for (int server = 0; server < servers::kLimit; server++) {
+        Frontend *const frontend = std::exchange(slot.frontends[server], nullptr);
+        if (frontend != nullptr && mine && !keep(frontend, server)) delete frontend;
+    }
 }
 
 /** During exit(), for a thread without a connection: what it needs to open one may have been destroyed. */
-Frontend *parked_one() {
+Frontend *parked_one(int server) {
     Shared &s = shared();
     if (!s.ending) return nullptr;  // before, the state of CUDA that belongs to the other thread would come with it
     std::lock_guard<std::mutex> lock(s.mutex);
-    if (s.parked == nullptr || s.owner != getpid()) return nullptr;
-    s.live++;
-    return std::exchange(s.parked, nullptr);
+    Peer &peer = s.peers[server];
+    if (peer.parked == nullptr || s.owner != getpid()) return nullptr;
+    peer.live++;
+    return std::exchange(peer.parked, nullptr);
 }
 }  // namespace
 
@@ -276,22 +294,34 @@ bool same_machine(const Communicator &stream) {
     return own->sin_addr.s_addr == other->sin_addr.s_addr;
 }
 
-/** Opens one more connection of this process, and protects it as the configuration says. */
-std::shared_ptr<Communicator> connect(Library *keep) {
+/** Opens one more connection of this process with a server, and protects it as the configuration says. */
+std::shared_ptr<Communicator> connect(int server, Library *keep) {
     Shared &s = shared();
+    Peer &peer = s.peers[server];
+    const std::string session = s.SessionOf(server);
     const std::string path = configuration_path();
     log(kInfo, std::ostringstream() << "Configuration: " << path);
     auto endpoint = EndpointFactory::get_endpoint(path);
-    const std::string address = env("GVIRTUS_BACKEND");  // host:port, instead of the configured one
+    if (server > 0) {
+        const servers::Place &place = servers::PlaceOf(server);
+        if (place.suite == "tcp/ip")
+            endpoint =
+                std::make_shared<communicators::Endpoint_Tcp>(place.suite, place.protocol, place.address, place.port);
+        else
+            endpoint =
+                std::make_shared<communicators::Endpoint_Rdma>(place.suite, place.protocol, place.address, place.port);
+    }
+    // host:port, instead of the configured one
+    const std::string address = server > 0 ? std::string() : env("GVIRTUS_BACKEND");
     if (const auto colon = address.rfind(':'); colon != std::string::npos) {
         const std::string host = address.substr(0, colon), port = address.substr(colon + 1);
         if (auto tcp = std::dynamic_pointer_cast<communicators::Endpoint_Tcp>(endpoint)) tcp->address(host).port(port);
         if (auto rdma = std::dynamic_pointer_cast<communicators::Endpoint_Rdma>(endpoint)) rdma->address(host).port(port);
     }
     const auto security = communicators::Security::Load(path);
-    if (s.sessionPort != 0)
+    if (peer.port != 0)
         if (auto rdma = std::dynamic_pointer_cast<communicators::Endpoint_Rdma>(endpoint))
-            rdma->port(std::to_string(s.sessionPort));
+            rdma->port(std::to_string(peer.port));
     Library library = CommunicatorFactory::get_communicator(endpoint);
     std::shared_ptr<Communicator> stream(library, library->obj_ptr().get());  // keeps the library too
 
@@ -308,11 +338,11 @@ std::shared_ptr<Communicator> connect(Library *keep) {
             std::this_thread::sleep_for(std::chrono::milliseconds(10 + (getpid() + attempt * 7) % 40));
         }
     }
-    const common::SessionReply reply = join(*stream, s.session);
-    if (reply.fresh != 0 && s.joined)
+    const common::SessionReply reply = join(*stream, session);
+    if (reply.fresh != 0 && peer.joined)
         throw std::string("the session of this program has ended on the server, with the content of its device memory");
-    if (!s.joined) s.joined = true;  // not written by the lanes, which are opened together
-    if (s.sessionPort == 0) s.sessionPort = static_cast<std::uint16_t>(reply.port);
+    if (!peer.joined) peer.joined = true;  // not written by the lanes, which are opened together
+    if (peer.port == 0) peer.port = static_cast<std::uint16_t>(reply.port);
     // One RDMA connection fills the network until the processor has to decrypt, or to copy what no longer fits in its
     // cache. The others need more processors from a smaller size. Measured: docs/performance.md.
     const bool encrypted = security.mode == communicators::Security::Mode::Encrypt;
@@ -323,9 +353,9 @@ std::shared_ptr<Communicator> connect(Library *keep) {
     const unsigned best = encrypted || (pack && protocol != "ib") ? 8 : pack ? 6 : 4;
     // Lanes take 50 ms to open with RDMA, and then spare 4 to 15 ms in 128 MiB. Elsewhere they repay it much sooner.
     const size_t before = protocol == "ib" && !encrypted ? size_t{512} << 20 : 0;
-    gvirtus::frontend::lanes::SetLimit(reply.lanes, best, least << 20, pack, before);
+    gvirtus::frontend::lanes::SetLimit(server, reply.lanes, best, least << 20, pack, before);
     if (keep != nullptr) *keep = library;
-    return security.Protect(stream, false, s.session);
+    return security.Protect(stream, false, session);
 }
 
 /** What kernels, and libraries on the server, printed: it comes with any reply. */
@@ -338,12 +368,61 @@ void print_texts(Communicator &stream, const common::ReplyHeader &header) {
     }
 }
 
+/** A request on a connection that nobody else uses yet, and its answer. Returns the exit code. */
+int ask(Communicator &stream, const char *routine, const Buffer &request, Buffer &reply) {
+    common::RequestHeader header{};
+    header.magic = common::RequestHeader::kMagic;
+    header.nameLength = static_cast<std::uint16_t>(strlen(routine));
+    header.payload = request.GetBufferSize();
+    header.Seal();
+    stream.Write(reinterpret_cast<const char *>(&header), sizeof(header));
+    stream.Write(routine, header.nameLength);
+    if (header.payload > 0) stream.Write(request.GetBuffer(), request.GetBufferSize());
+    stream.Sync();
+    common::ReplyHeader answer;
+    stream.ReadExact(reinterpret_cast<char *>(&answer), sizeof(answer));
+    if (!answer.Valid() || answer.payload > (1u << 20)) throw std::string("unexpected answer of the server");
+    print_texts(stream, answer);
+    reply.Reset();
+    if (answer.payload > 0) reply.Read<char>(&stream, answer.payload);
+    return answer.code;
+}
+
+/** Asks whether some of the devices belong to other servers: see common::kServersRoutine. */
+void find_servers(Communicator &stream) {
+    Buffer reply;
+    std::vector<servers::Place> others;
+    std::vector<std::pair<int, int>> devices;
+    if (ask(stream, common::kServersRoutine, Buffer(), reply) == 0) {
+        const auto count = reply.Get<std::uint32_t>();
+        if (count >= common::kServersLimit) throw std::string("the server names too many other servers");
+        for (std::uint32_t i = 0; i < count; i++) {
+            servers::Place place;
+            for (std::string *text : {&place.suite, &place.protocol, &place.address, &place.port}) {
+                const char *value = reply.AssignString();
+                *text = value == nullptr ? "" : value;
+            }
+            others.push_back(place);
+        }
+        const auto number = reply.Get<std::uint32_t>();
+        if (number > common::kDevicesLimit) throw std::string("the server names too many devices");
+        for (std::uint32_t i = 0; i < number; i++) {
+            const auto server = reply.Get<std::uint32_t>(), device = reply.Get<std::uint32_t>();
+            if (server > count || device > common::kDevicesLimit) throw std::string("malformed list of devices");
+            devices.emplace_back(server, device);
+        }
+        if (count > 0 && devices.empty()) throw std::string("malformed list of devices");
+    }  // otherwise it is a server that knows nothing about the others
+    servers::Configure(std::move(others), std::move(devices));
+}
+
 /**
  * Tells the server which addresses this process uses. Client and server are similar processes, and the driver places
  * device memory where the server has room, which may be where the client has memory of its own: then no address says
  * any more on which side it is. Around them it asks for room, for what the program will allocate later.
+ * With more servers, each gets a part of the addresses for itself: an address must also say on which server it is.
  */
-void announce_addresses(Communicator &stream) {
+void announce_addresses(Communicator &stream, int server) {
     constexpr std::uint64_t kRoom = std::uint64_t{1} << 40;
     std::vector<std::pair<std::uint64_t, std::uint64_t>> used;
     if (FILE *maps = fopen("/proc/self/maps", "re"); maps != nullptr) {  // in order of address
@@ -361,6 +440,19 @@ void announce_addresses(Communicator &stream) {
         }
         fclose(maps);
     }
+    if (servers::Several()) {
+        // The driver looks for room from its libraries downwards, and these are here if the system places them from the
+        // bottom (an unlimited stack). A part above them would not be used: the memory would go below what is
+        // announced.
+        constexpr std::uint64_t kTop = std::uint64_t{0x1555} << 32;
+        constexpr std::uint64_t kEnd = std::uint64_t{1} << 47;  // of the addresses of a process
+        const std::uint64_t part = (kTop - common::kLowAddresses) / (servers::Number() + 1) >> 30 << 30;
+        // The first server has what is above, and twice the room below: the libraries of the client take some.
+        const std::uint64_t first = common::kLowAddresses + part * (server == 0 ? servers::Number() - 1 : server - 1);
+        if (first > common::kLowAddresses) used.emplace_back(common::kLowAddresses, first);
+        if (server > 0) used.emplace_back(first + part, kEnd);
+        std::sort(used.begin(), used.end());
+    }
     if (used.empty() || used.size() > common::kAddressesLimit) return;
     Buffer request;
     request.Add<std::uint64_t>(used.size());
@@ -368,24 +460,21 @@ void announce_addresses(Communicator &stream) {
         request.Add<std::uint64_t>(first);
         request.Add<std::uint64_t>(last);
     }
-    common::RequestHeader header{};
-    header.magic = common::RequestHeader::kMagic;
-    header.nameLength = static_cast<std::uint16_t>(strlen(common::kAddressesRoutine));
-    header.payload = request.GetBufferSize();
-    header.Seal();
-    stream.Write(reinterpret_cast<const char *>(&header), sizeof(header));
-    stream.Write(common::kAddressesRoutine, header.nameLength);
-    stream.Write(request.GetBuffer(), request.GetBufferSize());
-    stream.Sync();
-    common::ReplyHeader answer;
-    stream.ReadExact(reinterpret_cast<char *>(&answer), sizeof(answer));
-    if (!answer.Valid() || answer.payload != 0) throw std::string("unexpected answer of the server");
-    print_texts(stream, answer);
+    Buffer reply;
+    ask(stream, common::kAddressesRoutine, request, reply);
+}
+
+/** A program that calls the driver initialises it once, and the first server only hears of it. */
+void start_driver(Communicator &stream) {
+    Buffer request, reply;
+    request.Add<std::uint64_t>(0);  // size of the results, as in any call
+    memset(request.AppendAligned(sizeof(unsigned)), 0, sizeof(unsigned));
+    ask(stream, "cuInit", request, reply);  // an error comes again with the first call
 }
 
 /** A further connection, used for one purpose: the routine has no arguments and no reply. */
-std::shared_ptr<Communicator> open(const char *routine) {
-    const auto stream = connect(nullptr);
+std::shared_ptr<Communicator> open(int server, const char *routine) {
+    const auto stream = connect(server, nullptr);
     common::RequestHeader header{};
     header.magic = common::RequestHeader::kMagic;
     header.nameLength = static_cast<std::uint16_t>(strlen(routine));
@@ -401,14 +490,14 @@ std::shared_ptr<Communicator> open(const char *routine) {
  * All at the same time: each needs several round trips, and with RDMA buffers that the adapter must know, 12 ms for each
  * lane. The caller holds the lock of the shared state, which the session has filled already: here it is only read.
  */
-std::vector<std::shared_ptr<Communicator>> open_lanes(unsigned count) {
+std::vector<std::shared_ptr<Communicator>> open_lanes(int server, unsigned count) {
     std::vector<std::shared_ptr<Communicator>> lanes(count);
     std::mutex mutex;
     std::string error;
     auto open_one = [&](unsigned i) {
         std::string why;
         try {
-            lanes[i] = open(common::kLaneRoutine);
+            lanes[i] = open(server, common::kLaneRoutine);
             return;
         } catch (const std::string &e) {
             why = e;
@@ -459,21 +548,28 @@ void Frontend::Init(Communicator *) {
         // After a fork() this is a different client, with its own session.
         s.owner = getpid();
         s.session = s.session.substr(0, s.session.find('-')) + "-" + std::to_string(getpid());
-        s.joined = s.lost = false;
-        s.parked = nullptr;
-        s.live = 0;
-        s.sessionPort = 0;
-        s.issued = 0;
+        for (Peer &p : s.peers) {
+            p.joined = p.lost = p.failureReported = false;
+            p.parked = nullptr;
+            p.live = p.port = 0;
+            p.issued = 0;
+        }
     }
+    Peer &peer = s.peers[mServer];
 
     std::string failure;
     try {
-        const bool first = !s.joined;
-        mStream = connect(&_communicator);
+        const bool first = !peer.joined;
+        mStream = connect(mServer, &_communicator);
         // Before any other request, also of other threads: they wait for the mutex to connect.
-        if (first) announce_addresses(*mStream);
+        if (first) {
+            if (mServer == 0) find_servers(*mStream);
+            announce_addresses(*mStream, mServer);
+            if (mServer > 0) start_driver(*mStream);
+            servers::Used(mServer);
+        }
         mpInitialized = true;
-        s.live++;
+        peer.live++;
         // After the first connection, hence called before the destructors of all that it used.
         static std::once_flag once;
         std::call_once(once, [] { atexit([] { shared().ending = true; }); });
@@ -485,8 +581,11 @@ void Frontend::Init(Communicator *) {
     if (!failure.empty()) {
         // The application sees a CUDA initialisation error and decides what to
         // do: many programs fall back to the CPU. Never exit() on its behalf.
-        if (!s.failureReported) log(kError, std::ostringstream() << failure);
-        s.failureReported = true;
+        const std::string where = mServer == 0 ? ""
+                                               : servers::PlaceOf(mServer).address + ":" +
+                                                     servers::PlaceOf(mServer).port + ", with some of the devices: ";
+        if (!peer.failureReported) log(kError, std::ostringstream() << where << failure);
+        peer.failureReported = true;
         mpInitialized = false;
     }
     mExitCode = mpInitialized ? 0 : common::kTransportFailure;
@@ -496,19 +595,32 @@ Frontend::~Frontend() {
     if (mStream != nullptr) mStream->Close();
 }
 
-Frontend *Frontend::GetFrontend(Communicator *c) {
-    if (slot.frontend != nullptr && slot.owner == getpid()) return slot.frontend;
+Frontend *Frontend::New(int server) {
     const NotCancelled whole;
-    // Either the first use in this thread or a forked child, whose inherited
-    // object refers to the connection of the parent and is abandoned on purpose.
-    auto *frontend = parked_one();
+    Frontend *frontend = parked_one(server);
     const bool made = frontend == nullptr;
     if (made) frontend = new Frontend();
-    slot.frontend = frontend;
-    slot.owner = getpid();
-    AtThreadEnd(thread_ended, nullptr);
-    if (made) frontend->Init(c);
+    frontend->mServer = server;
+    slot.frontends[server] = frontend;
+    if (!slot.awaited) AtThreadEnd(thread_ended, nullptr);
+    slot.awaited = true;
+    if (made) frontend->Init(nullptr);
     return frontend;
+}
+
+Frontend *Frontend::GetFrontend(Communicator *) {
+    if (slot.owner == getpid()) {
+        if (!servers::Several()) return slot.frontends[0] != nullptr ? slot.frontends[0] : New(0);
+        const int server = servers::Current();
+        return slot.frontends[server] != nullptr ? slot.frontends[server] : New(server);
+    }
+    // Either the first use in this thread or a forked child, whose inherited
+    // objects refer to the connections of the parent and are abandoned on purpose.
+    std::fill(std::begin(slot.frontends), std::end(slot.frontends), nullptr);
+    slot.owner = getpid();
+    // Only the first server knows whether there are others, and which devices it has: always the first to be asked.
+    Frontend *const first = New(0);
+    return servers::Several() && servers::Current() != 0 ? GetFrontend() : first;
 }
 
 Communicator *Frontend::Stream() { return mStream.get(); }
@@ -557,7 +669,8 @@ std::atomic<unsigned long> activity{1};
 }
 unsigned long Frontend::Activity() { return activity; }
 
-bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<External> &externals, bool one_way) {
+bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<External> &externals, bool one_way,
+                    const Content *content_written) {
     mExitCode = common::kTransportFailure;
     if (!mpInitialized) return false;
     const ManagedMemory::Transport transport;
@@ -571,12 +684,13 @@ bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<
         header.nameLength = static_cast<std::uint16_t>(strlen(routine));
         header.payload = input.GetBufferSize();
         for (const External &e : externals) header.payload += e.size;
+        if (content_written != nullptr) header.payload += content_written->size;
         if (one_way) {
             header.flags = common::RequestHeader::kOneWay;
-            header.after = s.issued.fetch_add(1);
+            header.after = s.peers[mServer].issued.fetch_add(1);
             header.order = header.after + 1;
         } else {
-            header.after = Unordered() ? 0 : s.issued.load();
+            header.after = Unordered() ? 0 : s.peers[mServer].issued.load();
         }
         if (Unordered()) header.flags |= common::RequestHeader::kAnswering;
         header.Seal();
@@ -590,6 +704,7 @@ bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<
             offset = e.offset;
         }
         communicator->Write(content + offset, input.GetBufferSize() - offset);
+        if (content_written != nullptr) content_written->write(*communicator);
         communicator->Sync();
         if (s.statistics) {
             add(s.sending, seconds_since(start));
@@ -608,10 +723,11 @@ bool Frontend::Send(const char *routine, const Buffer &input, const std::vector<
 void Frontend::Lost() {
     Shared &s = shared();
     Stream()->Close();
-    if (s.ending || s.lost.exchange(true)) return;  // at the end every connection closes, and the session with them
+    if (s.ending || s.peers[mServer].lost.exchange(true))
+        return;  // at the end every connection closes, and the session with them
     try {
         std::lock_guard<std::mutex> lock(s.mutex);
-        open(common::kLostRoutine)->Close();
+        open(mServer, common::kLostRoutine)->Close();
     } catch (const std::string &e) {
         // Then the server is gone, or out of reach, and the other connections find out by themselves.
         log(kInfo, std::ostringstream() << "the session was not told of a lost request: " << e);

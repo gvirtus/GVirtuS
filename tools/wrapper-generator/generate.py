@@ -385,6 +385,38 @@ class Generator:
             return 'call.InOut(%s, sizeof(*%s));' % (n, n)
         return self.refuse(f, p)
 
+    def located(self, f, p, plan):
+        """The same step for devices and objects that may belong to other servers: what travels does not change."""
+        n = p.name
+        base, depth, _ = self.header.resolve(p.tokens)
+        if p.callback or p.dims and not re.fullmatch(R.DEVICE_LISTS, n):
+            return plan
+        number = base == 'CUdevice' or self.library in ('cudart', 'cuda') and base == 'int' and re.fullmatch(R.DEVICE_NUMBERS, n)
+        objects = {'CUdevice': 'Device', 'cufftHandle': 'Plan'}
+        objects.update(dict.fromkeys(R.OBJECTS, 'Object'))
+        what = 'Device' if number else objects.get(base)
+        if plan == 'call.Value(%s);' % n:
+            if self.library == 'nvml' and re.fullmatch(R.BY_INDEX, f.name) and n == 'index':
+                return 'call.DeviceIndex(%s);' % n
+            if what:
+                return 'call.%s(%s);' % (what, n)
+            if base in R.PLACES:
+                return 'call.Value(call.AtPlace(%s));' % n
+            if base == 'NppStreamContext':
+                return 'call.Value(call.OnItsDevice(%s));' % n
+        if plan == 'call.InOut(%s, sizeof(*%s));' % (n, n):
+            if what and depth == 1:
+                return 'call.%sResult(%s);' % (what, n)
+        found = re.fullmatch(r'call\.(?:In|InOut)\(%s, (.*)\);' % n, plan)
+        if found and base in R.PLACES | R.WITH_PLACE and 'const' in p.tokens + ['const' * (base in R.PLACES)]:
+            return 'call.Places(%s, %s);' % (n, found.group(1))
+        listed = found and re.fullmatch(r'static_cast<size_t>\((.*)\) \* sizeof\(\*%s\)' % n, found.group(1))
+        if listed and base == 'int' and re.fullmatch(R.DEVICE_LISTS, n):
+            return 'call.DeviceList(%s, static_cast<size_t>(%s));' % (n, listed.group(1))
+        if found and depth == 1 and self.library in ('cudart', 'cuda') and self.header.kind(base) == 'struct':
+            return 'call.Inside(%s, %s); %s' % (n, found.group(1), plan)
+        return plan
+
     def work_area(self, f, p):
         """The size of a work area in host memory is asked to the function that tells it, with the same arguments."""
         if p.dims or p.tokens.count('*') != 1 or not re.fullmatch(extents.WORK_PARAMETERS, p.name):
@@ -523,9 +555,12 @@ class Generator:
         ret = ' '.join(f.ret)
         plans = [self.plan(f, p) for p in f.params]
         steps = self.steps(f)
-        plans = [R.number(self.library, f.name, p.name, x) for p, x in zip(f.params, plans)]
+        plans = [self.located(f, p, R.number(self.library, f.name, p.name, x)) for p, x in zip(f.params, plans)]
         lines = ['extern "C" %s %s(%s) {' % (ret, name, self.signature(f))] + ['  ' + x for x in steps.before]
         lines += ['  Call::NeedSymbol(%s);' % x[len('call.Symbol('):-2] for x in plans if x.startswith('call.Symbol(')]
+        for pattern, code in R.BEFORE.get(self.library, []):
+            if re.fullmatch(pattern, f.name):
+                lines.append('  ' + code.format(*[q.name for q in f.params], pt=name[len(f.name):]))
         lines.append('  Call call("%s");' % name)
         uses = any(x.startswith('sparse::Use use') for x in steps.before)
         works = any('sparse::Work(' in x for x in steps.before)
@@ -555,6 +590,7 @@ class Generator:
         elif self.is_status(f):
             status = 'RuntimeStatus' if self.library == 'cudart' else 'DriverStatus' if self.library == 'cuda' and \
                 re.search(R.REPORTS_EARLIER_FAILURES, name) else 'Status'
+            lasting = [c for p, c in R.LOCATED.get(self.library, []) if re.fullmatch(p, f.name)]
             after = next((c for p, c in R.AFTER.get(self.library, []) if re.fullmatch(p, f.name)), None)
             lines.append('  const int gvirtusStatus = call.%s(kErrors);' % status)
             if frees:
@@ -564,6 +600,7 @@ class Generator:
             lines += ['  if (gvirtusStatus == 0) {'] + ['    ' + x for x in steps.after] + ['  }'] if steps.after else []
             if after:
                 lines.append('  if (gvirtusStatus == 0) %s;' % after.format(*[q.name for q in f.params]))
+            lines += ['  if (gvirtusStatus == 0) %s;' % c.format(*[q.name for q in f.params]) for c in lasting]
             lines.append('  return static_cast<%s>(gvirtusStatus);' % ret)
         else:
             lines.append('  auto result = call.Return<%s>();' % ret)
@@ -575,7 +612,15 @@ class Generator:
                     lines.append('  if (result) gvirtus::frontend::AddressSpace::Add(result, %s, '
                                  'gvirtus::frontend::AddressSpace::Kind::Device);' % size.format(**values))
             lines.append('  return result;')
-        return '\n'.join(lines + ['}'])
+        lines.append('}')
+        several = next((w for w, p in R.ON_SERVERS.get(self.library, {}).items() if re.fullmatch(p, f.name)), None)
+        if several:  # the function above is done on the servers that have devices
+            lines[0] = lines[0].replace('extern "C" %s %s(' % (ret, name), 'static %s on_one_%s(' % (ret, name), 1)
+            lines += ['extern "C" %s %s(%s) {' % (ret, name, self.signature(f)),
+                      '  return static_cast<%s>(servers::%s([&] { return static_cast<int>(on_one_%s(%s)); }%s));' % (
+                          ret, several, name, ', '.join(q.name for q in f.params),
+                          ', %d' % self.errors[0] if several == 'Search' else ''), '}']
+        return '\n'.join(lines)
 
     def stream(self, f, numbers):
         """Tells on which stream the function works, and for whom its numbers are."""

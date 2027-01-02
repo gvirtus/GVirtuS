@@ -8,6 +8,7 @@
 #pragma once
 
 #include <functional>
+#include <thread>
 
 namespace gvirtus::frontend {
 /** Calls function(argument) when this thread ends, after the destructors of the program. Never in the first thread. */
@@ -38,9 +39,11 @@ T &ThreadOwned() {
 }
 
 /**
- * Starts a thread of the client, which never ends. It takes no signals, which are for the threads of the program, and
- * may use all the processors of the process: OpenMP and others bind the thread that starts this one to a single core.
+ * A thread of the client. It takes no signals, which are for the threads of the program, and may use all the
+ * processors of the process: OpenMP and others bind the thread that starts this one to a single core.
  */
+std::thread HelperThread(std::function<void()> run);
+/** The same, for one that never ends. */
 void StartHelperThread(std::function<void()> run);
 
 /** Processors that this process could use when it began, before any of its threads was bound. */

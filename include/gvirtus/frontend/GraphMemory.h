@@ -6,6 +6,8 @@
  */
 #pragma once
 
+#include <gvirtus/frontend/Servers.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -22,6 +24,7 @@ struct Block {
     char *address = nullptr;
     bool device = false;   // memory of the device: a work area, or an array that only kernels use
     bool visible = false;  // the address is known as one of the device
+    int server = servers::Current();
     ~Block();
 };
 struct Link {

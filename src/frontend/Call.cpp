@@ -2,7 +2,6 @@
 
 #include "Lanes.h"
 #include <gvirtus/frontend/HostMemory.h>
-#include <gvirtus/frontend/HostMemory.h>
 
 #include <unistd.h>
 
@@ -16,6 +15,7 @@
 using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Call;
 using gvirtus::frontend::Frontend;
+namespace servers = gvirtus::frontend::servers;
 
 namespace {
 const char *intern(const char *data, size_t length) {
@@ -63,6 +63,79 @@ void Call::Missing(const char *routine) {
     Frontend::Warn(std::string(routine) + ": not in the CUDA headers used to build this client, and not supported");
 }
 
+// ---------------------------------------------------------------------------
+// The server of a request
+// ---------------------------------------------------------------------------
+void Call::Only(servers::Set set) {
+    if (set == servers::kAll) return;
+    const servers::Set left = mServers & set;
+    if (left == 0) {
+        if (!mRefused) Refuse("a handle or memory of a GPU of another server");
+        return;
+    }
+    mServers = left;
+    if (servers::Many(left)) return;
+    // Also for the requests that this one may need before it is complete.
+    const int previous = servers::Enter(servers::Only(left));
+    if (!mRouted) mOuter = previous;
+    mRouted = true;
+}
+
+void Call::BelongsAddress(const void *address) {
+    if (const int server = servers::OfAddress(address); server >= 0) Only(servers::Set{1} << server);
+}
+void Call::Belongs(const void *value) {
+    const int server = servers::OfAddress(value);
+    Only(server >= 0 ? servers::Set{1} << server : servers::Owners(value));
+}
+void Call::OnDevice(int device, int &number) {
+    int server;
+    if (servers::Locate(device, server, number))
+        Only(servers::Set{1} << server);
+    else if (device >= 0)  // not a device here, though it may be one for the server; the negative ones have a meaning
+        number = std::numeric_limits<int>::max();
+}
+void Call::DeviceList(const int *devices, size_t count) {
+    if (!servers::Several() || devices == nullptr) return In(devices, count * sizeof(*devices));
+    std::vector<int> numbers(devices, devices + count);
+    for (int &number : numbers) OnDevice(number, number);
+    In(numbers.data(), count * sizeof(*devices));
+}
+void Call::LookInside(const void *structure, size_t size) {
+    if (structure == nullptr || AddressSpace::IsDevice(structure)) return;
+    for (size_t at = 0; at + sizeof(void *) <= size; at += sizeof(void *)) {
+        void *value;
+        memcpy(&value, static_cast<const char *>(structure) + at, sizeof(value));
+        constexpr std::uintptr_t kSmallest = 1 << 16;  // less is a number
+        if (reinterpret_cast<std::uintptr_t>(value) >= kSmallest) Belongs(value);
+    }
+}
+
+bool Call::Choose() {
+    if (!servers::Several()) return true;
+    if (mRefused) return false;
+    const int current = servers::Current();
+    if (servers::Many(mServers) && (mServers >> current & 1) == 0) {
+        Refuse("a handle that more than one server could have given");
+        return false;
+    }
+    if (servers::Many(mServers)) Only(servers::Set{1} << current);
+    for (const void *symbol : mSymbols)
+        if (SymbolHook() != nullptr && symbol != nullptr) SymbolHook()(symbol);
+    mSymbols.clear();
+    mFrontend = Frontend::GetFrontend();
+    return true;
+}
+
+void Call::Adopt() {
+    for (int *device : mDevices)
+        if (*device >= 0) *device = servers::Global(servers::Current(), *device);
+    for (int *plan : mPlans) *plan |= servers::Current() << kPlanBits;
+    for (const auto &[list, size] : mCreated)
+        for (size_t i = 0; list != nullptr && i < size / sizeof(void *); i++)
+            servers::Own(static_cast<const void *const *>(list)[i]);
+}
+
 bool Call::Direct(const void *pointer) {
     if (pointer == nullptr) {
         Tag(common::PointerTag::Null);
@@ -75,6 +148,10 @@ bool Call::Direct(const void *pointer) {
         return true;
     }
     if (range.remote == 0) return false;
+    // For another server it is memory of the host like any other.
+    if (servers::Several() && (!(mServers >> range.server & 1) ||
+                               (servers::Many(mServers) && servers::Current() != range.server)))
+        return false;
     Translations()++;
     Remote(range.remote + (reinterpret_cast<std::uintptr_t>(pointer) - range.base));
     return true;
@@ -180,6 +257,7 @@ bool Call::Peek(void *target, const void *address, size_t size) {
     if (known && !graph_memory::NoCapture()) {
         if (range.kind == AddressSpace::Kind::Device) return false;
     } else if (known) {
+        const servers::Scope scope(servers::Several() ? range.server : -1);
         Call wait("cudaDeviceSynchronize");
         if (!wait.Invoke() || wait.Status({801, 999, 999}) != 0) return false;
     }
@@ -278,9 +356,12 @@ std::unique_ptr<Call> Call::Bulk(const void *target, const void *source, size_t 
     if (size < kDirectTransfer) return nullptr;
     // Results for memory that the device can access, but never saw.
     AddressSpace::Range block, alias;
+    const int owner = std::max(servers::OfAddress(source), servers::OfAddress(target));
+    const servers::Scope scope(owner >= 0 ? owner : servers::Of(stream));
     const bool shared = !shares_with_processes && graph_memory::NoCapture() && AddressSpace::IsDevice(source) &&
                         AddressSpace::Find(target, &block) && block.kind == AddressSpace::Kind::PinnedHost &&
-                        block.remote != 0 && !AddressSpace::FindRemote(source, &alias);
+                        block.remote != 0 && (!servers::Several() || block.server == servers::Current()) &&
+                        !AddressSpace::FindRemote(source, &alias);
     if (shared) {
         const ManagedMemory::Receiving receiving(target, size);
         if (!receiving) return nullptr;
@@ -290,7 +371,9 @@ std::unique_ptr<Call> Call::Bulk(const void *target, const void *source, size_t 
     if (size < kLeast) return nullptr;
     auto on_host = [&](const void *address) {
         AddressSpace::Range range;
-        return !AddressSpace::Find(address, &range) || (range.kind == AddressSpace::Kind::PinnedHost && range.remote == 0);
+        return !AddressSpace::Find(address, &range) ||
+               (range.kind == AddressSpace::Kind::PinnedHost &&
+                                                      (range.remote == 0 || range.server != servers::Current()));
     };
     const bool upload = on_host(source);
     if (upload == on_host(target)) return nullptr;
@@ -304,6 +387,7 @@ std::unique_ptr<Call> Call::Transfer(const void *target, const void *source, siz
                                      bool per_thread, bool async, const void *stream, bool lanes) {
     const void *host = upload ? source : target;
     auto call = std::make_unique<Call>(upload ? "gvirtusMemcpyUpload" : "gvirtusMemcpyDownload");
+    if (servers::Several()) call->Belongs(upload ? target : source), call->Belongs(stream);
     common::BulkCopy copy{};
     copy.device = DeviceAddress(reinterpret_cast<std::uint64_t>(upload ? target : source));
     copy.size = size;
@@ -317,6 +401,7 @@ std::unique_ptr<Call> Call::Transfer(const void *target, const void *source, siz
         throw std::string("unexpected layout");
     if (by_lanes) {
         call->ByLanes(turn, static_cast<char *>(const_cast<void *>(host)), size, upload);
+        call->Leave();
         return call;
     }
     if (upload)
@@ -324,10 +409,12 @@ std::unique_ptr<Call> Call::Transfer(const void *target, const void *source, siz
     else
         call->ExpectResult(const_cast<void *>(host), size, size, 1);
     call->Post();
+    call->Leave();
     return call;
 }
 
 void Call::ByLanes(lanes::Turn &turn, char *host, size_t size, bool upload) {
+    if (!Choose()) return;
     const bool one_way = upload && !shares_with_processes && !synchronous();
     const unsigned long released = ManagedMemory::ReleaseToDevice();
     memcpy(mInput->Data(), &mResultSize, sizeof(mResultSize));
@@ -372,14 +459,20 @@ void Call::Result(void *pointer, size_t size) {
     struct Results {
         std::uint64_t address = 0;
         size_t size = 0, used = 0;
-        ~Results() {
-            if (address == 0) return;
-            Call call("cudaFreeHost");
-            call.Remote(address);
-            call.Invoke();
+    };
+    struct Blocks {
+        Results of[servers::kLimit];
+        ~Blocks() {
+            for (int server = 0; server < servers::kLimit; server++) {
+                if (of[server].address == 0) continue;
+                const servers::Scope scope(server);
+                Call call("cudaFreeHost");
+                call.Remote(of[server].address);
+                call.Invoke();
+            }
         }
     };
-    Results &block = ThreadOwned<Results, Results>();
+    Results &block = ThreadOwned<Blocks, Blocks>().of[servers::Current()];
     constexpr size_t kAlignment = 64;
     if (mResults.empty()) block.used = 0;
     if (block.used + size > block.size) {
@@ -399,6 +492,7 @@ void Call::Result(void *pointer, size_t size) {
 }
 
 void Call::FetchResults() {
+    const servers::Scope scope(servers::Several() ? servers::Current() : -1);  // of this call
     Call call("gvirtusHostResults");
     call.Value<std::uint64_t>(mResults.size());
     for (const Staged &result : mResults) {
@@ -453,6 +547,7 @@ void Call::Post() {
         Invoke();
         return;
     }
+    if (!Choose()) return;
     const unsigned long released = ManagedMemory::ReleaseToDevice();
     memcpy(mInput->Data(), &mResultSize, sizeof(mResultSize));
     mFrontend->Send(mRoutine, *mInput, mExternals, true);
@@ -503,7 +598,7 @@ bool Call::Invoke() {
 }
 
 bool Call::Exchange() {
-    if (mRefused) return false;
+    if (mRefused || !Choose()) return false;
     const struct Recall {
         unsigned long released;
         ~Recall() { ManagedMemory::Recall(released); }
@@ -532,6 +627,7 @@ bool Call::Exchange() {
             return false;
         }
         mDone = true;
+        if (servers::Several()) Adopt();
         return mFrontend->ReceivePayload(mRoutine, payload - mPending[0].size);
     }
 
@@ -563,6 +659,7 @@ bool Call::Exchange() {
             const size_t valid = count < 0 ? 0 : std::min(static_cast<size_t>(count), pending.rows);
             memcpy(pending.destination, pending.source, valid * pending.width);
         }
+        if (servers::Several() && !failed) Adopt();
         for (const auto &kept : mKept) memcpy(kept.first, &kept.second, sizeof(kept.second));
         for (const Pending &pending : mPending)
             if (pending.pitch == kText) *static_cast<const char **>(pending.destination) = ReturnString();

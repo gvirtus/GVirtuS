@@ -22,6 +22,7 @@
 #include <vector>
 
 using gvirtus::frontend::Call;
+namespace servers = gvirtus::frontend::servers;
 
 #define OVERRIDE(type, name, ...) extern "C" type name(__VA_ARGS__)
 
@@ -55,7 +56,8 @@ nvmlReturn_t filled(const char *routine, S *s, E *S::*array, unsigned S::*count,
 
 /** The process of the server that works for this one, or 0. A forked process has another. */
 unsigned server_process() {
-    static std::atomic<std::uint64_t> known{0};  // this process, and the one of the server
+    static std::atomic<std::uint64_t> all[servers::kLimit];  // this process, and the one of each server
+    auto &known = all[servers::Current()];
     const auto self = static_cast<std::uint64_t>(getpid());
     const std::uint64_t pair = known.load();
     if (pair >> 32 == self) return static_cast<unsigned>(pair);
@@ -83,6 +85,7 @@ void translate(T &entry) {
 
 template <class T>
 nvmlReturn_t processes(const char *routine, nvmlDevice_t device, unsigned *count, T *list) {
+    const servers::Scope scope(servers::Of(device));
     const unsigned room = count == nullptr ? 0 : *count;
     nvmlReturn_t status;
     {
@@ -122,6 +125,7 @@ OVERRIDE_LIST(nvmlReturn_t, nvmlDeviceGetAccountingPids, unsigned)
 
 OVERRIDE(nvmlReturn_t, nvmlDeviceGetProcessUtilization, nvmlDevice_t device, nvmlProcessUtilizationSample_t *list,
          unsigned *count, unsigned long long since) {
+    const servers::Scope scope(servers::Of(device));
     const unsigned room = count == nullptr ? 0 : *count;
     nvmlReturn_t status;
     {
@@ -139,6 +143,7 @@ OVERRIDE(nvmlReturn_t, nvmlDeviceGetProcessUtilization, nvmlDevice_t device, nvm
 }
 OVERRIDE(nvmlReturn_t, nvmlDeviceGetAccountingStats, nvmlDevice_t device, unsigned process,
          nvmlAccountingStats_t *stats) {
+    const servers::Scope scope(servers::Of(device));
     translate(process);
     Call call("nvmlDeviceGetAccountingStats");
     call.Value(device);
@@ -149,6 +154,7 @@ OVERRIDE(nvmlReturn_t, nvmlDeviceGetAccountingStats, nvmlDevice_t device, unsign
 }
 #ifdef GVIRTUS_HAS_nvmlDeviceGetAccountingStats_v2
 OVERRIDE(nvmlReturn_t, nvmlDeviceGetAccountingStats_v2, nvmlDevice_t device, nvmlAccountingStats_v2_t *stats) {
+    const servers::Scope scope(servers::Of(device));
     nvmlAccountingStats_v2_t copy{};
     if (stats != nullptr) copy = *stats, translate(copy);
     nvmlReturn_t status;
@@ -190,6 +196,7 @@ OVERRIDE(nvmlReturn_t, nvmlSystemGetProcessName, unsigned process, char *name, u
 #ifdef nvmlProcessDetailList_v1
 OVERRIDE(nvmlReturn_t, nvmlDeviceGetRunningProcessDetailList, nvmlDevice_t device, nvmlProcessDetailList_t *list) {
     using List = nvmlProcessDetailList_t;
+    const servers::Scope scope(servers::Of(device));
     const auto status =
         filled("nvmlDeviceGetRunningProcessDetailList", list, &List::procArray, &List::numProcArrayEntries, device);
     return translated_list(status, list, &List::procArray, &List::numProcArrayEntries);
@@ -199,6 +206,7 @@ OVERRIDE(nvmlReturn_t, nvmlDeviceGetRunningProcessDetailList, nvmlDevice_t devic
 OVERRIDE(nvmlReturn_t, nvmlDeviceGetProcessesUtilizationInfo, nvmlDevice_t device,
          nvmlProcessesUtilizationInfo_t *info) {
     using Info = nvmlProcessesUtilizationInfo_t;
+    const servers::Scope scope(servers::Of(device));
     const auto status = filled("nvmlDeviceGetProcessesUtilizationInfo", info, &Info::procUtilArray,
                                &Info::processSamplesCount, device);
     return translated_list(status, info, &Info::procUtilArray, &Info::processSamplesCount);

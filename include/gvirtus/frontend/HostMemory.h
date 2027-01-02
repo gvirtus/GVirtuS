@@ -25,6 +25,9 @@ int AllocateManaged(void **pointer, size_t size, unsigned flags);
 int ExportShared(int *descriptor, std::uint64_t object, bool pool, unsigned long long flags);
 int ImportShared(std::uint64_t *object, int descriptor, bool pool, unsigned long long flags);
 
+/** False if a kernel of the current server would receive, as a parameter, the address of a GPU of another one. */
+bool Reachable(const char *parameters, const std::vector<std::uint32_t> &offsets,
+               const std::vector<std::uint32_t> &sizes);
 /**
  * Kernels can use the address of a pinned block as it is: replaces the ones among their parameters with the
  * address of the copy in the backend. Only a parameter of the size of a pointer can be one: inside a structure,

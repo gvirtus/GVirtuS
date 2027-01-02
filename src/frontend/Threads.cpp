@@ -90,24 +90,27 @@ void RememberProcessors() {}
 unsigned Processors() { return std::max(1u, std::thread::hardware_concurrency()); }
 #endif
 
-void StartHelperThread(std::function<void()> run) {
+std::thread HelperThread(std::function<void()> run) {
     sigset_t all, previous;
     sigfillset(&all);
     for (int fault : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) sigdelset(&all, fault);
     pthread_sigmask(SIG_SETMASK, &all, &previous);  // inherited
+    std::thread thread;
     try {
-        std::thread([run = std::move(run)] {
+        thread = std::thread([run = std::move(run)] {
 #ifdef __linux__
             if (remembered == 2) syscall(SYS_sched_setaffinity, 0, sizeof(processors), &processors);
 #endif
             run();
-        }).detach();
+        });
     } catch (...) {
         pthread_sigmask(SIG_SETMASK, &previous, nullptr);
         throw;
     }
     pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+    return thread;
 }
+void StartHelperThread(std::function<void()> run) { HelperThread(std::move(run)).detach(); }
 
 NotCancelled::NotCancelled() { pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &mPrevious); }
 NotCancelled::~NotCancelled() { pthread_setcancelstate(mPrevious, nullptr); }

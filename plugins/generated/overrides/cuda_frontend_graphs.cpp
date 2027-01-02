@@ -94,6 +94,7 @@ void unlink(const void *node, CUDA_MEMCPY3D &p) {
 CUresult copy_node(int operation, CUgraphNode *node, void *graph, const CUgraphNode *dependencies, size_t count,
                    const CUDA_MEMCPY3D *copy, CUcontext context) {
     if (copy == nullptr || node == nullptr) return CUDA_ERROR_INVALID_VALUE;
+    const servers::Scope scope(servers::Of(graph != nullptr ? graph : *node));
     Links links;
     CUresult error = CUDA_SUCCESS;
     const CUDA_MEMCPY3D p = graph_copy(*copy, links, error);
@@ -181,6 +182,7 @@ CUresult destroy(const char *routine, const void *graph) {
     return error;
 }
 CUresult launch(const char *routine, bool per_thread, CUgraphExec exec, CUstream stream) {
+    const servers::Scope scope(servers::Of(exec));
     const auto run = [&](Call &call) {
         call.Value(stream);
         graph_memory::NoCapture() ? call.Post() : static_cast<void>(call.Invoke());  // refused during a capture
@@ -453,6 +455,7 @@ CUresult batch_node(int operation, CUgraphNode *node, void *graph, const CUgraph
     if (p == nullptr || node == nullptr) return CUDA_ERROR_INVALID_VALUE;
     const auto operations = on_the_device(p->paramArray, p->count);
     Call call("gvirtusBatchNode");
+    if (operation != 0) call.Near(*node);
     call.Value<int>(operation);
     call.InOut(node, sizeof(*node));
     call.Value(graph);
@@ -773,7 +776,7 @@ OVERRIDE(CUresult, cuDeviceRegisterAsyncNotification, CUdevice device, CUasyncCa
     if (function == nullptr || handle == nullptr) return CUDA_ERROR_INVALID_VALUE;
     Call call("gvirtusNotificationsListen");
     call.Value<int>(1);
-    call.Value<int>(device);
+    call.Device(device);
     call.Opaque(host_functions::Publish(notified, new Notified{function, data}));
     call.InOut(handle, sizeof(*handle));
     call.Invoke();
@@ -836,10 +839,17 @@ CUresult copy_peer(const char *routine, int mode, const CUDA_MEMCPY3D_PEER *p, C
     const auto local = [](CUmemorytype type, CUdeviceptr address) {
         return type == CU_MEMORYTYPE_HOST || (type == CU_MEMORYTYPE_UNIFIED && is_host(address));
     };
-    if (!local(p->srcMemoryType, p->srcDevice) && !local(p->dstMemoryType, p->dstDevice)) {
+    const bool apart =
+        p->srcMemoryType != CU_MEMORYTYPE_ARRAY && p->dstMemoryType != CU_MEMORYTYPE_ARRAY &&
+        servers::Between(reinterpret_cast<const void *>(p->dstDevice), reinterpret_cast<const void *>(p->srcDevice));
+    if (!local(p->srcMemoryType, p->srcDevice) && !local(p->dstMemoryType, p->dstDevice) && !apart) {
         CUDA_MEMCPY3D_PEER q = *p;
         q.srcDevice = Call::DeviceAddress(q.srcDevice), q.dstDevice = Call::DeviceAddress(q.dstDevice);
         Call call(routine);
+        call.Near(q.srcMemoryType == CU_MEMORYTYPE_ARRAY ? static_cast<const void *>(q.srcArray)
+                                                         : reinterpret_cast<const void *>(q.srcDevice));
+        call.Near(q.dstMemoryType == CU_MEMORYTYPE_ARRAY ? static_cast<const void *>(q.dstArray)
+                                                         : reinterpret_cast<const void *>(q.dstDevice));
         call.InOut(&q, sizeof(q));
         if (mode >= 2) call.Value(stream);
         call.Invoke();
@@ -875,7 +885,9 @@ CUresult copy_batch(bool per_thread, const CUdeviceptr *targets, const CUdevicep
     if (failed != nullptr) *failed = static_cast<size_t>(-1);
     if (targets == nullptr || sources == nullptr || sizes == nullptr) return CUDA_ERROR_INVALID_VALUE;
     bool local = false;
-    for (size_t i = 0; i < count; i++) local = local || is_host(targets[i]) || is_host(sources[i]);
+    for (size_t i = 0; i < count; i++) local = local || is_host(targets[i]) || is_host(sources[i]) ||
+                                             servers::Between(reinterpret_cast<const void *>(targets[i]),
+                                                              reinterpret_cast<const void *>(sources[i]));
     if (!local) {
         std::vector<CUdeviceptr> to(targets, targets + count), from(sources, sources + count);
         for (auto &address : to) address = Call::DeviceAddress(address);
@@ -883,6 +895,8 @@ CUresult copy_batch(bool per_thread, const CUdeviceptr *targets, const CUdevicep
         Call call("gvirtusCopyBatch");
         call.Value<int>(per_thread);
         call.Value<std::uint64_t>(count);
+        for (const auto *side : {&to, &from})
+            for (const CUdeviceptr address : *side) call.Near(reinterpret_cast<const void *>(address));
         call.In(to.data(), count * sizeof(to[0]));
         call.In(from.data(), count * sizeof(from[0]));
         call.In(sizes, count * sizeof(*sizes));
@@ -935,7 +949,11 @@ CUresult copy_3d_batch(bool per_thread, size_t count, CUDA_MEMCPY3D_BATCH_OP *li
         return q.type == CU_MEMCPY_OPERAND_TYPE_POINTER && is_host(q.op.ptr.ptr);
     };
     bool local = false;
-    for (size_t i = 0; i < count; i++) local = local || outside(list[i].src) || outside(list[i].dst);
+    for (size_t i = 0; i < count; i++) local = local || outside(list[i].src) || outside(list[i].dst) ||
+                                             (list[i].src.type == CU_MEMCPY_OPERAND_TYPE_POINTER &&
+                                              list[i].dst.type == CU_MEMCPY_OPERAND_TYPE_POINTER &&
+                                              servers::Between(reinterpret_cast<const void *>(list[i].dst.op.ptr.ptr),
+                                                               reinterpret_cast<const void *>(list[i].src.op.ptr.ptr)));
     if (!local) {
         std::vector<CUDA_MEMCPY3D_BATCH_OP> all(list, list + count);
         for (auto &op : all)
@@ -944,6 +962,7 @@ CUresult copy_3d_batch(bool per_thread, size_t count, CUDA_MEMCPY3D_BATCH_OP *li
         Call call("gvirtusCopy3DBatch");
         call.Value<int>(per_thread);
         call.Value<std::uint64_t>(count);
+        call.Inside(all.data(), count * sizeof(all[0]));
         call.In(all.data(), count * sizeof(all[0]));
         call.InOut(failed, sizeof(*failed));
         call.Value(flags);
@@ -1034,7 +1053,8 @@ CUresult copy_with(bool per_thread, CUdeviceptr target, CUdeviceptr source, size
                    CUstream stream) {
     if (attributes == nullptr) return CUDA_ERROR_INVALID_VALUE;
     size_t index = 0;
-    if (is_host(target) || is_host(source))
+    if (is_host(target) || is_host(source) ||
+        servers::Between(reinterpret_cast<const void *>(target), reinterpret_cast<const void *>(source)))
         return copy_batch(per_thread, &target, &source, &size, 1, attributes, &index, 1, nullptr, stream);
     Call call(per_thread ? "cuMemcpyWithAttributesAsync_ptsz" : "cuMemcpyWithAttributesAsync");
     call.Value(Call::DeviceAddress(target));

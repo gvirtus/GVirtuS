@@ -1,5 +1,6 @@
 #include <gvirtus/frontend/AddressSpace.h>
 #include <gvirtus/frontend/Frontend.h>
+#include <gvirtus/frontend/Servers.h>
 #include <gvirtus/frontend/Threads.h>
 
 #include <fcntl.h>
@@ -34,6 +35,7 @@
 using gvirtus::frontend::AddressSpace;
 using gvirtus::frontend::Frontend;
 using gvirtus::frontend::ManagedMemory;
+namespace servers = gvirtus::frontend::servers;
 
 namespace {
 // Leaked on purpose: used from exit handlers.
@@ -608,6 +610,26 @@ ManagedMemory::Receiving::~Receiving() {
     regions_mutex().unlock();
 }
 
+namespace {
+/** Two servers can give the same address, if the driver had no room elsewhere: it would not say of which of them it is.
+ */
+bool of_another_server(std::uintptr_t address, size_t size) {
+    if (!servers::Several()) return false;
+    const int server = servers::Current();
+    std::shared_lock<std::shared_mutex> lock(ranges_mutex());
+    auto it = ranges().lower_bound(address + size);
+    while (it != ranges().begin()) {
+        --it;
+        const AddressSpace::Range &r = it->second;
+        if (r.server != server && r.base < address + size && address < r.base + r.size &&
+            r.kind == AddressSpace::Kind::Device)
+            return true;
+        if (r.base + r.size <= address) break;
+    }
+    return false;
+}
+}  // namespace
+
 void AddressSpace::Add(const void *base, size_t size, Kind kind, unsigned flags) {
     const auto address = reinterpret_cast<std::uintptr_t>(base);
     if (address == 0) return;
@@ -615,16 +637,17 @@ void AddressSpace::Add(const void *base, size_t size, Kind kind, unsigned flags)
     if (kind == Kind::Device) reserve_device(address, size == 0 ? 1 : size, true);
     std::unique_lock<std::shared_mutex> lock(ranges_mutex());
     if (kind == Kind::PinnedHost) pinned_count++;
-    ranges()[address] = {address, size == 0 ? 1 : size, kind, device, flags, 0};
+    ranges()[address] = {address, size == 0 ? 1 : size, kind, device, flags, 0, servers::Current()};
 }
 
 bool AddressSpace::AddDevice(const void *base, size_t size) {
     const auto address = reinterpret_cast<std::uintptr_t>(base);
     if (address == 0) return true;
+    if (of_another_server(address, size == 0 ? 1 : size)) return false;
     if (!reserve_device(address, size == 0 ? 1 : size, false)) return false;
     const int device = Frontend::CurrentDevice() < 0 ? 0 : Frontend::CurrentDevice();
     std::unique_lock<std::shared_mutex> lock(ranges_mutex());
-    ranges()[address] = {address, size == 0 ? 1 : size, Kind::Device, device, 0, 0};
+    ranges()[address] = {address, size == 0 ? 1 : size, Kind::Device, device, 0, 0, servers::Current()};
     return true;
 }
 
@@ -643,7 +666,8 @@ bool AddressSpace::FindRemote(const void *remote, Range *range) {
 void AddressSpace::SetRemote(const void *base, const void *remote) {
     std::unique_lock<std::shared_mutex> lock(ranges_mutex());
     auto it = ranges().find(reinterpret_cast<std::uintptr_t>(base));
-    if (it != ranges().end()) it->second.remote = reinterpret_cast<std::uintptr_t>(remote);
+    if (it != ranges().end())
+        it->second.remote = reinterpret_cast<std::uintptr_t>(remote), it->second.server = servers::Current();
 }
 
 bool AddressSpace::Remove(const void *base, Range *range) {

@@ -28,11 +28,16 @@ class Session {
  public:
   using HandlerList = std::vector<std::shared_ptr<common::LD_Lib<Handler>>>;
 
-  /** `settled` is called once the first client is known to have the right to be here. */
+  /**
+   * `settled` is called once the first client is known to have the right to be here, and before any request of the
+   * session is executed. If it throws a string, the session ends. `describe` writes the answer to
+   * common::kServersRoutine.
+   */
   Session(HandlerList &handlers, const communicators::Communicator &listener, int server_pid,
-          const communicators::Security &security, log4cplus::Logger logger, std::function<void()> settled = [] {})
+          const communicators::Security &security, log4cplus::Logger logger, std::function<void()> settled = [] {},
+          std::function<void(communicators::Buffer &)> describe = nullptr)
       : mHandlers(handlers), mListener(listener), mServerPid(server_pid), mSecurity(security), mLogger(logger),
-        mSettled(std::move(settled)) {}
+        mSettled(std::move(settled)), mDescribe(std::move(describe)) {}
 
   /** Serves requests until every connection of the session is closed. */
   void Run(std::unique_ptr<communicators::Communicator> client);
@@ -70,15 +75,18 @@ class Session {
   std::string mId;
   log4cplus::Logger mLogger;
   std::function<void()> mSettled;
+  std::function<void(communicators::Buffer &)> mDescribe;
   std::unique_ptr<communicators::Communicator> mSibling;
   std::uint16_t mPort = 0;
   std::mutex mMutex;
   std::condition_variable mIdle;
   int mActive = 0;
   int mLanes = 0;  // among the active connections
+  bool mOpen = false;  // settled: the further connections may send requests
   std::list<std::weak_ptr<communicators::Communicator>> mConnections;
   std::list<std::weak_ptr<communicators::Communicator>> mStrangers;  // not yet authenticated, the oldest first
   std::condition_variable mRoom;
+  std::condition_variable mOpened;
   // Ordering of one-way requests, see common::RequestHeader.
   std::atomic<std::uint64_t> mWatermark{0};
   std::set<std::uint64_t> mEarly;

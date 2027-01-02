@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 384" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Independent programs started together: time to the end of the last</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Independent programs started together: time to the end of the last</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Native, nobody chooses</text>
+<rect x="208.4" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="229.4" y="48" font-size="12" fill="#191919" text-anchor="start">Native, a GPU given by hand to each</text>
+<rect x="484.9" y="38" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="505.9" y="48" font-size="12" fill="#191919" text-anchor="start">Bond of one machine</text>
+<rect x="654.2" y="38" width="12" height="12" rx="3" fill="#ee7fac"/>
+<text x="675.2" y="48" font-size="12" fill="#191919" text-anchor="start">Bond of three machines</text>
+<path d="M120 64 V348" stroke="#e6e6e6" stroke-width="1"/>
+<text x="120" y="364" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M236.667 64 V348" stroke="#e6e6e6" stroke-width="1"/>
+<text x="236.667" y="364" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<path d="M353.333 64 V348" stroke="#e6e6e6" stroke-width="1"/>
+<text x="353.333" y="364" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<path d="M470 64 V348" stroke="#e6e6e6" stroke-width="1"/>
+<text x="470" y="364" font-size="11" fill="#666666" text-anchor="middle">6</text>
+<path d="M586.667 64 V348" stroke="#e6e6e6" stroke-width="1"/>
+<text x="586.667" y="364" font-size="11" fill="#666666" text-anchor="middle">8</text>
+<path d="M703.333 64 V348" stroke="#e6e6e6" stroke-width="1"/>
+<text x="703.333" y="364" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<path d="M820 64 V348" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="364" font-size="11" fill="#666666" text-anchor="middle">12</text>
+<text x="820" y="380" font-size="11" fill="#666666" text-anchor="end">seconds</text>
+<text x="110" y="114" font-size="12" fill="#191919" text-anchor="end">1 program</text>
+<path d="M120 74 h108.811 q4 0 4 4 v8 q0 4 -4 4 h-108.811 z" fill="#257de0"/>
+<text x="238.811" y="86" font-size="11" fill="#191919" text-anchor="start">1.9</text>
+<path d="M120 92 h105.194 q4 0 4 4 v8 q0 4 -4 4 h-105.194 z" fill="#f47230"/>
+<text x="235.194" y="104" font-size="11" fill="#191919" text-anchor="start">1.9</text>
+<path d="M120 110 h105.643 q4 0 4 4 v8 q0 4 -4 4 h-105.643 z" fill="#00b894"/>
+<text x="235.643" y="122" font-size="11" fill="#191919" text-anchor="start">1.9</text>
+<path d="M120 128 h113.081 q4 0 4 4 v8 q0 4 -4 4 h-113.081 z" fill="#ee7fac"/>
+<text x="243.081" y="140" font-size="11" fill="#191919" text-anchor="start">2.0</text>
+<text x="110" y="206" font-size="12" fill="#191919" text-anchor="end">3 programs</text>
+<path d="M120 166 h347.54 q4 0 4 4 v8 q0 4 -4 4 h-347.54 z" fill="#257de0"/>
+<text x="477.54" y="178" font-size="11" fill="#191919" text-anchor="start">6.0</text>
+<path d="M120 184 h119.218 q4 0 4 4 v8 q0 4 -4 4 h-119.218 z" fill="#f47230"/>
+<text x="249.218" y="196" font-size="11" fill="#191919" text-anchor="start">2.1</text>
+<path d="M120 202 h114.428 q4 0 4 4 v8 q0 4 -4 4 h-114.428 z" fill="#00b894"/>
+<text x="244.428" y="214" font-size="11" fill="#191919" text-anchor="start">2.0</text>
+<path d="M120 220 h129.537 q4 0 4 4 v8 q0 4 -4 4 h-129.537 z" fill="#ee7fac"/>
+<text x="259.537" y="232" font-size="11" fill="#191919" text-anchor="start">2.3</text>
+<text x="110" y="298" font-size="12" fill="#191919" text-anchor="end">6 programs</text>
+<path d="M120 258 h683.645 q4 0 4 4 v8 q0 4 -4 4 h-683.645 z" fill="#257de0"/>
+<text x="813.645" y="270" font-size="11" fill="#191919" text-anchor="start">11.8</text>
+<path d="M120 276 h259.27 q4 0 4 4 v8 q0 4 -4 4 h-259.27 z" fill="#f47230"/>
+<text x="389.27" y="288" font-size="11" fill="#191919" text-anchor="start">4.5</text>
+<path d="M120 294 h229.963 q4 0 4 4 v8 q0 4 -4 4 h-229.963 z" fill="#00b894"/>
+<text x="359.963" y="306" font-size="11" fill="#191919" text-anchor="start">4.0</text>
+<path d="M120 312 h213.677 q4 0 4 4 v8 q0 4 -4 4 h-213.677 z" fill="#ee7fac"/>
+<text x="343.677" y="324" font-size="11" fill="#191919" text-anchor="start">3.7</text></svg>

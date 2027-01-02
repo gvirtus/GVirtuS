@@ -160,6 +160,23 @@ and only the process that owns them can look at them:
 | `nvidia-smi` on the client | uses private NVML functions. Programs that use the public NVML interface work |
 | Debuggers and profilers (cuda-gdb, Nsight, CUPTI) | run them on the server. Programs that use CUPTI go on without its measures |
 
+### GPUs of several machines
+
+When a server [exposes GPUs of others](deployment.md#gpus-of-several-machines), a program can use all of them as devices of one computer: each has its
+memory, streams and kernels, copies go from any to any, and streams can wait for events of each other. What follows works among the GPUs of
+one server, and is refused between two, with an error and a warning.
+
+| Not possible between two servers | Detail |
+| --- | --- |
+| A kernel that reads the memory of the other GPU | `cudaDeviceCanAccessPeer` answers no, so that programs choose copies. A kernel launched with such an address is not executed; if the address is inside a structure there is only a warning, and the kernel fails if it uses it |
+| One library call on several GPUs | `cublasXt`, `cufftXt`, and launches of a kernel on several devices. A plan of cuFFT for one GPU works on any |
+| Managed memory | usable by the GPUs of the server where it was allocated, and by the program. So are `__managed__` variables: the code that declares them runs on one server |
+| Pinned memory used directly by kernels | by those of one server. Copies from and to it work with all |
+| A graph with nodes on both, and memory shared between two processes | the two processes must use the same server |
+| Arrays | copies of `cudaArray` from one to the other: pass through ordinary memory |
+| `cudaDeviceGetP2PAttribute` for the performance of the link | there is none. The other attributes answer that the access is not supported |
+| A device by its PCI address | two machines can have the same one. Use the number or the UUID |
+
 ### Supported, with limits
 
 These functions let a library use something of the program: a function, a file, a block

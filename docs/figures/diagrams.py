@@ -280,7 +280,22 @@ def protocol_messages():
     d.save('protocol-messages.svg')
 
 
+def servers():
+    d = Drawing(1000, 330, 'GPUs of several machines: the first server tells the client about the others, which the client then uses directly')
+    d.box(30, 92, 250, 150, 'Client, without a GPU', BLUE, 'sees devices 0 to 11\na session with each server', top=True)
+    for i, (name, note, fill) in enumerate([('First server', 'devices 0 to 3', AQUA), ('Second server', 'devices 4 to 7', SURFACE),
+                                            ('Third server', 'devices 8 to 11', SURFACE)]):
+        y = 20 + 102 * i
+        d.box(690, y, 280, 84, name, fill, note + '\n4 GPUs of its own')
+        d.arrow((280, 125 + 42 * i), (690, y + 42), both=True)
+    d.text(455, 48, '1. which devices are there?', 13, SOFT, 'middle')
+    d.text(485, 196, '2. each call to the server of its GPU', 13, SOFT, 'middle')
+    d.text(155, 272, 'Copies between two servers pass', 12, SOFT, 'middle')
+    d.text(155, 289, 'through the client, in both directions at once', 12, SOFT, 'middle')
+    d.save('servers.svg')
+
+
 if __name__ == '__main__':
     for figure in (architecture, scenarios, call_flow, coherence, lanes, generator, security, protocol_session,
-                   protocol_messages):
+                   protocol_messages, servers):
         figure()

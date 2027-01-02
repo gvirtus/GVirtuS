@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include <gvirtus/backend/Devices.h>
 #include <gvirtus/common/JSON.h>
 
 namespace gvirtus::backend {
@@ -51,11 +52,15 @@ class Property {
   /** Directories whose CUDA libraries replace those found when GVirtuS was built. */
   inline std::vector<std::string> &libraries() { return _libraries; }
 
+  /** What the clients of each endpoint see. */
+  inline std::vector<Devices> &devices() { return _devices; }
+
  private:
   std::vector<std::vector<std::string>> _plugins;
   int _endpoints = 0;
   bool _secure = false;
   std::vector<std::string> _libraries;
+  std::vector<Devices> _devices;
 };
 
 /**
@@ -70,6 +75,7 @@ inline void from_json(const nlohmann::json &j, Property &p) {
   for (auto &el : j["communicator"]) {
     ends++;
     p.plugins(el["plugins"].get<std::vector<std::string>>());
+    p.devices().push_back(el.contains("devices") ? Devices(el["devices"], el["endpoint"]) : Devices());
   }
 
   p.endpoints(ends);

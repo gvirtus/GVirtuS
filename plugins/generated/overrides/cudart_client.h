@@ -3,6 +3,7 @@
 #include <cuda_runtime_api.h>
 #include <cudart_declared.h>
 #include <gvirtus/frontend/Call.h>
+#include <gvirtus/frontend/Servers.h>
 
 #include <memory>
 #include <vector>
@@ -12,6 +13,7 @@
 
 namespace gvirtus::cudart {
 using frontend::Call;
+namespace servers = frontend::servers;
 struct Layout {
     std::vector<std::uint32_t> offsets, sizes;
     size_t total = 0;

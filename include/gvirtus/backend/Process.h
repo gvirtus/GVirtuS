@@ -8,6 +8,7 @@
 #include <string>
 #include <tuple>
 #include <vector>
+#include "Devices.h"
 #include "Handler.h"
 #include "log4cplus/configurator.h"
 #include "log4cplus/logger.h"
@@ -24,7 +25,7 @@ class Process : public common::Observable {
       std::shared_ptr<common::LD_Lib<communicators::Communicator,
                                      std::shared_ptr<communicators::Endpoint>>>
           communicator,
-      std::vector<std::string> &plugins, const communicators::Security &security);
+      std::vector<std::string> &plugins, const communicators::Security &security, const Devices &devices = Devices());
   ~Process() override;
   void Start();
 
@@ -39,6 +40,7 @@ class Process : public common::Observable {
 
   std::vector<std::string> mPlugins;
   communicators::Security mSecurity;
+  Devices mDevices;
   log4cplus::Logger logger;
 };
 }  // namespace gvirtus::backend
