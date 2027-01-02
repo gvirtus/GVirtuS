@@ -20,30 +20,30 @@
 <text x="830" y="438" font-size="11" fill="#666666" text-anchor="end">% of the native speed of the same configuration</text>
 <text x="16" y="79" font-size="12" fill="#191919" text-anchor="start" font-weight="600">qwen2.5:1.5b</text>
 <text x="290" y="98" font-size="12" fill="#191919" text-anchor="end">Same node</text>
-<path d="M300 86 h458.565 q4 0 4 4 v8 q0 4 -4 4 h-458.565 z" fill="#f47230"/>
-<text x="768.565" y="98" font-size="11" fill="#191919" text-anchor="start">87%</text>
+<path d="M300 86 h474.564 q4 0 4 4 v8 q0 4 -4 4 h-474.564 z" fill="#f47230"/>
+<text x="784.564" y="98" font-size="11" fill="#191919" text-anchor="start">90%</text>
 <text x="290" y="118" font-size="12" fill="#191919" text-anchor="end">InfiniBand</text>
-<path d="M300 106 h473.699 q4 0 4 4 v8 q0 4 -4 4 h-473.699 z" fill="#00937a"/>
-<text x="783.699" y="118" font-size="11" fill="#191919" text-anchor="start">90%</text>
+<path d="M300 106 h474.948 q4 0 4 4 v8 q0 4 -4 4 h-474.948 z" fill="#00937a"/>
+<text x="784.948" y="118" font-size="11" fill="#191919" text-anchor="start">90%</text>
 <text x="290" y="138" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet</text>
-<path d="M300 126 h180.681 q4 0 4 4 v8 q0 4 -4 4 h-180.681 z" fill="#9a4fc9"/>
-<text x="490.681" y="138" font-size="11" fill="#191919" text-anchor="start">35%</text>
+<path d="M300 126 h182.359 q4 0 4 4 v8 q0 4 -4 4 h-182.359 z" fill="#9a4fc9"/>
+<text x="492.359" y="138" font-size="11" fill="#191919" text-anchor="start">35%</text>
 <text x="290" y="158" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet, sampling on the GPU</text>
-<path d="M300 146 h368.702 q4 0 4 4 v8 q0 4 -4 4 h-368.702 z" fill="#9a4fc9"/>
-<text x="678.702" y="158" font-size="11" fill="#191919" text-anchor="start">70%</text>
+<path d="M300 146 h370.494 q4 0 4 4 v8 q0 4 -4 4 h-370.494 z" fill="#9a4fc9"/>
+<text x="680.494" y="158" font-size="11" fill="#191919" text-anchor="start">71%</text>
 <text x="16" y="191" font-size="12" fill="#191919" text-anchor="start" font-weight="600">qwen2.5:7b</text>
 <text x="290" y="210" font-size="12" fill="#191919" text-anchor="end">Same node</text>
-<path d="M300 198 h502.14 q4 0 4 4 v8 q0 4 -4 4 h-502.14 z" fill="#f47230"/>
-<text x="812.14" y="210" font-size="11" fill="#191919" text-anchor="start">95%</text>
+<path d="M300 198 h501.658 q4 0 4 4 v8 q0 4 -4 4 h-501.658 z" fill="#f47230"/>
+<text x="811.658" y="210" font-size="11" fill="#191919" text-anchor="start">95%</text>
 <text x="290" y="230" font-size="12" fill="#191919" text-anchor="end">InfiniBand</text>
-<path d="M300 218 h500.152 q4 0 4 4 v8 q0 4 -4 4 h-500.152 z" fill="#00937a"/>
-<text x="810.152" y="230" font-size="11" fill="#191919" text-anchor="start">95%</text>
+<path d="M300 218 h503.649 q4 0 4 4 v8 q0 4 -4 4 h-503.649 z" fill="#00937a"/>
+<text x="813.649" y="230" font-size="11" fill="#191919" text-anchor="start">96%</text>
 <text x="290" y="250" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet</text>
-<path d="M300 238 h290.494 q4 0 4 4 v8 q0 4 -4 4 h-290.494 z" fill="#9a4fc9"/>
-<text x="600.494" y="250" font-size="11" fill="#191919" text-anchor="start">56%</text>
+<path d="M300 238 h290.764 q4 0 4 4 v8 q0 4 -4 4 h-290.764 z" fill="#9a4fc9"/>
+<text x="600.764" y="250" font-size="11" fill="#191919" text-anchor="start">56%</text>
 <text x="290" y="270" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet, sampling on the GPU</text>
-<path d="M300 258 h443.814 q4 0 4 4 v8 q0 4 -4 4 h-443.814 z" fill="#9a4fc9"/>
-<text x="753.814" y="270" font-size="11" fill="#191919" text-anchor="start">84%</text>
+<path d="M300 258 h442.77 q4 0 4 4 v8 q0 4 -4 4 h-442.77 z" fill="#9a4fc9"/>
+<text x="752.77" y="270" font-size="11" fill="#191919" text-anchor="start">84%</text>
 <text x="16" y="303" font-size="12" fill="#191919" text-anchor="start" font-weight="600">qwen2.5:32b</text>
 <text x="290" y="322" font-size="12" fill="#191919" text-anchor="end">Same node</text>
 <path d="M300 310 h517.667 q4 0 4 4 v8 q0 4 -4 4 h-517.667 z" fill="#f47230"/>
@@ -55,5 +55,5 @@
 <path d="M300 350 h432.667 q4 0 4 4 v8 q0 4 -4 4 h-432.667 z" fill="#9a4fc9"/>
 <text x="742.667" y="362" font-size="11" fill="#191919" text-anchor="start">82%</text>
 <text x="290" y="382" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet, sampling on the GPU</text>
-<path d="M300 370 h502.74 q4 0 4 4 v8 q0 4 -4 4 h-502.74 z" fill="#9a4fc9"/>
-<text x="812.74" y="382" font-size="11" fill="#191919" text-anchor="start">96%</text></svg>
+<path d="M300 370 h503.571 q4 0 4 4 v8 q0 4 -4 4 h-503.571 z" fill="#9a4fc9"/>
+<text x="813.571" y="382" font-size="11" fill="#191919" text-anchor="start">96%</text></svg>

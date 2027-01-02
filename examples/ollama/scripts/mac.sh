@@ -31,10 +31,12 @@ remote)
     for pass in $(seq ${PASSES:-2}); do for m in $MODELS; do for v in "" -gs; do
         sampling=; [ -z "$v" ] || sampling="-e LLAMA_ARG_BACKEND_SAMPLING=1"
         # Over the Internet the model takes minutes to arrive: more than the five that Ollama waits.
+        # Docker removes the container of the run before some time after it stops: until then the name is taken.
+        for _ in $(seq 60); do docker inspect gvirtus-ollama-bench > /dev/null 2>&1 || break; sleep 0.5; done
         # The key is read by root inside the container; the port is open only to the Mac itself.
         docker run -d --rm --name gvirtus-ollama-bench -p 127.0.0.1:$PORT:11434 -v $ROOT/models:/models:ro \
             -v $W/$label.json:/config.json:ro -v $KEY:/psk:ro -e OLLAMA_MODELS=/models -e GVIRTUS_CONFIG=/config.json \
-            -e OLLAMA_NUM_PARALLEL=4 -e OLLAMA_LOAD_TIMEOUT=60m -e LLAMA_ARG_FIT_TARGET=${FIT_TARGET:-1024} $sampling gvirtus-ollama > /dev/null
+            -e OLLAMA_NUM_PARALLEL=4 -e OLLAMA_LOAD_TIMEOUT=60m -e LLAMA_ARG_FIT_TARGET=${FIT_TARGET:-1024} $sampling gvirtus-ollama > /dev/null || exit 1
         ready
         bench $label$v $gpu $m $pass
         docker logs gvirtus-ollama-bench > $W/ollama.$label$v.log 2>&1; docker stop -t 3 gvirtus-ollama-bench > /dev/null

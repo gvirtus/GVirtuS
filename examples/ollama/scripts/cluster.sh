@@ -6,7 +6,8 @@
 #     cluster.sh cpu             no accelerator, on the client node
 #
 # Set GPUNODE and GPU, where the server runs, and CLIENT, a node without GPU. The GPU must not be used by others: the script
-# waits until it is free. Records go to ROOT/ex/data/raw/cluster/.
+# waits until it is free, but only before each start. Reserve GPU and nodes with the scheduler, if there is one.
+# Records go to ROOT/ex/data/raw/cluster/.
 export ROOT=${ROOT:-$HOME/gvirtus-ollama}; E=$ROOT/ex; OUT=$E/data/raw/cluster
 GPU=${GPU:-0} MODELS=${MODELS:-qwen2.5:1.5b qwen2.5:7b qwen2.5:32b}
 on() { local h=$1; shift; ssh -o BatchMode=yes -o LogLevel=ERROR $h "ROOT=$ROOT GPU=$GPU $*" < /dev/null 2>&1 | grep -vE 'Loading|gcc-8.5.0/'; }
@@ -47,5 +48,5 @@ cpu)
     for m in $MODELS; do
         on $CLIENT "bash $E/scripts/measure.sh cpu $m $OUT/cpu.${m/:/-}.1.json --system cluster --gpu none --rounds 1"
     done;;
-*) sed -n '2,10s/^# \{0,1\}//p' $0;;
+*) sed -n '2,11s/^# \{0,1\}//p' $0;;
 esac

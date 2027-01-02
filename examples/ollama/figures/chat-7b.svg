@@ -44,30 +44,30 @@
 <text x="611.081" y="190" font-size="11" fill="#191919" text-anchor="start">92</text>
 <text x="16" y="223" font-size="12" fill="#191919" text-anchor="start" font-weight="600">Tesla V100 (cluster)</text>
 <text x="290" y="242" font-size="12" fill="#191919" text-anchor="end">Native</text>
-<path d="M300 230 h393.334 q4 0 4 4 v8 q0 4 -4 4 h-393.334 z" fill="#257de0"/>
-<text x="703.334" y="242" font-size="11" fill="#191919" text-anchor="start">120</text>
+<path d="M300 230 h392.672 q4 0 4 4 v8 q0 4 -4 4 h-392.672 z" fill="#257de0"/>
+<text x="702.672" y="242" font-size="11" fill="#191919" text-anchor="start">120</text>
 <text x="290" y="262" font-size="12" fill="#191919" text-anchor="end">GVirtuS, same node</text>
-<path d="M300 250 h375.447 q4 0 4 4 v8 q0 4 -4 4 h-375.447 z" fill="#f47230"/>
-<text x="685.447" y="262" font-size="11" fill="#191919" text-anchor="start">115</text>
+<path d="M300 250 h374.453 q4 0 4 4 v8 q0 4 -4 4 h-374.453 z" fill="#f47230"/>
+<text x="684.453" y="262" font-size="11" fill="#191919" text-anchor="start">114</text>
 <text x="290" y="282" font-size="12" fill="#191919" text-anchor="end">GVirtuS, InfiniBand</text>
-<path d="M300 270 h373.956 q4 0 4 4 v8 q0 4 -4 4 h-373.956 z" fill="#00937a"/>
-<text x="683.956" y="282" font-size="11" fill="#191919" text-anchor="start">114</text>
+<path d="M300 270 h375.944 q4 0 4 4 v8 q0 4 -4 4 h-375.944 z" fill="#00937a"/>
+<text x="685.944" y="282" font-size="11" fill="#191919" text-anchor="start">115</text>
 <text x="290" y="302" font-size="12" fill="#191919" text-anchor="end">GVirtuS, gigabit Ethernet</text>
-<path d="M300 290 h216.778 q4 0 4 4 v8 q0 4 -4 4 h-216.778 z" fill="#9a4fc9"/>
-<text x="526.778" y="302" font-size="11" fill="#191919" text-anchor="start">67</text>
+<path d="M300 290 h216.612 q4 0 4 4 v8 q0 4 -4 4 h-216.612 z" fill="#9a4fc9"/>
+<text x="526.612" y="302" font-size="11" fill="#191919" text-anchor="start">67</text>
 <text x="290" y="322" font-size="12" fill="#191919" text-anchor="end">... and sampling on the GPU</text>
-<path d="M300 310 h339.838 q4 0 4 4 v8 q0 4 -4 4 h-339.838 z" fill="#9a4fc9"/>
-<text x="649.838" y="322" font-size="11" fill="#191919" text-anchor="start">104</text>
+<path d="M300 310 h339.175 q4 0 4 4 v8 q0 4 -4 4 h-339.175 z" fill="#9a4fc9"/>
+<text x="649.175" y="322" font-size="11" fill="#191919" text-anchor="start">104</text>
 <text x="16" y="355" font-size="12" fill="#191919" text-anchor="start" font-weight="600">RTX 4080 SUPER (workstation 1)</text>
 <text x="290" y="374" font-size="12" fill="#191919" text-anchor="end">Native</text>
-<path d="M300 362 h459.419 q4 0 4 4 v8 q0 4 -4 4 h-459.419 z" fill="#257de0"/>
-<text x="769.419" y="374" font-size="11" fill="#191919" text-anchor="start">140</text>
+<path d="M300 362 h459.253 q4 0 4 4 v8 q0 4 -4 4 h-459.253 z" fill="#257de0"/>
+<text x="769.253" y="374" font-size="11" fill="#191919" text-anchor="start">140</text>
 <text x="290" y="394" font-size="12" fill="#191919" text-anchor="end">GVirtuS, same machine</text>
-<path d="M300 382 h447.991 q4 0 4 4 v8 q0 4 -4 4 h-447.991 z" fill="#f47230"/>
-<text x="757.991" y="394" font-size="11" fill="#191919" text-anchor="start">136</text>
+<path d="M300 382 h443.85 q4 0 4 4 v8 q0 4 -4 4 h-443.85 z" fill="#f47230"/>
+<text x="753.85" y="394" font-size="11" fill="#191919" text-anchor="start">135</text>
 <text x="290" y="414" font-size="12" fill="#191919" text-anchor="end">GVirtuS, from workstation 2, gigabit</text>
-<path d="M300 402 h240.628 q4 0 4 4 v8 q0 4 -4 4 h-240.628 z" fill="#9a4fc9"/>
-<text x="550.628" y="414" font-size="11" fill="#191919" text-anchor="start">74</text>
+<path d="M300 402 h241.788 q4 0 4 4 v8 q0 4 -4 4 h-241.788 z" fill="#9a4fc9"/>
+<text x="551.788" y="414" font-size="11" fill="#191919" text-anchor="start">74</text>
 <text x="290" y="434" font-size="12" fill="#191919" text-anchor="end">... and sampling on the GPU</text>
-<path d="M300 422 h388.531 q4 0 4 4 v8 q0 4 -4 4 h-388.531 z" fill="#9a4fc9"/>
-<text x="698.531" y="434" font-size="11" fill="#191919" text-anchor="start">118</text></svg>
+<path d="M300 422 h389.359 q4 0 4 4 v8 q0 4 -4 4 h-389.359 z" fill="#9a4fc9"/>
+<text x="699.359" y="434" font-size="11" fill="#191919" text-anchor="start">119</text></svg>
