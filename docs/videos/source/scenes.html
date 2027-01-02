@@ -311,7 +311,7 @@ const S = {
     path(g, 'M1520 330 V880', { stroke: TEXT, sw: 3, dash: '8 10' }); text(g, 1520, 925, 'native', 30);
     text(g, 120, 990, 'Tesla V100, InfiniBand at 56 Gb/s with RDMA. Data: examples/applications/data', 27, { anchor: 'start', fill: SOFT });
     g = at(c[1][0], { out: c[2][0] - .4 });
-    icon(g, 'chat', 560, 560, 2.6, GREEN); text(g, 1180, 590, '98%', 230, { weight: 700, fill: GREEN });
+    icon(g, 'chat', 560, 560, 2.6, GREEN); text(g, 1180, 590, '99%', 230, { weight: 700, fill: GREEN });
     text(g, 1180, 690, 'of the native speed', 44); text(g, 960, 860, 'Qwen 2.5, 32 billion parameters, Ollama, Tesla V100, InfiniBand', 32, { fill: SOFT });
     g = at(c[2][0]); text(g, 120, 290, 'on gigabit Ethernet', 38, { anchor: 'start', weight: 700, fill: AMBER });
     [['LAMMPS in.lj', 'two large copies at each step', 8.05, '×8.1', 1.6, AMBER], ['LAMMPS in.eam', 'two large copies at each step', 7.19, '×7.2', 2.4, AMBER], ['MCX skinvessel', 'sends little, computes much', 1.043, '+4.3%', 6.6, GREEN]].forEach(([s, w, v, p, d, f], i) => {
@@ -408,7 +408,7 @@ const S = {
   },
   s_proof(c) {
     let g = at(.3, { out: c[1][0] - .3 }); icon(g, 'chat', 540, 420, 2.6, GREEN);
-    text(at(4, { parent: g }), 540, 860, '98%', 300, { weight: 700, fill: GREEN }); text(at(4, { parent: g }), 540, 970, 'of the native speed', 58, { weight: 600 });
+    text(at(4, { parent: g }), 540, 860, '99%', 300, { weight: 700, fill: GREEN }); text(at(4, { parent: g }), 540, 970, 'of the native speed', 58, { weight: 600 });
     lines(g, 540, 1100, ['Qwen 2.5, 32 billion parameters,', 'Ollama, Tesla V100 over InfiniBand'], 38, { fill: SOFT });
     g = at(c[1][0]); text(g, 540, 340, 'LAMMPS in.lj', 60, { weight: 700 }); text(g, 540, 405, 'time against native', 38, { fill: SOFT });
     [['InfiniBand, RDMA', 1.09, '+9%', GREEN], ['gigabit Ethernet', 8.05, '×8.1', AMBER]].forEach(([s, v, p, f], i) => {

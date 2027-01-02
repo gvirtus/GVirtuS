@@ -46,6 +46,10 @@ data and with what they did not cover. A [video of five minutes](videos/README.m
 | [Performance](performance.md) | How fast is it in each environment, compared with native execution? |
 | [Evaluation manual](evaluation-manual.md) | How do I repeat the experiments, and avoid fooling myself? |
 
+A [paper](GVirtuS_Middleware_and_Applications.pdf) gathers the results in a few pages, for those who ask whether their
+application would work and how fast. Its [sources](GVirtuS_Middleware_and_Applications/README.md) take the numbers from the
+measurements.
+
 Each example is an experiment of its own, with programs, scripts, data and discussion:
 
 | Example | What it shows |

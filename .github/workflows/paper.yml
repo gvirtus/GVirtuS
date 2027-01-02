@@ -1,0 +1,61 @@
+name: Paper
+
+# Keeps docs/GVirtuS_Middleware_and_Applications.pdf equal to its LaTeX sources and to the measurements.
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - docs/GVirtuS_Middleware_and_Applications/**
+      - docs/GVirtuS_Middleware_and_Applications.pdf
+      - docs/data/**
+      - examples/*/data/**
+      - .github/workflows/paper.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pdf:
+    name: PDF of the paper
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/development'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Is the PDF older than its sources?
+        id: paper
+        run: |
+          if python3 docs/GVirtuS_Middleware_and_Applications/build.py --check; then
+            echo "old=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "old=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install LaTeX
+        if: steps.paper.outputs.old == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends latexmk texlive-latex-base texlive-latex-recommended \
+            texlive-latex-extra texlive-pictures texlive-fonts-recommended
+
+      - name: Make the PDF
+        if: steps.paper.outputs.old == 'true'
+        run: python3 docs/GVirtuS_Middleware_and_Applications/build.py
+
+      - name: Commit it
+        if: steps.paper.outputs.old == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/GVirtuS_Middleware_and_Applications.pdf docs/GVirtuS_Middleware_and_Applications/data
+          git commit -m "Update the PDF of the paper"
+          git fetch --unshallow origin development
+          git rebase origin/development
+          git push origin HEAD:development
