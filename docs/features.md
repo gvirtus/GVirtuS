@@ -37,7 +37,7 @@ requirements against which the project is evaluated:
 | **Environmental science** | bathymetry, fluid dynamics and crowdsourced data of the sea, in clouds | [applications in the literature](project.md#applications-in-the-literature) |
 
 An example makes the numbers concrete. A workstation without a GPU generates 12.8 tokens per second with a language
-model of seven billion parameters. Through gigabit Ethernet, on the GPU of another workstation, it generates 119, if
+model of seven billion parameters. Through gigabit Ethernet, on the GPU of another workstation, it generates 121, if
 the GPU also chooses the tokens.
 
 ![Bars: tokens per second of a model of 7 billion parameters on each system](../examples/ollama/figures/chat-7b.svg)

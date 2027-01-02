@@ -113,7 +113,7 @@ four rules, which most native programs benefit from as well:
    this step on the processor 16% ([GROMACS](../examples/applications/README.md#gromacs)).
 3. **Read results together.** Ten small reads are ten round trips; one of ten values is one.
 4. **Let the GPU reduce what returns.** With Ollama on gigabit Ethernet, to choose the token on the GPU instead of
-   receiving all its scores takes the speed from 56 to 84% of the native one ([7 billion
+   receiving all its scores takes the speed from 56 to 85% of the native one ([7 billion
    parameters](../examples/ollama/README.md#one-chat)).
 
 ## Observe

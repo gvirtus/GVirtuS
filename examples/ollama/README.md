@@ -7,11 +7,11 @@ gigabytes of weights, conversations and scores move between host and device.
 
 **In short**
 
-* **Same machine, InfiniBand**: 95% of the native speed with 7 billion parameters, 98% with 32 billion (Tesla V100).
-* **Gigabit Ethernet**: 84% and 96% of it, if the GPU also chooses the tokens, which is a variable to set; 56% and 82% otherwise.
-* **Against no GPU**: a workstation generates 13 tokens per second on its processor and 119 on the RTX 4080 of another
+* **Same machine, InfiniBand**: 95% of the native speed with 7 billion parameters, 99% with 32 billion (Tesla V100).
+* **Gigabit Ethernet**: 85% and 96% of it, if the GPU also chooses the tokens, which is a variable to set; 56% and 83% otherwise.
+* **Against no GPU**: a workstation generates 13 tokens per second on its processor and 121 on the RTX 4080 of another
   workstation, 9 times as many, with 7 billion parameters. It reads a document 13 times faster.
-  With 32 billion, a node of the cluster goes from 3.5 to 31 through gigabit Ethernet.
+  With 32 billion, a node of the cluster goes from 3.5 to 30 through gigabit Ethernet.
 * **Across the Internet, from a Mac**: it works, and it is too slow to be useful.
 * **The text is the native one**, token by token, in all the 408 requests that were compared.
 
@@ -94,28 +94,28 @@ Tokens per second; in brackets, the part of the native speed of the same GPU wit
 | Apple M4 Max, processor | 192 | 55 | – |
 | Apple M4 Max, Metal | 257 | 92 | – |
 | **Tesla V100**, native | 276 | 120 | 32 |
-| GVirtuS, same node | 249 (90%) | 114 (95%) | 31 (98%) |
-| GVirtuS, InfiniBand | 250 (90%) | 115 (96%) | 31 (98%) |
-| GVirtuS, gigabit Ethernet | 97 (35%) | 67 (56%) | 26 (82%) |
+| GVirtuS, same node | 245 (89%) | 114 (95%) | 31 (99%) |
+| GVirtuS, InfiniBand | 255 (92%) | 116 (96%) | 31 (99%) |
+| GVirtuS, gigabit Ethernet | 98 (35%) | 67 (56%) | 26 (83%) |
 | native, GPU sampling | 294 | 123 | 32 |
-| GVirtuS, gigabit Ethernet, GPU sampling | 208 (71%) | 104 (84%) | 31 (96%) |
-| **RTX 4080 SUPER**, native | 448 | 140 | – |
-| GVirtuS, same machine | 401 (89%) | 135 (97%) | – |
-| GVirtuS, from workstation 2 | 116 (26%) | 74 (53%) | – |
-| native, GPU sampling | 462 | 141 | – |
-| GVirtuS, same machine, GPU sampling | 424 (92%) | 137 (97%) | – |
-| GVirtuS, from workstation 2, GPU sampling | 277 (60%) | 119 (84%) | – |
-| GVirtuS, from the Mac, Internet | 3.4 (1%) | – | – |
-| GVirtuS, from the Mac, Internet, GPU sampling | 2.5 (1%) | – | – |
-| **RTX PRO 6000**, native | 552 | – | – |
-| GVirtuS, same machine | 512 (93%) | – | – |
+| GVirtuS, gigabit Ethernet, GPU sampling | 205 (70%) | 104 (85%) | 30 (96%) |
+| **RTX 4080 SUPER**, native | 451 | 140 | – |
+| GVirtuS, same machine | 426 (94%) | 137 (98%) | – |
+| GVirtuS, from workstation 2 | 117 (26%) | 74 (53%) | – |
+| native, GPU sampling | 464 | 141 | – |
+| GVirtuS, same machine, GPU sampling | 442 (95%) | 139 (98%) | – |
+| GVirtuS, from workstation 2, GPU sampling | 301 (65%) | 121 (85%) | – |
+| GVirtuS, from the Mac, Internet | 2.5 (1%) | – | – |
+| GVirtuS, from the Mac, Internet, GPU sampling | 4.9 (1%) | – | – |
+| **RTX PRO 6000**, native | 553 | – | – |
+| GVirtuS, same machine | 510 (92%) | – | – |
 | GVirtuS, from workstation 1 | 115 (21%) | – | – |
-| native, GPU sampling | 566 | – | – |
-| GVirtuS, from workstation 1, GPU sampling | 274 (48%) | – | – |
+| native, GPU sampling | 564 | – | – |
+| GVirtuS, from workstation 1, GPU sampling | 274 (49%) | – | – |
 
 ![Bars: tokens per second of a model of 1.5 billion parameters on each system](figures/chat-1.5b.svg)
 
-Inside a machine and over InfiniBand the cost is 2% with the large model and about 5% with the middle one. On gigabit Ethernet
+Inside a machine and over InfiniBand the cost is less than 2% with the large model and about 5% with the middle one. On gigabit Ethernet
 the scores of the vocabulary are the limit, and sampling on the GPU removes most of the cost. What is left is the time
 of the messages, about the same for each token whatever the model: the larger the model, the less it weighs.
 
@@ -131,25 +131,25 @@ Milliseconds from the request to the first token, with about 1,400 tokens to rea
 | 2 × Xeon Gold 5218, no GPU | 2206 | 7921 | 36944 |
 | Apple M4 Max, processor | 1627 | 7662 | – |
 | Apple M4 Max, Metal | 334 | 1512 | – |
-| **Tesla V100**, native | 161 | 449 | 1810 |
-| GVirtuS, same node | 186 | 470 | 1890 |
-| GVirtuS, InfiniBand | 142 | 474 | 1857 |
-| GVirtuS, gigabit Ethernet | 302 | 705 | 2654 |
-| native, GPU sampling | 161 | 451 | 1833 |
-| GVirtuS, gigabit Ethernet, GPU sampling | 312 | 705 | 2688 |
-| **RTX 4080 SUPER**, native | 74 | 186 | – |
-| GVirtuS, same machine | 89 | 206 | – |
-| GVirtuS, from workstation 2 | 218 | 441 | – |
-| native, GPU sampling | 70 | 185 | – |
-| GVirtuS, same machine, GPU sampling | 211 | 219 | – |
-| GVirtuS, from workstation 2, GPU sampling | 212 | 438 | – |
-| GVirtuS, from the Mac, Internet | 9611 | – | – |
-| GVirtuS, from the Mac, Internet, GPU sampling | 14117 | – | – |
+| **Tesla V100**, native | 160 | 450 | 1812 |
+| GVirtuS, same node | 173 | 478 | 1884 |
+| GVirtuS, InfiniBand | 137 | 432 | 1876 |
+| GVirtuS, gigabit Ethernet | 299 | 736 | 2656 |
+| native, GPU sampling | 164 | 455 | 1832 |
+| GVirtuS, gigabit Ethernet, GPU sampling | 301 | 718 | 2666 |
+| **RTX 4080 SUPER**, native | 54 | 164 | – |
+| GVirtuS, same machine | 64 | 172 | – |
+| GVirtuS, from workstation 2 | 220 | 439 | – |
+| native, GPU sampling | 53 | 166 | – |
+| GVirtuS, same machine, GPU sampling | 66 | 177 | – |
+| GVirtuS, from workstation 2, GPU sampling | 212 | 436 | – |
+| GVirtuS, from the Mac, Internet | 10866 | – | – |
+| GVirtuS, from the Mac, Internet, GPU sampling | 8393 | – | – |
 | **RTX PRO 6000**, native | 38 | – | – |
-| GVirtuS, same machine | 43 | – | – |
-| GVirtuS, from workstation 1 | 396 | – | – |
-| native, GPU sampling | 39 | – | – |
-| GVirtuS, from workstation 1, GPU sampling | 434 | – | – |
+| GVirtuS, same machine | 42 | – | – |
+| GVirtuS, from workstation 1 | 240 | – | – |
+| native, GPU sampling | 38 | – | – |
+| GVirtuS, from workstation 1, GPU sampling | 243 | – | – |
 
 Here a GPU far away wins by the largest factor: the processor of a workstation needs 5.9 s to read what the RTX 4080 on the
 other side of a gigabit link reads in 0.4 s.
@@ -164,27 +164,28 @@ Tokens per second, total:
 | 2 × Xeon Gold 5218, no GPU | 82 | 47 | 12.8 |
 | Apple M4 Max, processor | 306 | 106 | – |
 | Apple M4 Max, Metal | 575 | 214 | – |
-| **Tesla V100**, native | 449 | 301 | 79 |
-| GVirtuS, same node | 419 (93%) | 276 (92%) | 76 (96%) |
-| GVirtuS, InfiniBand | 392 (87%) | 284 (94%) | 77 (98%) |
-| GVirtuS, gigabit Ethernet | 109 (24%) | 98 (33%) | 47 (59%) |
-| native, GPU sampling | 665 | 319 | 79 |
-| GVirtuS, gigabit Ethernet, GPU sampling | 187 (28%) | 200 (63%) | 61 (76%) |
-| **RTX 4080 SUPER**, native | 894 | 459 | – |
-| GVirtuS, same machine | 553 (62%) | 430 (94%) | – |
-| GVirtuS, from workstation 2 | 137 (15%) | 114 (25%) | – |
-| native, GPU sampling | 991 | 476 | – |
-| GVirtuS, same machine, GPU sampling | 950 (96%) | 443 (93%) | – |
-| GVirtuS, from workstation 2, GPU sampling | 385 (39%) | 262 (55%) | – |
+| **Tesla V100**, native | 449 | 300 | 79 |
+| GVirtuS, same node | 421 (94%) | 274 (91%) | 76 (97%) |
+| GVirtuS, InfiniBand | 401 (89%) | 288 (96%) | 77 (98%) |
+| GVirtuS, gigabit Ethernet | 110 (24%) | 98 (33%) | 47 (59%) |
+| native, GPU sampling | 496 | 320 | 80 |
+| GVirtuS, gigabit Ethernet, GPU sampling | 324 (65%) | 201 (63%) | 61 (76%) |
+| **RTX 4080 SUPER**, native | 988 | 465 | – |
+| GVirtuS, same machine | 919 (93%) | 437 (94%) | – |
+| GVirtuS, from workstation 2 | 132 (13%) | 114 (25%) | – |
+| native, GPU sampling | 1028 | 480 | – |
+| GVirtuS, same machine, GPU sampling | 1169 (114%) | 455 (95%) | – |
+| GVirtuS, from workstation 2, GPU sampling | 144 (14%) | 270 (56%) | – |
 | GVirtuS, from the Mac, Internet | 3.1 (0%) | – | – |
-| GVirtuS, from the Mac, Internet, GPU sampling | 2.8 (0%) | – | – |
-| **RTX PRO 6000**, native | 1071 | – | – |
-| GVirtuS, same machine | 927 (87%) | – | – |
-| GVirtuS, from workstation 1 | 112 (11%) | – | – |
-| native, GPU sampling | 1119 | – | – |
-| GVirtuS, from workstation 1, GPU sampling | 374 (33%) | – | – |
+| GVirtuS, from the Mac, Internet, GPU sampling | 5.3 (1%) | – | – |
+| **RTX PRO 6000**, native | 1164 | – | – |
+| GVirtuS, same machine | 1031 (89%) | – | – |
+| GVirtuS, from workstation 1 | 122 (10%) | – | – |
+| native, GPU sampling | 979 | – | – |
+| GVirtuS, from workstation 1, GPU sampling | 378 (39%) | – | – |
 
 These vary more than the others, mostly with the small model: the four answers do not always share the GPU in the same way.
+One value is above that of the native GPU, and one far below the others: see the [limits](#limits-of-these-measures).
 See the single rounds in [the data](data/runs.csv).
 
 ### The first token after another conversation
@@ -195,12 +196,12 @@ Milliseconds, Tesla V100, sampling on the GPU. The conversation that ends is sav
 
 | Path | 1.5B | 7B | 32B |
 | --- | ---: | ---: | ---: |
-| Native | 36 | 63 | 261 |
-| GVirtuS, same node | 63 | 121 | 482 |
-| GVirtuS, InfiniBand | 67 | 122 | 527 |
-| GVirtuS, gigabit Ethernet | 417 | 802 | 3600 |
-| Native, no prompt cache | 17 | 29 | 110 |
-| GVirtuS, gigabit Ethernet, no prompt cache | 21 | 33 | 116 |
+| Native | 33 | 59 | 241 |
+| GVirtuS, same node | 65 | 117 | 446 |
+| GVirtuS, InfiniBand | 60 | 108 | 487 |
+| GVirtuS, gigabit Ethernet | 422 | 811 | 3584 |
+| Native, no prompt cache | 17 | 28 | 109 |
+| GVirtuS, gigabit Ethernet, no prompt cache | 21 | 34 | 114 |
 
 ### Loading the model
 
@@ -210,15 +211,13 @@ Ollama keeps a model for five minutes after the last request, or as long as `OLL
 ### Across the Internet, from a Mac
 
 It works: a Mac, whose system has had no CUDA since 2019, generates on an RTX 4080 that is on another network, with the
-same text. But it is **not worth it**: 3.4 tokens per second against 192 of the processor of the same Mac. Loading 1 GB took
-about 8 minutes, and the first token 3 to 9 s. Each token needs several answers from the server, and each waits for
-about 17 ms. Sampling on the GPU, which helps on Ethernet, made it slower here (2.5). The probable reason, not verified, is
-that it adds messages that wait, and on this link time counts more than size. Run Ollama near the GPU, and
-send the questions across the Internet, not the calls of CUDA.
+same text. But it is **not worth it**: 2.5 to 5 tokens per second against 192 of the processor of the same Mac. Loading 1 GB
+took 8 to 9 minutes, and the first token 3 to 7 s. Each token needs several answers from the server, and each waits for
+about 17 ms. Run Ollama near the GPU, and send the questions across the Internet, not the calls of CUDA.
 
-The speed depends on the moment. The same version, without sampling on the GPU, gave 3.4 and, an hour and a half later, 4.5 and 4.8. An
-earlier session, with the version before protocol 10, had given 4.9; that version, repeated just before the last ones, gave 2.6.
-Only the first is in the data, and two versions cannot be compared with so few runs. The texts were always the same.
+The speed depends on the moment more than on the settings. With sampling on the GPU it was 4.9 here, and 2.5 without; in
+a session of the same day, with an earlier version, 2.5 and 3.4. So these measures do not tell whether that setting helps
+on such a link, nor can they compare two versions. The texts were always the same.
 
 ## What had to change in GVirtuS
 
@@ -255,8 +254,8 @@ requests last and does not compare their texts.
 
 Ollama 0.40.26 with its CUDA 12.8 libraries; models Qwen 2.5 of 1.5, 7 and 32 billion parameters, Q4_K_M, as Ollama
 distributes them; context of 2048 tokens for each of 4 slots; flash attention and the rest as Ollama decides. 2 January 2027.
-GVirtuS at commit `632affb`, protocol 10. What does not use GVirtuS nor is a reference for it, that is the processors and
-Metal, was measured once, a few hours before.
+GVirtuS at commit `6cdd18b`, protocol 11. What does not use GVirtuS nor is a reference for it, that is the processors and
+Metal, was measured once, some hours before.
 Security: `authenticate` inside a machine and the cluster, `encrypt` between workstations and from the Mac.
 
 Three workloads, with streaming, as a chat program does:
@@ -298,10 +297,8 @@ python3 examples/ollama/collect.py && python3 examples/ollama/charts.py
 
 ## Limits of these measures
 
-* **Workstation 1 was busy.** A simulation of another user kept 11 of its 12 cores occupied. Its processor was therefore
-  not measured: workstation 2 has the same one, free. Client and server had to share the cores with the simulation: some
-  single rounds are slow, such as one of 153 tokens per second between others of 275. They are in the data, see the
-  minimum printed by `collect.py`.
+* **The processor of workstation 1 was not measured**: another user's simulation occupied it when the others were. Workstation 2
+  has the same one. The simulation had ended when GVirtuS was measured.
 * **Workstation 2's GPU was almost full** of another service, which was not stopped: only the smallest model fitted, with
   `LLAMA_ARG_FIT_TARGET=200`, and the other service was idle as far as could be seen.
 * **Ollama finds a GPU through Vulkan too**, also with `CUDA_VISIBLE_DEVICES=-1`. A first measure of the "processor" was
@@ -310,14 +307,13 @@ python3 examples/ollama/collect.py && python3 examples/ollama/charts.py
 * From the Mac only the smallest model was measured: at the speed of that link 4.7 GB take more than an hour.
 * Loading depends on whether the file is in the memory of the system. Compare it only between remote paths, where the
   network decides.
-* **13 runs on the cluster were repeated.** One had failed for an error of `measure.sh`, now corrected, which read the log of the
-  earlier pass. The others are all those without prompt cache: other programs had begun to use the same GPU and node, and some
-  rounds were up to 18% slower. The repetition had the GPU reserved by the scheduler. Reserve it from the beginning.
-* **An earlier session**, with the version before protocol 10, gave the same speeds within 3% for one chat, and the same
-  texts. There are two exceptions. One run on workstation 1, of the smallest model inside the machine with sampling on
-  the GPU, gave 40 tokens per second instead of 410: it was not explained, and did not happen again. The other is the
-  Internet, see [above](#across-the-internet-from-a-mac). Four chats at the same time with the smallest model differed
-  by up to 53%, in both directions, and by up to 19% natively.
-* Later versions of GVirtuS also [keep device memory away from the addresses of the client](../../docs/data-flow.md#device-memory).
-  They were not measured here.
+* **Other programs used the other GPUs of the node** of the cluster. The one measured was reserved with the scheduler.
+* **Four chats at the same time vary, the most with the smallest model on Ethernet**: from 122 to 411 tokens per second in
+  the six rounds from workstation 2 with sampling on the GPU. In the slow rounds the answers stop for about 225 ms at a time. The
+  cause was not looked for. The version measured before does the same: 18 rounds of each in turn, not in the data, gave
+  a median of 374 with this one and of 454 with that. Chance can explain the difference (permutation of the means, p = 0.46),
+  but a small loss is not excluded.
+* **An earlier session of the same day**, at commit `632affb`, gave the same texts and, for one chat, about the same speeds: within
+  2.5% on the cluster. On the workstations they are now the same or up to 9% higher, probably because the simulation has ended.
+* Later versions of GVirtuS, which [handle pinned memory in another way](../../docs/data-flow.md#memory-shared-by-host-and-gpu), were not measured here.
 * One client at a time. Several programs on one GPU were not measured.
