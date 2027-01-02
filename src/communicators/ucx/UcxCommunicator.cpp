@@ -37,6 +37,7 @@ constexpr size_t kPiece = size_t{1} << 20;  // the largest message
 constexpr size_t kInFlight = 8;
 constexpr int kLook = 2;        // seconds; UCX itself probes the peer, when it runs: see CommunicatorFactory.h
 constexpr int kFarewell = 5;    // seconds, to deliver what was written before the end
+constexpr int kAftermath = 2;   // seconds, for UCX to end the requests of a connection that is closed
 
 using Clock = std::chrono::steady_clock;
 
@@ -114,7 +115,7 @@ class UcxCommunicator : public Communicator {
     const Communicator *Accept() const override {
         auto *self = const_cast<UcxCommunicator *>(this);
         for (;;) {
-            self->WaitUntil([self] { return !self->mRequests.empty(); }, false);
+            self->WaitUntil([self] { return !self->mRequests.empty(); });
             ucp_conn_request_h request = self->mRequests.front();
             self->mRequests.pop_front();
             std::unique_ptr<UcxCommunicator> client(new UcxCommunicator(mHost, mPort));
@@ -290,18 +291,26 @@ class UcxCommunicator : public Communicator {
         }
     }
 
-    /** Runs the worker until the condition holds: first without rest, then sleeping until something happens. */
+    /**
+     * Runs the worker until the condition holds: first without rest, then sleeping until something happens. If the
+     * connection closes it returns anyway, after the given time: the caller must look at the condition again.
+     */
     template <class Condition>
-    void WaitUntil(Condition condition, bool connected = true) {
+    void WaitUntil(Condition condition, std::chrono::seconds aftermath = std::chrono::seconds(0)) {
         const bool limited = mDeadline != Clock::time_point::max();
-        auto moved = Clock::now();
+        auto moved = Clock::now(), surrender = Clock::time_point::max();
         std::unique_lock<std::mutex> lock(mMutex);
         for (;;) {
             bool active = false;
             while (ucp_worker_progress(mWorker) != 0) active = true;
-            const bool done = condition() || (connected && mPeerClosed);
+            bool done = condition();
             if (done && !limited) return;
             const auto now = Clock::now();
+            if (!done && mPeerClosed) {
+                if (surrender == Clock::time_point::max()) surrender = now + aftermath;
+                done = now >= surrender;
+                if (done && !limited) return;
+            }
             if (done && now < mDeadline) return;
             if (active) moved = now;
             if (now >= mDeadline)
@@ -313,7 +322,8 @@ class UcxCommunicator : public Communicator {
             mSleeping = true;  // whoever ran the worker now would take the event
             lock.unlock();
             pollfd state{mEvents, POLLIN, 0};
-            const auto left = std::min<Clock::duration>(mDeadline - now, std::chrono::seconds(kLook));
+            const auto left =
+                std::min<Clock::duration>(std::min(mDeadline, surrender) - now, std::chrono::seconds(kLook));
             const int ready = ::poll(&state, 1, static_cast<int>(left / std::chrono::milliseconds(1)) + 1);
             const int error = errno;
             lock.lock();
@@ -337,13 +347,17 @@ class UcxCommunicator : public Communicator {
         if (request == nullptr) return;
         void *current = request;
         ucs_status_t status = UCS_INPROGRESS;
-        // Requests of a broken connection end too, with an error.
-        WaitUntil([&] { return (status = ucp_request_check_status(current)) != UCS_INPROGRESS; }, false);
+        // Requests of a broken connection usually end, with an error. Not that of a message of which only the first
+        // fragments have arrived: UCX would keep it for ever.
+        WaitUntil([&] { return (status = ucp_request_check_status(current)) != UCS_INPROGRESS; },
+                  std::chrono::seconds(kAftermath));
         request = nullptr;
         {
+            // If it has not ended, UCX still knows its buffer, which lives longer than the worker.
             std::lock_guard<std::mutex> lock(mMutex);
             ucp_request_free(current);
         }
+        if (status == UCS_INPROGRESS) throw std::string("UcxCommunicator: Transfer failed: connection closed by peer.");
         if (status != UCS_OK) {
             mPeerClosed = true;
             fail("Transfer failed", status);
@@ -380,8 +394,13 @@ class UcxCommunicator : public Communicator {
             std::lock_guard<std::mutex> lock(mMutex);
             request = ucp_tag_msg_recv_nbx(mWorker, buffer, size, message, &parameters);
         }
-        if (UCS_PTR_IS_ERR(request)) fail("Receive failed", UCS_PTR_STATUS(request));
-        Complete(request);
+        try {
+            if (UCS_PTR_IS_ERR(request)) fail("Receive failed", UCS_PTR_STATUS(request));
+            Complete(request);
+        } catch (...) {
+            mEnd = true;  // what follows a lost piece is not the stream
+            throw;
+        }
     }
 
     void Destroy(bool force) {

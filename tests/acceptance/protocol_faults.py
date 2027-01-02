@@ -149,15 +149,20 @@ def killed_session(b):
 
 
 def killed_server(b):
-    p = b.client(4, 60, 64)
-    time.sleep(1)
-    left = children(b.server.pid) + sessions(b.server.pid)
-    b.server.kill()
-    b.server.wait()
-    for pid in left:
-        os.kill(pid, signal.SIGKILL)
-    code, text = b.finish(p, 30)
-    b.check('server killed: the program gets an error', code == 2, text)
+    """Several times and with several programs: a message cut in half, which UCX never ends, is not frequent."""
+    for turn in range(4):
+        if turn:
+            b.start()
+        programs = [b.client(4, 60, 64) for _ in range(4)]
+        time.sleep(0.6 + random.random())
+        left = children(b.server.pid) + sessions(b.server.pid)
+        b.server.kill()
+        b.server.wait()
+        for pid in left:
+            os.kill(pid, signal.SIGKILL)
+        results = [b.finish(p, 30) for p in programs]
+        b.check('server killed: 4 programs get an error', all(r[0] == 2 for r in results),
+                ' / '.join(r[1] for r in results if r[0] != 2) or results[0][1])
     p = b.client(1, 0, 1)
     code, text = b.finish(p, 30)
     b.check('no server: the program gets an error', code == 2, text)
