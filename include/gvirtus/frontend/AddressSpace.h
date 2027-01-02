@@ -22,6 +22,7 @@ class AddressSpace {
     int device;
     unsigned flags;
     std::uintptr_t remote;  ///< backend address of a host block, 0 if it has none
+    std::uint64_t id = 0;   ///< of an ordinary allocation of device memory: never given to another. Otherwise 0
   };
 
   /** For device memory: the copy of a block of pinned memory, that the program sees too. */

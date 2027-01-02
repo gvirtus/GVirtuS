@@ -110,8 +110,9 @@ int release(const void *pointer) {
     if (!AddressSpace::Remove(pointer, &range)) return kInvalidValue;
     if (range.remote == 0) return kSuccess;
     ManagedMemory::Unmap(const_cast<void *>(pointer));
-    AddressSpace::Remove(reinterpret_cast<void *>(range.remote));
-    Call call("cudaFreeHost");
+    const bool same = range.remote == range.base;
+    if (!same) AddressSpace::Remove(reinterpret_cast<void *>(range.remote));
+    Call call(same ? "gvirtusHostUnlink" : "cudaFreeHost");
     call.Remote(range.remote);
     call.Invoke();
     return call.Status(kErrors);
@@ -177,7 +178,8 @@ int host_memory::DevicePointer(void **device, void *host) {
     }
     if (range.remote == 0) {
         EnableCoherence();
-        void *remote = nullptr;
+        // At the same address if the server can: then a kernel can use the addresses that the program knows.
+        void *remote = reinterpret_cast<void *>(range.base);
         // The program allocated it before, perhaps not during the capture of a stream as now: cudaHostAlloc would
         // invalidate the capture.
         Call call("gvirtusHostLink");
@@ -187,7 +189,13 @@ int host_memory::DevicePointer(void **device, void *host) {
         const int error = call.Status(kErrors);
         if (error != kSuccess) return error;
         range.remote = reinterpret_cast<std::uintptr_t>(remote);
-        AddressSpace::Add(remote, range.size, AddressSpace::Kind::Device, AddressSpace::kMirror);
+        if (range.remote != range.base) {
+            static std::atomic<bool> warned{false};
+            if (!warned.exchange(true))
+                Frontend::Warn("the server uses the address of a block of pinned memory for something else: a number "
+                               "given to a kernel that is equal to an address of the block will be changed");
+            AddressSpace::Add(remote, range.size, AddressSpace::Kind::Device, AddressSpace::kMirror);
+        }
         ManagedMemory::Attach(reinterpret_cast<void *>(range.base), remote, range.size, !(range.flags & kRegistered));
         // The last: a thread that finds it launches its kernel, which must find the content there.
         AddressSpace::SetRemote(reinterpret_cast<void *>(range.base), remote);
@@ -235,16 +243,21 @@ bool pinned(const char *word) {
     AddressSpace::Range range;
     return value != nullptr && AddressSpace::Find(value, &range) && range.kind == AddressSpace::Kind::PinnedHost;
 }
-/** A word of a structure, or of parameters packed by the program, that looks like an address of pinned memory. */
+/**
+ * Words of a structure, or of parameters packed by the program, that look like addresses of pinned memory. They never
+ * change; if they are addresses, the kernel finds the block there when it has the same address on the server.
+ */
 void unknown(const char *parameters, size_t begin, size_t end) {
-    static std::atomic<bool> warned{false};
-    if (warned) return;
-    for (size_t i = begin; i + sizeof(void *) <= end; i += sizeof(void *))
-        if (pinned(parameters + i) && !warned.exchange(true)) {
+    for (size_t i = begin; i + sizeof(void *) <= end; i += sizeof(void *)) {
+        if (!pinned(parameters + i)) continue;
+        void *value, *device = nullptr;
+        memcpy(&value, parameters + i, sizeof(value));
+        if (host_memory::DevicePointer(&device, value) == kSuccess && device == value) continue;
+        static std::atomic<bool> warned{false};
+        if (!warned.exchange(true))
             Frontend::Warn("a kernel parameter that is not a pointer holds a value in the range of pinned memory: "
                            "it is passed as it is, and if it is an address the kernel cannot use it");
-            return;
-        }
+    }
 }
 }  // namespace
 

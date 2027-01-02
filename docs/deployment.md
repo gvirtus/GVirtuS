@@ -145,7 +145,8 @@ share GPUs, or choose different ones with `cudaSetDevice`. For more than one GPU
 | `OMPI_MCA_smsc`, `OMPI_MCA_btl_vader_single_copy_mechanism` | `^xpmem,cma,knem`; `none` | Open MPI 5 and 4: messages between processes of a computer go through shared memory |
 
 They make large messages of MPI slower; GVirtuS itself does not use them. A program that gives MPI only ordinary memory
-can set them back, for example `UCX_RNDV_THRESH=auto`.
+can set them back, for example `UCX_RNDV_THRESH=auto`. So can one that gives it only addresses of the device:
+[POT3D](../examples/openacc/README.md) then takes 2.5 s in place of 7.2.
 
 ## Multiplexing
 
@@ -241,6 +242,20 @@ Three rules avoid surprises:
 
 The GPU must be one the package supports. Recent cuDNN has no kernels for Volta, for
 example, natively as well as remotely.
+
+## OpenACC and MPI
+
+Programs compiled by `nvfortran`, `nvc` or `nvc++` of the NVIDIA HPC SDK run without changes: their runtime, `libaccdevice.so`,
+opens the driver by name and finds that of the client. It must be the shared one, as it is by default. With MPI, `gvirtus-run` goes [after `mpirun`](#mpi-and-openmp):
+
+```bash
+mpirun -n 1 $GVIRTUS_HOME/bin/gvirtus-run ./program
+```
+
+On a client without a GPU do not use the `mpirun` in `comm_libs/mpi/bin` of the SDK: it chooses the version of CUDA by the
+GPU that it finds, and without one takes the latest. Call that of `comm_libs/12.9/hpcx/*/ompi/bin`, or of your version, with
+`OPAL_PREFIX` set to the directory above `bin`. Otherwise a program that gives device memory to MPI ends with a segmentation fault in
+`libucp`. The [example](../examples/openacc/README.md) does this, and has the measures.
 
 ## Ollama
 

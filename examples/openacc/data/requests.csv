@@ -1,0 +1,8 @@
+case,path,requests,MB sent,MB received
+mw_test,before,29738,4.977,0.652
+mw_test,remote,15313,3.822,0.597
+mw_big,before,30836,133.560,257.643
+mw_big,remote,16051,132.376,257.587
+pot3d_validation,before,581869,157.992,34.428
+pot3d_validation,remote,282391,133.178,32.165
+pot3d_small,remote,1605081,4019.28,1013.82
