@@ -5,7 +5,8 @@ nonsense, a network that disappears, and many clients at once. Server and client
     protocol_faults.py --home $GVIRTUS_HOME --program ./concurrent_copies [--transport tcp|ib|ucx] [--address 127.0.0.1]
                        [--mode none|authenticate|encrypt --key file] [--lanes 4] [--native libraries of CUDA]
 
-`vanished` runs only if named: it needs the right to create network namespaces. After each
+`vanished` runs only if named: it needs the right to create network namespaces. With UCX it tests its path over TCP;
+RDMA has no cable that it could unplug. After each
 fault the server must still serve a new client, and no process of a session may remain.
 """
 import argparse
@@ -36,6 +37,10 @@ def children(pid):
     return found
 
 
+# UCX reads the names of the adapters there, and would find those of the other namespace.
+OWN_ADAPTERS = ['unshare', '-m', 'sh', '-c', 'mount -t sysfs none /sys && exec "$@"', 'sh']
+
+
 def sessions(server):
     """One process listens on each address, and has one for each client."""
     return [s for listener in children(server) for s in children(listener)]
@@ -45,6 +50,7 @@ class Bench:
     def __init__(self, args, folder):
         self.args, self.failures = args, 0
         self.inside = ['nsenter', '-n', '-t', str(args.namespace)] if args.namespace else []
+        self.spare = 0 if args.transport == 'tcp' else 1  # the process that waits for the next client
         with open(os.path.join(args.home, 'etc', 'properties.json')) as f:
             text = json.load(f)
         endpoint = {'suite': {'tcp': 'tcp/ip', 'ib': 'infiniband-rdma', 'ucx': 'ucx'}[args.transport],
@@ -74,7 +80,9 @@ class Bench:
     def start(self):
         env = dict(os.environ, GVIRTUS_HOME=self.args.home,
                    LD_LIBRARY_PATH=self.args.home + '/lib:' + self.args.native)
-        self.server = subprocess.Popen(self.inside + self.layout + [self.args.home + '/bin/gvirtus-backend', self.config], env=env, stdout=self.log,
+        adapters = OWN_ADAPTERS if self.args.namespace else []
+        self.server = subprocess.Popen(self.inside + adapters + self.layout +
+                                       [self.args.home + '/bin/gvirtus-backend', self.config], env=env, stdout=self.log,
                                        stderr=self.log)
         time.sleep(1.5)
 
@@ -107,11 +115,11 @@ class Bench:
 
     def sessions_end(self, name, seconds=15):
         limit = time.time() + seconds
-        spare = 0 if self.args.transport == 'tcp' else 1  # the process that waits for the next client
-        while len(sessions(self.server.pid)) > spare and time.time() < limit:
+        while len(sessions(self.server.pid)) > self.spare and time.time() < limit:
             time.sleep(0.1)
         left = sessions(self.server.pid)
-        self.check(name + ': sessions ended', len(left) <= spare, '%d left' % len(left) if len(left) > spare else '')
+        self.check(name + ': sessions ended', len(left) <= self.spare,
+                   '%d left' % len(left) if len(left) > self.spare else '')
         code, text = self.finish(self.client(2, 0, 16), 40)
         self.check(name + ': next client', code == 0, text if code else '')
 
@@ -384,10 +392,10 @@ def vanished(b):
     code, text = b.finish(p, 100)
     b.check('network gone: the program gets an error', code == 2, text)
     limit = begin + 100
-    while sessions(b.server.pid) and time.time() < limit:
+    while len(sessions(b.server.pid)) > b.spare and time.time() < limit:
         time.sleep(0.5)
-    left = len(sessions(b.server.pid))
-    b.check('network gone: sessions ended', left == 0, '%d left after %.0f s' % (left, time.time() - begin))
+    left = len(sessions(b.server.pid)) - b.spare
+    b.check('network gone: sessions ended', left <= 0, '%d left after %.0f s' % (left, time.time() - begin))
     quiet.kill()
     quiet.communicate()
 
@@ -412,8 +420,12 @@ def main():
     args = parser.parse_args()
     if args.tests == ['vanished']:
         if 'GVIRTUS_TEST_NAMESPACE' not in os.environ:  # become root of a private network
+            if args.transport == 'ib':
+                parser.error('vanished needs a transport that can use a virtual cable: tcp or ucx')
             os.environ['GVIRTUS_TEST_NAMESPACE'] = '1'
-            os.execvp('unshare', ['unshare', '-r', '-n', sys.executable] + sys.argv)
+            if args.transport == 'ucx':  # not around the cable, through an adapter or shared memory
+                os.environ.update(UCX_TLS='tcp,self', UCX_SOCKADDR_TLS_PRIORITY='tcp')
+            os.execvp('unshare', ['unshare', '-r', '-n'] + OWN_ADAPTERS + [sys.executable] + sys.argv)
         holder = subprocess.Popen(['unshare', '-n', 'sleep', '600'])
         time.sleep(0.5)
         args.namespace, args.address = holder.pid, '10.77.0.1'

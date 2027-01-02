@@ -340,7 +340,7 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | 8 threads that copy at the same time, each byte verified | right | right | right |
 | 6 programs at once; 0, 1, 3 and 16 lanes | right | right | right |
 | client killed during copies | session ends, next client served | same | same |
-| session killed during copies | error after 0.1 s | error after 0.1 s | error after 0.1 to 23 s |
+| session killed during copies | error after 0.1 s | error after 0.1 s | error after 0.1 to 40 s |
 | server killed, then started again | error after 0.1 s, next client served | same | error after 0.1 to 35 s, next client served |
 | client and server stopped for a while, then resumed | right | right | right |
 | 25 s without a request | right | right | right |
@@ -349,8 +349,8 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | strangers who send slowly, or are hundreds | dropped or limited, other clients served | not tested: the test uses sockets | not tested: the test uses sockets |
 | 16 clients frozen while they connect | next client served within a second | same | same |
 | one connection of a program cut | error in every thread | not tested: the test uses sockets | not tested: the test uses sockets |
-| network absent for 8 s, then back | right | not testable here | not testable here |
-| network absent for good | error after 46 s, session ends after 57 s | not testable here | not testable here |
+| network absent for 8 s, then back | right | not testable here | right, over TCP |
+| network absent for good | error after 46 s, session ends after 57 s | not testable here | over TCP: error after 43 to 51 s, and the session ends |
 | a client of another version | refused, with the two versions | the same code, not repeated | the same code, not repeated |
 
 **Addresses.** Client and server place their memory in similar regions, and device memory could be given an address that
@@ -367,9 +367,15 @@ ends two seconds after the connection closes: of 180 programs 15 were in that st
 server were on one machine, with and without packing and encryption. Noticing a dead server still takes longer than with RDMA,
 which is also faster: prefer it on InfiniBand.
 
+With UCX over TCP, a program could also wait for ever when the network disappeared for good: UCX does not probe its
+connections in every state. In 3 runs of 3 the program had not ended after 120 s, and neither had its session. Now the system
+probes the socket with which each connection was opened: 7 runs of 7 end with an error. The time limit that UCX offers for TCP
+(`UCX_TCP_USER_TIMEOUT`) is not a substitute: set to 45 s, it ended the connection to a server that was only busy, and in 4
+runs of 8 the program still waited.
+
 The other cases pass on each transport without security, with authentication and with encryption. The absence of
-the network was obtained with network namespaces, which InfiniBand does not go through: for RDMA only
-the harmlessness of the probes was verified, not that they notice a node that disappears.
+the network was obtained with network namespaces, which InfiniBand does not go through: for RDMA, and for
+UCX on InfiniBand, only the harmlessness of the probes was verified, not that they notice a node that disappears.
 
 ## What was not measured
 
