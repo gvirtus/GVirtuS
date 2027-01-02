@@ -159,10 +159,18 @@ class Frontend {
   /** Context selected by this thread, or UnknownContext(). */
   static void *&CurrentContext();
   static void *UnknownContext() { return reinterpret_cast<void *>(~std::uintptr_t{0}); }
+  /** The contexts under the current one, as far as this thread knows them: what each push has covered. */
+  struct Covered {
+    static constexpr int kMost = 8;
+    void *contexts[kMost];
+    int count;
+  };
+  static Covered &CoveredContexts();
   /** After a call that may change the current context. */
   static void ForgetCurrent() {
     CurrentDevice() = -1;
     CurrentContext() = UnknownContext();
+    CoveredContexts().count = 0;
   }
 
   /** Logs a warning through the frontend logger (stderr). */

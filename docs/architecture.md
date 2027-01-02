@@ -95,6 +95,7 @@ memory, callbacks, arrays, large copies.
 | One server process for each client process | isolation, exact CUDA semantics, no state to clean after a crash |
 | Launches, asynchronous copies and most library calls have no reply | the round trip dominates remote execution; see [data flow](data-flow.md) |
 | Errors of these calls are reported by the next call that waits | CUDA itself reports asynchronous errors this way |
+| The client remembers what cannot have changed: attributes of devices and of ordinary blocks, the stack of contexts | programs ask again before each kernel or message. An answer belongs to the block, which has a number of its own, not to the address, which the driver gives again; it goes with the context |
 | Managed memory has the same address on both sides | kernels can follow pointers stored in it |
 | The client says which addresses it uses, and the server keeps device memory away from them | an address tells on which side the memory is only if it belongs to one side: see [data flow](data-flow.md#device-memory) |
 | The client keeps the answers that only its own calls can change | frameworks ask the same questions around every launch, and each would cost a round trip |

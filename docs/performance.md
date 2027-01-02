@@ -32,7 +32,7 @@ where they are not protected. N-body and training: difference from the native ti
 
 | | What works | Limits |
 | --- | --- | --- |
-| **Programs** | unmodified CUDA programs, PyTorch, TensorFlow | libraries of CUDA must be linked dynamically |
+| **Programs** | unmodified CUDA programs, [OpenACC](../examples/openacc/README.md) compiled by the NVIDIA HPC SDK, PyTorch, TensorFlow | libraries of CUDA must be linked dynamically |
 | **Parallel programs** | [pthreads, OpenMP and MPI](deployment.md#mpi-and-openmp), also together, on one or more computers | tested with Open MPI only; its large messages are slower, because they are [copied](cuda-coverage.md#mpi) |
 | **CUDA versions** | tested with 12.0, 12.8, 13.2, 13.5 | client and server need the same major version |
 | **Libraries** | runtime, driver, NVML, cuBLAS, cuBLASLt, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP, nvJPEG: [16 109 functions](cuda-coverage.md) with CUDA 12.8; cuFFTW and NVBLAS on the client | 14 functions refuse some arguments in host memory |
@@ -214,6 +214,21 @@ How they were measured, every run, energy, and several programs on one GPU:
 GPU-BLAST would take about as long as the native ones, and LAMMPS with RDMA about 11% and 8% more. The GPU is not faster because
 it is remote.
 
+### OpenACC
+
+Two programs whose kernels are written by the compiler, from directives; times that they measure themselves, in seconds, RDMA:
+
+| | Native | Remote GPU |
+| --- | ---: | ---: |
+| miniWeather, 100 x 50 | 0.060 | 0.056 (-7%) |
+| miniWeather, 2048 x 1024 | 2.923 | 2.945 (+0.7%) |
+| POT3D, smallest grid of its tests | 1.416 | 2.569 (+81%) |
+| POT3D, a larger one | 141.7 | 163.4 (+15%) |
+
+The third is the hard case: in 1.4 s about 31 600 kernels, and 52 000 waits of one round trip each. It was ×3.4 until the client
+[remembered](data-flow.md) what the runtime of OpenACC and MPI ask again each time. How they were measured:
+[examples/openacc](../examples/openacc/README.md).
+
 ## On one machine: containers and virtual machines
 
 ![Bars: bandwidth of copies of 64 MiB, native, on the same machine, from a container, from a virtual machine](figures/local.svg)
@@ -353,5 +368,6 @@ the harmlessness of the probes was verified, not that they notice a node that di
 * RoCE, and InfiniBand faster than 56 Gb/s.
 * A virtual machine with a bridged network.
 * Several clients that compete for one GPU, except copies of [one program](../examples/applications/README.md#results).
+* OpenACC programs with several MPI processes, or on Ethernet.
 * Clients on ARM64 and macOS on a local network: they work, but reached the server through a public network,
   whose speed says little of GVirtuS.

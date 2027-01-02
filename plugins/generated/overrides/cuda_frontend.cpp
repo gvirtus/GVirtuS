@@ -675,6 +675,83 @@ OVERRIDE(CUresult, cuCtxGetCurrent, CUcontext *context) {
     return result;
 }
 
+// UCX puts a context on the stack and takes it away for each message that it prepares. Neither can fail, nor has an
+// unknown result, if the context was already in use and nothing that may end one was called since.
+OVERRIDE(CUresult, cuCtxPushCurrent_v2, CUcontext context) {
+    namespace caches = gvirtus::frontend::caches;
+    const std::uint64_t moment = caches::Moment();
+    const bool good = context != nullptr && caches::GoodContext(context);
+    Call call("cuCtxPushCurrent_v2");
+    call.Value(context);
+    if (good)
+        call.Post();
+    else
+        call.Invoke();
+    const CUresult result = status(call);
+    if (result != CUDA_SUCCESS) return result;
+    if (!good) caches::RememberContext(context, moment);
+    auto &covered = Frontend::CoveredContexts();
+    if (covered.count == covered.kMost) {
+        for (int i = 1; i < covered.kMost; i++) covered.contexts[i - 1] = covered.contexts[i];
+        covered.count--;
+    }
+    covered.contexts[covered.count++] = Frontend::CurrentContext();
+    Frontend::CurrentDevice() = -1;
+    Frontend::CurrentContext() = context;
+    return result;
+}
+OVERRIDE(CUresult, cuCtxPopCurrent_v2, CUcontext *context) {
+    auto &covered = Frontend::CoveredContexts();
+    void *const current = Frontend::CurrentContext();
+    const bool known = covered.count > 0 && current != nullptr && current != Frontend::UnknownContext() &&
+                       gvirtus::frontend::caches::GoodContext(current);
+    Call call("cuCtxPopCurrent_v2");
+    call.InOut(known ? nullptr : context, sizeof(*context));
+    if (known)
+        call.Post();
+    else
+        call.Invoke();
+    const CUresult result = status(call);
+    if (!known) {
+        Frontend::ForgetCurrent();
+        return result;
+    }
+    if (result != CUDA_SUCCESS) return result;
+    if (context != nullptr) *context = static_cast<CUcontext>(current);
+    Frontend::CurrentDevice() = -1;
+    Frontend::CurrentContext() = covered.contexts[--covered.count];
+    return result;
+}
+OVERRIDE(CUresult, cuCtxSetFlags, unsigned flags) {
+    namespace caches = gvirtus::frontend::caches;
+    void *const current = Frontend::CurrentContext();
+    const bool known = current != nullptr && current != Frontend::UnknownContext();
+    unsigned set = 0;
+    if (known && caches::ContextFlags(current, &set) && set == flags) return CUDA_SUCCESS;
+    const std::uint64_t moment = caches::Moment();
+    Call call("cuCtxSetFlags");
+    call.Value(flags);
+    call.Invoke();
+    const CUresult result = status(call);
+    caches::ForgetPrimaryContexts();
+    if (result == CUDA_SUCCESS && known) caches::RememberContextFlags(current, flags, moment);
+    return result;
+}
+OVERRIDE(CUresult, cuDeviceGetAttribute, int *value, CUdevice_attribute attribute, CUdevice device) {
+    namespace caches = gvirtus::frontend::caches;
+    if (value != nullptr && caches::DeviceAttribute(device, attribute, value)) return CUDA_SUCCESS;
+    Call call("cuDeviceGetAttribute");
+    call.InOut(value, sizeof(*value));
+    call.Value(attribute);
+    call.Value(device);
+    call.Invoke();
+    const CUresult result = status(call);
+    if (result != CUDA_SUCCESS || value == nullptr) return result;
+    gvirtus::frontend::HideSharedMemory(value, static_cast<int>(attribute));
+    caches::RememberDeviceAttribute(device, attribute, *value);
+    return result;
+}
+
 // Frameworks ask whether the primary context is active around every launch, PyTorch about three times. Once
 // active, it stays so until this process releases, resets or changes it: the generated wrappers of those
 // functions, and cudaDeviceReset, forget what is kept here.
@@ -975,9 +1052,46 @@ OVERRIDE(CUresult, cuMemcpy3DAsync_v2, const CUDA_MEMCPY3D *p, CUstream s) { ret
 OVERRIDE(CUresult, cuMemcpy3DAsync_v2_ptsz, const CUDA_MEMCPY3D *p, CUstream s) { return copy_3d(3, *p, s); }
 
 namespace {
+/** Bytes of an attribute that is the same for a whole block as long as it exists, 0 if it is not or can be changed. */
+size_t constant_attribute(CUpointer_attribute attribute) {
+    switch (attribute) {
+        case CU_POINTER_ATTRIBUTE_CONTEXT:
+        case CU_POINTER_ATTRIBUTE_BUFFER_ID:
+        case CU_POINTER_ATTRIBUTE_RANGE_START_ADDR:
+        case CU_POINTER_ATTRIBUTE_RANGE_SIZE: return 8;
+        case CU_POINTER_ATTRIBUTE_MEMORY_TYPE:
+        case CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL:
+        case CU_POINTER_ATTRIBUTE_IS_MANAGED: return 4;
+        default: return 0;
+    }
+}
 CUresult pointer_attribute(void *data, CUpointer_attribute attribute, CUdeviceptr p) {
-    AddressSpace::Range range;
-    if (!AddressSpace::Find(pointer_of(p), &range) || range.kind != AddressSpace::Kind::PinnedHost) {
+    namespace caches = gvirtus::frontend::caches;
+    AddressSpace::Range range{};
+    const bool found = AddressSpace::Find(pointer_of(p), &range);
+    if (const size_t size = found && range.id != 0 ? constant_attribute(attribute) : 0) {
+        caches::Answer answer{};
+        if (!caches::AboutBlock(range.id, attribute, &answer)) {
+            const std::uint64_t moment = caches::Moment();
+            // A truth value may be of one byte or of four: those that the driver does not write keep this content.
+            constexpr unsigned char kUntouched = 0xa5;
+            memset(answer.bytes, kUntouched, sizeof(answer.bytes));
+            Call call("cuPointerGetAttribute");
+            call.InOut(answer.bytes, 8);
+            call.Value(attribute);
+            call.Value(p);
+            call.Invoke();
+            const CUresult result = status(call);
+            if (result != CUDA_SUCCESS) return result;
+            for (size_t i = 0; i < size; i++)
+                if (attribute != CU_POINTER_ATTRIBUTE_IS_MANAGED || answer.bytes[i] != kUntouched)
+                    answer.written |= 1u << i;
+            caches::RememberAboutBlock(range.id, attribute, answer, moment);
+        }
+        answer.Give(data);
+        return CUDA_SUCCESS;
+    }
+    if (!found || range.kind != AddressSpace::Kind::PinnedHost) {
         Call call("cuPointerGetAttribute");
         call.InOut(data, 8);
         call.Value(attribute);
@@ -1005,32 +1119,6 @@ CUresult pointer_attribute(void *data, CUpointer_attribute attribute, CUdevicept
     return CUDA_SUCCESS;
 }
 }  // namespace
-// Questions about memory of this process must not move it to the device, as Call::DeviceAddress() would: libraries such
-// as UCX ask them for the buffers that they give to a network adapter, which does not see the protection of the pages.
-OVERRIDE(CUresult, cuMemRetainAllocationHandle, CUmemGenericAllocationHandle *handle, void *address) {
-    AddressSpace::Range range;
-    if (AddressSpace::Find(address, &range) && range.kind == AddressSpace::Kind::PinnedHost)
-        return CUDA_ERROR_INVALID_VALUE;  // not made by cuMemCreate()
-    Call call("cuMemRetainAllocationHandle");
-    call.InOut(handle, sizeof(*handle));
-    call.Opaque(address);
-    call.Invoke();
-    return settled(call);
-}
-OVERRIDE(CUresult, cuMemGetAddressRange_v2, CUdeviceptr *base, size_t *size, CUdeviceptr address) {
-    AddressSpace::Range range;
-    if (AddressSpace::Find(pointer_of(address), &range) && range.kind == AddressSpace::Kind::PinnedHost) {
-        if (base != nullptr) *base = range.base;
-        if (size != nullptr) *size = range.size;
-        return CUDA_SUCCESS;
-    }
-    Call call("cuMemGetAddressRange_v2");
-    call.InOut(base, sizeof(*base));
-    call.InOut(size, sizeof(*size));
-    call.Value(address);
-    call.Invoke();
-    return status(call);
-}
 OVERRIDE(CUresult, cuPointerGetAttribute, void *data, CUpointer_attribute attribute, CUdeviceptr p) {
     if (data == nullptr) return CUDA_ERROR_INVALID_VALUE;
     return pointer_attribute(data, attribute, p);
@@ -1046,6 +1134,58 @@ OVERRIDE(CUresult, cuPointerGetAttributes, unsigned count, CUpointer_attribute *
                 memset(data[i], 0, 4);
         }
     return CUDA_SUCCESS;
+}
+
+// Questions about memory of this process must not move it to the device, as Call::DeviceAddress() would: libraries such
+// as UCX ask them for the buffers that they give to a network adapter, which does not see the protection of the pages.
+OVERRIDE(CUresult, cuMemGetAddressRange_v2, CUdeviceptr *base, size_t *size, CUdeviceptr p) {
+    namespace caches = gvirtus::frontend::caches;
+    AddressSpace::Range range{};
+    caches::Answer answer{};
+    struct {
+        CUdeviceptr base;
+        size_t size;
+    } found{};
+    static_assert(sizeof(found) == sizeof(answer.bytes), "an address and a size");
+    const bool known = AddressSpace::Find(pointer_of(p), &range), block = known && range.id != 0;
+    if (known && range.kind == AddressSpace::Kind::PinnedHost) {
+        found = {range.base, range.size};
+    } else if (block && caches::AboutBlock(range.id, caches::kAddressRange, &answer)) {
+        answer.Give(&found);
+    } else {
+        const std::uint64_t moment = caches::Moment();
+        Call call("cuMemGetAddressRange_v2");
+        call.InOut(&found.base, sizeof(found.base));
+        call.InOut(&found.size, sizeof(found.size));
+        call.Value(p);
+        call.Invoke();
+        const CUresult result = status(call);
+        if (result != CUDA_SUCCESS) return result;
+        memcpy(answer.bytes, &found, sizeof(found));
+        answer.written = 0xffff;
+        if (block) caches::RememberAboutBlock(range.id, caches::kAddressRange, answer, moment);
+    }
+    if (base != nullptr) *base = found.base;
+    if (size != nullptr) *size = found.size;
+    return CUDA_SUCCESS;
+}
+// UCX asks it of each address, to know if it was mapped: an ordinary allocation never is.
+OVERRIDE(CUresult, cuMemRetainAllocationHandle, CUmemGenericAllocationHandle *handle, void *address) {
+    namespace caches = gvirtus::frontend::caches;
+    AddressSpace::Range range{};
+    caches::Answer answer{};
+    const bool known = AddressSpace::Find(address, &range), block = handle != nullptr && known && range.id != 0;
+    if (known && range.kind == AddressSpace::Kind::PinnedHost) return CUDA_ERROR_INVALID_VALUE;  // not by cuMemCreate()
+    if (block && caches::AboutBlock(range.id, caches::kNotMapped, &answer)) return CUDA_ERROR_INVALID_VALUE;
+    const std::uint64_t moment = caches::Moment();
+    Call call("cuMemRetainAllocationHandle");
+    call.InOut(handle, sizeof(*handle));
+    call.Opaque(address);
+    call.Invoke();
+    const CUresult result = status(call);
+    if (block && result == CUDA_ERROR_INVALID_VALUE)
+        caches::RememberAboutBlock(range.id, caches::kNotMapped, answer, moment);
+    return result;
 }
 
 // ---------------------------------------------------------------------------

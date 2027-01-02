@@ -72,6 +72,25 @@ exactly unless the program declares a tolerance.
 The missing program, `compiled`, fails natively on the cluster too: `torch.compile`
 needs the header files of Python, which are not installed there.
 
+### OpenACC programs
+
+[miniWeather and POT3D](../examples/openacc/README.md), compiled with the NVIDIA HPC SDK 25.9, V100, a client without a GPU, InfiniBand: in each of
+three runs of four cases the files with the solution are the native ones, those of miniWeather byte by byte, and POT3D
+passes the validation of its authors. The second gives device memory to MPI.
+
+They showed two defects:
+
+* **A number changed into an address.** The large grid of POT3D failed in 3 of 18 runs, on two nodes: a stride was equal to an address of
+  pinned memory, and the client replaced it. Such memory now has [the same address on both sides](data-flow.md), nothing is
+  replaced, and none of 71 runs failed.
+  `tests/acceptance/kernel_numbers.cu` makes the coincidence certain: before, the first number was wrong and the program failed; now
+  its 111 lines are the native ones, for programs that are position-independent and for those that are not. `HostPlacesTest.cpp` checks
+  without a GPU that the server never takes memory that it uses for something else.
+* **Too many questions**: 580 000 requests in four seconds, half of them about what could not have changed. What the client
+  now [remembers](data-flow.md) has two tests: `CachesTest.cpp`, without a GPU, for what must be forgotten and when, and
+  `tests/acceptance/remembered_answers.cpp`, which asks again after blocks are freed, contexts destroyed and blocks of other sizes
+  allocated. Its 333 lines are the native ones, on two V100.
+
 ### Clients of other kinds
 
 | Client | Connection | Programs, all correct |

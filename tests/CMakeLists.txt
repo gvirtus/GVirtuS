@@ -37,9 +37,17 @@ target_link_libraries(pack-test PRIVATE gvirtus-communicators)
 add_test(NAME pack COMMAND pack-test)
 
 if(NOT WIN32)
+    add_executable(host-places-test backend/HostPlacesTest.cpp)
+    target_link_libraries(host-places-test PRIVATE gvirtus-common Threads::Threads)
+    add_test(NAME host-places COMMAND host-places-test)
+
     add_executable(shared-memory-test frontend/SharedMemoryTest.cpp)
     target_link_libraries(shared-memory-test PRIVATE gvirtus-frontend Threads::Threads)
     add_test(NAME shared-memory COMMAND shared-memory-test)
+
+    add_executable(caches-test frontend/CachesTest.cpp)
+    target_link_libraries(caches-test PRIVATE gvirtus-frontend Threads::Threads)
+    add_test(NAME caches COMMAND caches-test)
 
     add_executable(lanes-test frontend/LanesTest.cpp ${PROJECT_SOURCE_DIR}/src/communicators/tcp/TcpCommunicator.cpp)
     target_compile_definitions(lanes-test PRIVATE GVIRTUS_TCP_NO_PLUGIN_FACTORY)
@@ -76,7 +84,7 @@ add_custom_target(gvirtus-hardware-independent-tests DEPENDS
         pack-test
         tcp-communicator-test)
 if(TARGET shared-memory-test)
-    add_dependencies(gvirtus-hardware-independent-tests shared-memory-test lanes-test threads-test)
+    add_dependencies(gvirtus-hardware-independent-tests shared-memory-test caches-test host-places-test lanes-test threads-test)
 endif()
 if(TARGET session-test)
     add_dependencies(gvirtus-hardware-independent-tests session-test)

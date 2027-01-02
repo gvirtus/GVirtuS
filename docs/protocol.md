@@ -475,7 +475,8 @@ form use a routine of GVirtuS, whose name starts with `gvirtus`. These belong to
 | `gvirtusAddresses` | first request of a session: the [addresses that the client uses](#addresses-of-the-client), to be avoided for device memory |
 | `gvirtusLost` | tells that a one-way request [did not leave](#order) |
 | `gvirtusMemcpyUpload`, `gvirtusMemcpyDownload` | [large copies](#large-copies) |
-| `gvirtusHostLink` | allocates on the server the counterpart of a block of pinned memory |
+| `gvirtusHostLink` | makes on the server the counterpart of a block of pinned memory. The client sends the address that it would like, its own, or null; the reply has the one that was given |
+| `gvirtusHostUnlink` | releases a counterpart that has the address of the client. The others are released by `cudaFreeHost` |
 | `gvirtusHostWrite`, `gvirtusHostPatch` | memory shared with the GPU: the content of a block, or the parts that changed |
 | `gvirtusHostRead`, `gvirtusHostReadNow` | the content of a block, after waiting for the GPU or at once |
 | `gvirtusHostPoke`, `gvirtusHostPeek`, `gvirtusWorkLink`, `gvirtusWorkPoke`, `gvirtusWorkPeek`, `gvirtusWorkUnlink` | host memory and work areas that a [graph](data-flow.md#arrays-for-the-kernels-in-host-memory) uses |

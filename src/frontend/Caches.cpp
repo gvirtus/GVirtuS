@@ -3,9 +3,13 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstring>
+#include <map>
 #include <mutex>
 #include <set>
+#include <shared_mutex>
 #include <unordered_map>
+#include <utility>
 
 namespace gvirtus::frontend::caches {
 namespace {
@@ -24,6 +28,36 @@ struct Modes {
     std::unordered_map<const void *, Handle> handles;
     pid_t owner = 0;
 };
+struct Known {
+    std::shared_mutex mutex;
+    std::map<std::pair<int, int>, int> attributes;
+    std::map<std::pair<std::uint64_t, int>, Answer> blocks;
+    std::set<const void *> contexts;
+    std::map<const void *, unsigned> flags;
+    std::atomic<std::uint64_t> moment{1};
+    std::atomic<pid_t> owner{0};
+    /** With the lock held for writing. */
+    void Own() {
+        if (owner == getpid()) return;
+        attributes.clear(), blocks.clear(), contexts.clear(), flags.clear();
+        owner = getpid();
+    }
+};
+Known &known() {
+    static Known *k = new Known();  // used until the end of the process
+    return *k;
+}
+/** The value of `key`, if this process knows it. */
+template <class Map, class Key, class Value>
+bool look(const Map Known::*map, const Key &key, Value *value) {
+    Known &k = known();
+    std::shared_lock<std::shared_mutex> lock(k.mutex);
+    if (k.owner != getpid()) return false;
+    const auto i = (k.*map).find(key);
+    if (i == (k.*map).end()) return false;
+    *value = i->second;
+    return true;
+}
 Modes &modes() {
     static Modes *m = new Modes();  // used until the end of the process
     return *m;
@@ -48,6 +82,65 @@ void RememberActivePrimaryContext(int device, unsigned flags) {
 
 void ForgetPrimaryContexts() {
     for (auto &word : primary) word.store(0, std::memory_order_release);
+    Known &k = known();
+    std::unique_lock<std::shared_mutex> lock(k.mutex);
+    k.flags.clear();
+}
+
+bool DeviceAttribute(int device, int attribute, int *value) {
+    return look(&Known::attributes, std::make_pair(device, attribute), value);
+}
+void RememberDeviceAttribute(int device, int attribute, int value) {
+    constexpr int kComputeMode = 20;
+    if (attribute == kComputeMode) return;
+    Known &k = known();
+    std::unique_lock<std::shared_mutex> lock(k.mutex);
+    k.Own();
+    k.attributes[{device, attribute}] = value;
+}
+
+void Answer::Give(void *data) const {
+    for (unsigned i = 0; i < sizeof(bytes); i++)
+        if (written >> i & 1) static_cast<unsigned char *>(data)[i] = bytes[i];
+}
+std::uint64_t Moment() { return known().moment; }
+bool AboutBlock(std::uint64_t block, int question, Answer *answer) {
+    return block != 0 && look(&Known::blocks, std::make_pair(block, question), answer);
+}
+void RememberAboutBlock(std::uint64_t block, int question, const Answer &answer, std::uint64_t moment) {
+    constexpr size_t kMost = 65536;  // blocks that were freed are never looked for again: they go all together
+    if (block == 0) return;
+    Known &k = known();
+    std::unique_lock<std::shared_mutex> lock(k.mutex);
+    k.Own();
+    if (k.moment != moment) return;
+    if (k.blocks.size() >= kMost) k.blocks.clear();
+    k.blocks[{block, question}] = answer;
+}
+
+bool GoodContext(const void *context) {
+    Known &k = known();
+    std::shared_lock<std::shared_mutex> lock(k.mutex);
+    return k.owner == getpid() && k.contexts.count(context) != 0;
+}
+void RememberContext(const void *context, std::uint64_t moment) {
+    Known &k = known();
+    std::unique_lock<std::shared_mutex> lock(k.mutex);
+    k.Own();
+    if (k.moment == moment) k.contexts.insert(context);
+}
+bool ContextFlags(const void *context, unsigned *flags) { return look(&Known::flags, context, flags); }
+void RememberContextFlags(const void *context, unsigned flags, std::uint64_t moment) {
+    Known &k = known();
+    std::unique_lock<std::shared_mutex> lock(k.mutex);
+    k.Own();
+    if (k.moment == moment) k.flags[context] = flags;
+}
+void ForgetContexts() {
+    Known &k = known();
+    std::unique_lock<std::shared_mutex> lock(k.mutex);
+    k.moment++;
+    k.blocks.clear(), k.contexts.clear(), k.flags.clear();
 }
 
 bool MathMode(const void *handle, int *mode) {

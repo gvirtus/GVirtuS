@@ -151,6 +151,11 @@ and only the process that owns them can look at them:
 | Addresses of the device given to an MPI that uses UCX, when GVirtuS uses UCX too | the program stops with a segmentation fault if it calls CUDA before `MPI_Init`: both share the library, which was loaded without its part for CUDA. Use the transport `ib` or `tcp`, or `--mca pml ob1` |
 | With the transport `ucx`, threads that call CUDA for the first time after the first thread left with `pthread_exit` | the call fails: UCX looks into `/proc/self`, which then is empty. The other transports work |
 
+Addresses of device memory can be given to an MPI built for CUDA. It copies them with functions of CUDA, which reach the
+remote GPU. One process of [POT3D](../examples/openacc/README.md) does it with the Open MPI and UCX of HPC-X 2.24. Several processes of an
+OpenACC program, and transfers straight between the adapter and the GPU, were not tested. The MPI must be that of the version of
+CUDA of the program, or it takes those addresses for memory of the host and the program crashes, natively too.
+
 ### Not possible at this level
 
 | Feature | Behaviour |

@@ -5,6 +5,7 @@
 #include <gvirtus/backend/Arguments.h>
 #include <gvirtus/common/ClientFunctions.h>
 #include <gvirtus/common/DeviceStage.h>
+#include <gvirtus/common/HostPlaces.h>
 
 #include <algorithm>
 #include <chrono>
@@ -17,6 +18,7 @@
 #include "gvirtus_recapture.h"
 
 namespace client_functions = gvirtus::common::client_functions;
+namespace host_places = gvirtus::common::host_places;
 using gvirtus::backend::Arguments;
 using gvirtus::backend::TableHandler;
 using gvirtus::communicators::Buffer;
@@ -163,15 +165,43 @@ ROUTINE(gvirtusUserObject) {
 // ---------------------------------------------------------------------------
 // Host memory, without waiting for the device
 // ---------------------------------------------------------------------------
-/** Works while a stream is captured too, when allocations usually are forbidden. */
+/** At the address that the client uses, if the device can use it too. */
+bool place_at(void *address, std::uint64_t size) {
+    const auto wanted = reinterpret_cast<std::uint64_t>(address);
+    if (!host_places::Take(wanted, size)) return false;
+    void *device = nullptr;
+    // For all the devices, as what cudaHostAlloc gives always is.
+    if (cudaHostRegister(address, size, cudaHostRegisterMapped | cudaHostRegisterPortable) == cudaSuccess) {
+        if (cudaHostGetDevicePointer(&device, address, 0) == cudaSuccess && device == address) return true;
+        cudaHostUnregister(address);
+    }
+    host_places::Return(wanted);
+    return false;
+}
+
+/**
+ * Works while a stream is captured too, when allocations usually are forbidden. The client gives the address that it
+ * uses, or null if any is good; the answer may be another one.
+ */
 ROUTINE(gvirtusHostLink) {
     Arguments a(input);
     void **pointer = a.Pointer<void **>();
     const auto size = a.Value<std::uint64_t>();
+    if (pointer == nullptr) return a.Finish(cudaErrorInvalidValue);
     cudaStreamCaptureMode mode = cudaStreamCaptureModeRelaxed;
     cudaThreadExchangeStreamCaptureMode(&mode);
-    const cudaError_t error = cudaHostAlloc(pointer, size, cudaHostAllocMapped);
+    cudaError_t error = cudaSuccess;
+    if (*pointer == nullptr || !place_at(*pointer, size)) error = cudaHostAlloc(pointer, size, cudaHostAllocMapped);
     cudaThreadExchangeStreamCaptureMode(&mode);
+    return a.Finish(error);
+}
+ROUTINE(gvirtusHostUnlink) {
+    Arguments a(input);
+    void *pointer = a.Pointer<void *>();
+    const auto address = reinterpret_cast<std::uint64_t>(pointer);
+    if (!host_places::Taken(address)) return a.Finish(cudaFreeHost(pointer));
+    const cudaError_t error = cudaHostUnregister(pointer);
+    host_places::Return(address);
     return a.Finish(error);
 }
 
@@ -705,6 +735,7 @@ void register_graphs(TableHandler::Table &table) {
     table["gvirtusRecapture"] = gvirtusRecapture;
 #endif
     table["gvirtusHostLink"] = gvirtusHostLink;
+    table["gvirtusHostUnlink"] = gvirtusHostUnlink;
     table["gvirtusWorkLink"] = gvirtusWorkLink;
     table["gvirtusWorkUnlink"] = gvirtusWorkUnlink;
     table["gvirtusWorkPoke"] = gvirtusWorkPoke;
