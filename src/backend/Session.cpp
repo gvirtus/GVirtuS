@@ -11,12 +11,15 @@
 #include <signal.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
+#include <sys/syscall.h>
 #include <sys/un.h>
 #include <unistd.h>
 
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <ext/stdio_filebuf.h>
 #include <iostream>
 #include <thread>
@@ -101,25 +104,94 @@ class Console {
 /** The request that this thread is executing, for the report of a crash. */
 thread_local char current_routine[128] = "";
 
-void crashed(int signal_number) {
-    // Only functions that are safe in a signal handler.
-    char text[256];
-    int length = 0;
-    for (const char *part : {"GVirtuS backend: session crashed in ", static_cast<const char *>(current_routine), "\n"})
-        while (*part != 0 && length < static_cast<int>(sizeof(text))) text[length++] = *part++;
-    const int log = crash_log;
-    if (write(log, text, length) == length) {
+/** A line of the report of a crash. Only what is safe in a signal handler: no allocation, no locks, no printf(). */
+class CrashLine {
+ public:
+    CrashLine &operator<<(const char *text) {
+        while (*text != 0 && mLength < sizeof(mText) - 1) mText[mLength++] = *text++;
+        return *this;
+    }
+    CrashLine &Number(std::uint64_t value, unsigned base = 10) {
+        char digits[24];
+        int i = sizeof(digits) - 1;
+        digits[i] = 0;
+        do digits[--i] = "0123456789abcdef"[value % base];
+        while ((value /= base) != 0);
+        return *this << (base == 16 ? "0x" : "") << digits + i;
+    }
+    void Write() {
+        mText[mLength++] = '\n';
+        if (write(crash_log, mText, mLength) < 0) return;
+    }
+
+ private:
+    char mText[512];
+    size_t mLength = 0;
+};
+
+const char *name_of(int signal_number) {
+    switch (signal_number) {
+        case SIGSEGV: return "SIGSEGV";
+        case SIGBUS: return "SIGBUS";
+        case SIGFPE: return "SIGFPE";
+        case SIGILL: return "SIGILL";
+        case SIGABRT: return "SIGABRT";
+        default: return "signal";
+    }
+}
+
+std::atomic<int> reporting{0};  // the thread that writes the report
+
+void crashed(int signal_number, siginfo_t *info, void *) {
+    const int thread = static_cast<int>(syscall(SYS_gettid));
+    int nobody = 0;
+    if (!reporting.compare_exchange_strong(nobody, thread) && nobody != thread)
+        for (;;) pause();  // often the threads of a session crash together: the first one ends the process
+    if (nobody == 0) {
+        CrashLine line;
+        line << "GVirtuS backend: session crashed in " << current_routine << ": " << name_of(signal_number);
+        if (info->si_code > 0)
+            line << " at address ", line.Number(reinterpret_cast<std::uintptr_t>(info->si_addr), 16) << ", code ",
+                line.Number(info->si_code);
+        else if (info->si_pid != getpid())
+            line << " sent by process ", line.Number(info->si_pid);
+        line << ", process ", line.Number(getpid()) << ", thread ", line.Number(thread).Write();
         void *frames[48];
-        backtrace_symbols_fd(frames, backtrace(frames, 48), log);
+        backtrace_symbols_fd(frames, backtrace(frames, 48), crash_log);
     }
     signal(signal_number, SIG_DFL);
     raise(signal_number);
 }
 
+/** An exception that nobody catches says why only to the standard error, which here is not the one of the server. */
+[[noreturn]] void uncaught() {
+    CrashLine line;
+    line << "GVirtuS backend: uncaught exception in " << current_routine << ": ";
+    try {
+        if (std::current_exception() != nullptr) throw;
+        line << "none";
+    } catch (const std::string &e) {
+        line << e.c_str();
+    } catch (const char *e) {
+        line << e;
+    } catch (const std::exception &e) {
+        line << e.what();
+    } catch (...) {
+        line << "of another type";
+    }
+    line.Write();
+    abort();
+}
+
 void report_crashes() {
     void *frame;
     backtrace(&frame, 1);  // loads what it needs now, not in the handler
-    for (int number : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) signal(number, crashed);
+    struct sigaction action {};
+    action.sa_sigaction = crashed;
+    action.sa_flags = SA_SIGINFO;
+    sigemptyset(&action.sa_mask);
+    for (int number : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) sigaction(number, &action, nullptr);
+    std::set_terminate(uncaught);
 }
 
 void send_reply(Communicator &client, Result &result, int deferred, double seconds) {
