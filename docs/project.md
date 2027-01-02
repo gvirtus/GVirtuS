@@ -44,7 +44,8 @@ In 2019 the sources were restructured and moved to CMake, and the work on offloa
 2020 the repository moved to its present place. In 2021 contributions arrived from the Technology Innovation Institute
 of Abu Dhabi, and wrappers for cuDNN opened the way to neural networks. Unified memory, in which a program reads what
 a kernel wrote without any call, is among the hardest parts of CUDA to carry across a network: a first solution
-appeared at CCGrid 2022. An RDMA communicator for InfiniBand followed in 2024.
+appeared at CCGrid 2022. An RDMA communicator for InfiniBand followed in 2024, and its
+[paper](https://doi.org/10.1007/978-3-031-85700-3_14) in 2025.
 
 ### Every library, every distance (2026–)
 
@@ -77,11 +78,11 @@ In alphabetical order, from [`contributors.txt`](../contributors.txt):
 ### Co-authors of the publications
 
 Giuseppe Agrillo, Luigi Ambrosio, Theodoros Aslanidis, Dimitris Chatzopoulos, Ciro Giuseppe De Vita, Dimitris
-Deyannis, Diana Di Luccio, Carles Fernández, Ian Foster, Ardelio Galletti, Javier Garcia Blas, Giulio Giunta, Darshan
-Kadiluvagilu Thimme Gowda, Cheol-Ho Hong, Sotiris Ioannidis, Florin Isaila, Giuliano Laccetti, Luca Landolfi, Marco
-Lapegna, Lara López, F. Lucarelli, Xiaoyu Luo, Livia Marcellino, Iakovos Mavroidis, Gennaro Mellone, Francisco Javier
-Nieto, Dimitrios S. Nikolopoulos, David Oro, Ivor Spence, Rafail Tsirbas, Giorgos Vasiliadis, Terpsichori-Helen
-Velivassaki, Javier Vera and Wenrui Yu, with several of the contributors above.
+Deyannis, Diana Di Luccio, Carles Fernández, Ian Foster, Nikhil B. Gaikwad, Ardelio Galletti, Javier Garcia Blas,
+Giulio Giunta, Darshan Kadiluvagilu Thimme Gowda, Cheol-Ho Hong, Sotiris Ioannidis, Florin Isaila, Giuliano Laccetti,
+Luca Landolfi, Marco Lapegna, Lara López, F. Lucarelli, Xiaoyu Luo, Livia Marcellino, Iakovos Mavroidis, Gennaro
+Mellone, Francisco Javier Nieto, Dimitrios S. Nikolopoulos, David Oro, Giuseppe Salvi, Ivor Spence, Rafail Tsirbas,
+Giorgos Vasiliadis, Terpsichori-Helen Velivassaki, Javier Vera and Wenrui Yu, with several of the contributors above.
 
 If your name is missing or wrong, please open an issue.
 
@@ -120,6 +121,9 @@ your work.
   [Virtualized GPU Offloading for AI Inference: Enabling Deep Learning Frameworks on GPU-less
   Devices](https://doi.org/10.1109/icc59461.2026.11587741). In ICC 2026 - IEEE International Conference on
   Communications (pp. 1-6). IEEE.
+* Aponte, M., Mellone, G., De Vita, C. G., Salvi, G., Gaikwad, N. B., & Kosta, S. (2025). [Boosting GPGPU
+  Virtualization and Multiplexing with RDMA Communication](https://doi.org/10.1007/978-3-031-85700-3_14). In Parallel
+  Processing and Applied Mathematics (pp. 193-206). Lecture Notes in Computer Science. Springer, Cham.
 * Montella, R., Di Luccio, D., De Vita, C. G., Mellone, G., Lapegna, M., Laccetti, G., Kosta, S., & Giunta, G. (2022,
   May). [Enabling the CUDA Unified Memory model in Edge, Cloud and HPC offloaded GPU
   kernels](https://doi.org/10.1109/ccgrid54584.2022.00099). In 2022 22nd IEEE International Symposium on Cluster,
