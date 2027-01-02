@@ -20,6 +20,10 @@ Debug and Release modes. It also rejects whitespace errors in changed lines.
 `nightly.yml` runs the same hardware-independent regression under AddressSanitizer
 and UndefinedBehaviorSanitizer. It can also be started manually.
 
+`paper.yml` keeps the PDF of the [paper](../GVirtuS_Middleware_and_Applications/README.md) equal to its sources. It runs
+when a push to `development` changes the LaTeX project or the measurements. If the PDF in the push was not made from them,
+it makes it and commits it.
+
 These jobs do not constitute CUDA, UCX, InfiniBand, RDMA, or GPUDirect
 integration coverage. Those configurations require separately labelled
 self-hosted runners with the applicable hardware and drivers.

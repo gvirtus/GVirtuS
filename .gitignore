@@ -66,3 +66,6 @@ gvirtus/uWebSockets-prefix/
 # Images of the documentation
 !docs/logos/png/*.png
 !docs/videos/*.png
+
+# The paper
+!docs/GVirtuS_Middleware_and_Applications.pdf

@@ -1,0 +1,634 @@
+% The GVirtuS middleware and applications.
+%
+% python3 build.py makes the PDF. On Overleaf: New Project, Upload Project, pdfLaTeX. The charts, the tables and most of the
+% numbers in the text come from data/, which measurements.py writes from the measurements of the repository. The few
+% numbers written here are in docs/ and in the README of the examples: when those change, change them here too.
+\pdfobjcompresslevel=0 % build.py reads from the PDF which sources made it
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,left=19mm,right=19mm,top=24mm,bottom=22mm,headsep=6mm]{geometry}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype,xcolor,graphicx,booktabs,array,caption,subcaption,enumitem,titlesec,fancyhdr,pgfplots,pgfplotstable}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning}
+\pgfplotsset{compat=1.16}
+
+% --- Colours: those of each series are the same in all the charts
+\definecolor{title}{HTML}{6E574E}
+\definecolor{head}{HTML}{3F76B5}
+\definecolor{native}{HTML}{004586}
+\definecolor{fdr}{HTML}{FF420E}
+\definecolor{ipoib}{HTML}{F2B705}
+\definecolor{eth}{HTML}{579D1C}
+\definecolor{ofdr}{HTML}{333333}
+\definecolor{oipoib}{HTML}{999999}
+\definecolor{oeth}{HTML}{DDDDDD}
+\definecolor{server}{HTML}{953735}
+\definecolor{client}{HTML}{1F497D}
+
+\titleformat{\section}[block]{\centering\color{title}\bfseries\LARGE}{}{0pt}{}
+\titleformat{\subsection}{\color{head}\bfseries\large}{}{0pt}{}
+\titleformat{\subsubsection}{\bfseries\large}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{8pt}
+\titlespacing*{\subsection}{0pt}{10pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist{nosep,leftmargin=1.4em}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}\renewcommand{\footrulewidth}{0.4pt}
+\fancyhead[L]{\small\bfseries\color{native}GVirtuS}
+\fancyhead[R]{\small G. Coviello, S. Kosta, R. Montella}
+\fancyfoot[L]{\small\url{https://github.com/gvirtus/GVirtuS}}\fancyfoot[R]{\small\thepage}
+
+\input{data/numbers}
+\InputIfFileExists{build/sources.tex}{}{\newcommand{\sourcesdigest}{unknown}}
+\newcommand{\GbE}{GbE}
+\pgfplotstableread[col sep=semicolon]{data/applications.dat}\applications
+
+\pgfplotsset{
+  every axis/.append style={font=\scriptsize,axis line style={gray!60},tick style={gray!60},
+    ymajorgrids,grid style={gray!25},legend cell align=left,
+    legend style={draw=none,fill=none,font=\scriptsize,/tikz/every even column/.append style={column sep=5pt}}},
+  nat/.style={native,thick,mark=triangle*,mark size=1.6pt,mark options={fill=native}},
+  rdma/.style={fdr,thick,mark=*,mark size=1.2pt,mark options={fill=fdr}},
+  tcp/.style={ipoib,thick,mark=diamond*,mark size=1.6pt,mark options={fill=ipoib}},
+  gbe/.style={eth,thick,mark=square*,mark size=1.2pt,mark options={fill=eth}},
+}
+
+% \overheadandtime{file}{width}{height}{options of the overhead axis}{options of the time axis}
+\newcommand{\overheadandtime}[5]{%
+\begin{tikzpicture}
+\begin{axis}[name=o,width=#2,height=#3,scale only axis,ybar,bar width=1.9pt,ymajorgrids,axis y line*=left,axis x line*=bottom,
+  xtick=data,xticklabels from table={data/#1.dat}{label},x tick label style={rotate=60,anchor=east},xlabel={Sequence length},
+  ylabel={Overhead of GVirtuS (\%)},enlarge x limits=0.03,legend columns=3,
+  legend style={at={(0.5,1.14)},anchor=south},ybar legend,#4]
+\addplot[fill=ofdr,draw=ofdr] table[x=i,y=ofdr]{data/#1.dat};
+\addplot[fill=oipoib,draw=oipoib] table[x=i,y=oipoib]{data/#1.dat};
+\addplot[fill=oeth,draw=gray] table[x=i,y=oeth]{data/#1.dat};
+\legend{RDMA overhead,IPoIB overhead,\GbE{} overhead}
+\end{axis}
+\begin{axis}[width=#2,height=#3,scale only axis,axis y line*=right,axis x line=none,ymajorgrids=false,ylabel={Execution time (s)},
+  enlarge x limits=0.03,ymin=0,legend columns=4,legend style={at={(0.5,1.01)},anchor=south},#5]
+\addplot[nat] table[x=i,y=native]{data/#1.dat};
+\addplot[rdma] table[x=i,y=fdr]{data/#1.dat};
+\addplot[tcp] table[x=i,y=ipoib]{data/#1.dat};
+\addplot[gbe] table[x=i,y=eth]{data/#1.dat};
+\legend{CUDA,GVirtuS RDMA,GVirtuS IPoIB,GVirtuS \GbE}
+\end{axis}
+\end{tikzpicture}}
+
+\hypersetup{pdftitle={The GVirtuS middleware and applications},pdfauthor={Giuseppe Coviello, Sokol Kosta, Raffaele Montella}}
+\pdfinfo{/Sources (\sourcesdigest)}
+
+\begin{document}
+
+% ============================================================================================ 1
+\section{The GVirtuS middleware and applications}
+\begin{center}
+{\large Giuseppe Coviello \quad Sokol Kosta \quad Raffaele Montella}\\[1pt]
+% Affiliations, to be completed by the authors.
+\end{center}
+
+\subsection{Will my application work with GVirtuS?}
+GVirtuS lets an unmodified CUDA program use a GPU that is in another computer. It replaces the CUDA libraries that the
+program loads: runtime, driver, NVML, cuBLAS, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP and nvJPEG, with CUDA 12 and 13. The
+client and the server talk over InfiniBand with RDMA, over UCX, or over TCP/IP on any network, with authentication or
+encryption. \textbf{If your program links the CUDA libraries dynamically and does not use graphics, it is likely to work
+without being recompiled.} This holds for programs with threads, OpenMP and MPI, for those that a compiler makes from OpenACC
+directives, and for PyTorch, TensorFlow and Ollama as they are distributed. What is not covered refuses the call and says so.
+
+\subsection{With GVirtuS, which performance should I expect for my application?}
+The GPU is farther away, so copies between host and GPU take longer, and so does each wait for an answer; kernels run at full speed. The
+loss depends on how much a program copies, and on how often it waits. We measured seven applications, natively and with the GPU
+in another node: over 56\,Gb/s InfiniBand with RDMA, over the same adapters with TCP/IP (IPoIB), and over gigabit Ethernet
+(\GbE). \textbf{In all \totalruns{} runs the results were those of the native execution}: equal to the last digit, or, where native runs
+already differ from each other (GROMACS, and two cases of AutoDock-GPU), within limits taken from the native runs.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.66\textwidth,height=96mm,scale only axis,xbar=0pt,bar width=3.1pt,ytick=data,
+  yticklabels from table={\applications}{label},ymajorgrids=false,xmajorgrids,xlabel={Overhead of GVirtuS on the time of the whole process (\%)},
+  enlarge y limits=0.035,xmin=-10,xmax=50,legend columns=2,legend style={at={(0.5,1.01)},anchor=south},reverse legend]
+\addplot[fill=ipoib,draw=none] table[y=i,x=ipoib]{\applications};
+\addplot[fill=fdr,draw=none] table[y=i,x=fdr]{\applications};
+\legend{GVirtuS IPoIB,GVirtuS RDMA}
+\draw[gray] (axis cs:0,-1)--(axis cs:0,17);
+\end{axis}
+\end{tikzpicture}
+\caption{The \applicationcases{} cases of the seven applications on InfiniBand. Medians of 3 to 5 runs. The seconds, and \GbE, are in the
+\hyperref[tab:applications]{table of page~\pageref*{tab:applications}}. \emph{Overheads below zero are not a faster GPU}: see
+\hyperref[sec:method]{how we measured}.}\label{fig:overview}
+\end{figure}
+
+On InfiniBand, programs that mostly compute lose 0 to 3\%; those that move data at each step lose more, and the worst case is GROMACS with
+the atoms moved by the processor. \textbf{Gigabit Ethernet is for programs that send little and compute much}, such as MCX and the dockings of
+AutoDock-GPU. The next pages look at each kind.
+
+\newpage
+\subsubsection*{Long kernels, one large copy: CUDASW++}
+\begin{figure}[h!]
+\begin{minipage}{0.71\textwidth}
+\overheadandtime{cudasw}{0.78\linewidth}{36mm}{}{}
+
+\begin{tikzpicture}
+\begin{axis}[width=0.78\linewidth,height=26mm,scale only axis,ybar,bar width=2.6pt,xtick=data,
+  xticklabels from table={data/phases.dat}{label},x tick label style={rotate=60,anchor=east},xlabel={Sequence length},
+  ylabel={Time (s)},enlarge x limits=0.03,ymin=0,legend columns=3,legend style={at={(0.5,1.02)},anchor=south}]
+\addplot[fill=ofdr,draw=ofdr] table[x=i,y=comp]{data/phases.dat};
+\addplot[fill=fdr,draw=fdr] table[x=i,y=fdr]{data/phases.dat};
+\addplot[fill=eth,draw=eth] table[x=i,y=eth]{data/phases.dat};
+\legend{Computation (native),Transfers (RDMA),Transfers (\GbE)}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.28\textwidth}\small
+{\large\bfseries CUDASW++}\\[3pt]
+20 protein queries of 144 to 5\,478 residues against Swiss-Prot. Bars, left axis: overhead. Lines, right axis: time of the
+whole process.\\[4pt]
+Below: the search on the GPU, and the copy of the database to the GPU, as the program measures them. The copy takes
+\swtransfernative\,ms natively, \swtransferfdr\,ms with RDMA, and \swtransfereth\,ms on \GbE.\\[4pt]
+For the 20 queries together, the overhead is \cudaswallfdr\% with RDMA,
+\cudaswallipoib\% with IPoIB, and \cudaswalleth\% on \GbE.\\[6pt]
+{\normalsize\textbf{The more the GPU computes, the less the distance costs.}}
+\end{minipage}
+\caption{CUDASW++. Medians of \runscudasw{} runs. For the overheads below zero see \hyperref[sec:method]{how we measured}.}\label{fig:cudasw}
+\end{figure}
+
+\subsubsection*{Copies at each step, and a busy processor: LAMMPS and GPU-BLAST}
+\begin{figure}[h!]
+\begin{minipage}[t]{0.37\textwidth}\small
+\textbf{LAMMPS} with \texttt{in.eam} and \texttt{in.lj}, scaled by 5 in the three dimensions: 4\,000\,000 atoms, 100 steps.
+Numbers over the bars: overhead with respect to CUDA.\\[4pt]
+\begin{tikzpicture}
+\begin{axis}[width=0.84\linewidth,height=42mm,scale only axis,ybar=0pt,bar width=9.5pt,xtick={0,1},
+  xticklabels from table={data/lammps.dat}{label},ylabel={Time (s)},xlabel={Benchmark},ymin=0,enlarge x limits=0.5,
+  enlarge y limits={value=0.28,upper},legend columns=2,legend style={at={(0.5,1.02)},anchor=south},
+  nodes near coords style={font=\tiny,rotate=90,anchor=west,inner sep=1.5pt,text=black}]
+\addplot[fill=native,draw=none] table[x=i,y=native]{data/lammps.dat};
+\addplot[fill=fdr,draw=none,point meta=explicit,nodes near coords={\pgfmathprintnumber[fixed,precision=1]{\pgfplotspointmeta}\%}] table[x=i,y=fdr,meta=ofdr]{data/lammps.dat};
+\addplot[fill=ipoib,draw=none,point meta=explicit,nodes near coords={\pgfmathprintnumber[fixed,precision=1]{\pgfplotspointmeta}\%}] table[x=i,y=ipoib,meta=oipoib]{data/lammps.dat};
+\addplot[fill=eth,draw=none,point meta=explicit,nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}\%}] table[x=i,y=eth,meta=oeth]{data/lammps.dat};
+\legend{CUDA,RDMA,IPoIB,\GbE}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.60\textwidth}\small
+\textbf{GPU-BLAST.} 15 queries of 2 to 1\,400 residues against 6\,031\,291 sequences of \texttt{env\_nr}. Bars, left axis:
+overhead. Lines, right axis: time of the whole process. All together: \blastallfdr\% with RDMA, \blastallipoib\% with
+IPoIB, \blastalleth\% on \GbE.\\[4pt]
+\overheadandtime{blast}{0.77\linewidth}{42mm}{bar width=2.2pt}{}
+\end{minipage}
+\caption{LAMMPS and GPU-BLAST. LAMMPS: medians of 4 or 5 runs, 3 on \GbE. GPU-BLAST: medians of \runsblast.}
+\label{fig:others}
+\end{figure}
+
+LAMMPS is the hard case. At each of its 100 steps it copies the coordinates to the GPU and the forces back,
+\textasciitilde 170\,MB for \texttt{in.lj}, and the kernel between the two lasts 4\,ms. Its copies take \ljtransfernative\,s
+natively and \ljtransferfdr\,s with RDMA: the network carries at most 6.4\,GB/s, and the PCI Express bus 12 to 13. On gigabit
+Ethernet such a program should not be run.
+
+\newpage
+\subsection{What made it faster}
+Each application showed where time was lost, and the remedy went into GVirtuS, not into the program.
+
+\subsubsection*{Copies that carry fewer bits}
+The lanes of GVirtuS, the parallel connections for large copies, \emph{pack} what they carry. Arrays of numbers waste
+bits: atoms that are close have coordinates with the same exponent, and a fourth component that never changes. For 128 rows at
+a time only the bits that change are sent, without loss, at the speed of a memory copy. A sample of each part tells in
+advance whether it is worth it: random bytes travel as they are.
+
+\begin{figure}[h!]
+\centering
+\newcommand{\copies}[2]{\begin{tikzpicture}
+\begin{axis}[width=0.37\textwidth,height=27mm,scale only axis,ybar=0pt,bar width=7.5pt,xtick=data,
+  xticklabels={positions,forces,random bytes},ylabel={GB/s},title={#2},ymin=0,ymax=12.8,enlarge x limits=0.28,legend columns=4,
+  legend style={at={(0.5,-0.2)},anchor=north},nodes near coords,
+  nodes near coords style={font=\tiny,/pgf/number format/.cd,fixed,precision=1}]
+\addplot[fill=oipoib,draw=none] table[x=i,y=before]{data/copies-#1.dat};
+\addplot[fill=fdr,draw=none] table[x=i,y=fdr]{data/copies-#1.dat};
+\addplot[fill=ipoib,draw=none] table[x=i,y=ipoib]{data/copies-#1.dat};
+\addplot[fill=eth,draw=none] table[x=i,y=eth]{data/copies-#1.dat};
+\legend{RDMA before,RDMA,IPoIB,\GbE}
+\end{axis}
+\end{tikzpicture}}
+\copies{up}{To the GPU}\hfill\copies{down}{To the host}
+\caption{Copies of arrays taken from \texttt{in.lj}, and of random bytes. With RDMA the positions reach \copyuppositionsfdr{} and
+\copydownpositionsfdr\,GB/s, on a network that carries 6.4; before they reached \copyuppositionsbefore{} and \copydownpositionsbefore. Random bytes go from
+\copyuprandombefore{} to \copyuprandomfdr\,GB/s to the GPU.}
+\label{fig:copies}
+\end{figure}
+
+With the same hardware, the overhead of LAMMPS with RDMA went from \ljbefore\% to \ljfdr\% for \texttt{in.lj}, and from
+\eambefore\% to \eamfdr\% for \texttt{in.eam}. \textbf{On equal nodes all four would be about two points higher}: the node of the
+client was the quieter one, as page~\pageref{sec:method} explains.
+
+\subsubsection*{Small copies, and the first large one}
+\begin{minipage}{0.53\textwidth}
+\textbf{GROMACS} copies 1 or 2\,MB at each step of a millisecond: too little for the lanes. With RDMA, messages of
+64\,KiB in place of 256 made copies of 1\,MiB 15 to 18\% faster, and the server now stays awake between two steps.\\[4pt]
+\textbf{MCX} copies its result once, at the end. The lanes were opened for it one after the other, and that took longer than the copy. Now
+they open together, and with RDMA only when the large copies of a program reach 512\,MiB: a first copy of 128\,MiB to the host went from 118 to
+26.5\,ms. The overhead of \texttt{spherebox} fell from \mcxsphereboxbefore{} to \mcxsphereboxfdr\%.\\[4pt]
+\textbf{OpenACC and PyTorch} asked the server the same questions before each kernel: the client now remembers the answers that cannot
+have changed, and forgets them at each call that could change them.
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.80\linewidth,height=34mm,scale only axis,ybar=0pt,bar width=8pt,xtick=data,xticklabels from table={data/gromacs.dat}{label},
+  xticklabel style={font=\scriptsize\ttfamily},ylabel={Overhead (\%)},ymin=0,enlarge x limits=0.16,enlarge y limits={value=0.32,upper},legend columns=3,
+  legend style={at={(0.5,1.02)},anchor=south},nodes near coords,nodes near coords style={font=\tiny,rotate=90,anchor=west,inner sep=1.5pt,/pgf/number format/.cd,fixed,precision=1}]
+\addplot[fill=oipoib,draw=none] table[x=i,y=before]{data/gromacs.dat};
+\addplot[fill=fdr,draw=none] table[x=i,y=fdr]{data/gromacs.dat};
+\addplot[fill=ipoib,draw=none] table[x=i,y=ipoib]{data/gromacs.dat};
+\legend{RDMA before,RDMA,IPoIB}
+\end{axis}
+\end{tikzpicture}
+\captionof{figure}{GROMACS, whole process. Medians of 3 runs.}\label{fig:gromacs}
+\end{minipage}
+
+\newpage
+\subsection{Four more applications, and OpenACC}
+\textbf{GROMACS}, molecular dynamics: \texttt{adh}, an enzyme in water with 134\,000 atoms, and \texttt{water}, with 1\,536\,000. The atoms
+are moved on the GPU (\texttt{-gpu}), or by 8 threads of the processor (\texttt{-cpu}), and then positions and forces cross the
+network at each step. With RDMA the first way loses \gromacsadhgpufdr{} and \gromacswatergpufdr\%, the second \gromacsadhcpufdr{} and
+\gromacswatercpufdr\%. \textbf{With a remote GPU, move the steps to the GPU}: it is also faster natively.
+
+\textbf{MCX}, light in tissues by the Monte Carlo method, $10^8$ photons: one long kernel and one copy of the result, the opposite of LAMMPS. It
+loses \mcxskinvesselfdr{} to \mcxcubefdr\% with RDMA, and \mcxskinvesseleth{} to \mcxcubeeth\% on \GbE. Its files are the native ones, byte by byte.
+
+\textbf{AutoDock-GPU}, small molecules that bind to proteins: one docking (\texttt{1stp}, \texttt{3ce3}), and \texttt{screen}, 20
+ligands in one process. The program reads the progress of each generation from managed memory, and copies little. The cases \texttt{exact} are
+built so that each run gives the same result, and all gave it.
+
+\textbf{WaComM++}, pollutants in the sea: particles from the river Sarno in the gulf of Naples. It is made of copies: 5\,GB of sea, for some milliseconds of
+kernels. On InfiniBand those copies are faster through GVirtuS than natively, 0.71\,s with RDMA against 1.26: the program copies from ordinary memory with one
+thread, GVirtuS uses several connections, and packs. What each is worth was not measured. The whole process does not show it: most of its time the processor reads and writes files, and runs of
+the same case differ by up to 2.7\,s. \emph{Its overheads on InfiniBand, above and below zero, are within that.}
+
+\begin{table}[h!]
+\centering\small
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+ & CUDA & \multicolumn{2}{c}{GVirtuS RDMA} & \multicolumn{2}{c}{GVirtuS IPoIB} & \multicolumn{2}{c}{GVirtuS \GbE}\\
+ & s & s & \% & s & \% & s & \%\\\midrule
+\applicationrows\\\bottomrule
+\end{tabular}
+\caption{Time of the whole process, and overhead over CUDA. Sums of the medians of each query for the first two, medians for the others.}\label{tab:applications}
+\end{table}
+
+\begin{minipage}{0.44\textwidth}\small
+\textbf{OpenACC.} The compiler writes the kernels, and its runtime launches them: nobody wrote those calls for GVirtuS. On its smallest grid POT3D waits for the
+GPU 52\,000 times in 1.4\,s, and each wait is a round trip: of the programs of this document, it suffers most from distance on InfiniBand. On a larger grid, and in miniWeather, the
+computation hides it. The files with the solution are the native ones.
+\end{minipage}\hfill
+\begin{minipage}{0.53\textwidth}\small\centering
+\begin{tabular}{@{}lrrr@{}}\toprule
+ & CUDA, s & RDMA, s & \%\\\midrule
+\openaccrows\\\bottomrule
+\end{tabular}
+\captionof{table}{OpenACC: times that the programs measure themselves. Medians of 3 runs.}\label{tab:openacc}
+\end{minipage}
+
+% ============================================================================================ 2
+\newpage
+\section{Artificial intelligence on a GPU elsewhere}
+\subsection{Training and generation with PyTorch}
+A model of 0.97 billion parameters, with the architecture of Llama, trained and then used to generate text: the same program, natively and through GVirtuS.
+
+\begin{table}[h!]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & Training & \multicolumn{2}{c}{Token, CUDA graph, ms} & \multicolumn{2}{c}{Token, eager, ms}\\
+ & step, s & batch 1 & batch 32 & batch 1 & batch 32\\\midrule
+\languagerows\\\bottomrule
+\end{tabular}
+\caption{PyTorch 2.7.1, Tesla V100. Medians of 3 runs. In each of them the tokens were the native ones.}\label{tab:language}
+\end{table}
+
+\textbf{Training runs at native speed on every network, gigabit Ethernet included.} A step keeps the GPU busy for half a second, its launches leave without
+waiting for an answer, and the program asks for the loss once. \textbf{Generation with CUDA graphs} is one launch and one small copy for each token: it loses
+\graphonefdr{} and \graphmanyfdr\% with RDMA, for batches of 1 and 32, and \graphoneeth{} and \graphmanyeth\% on \GbE. \emph{Eager}, each token is about 1\,070 launches
+from Python, and the time is that of the processor: the client ran on an idle node, the native program on a shared one, and the lower numbers
+say this, not that the GPU is faster.
+
+On several nodes the training gives the native loss. With the same collective library, Gloo, it is \ddptwo\% slower on 2 GPUs and \ddpfour\% on 4. Native NCCL, which GVirtuS
+does not forward, is about twice as fast.
+
+\subsection{Chat with Ollama}
+Ollama runs as it is downloaded, on computers without an NVIDIA GPU, with the models Qwen\,2.5 of three sizes.
+
+\begin{table}[h!]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & \multicolumn{3}{c}{Tokens per second, one chat} & First token after\\
+ & 1.5 billion & 7 billion & 32 billion & 1\,400 tokens, ms\\\midrule
+\ollamarows\\\bottomrule
+\end{tabular}
+\caption{Ollama 0.40.26. In brackets, the part of the native speed with the same settings that is left. Last column: 7 billion parameters. Medians of 6 rounds
+with a GPU, of 3 on the workstation without, of one on the node without. --: not measured.}\label{tab:ollama}
+\end{table}
+
+A workstation without a GPU generates \chatcpu{} tokens per second with 7 billion parameters; with the GPU of another one, through gigabit Ethernet,
+\chatremote: \textbf{\chatgain{} times as many}. At that distance one setting matters: if the GPU also chooses the tokens, the scores of 151\,936 words do not
+cross the network for each of them. All the 408 texts that were compared are the native ones.
+
+\textbf{When not to.} From a Mac across the Internet it works, and gives 2.5 to 5 tokens per second, against 192 of the processor of the same Mac: each token needs
+several answers, and each takes 17\,ms. Send the questions across the Internet, not the calls of CUDA.
+
+% ============================================================================================ 3
+\newpage
+\section{Several GPUs, of one or more computers}
+\subsection{Which GPUs does a program see?}
+The server decides. Nothing changes in the program.
+\begin{center}\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.38\textwidth}>{\raggedright\arraybackslash}p{0.42\textwidth}@{}}\toprule
+ & What the program sees & For\\\midrule
+\texttt{each} & every GPU of the server, as devices 0, 1, \ldots & programs that use several GPUs\\
+\texttt{bond} & one device: each process gets the GPU with fewest & many programs, none of which has to choose\\
+\texttt{all} & the GPUs of several servers, as devices of one computer & more GPUs than a node has, without MPI\\
+\texttt{pool} & one device, of any server & as \texttt{bond}, on the whole cluster\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{How much faster is a program with the GPUs of three computers?}
+The nodes of the clients have no GPU; five Tesla V100 are in three others. Without MPI, a native program cannot see the GPUs of another
+computer: the reference is the same work with MPI, started on the nodes of the GPUs.
+
+\begin{figure}[h!]
+\centering
+\newcommand{\speedup}[2]{\begin{tikzpicture}
+\begin{axis}[width=0.38\textwidth,height=46mm,scale only axis,xtick={1,...,5},xlabel={GPUs},ylabel={Speed, native with one GPU = 1},title={#2},ymin=0,ymax=5,xmin=0.8,xmax=5.2,
+  legend style={at={(0.03,0.97)},anchor=north west}]
+\addplot[gray!60,dashed,domain=1:5,samples=2,forget plot]{x};
+\addplot[nat] table[x=gpus,y=mpi]{data/#1.dat};
+\addplot[rdma] table[x=gpus,y=ib]{data/#1.dat};
+\addplot[gbe] table[x=gpus,y=eth]{data/#1.dat};
+\legend{CUDA with MPI,{GVirtuS RDMA, one process},{GVirtuS \GbE, one process}}
+\end{axis}
+\end{tikzpicture}}
+\speedup{jacobi}{Heat on a plate}\hfill\speedup{nbody}{Gravity of 262\,144 bodies}
+\caption{Speed with 1 to 5 GPUs of three computers. Medians of 3 runs, 7 for MPI with 4 and 5 GPUs. Dashed: proportional to the GPUs.}\label{fig:several}
+\end{figure}
+
+\textbf{One process without MPI, with five remote GPUs, is \jacobifive{} and \nbodyfive{} times as fast as with one native GPU}; with MPI, natively, \jacobimpifive{} and
+\nbodympifive. With the GPUs of one server it takes \singleleast{} to \singlemost\% more than natively. On \GbE{} a program whose GPUs exchange data becomes slower
+when the fourth GPU is in another computer. Each result was the native one, bit by bit.
+
+\subsection{Many programs that all ask for the first GPU}
+\begin{minipage}{0.60\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=0.84\linewidth,height=36mm,scale only axis,ybar=0pt,bar width=10pt,xtick=data,xticklabels={1 program,3 programs,6 programs},
+  ylabel={Time until all have finished (s)},ymin=0,enlarge x limits=0.25,enlarge y limits={value=0.1,upper},legend columns=2,
+  legend style={at={(0.5,1.02)},anchor=south},nodes near coords,nodes near coords style={font=\tiny,/pgf/number format/.cd,fixed,precision=1}]
+\addplot[fill=native!35,draw=none] table[x=i,y=first]{data/throughput.dat};
+\addplot[fill=native,draw=none] table[x=i,y=byhand]{data/throughput.dat};
+\addplot[fill=fdr,draw=none] table[x=i,y=bond]{data/throughput.dat};
+\addplot[fill=fdr!40,draw=none] table[x=i,y=pool]{data/throughput.dat};
+\legend{{CUDA, nobody chooses},{CUDA, GPUs given by hand},{\texttt{bond}, 3 GPUs},{\texttt{pool}, 5 GPUs}}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}\small
+Copies of the program of gravity, started together. Natively they all go to the first GPU, unless somebody gives one to each. A bond does it by itself: 6 programs
+end in \sixbond\,s, not in \sixfirst, and in \sixbyhand{} if the GPUs are given by hand. RDMA, medians of 3 rounds.\\[6pt]
+\emph{These times are older than the work on threads and OpenACC}; what the programs compute was checked again after it. Sixteen GPUs, and UCX or encryption
+with several servers, were not measured.
+\end{minipage}
+
+% ============================================================================================ 4
+\newpage
+\section{Power, and clients without a GPU}
+\subsection{Why clients without a GPU?}
+A GPU in each node is often idle. With GVirtuS a node needs none: neither the GPU, nor its driver, nor the CUDA toolkit. The
+client is a set of libraries that builds on x86-64 and on ARM64, on Linux and on macOS, and so a small, frugal computer can
+send its kernels to a GPU elsewhere in the building.
+
+\subsection{Which performance, and which energy?}
+We measured the time, and the energy of two parts: the processors of the node where the program runs, and the board of the
+GPU. With GVirtuS they are in two nodes.
+
+\begin{figure}[h!]
+\centering
+\newcommand{\three}[2]{%
+\begin{tikzpicture}\begin{axis}[width=27mm,height=27mm,scale only axis,ybar,bar width=17pt,xtick={0,1},xticklabels={CUDA,GVirtuS},
+  ymin=0,enlarge x limits=0.6,enlarge y limits={value=0.12,upper},ylabel={Time (s)},nodes near coords,nodes near coords style={font=\tiny}]
+\addplot[fill=client,draw=none] coordinates {(0,\csname #1nativetime\endcsname) (1,\csname #1fdrtime\endcsname)};
+\end{axis}\end{tikzpicture}\hfill
+\begin{tikzpicture}\begin{axis}[width=27mm,height=27mm,scale only axis,ybar stacked,bar width=17pt,xtick={0,1},xticklabels={CUDA,GVirtuS},
+  ymin=0,enlarge x limits=0.6,enlarge y limits={value=0.35,upper},ylabel={Average power (W)},legend style={at={(0.5,0.99)},anchor=north},legend columns=2,reverse legend]
+\addplot[fill=client,draw=none] coordinates {(0,\csname #1nativehostw\endcsname) (1,\csname #1fdrhostw\endcsname)};
+\addplot[fill=server,draw=none] coordinates {(0,\csname #1nativegpuw\endcsname) (1,\csname #1fdrgpuw\endcsname)};
+\legend{Processors,GPU}
+\end{axis}\end{tikzpicture}\hfill
+\begin{tikzpicture}\begin{axis}[width=27mm,height=27mm,scale only axis,ybar stacked,bar width=17pt,xtick={0,1},xticklabels={CUDA,GVirtuS},
+  ymin=0,enlarge x limits=0.6,enlarge y limits={value=0.35,upper},ylabel={Energy (J)},scaled y ticks=false,
+  y tick label style={/pgf/number format/fixed},legend style={at={(0.5,0.99)},anchor=north},legend columns=2,reverse legend]
+\addplot[fill=client,draw=none] coordinates {(0,\csname #1nativehostj\endcsname) (1,\csname #1fdrhostj\endcsname)};
+\addplot[fill=server,draw=none] coordinates {(0,\csname #1nativegpuj\endcsname) (1,\csname #1fdrgpuj\endcsname)};
+\legend{Processors,GPU}
+\end{axis}\end{tikzpicture}}
+\begin{minipage}{0.13\textwidth}\centering\small\textbf{CUDASW++}\\20 queries\end{minipage}\begin{minipage}{0.86\textwidth}\three{sw}{}\end{minipage}
+
+\vspace{3pt}
+\begin{minipage}{0.13\textwidth}\centering\small\textbf{LAMMPS}\\\texttt{in.lj}\end{minipage}\begin{minipage}{0.86\textwidth}\three{lj}{}\end{minipage}
+\caption{Time, average power and energy, natively and with GVirtuS over RDMA. Medians. \emph{Processors}: both sockets of the node
+where the program runs, as their own counters report. \emph{GPU}: the board, from its counter. Not included: the processors of the
+server, memory, disks, fans and network.}
+\label{fig:energy}
+\end{figure}
+
+\textbf{How to read it.} In the native runs the node with the GPU was shared with jobs of other users, and the counters
+cannot tell their work from ours: the native bar of the processors is therefore an upper bound. For the same reason the processors of
+the server are not in the figure with GVirtuS. The node of the client was otherwise idle: without work its
+processors take \idlehost\,W, and the GPU \idlegpu\,W. With GVirtuS a second node is powered on: \emph{this is not a saving of energy for one
+program}. The saving, if any, comes from having fewer GPUs, used more.
+
+\subsection{And on ARM?}
+The client was tested on ARM64, with Linux and with macOS, where it gives the right results, also with Ollama. The servers were reached through a
+tunnel on a public network, which says nothing about performance. \textbf{We have no ARM node on the network of this cluster, and so
+we give no number for it.} The GPU work would not change; what does is the speed of the part that stays on the client, and
+of its network adapter.
+
+% ============================================================================================ 5
+\newpage
+\section{GVirtuS frequently asked questions}
+
+\subsection{What is GVirtuS?}
+A middleware that lets CUDA programs use GPUs of other computers, or of the host of a container or virtual machine, without
+changes. It was born in 2009 at the University of Naples ``Parthenope'', and is free software under the Apache License 2.0.
+
+\subsection{Are there any limitations?}
+\begin{itemize}
+\item The CUDA libraries must be linked dynamically, and client and server need the same major version of CUDA.
+\item Interoperability with graphics, NCCL and the profilers of the GPU are not available. PyTorch on several GPUs can use Gloo.
+\item Kernels and the program cannot use the same page of managed memory at the same time.
+\item Between two servers, no kernel reads the memory of the other GPU: programs are told so, and can copy.
+\item GPUs are shared without quotas: fairness is that of the driver. All users have the same key.
+\item GPUDirect RDMA is not used: data passes through the memory of the server.
+\item MPI was tested with Open MPI only, and copies its large messages. The client does not run on Windows.
+\end{itemize}
+
+\subsection{How can I start using it?}
+Build the client and the server, start \texttt{gvirtus-backend} on the node with the GPU, and run
+\texttt{gvirtus-run ./program} elsewhere. Before listening on a network, enable authentication or encryption.
+
+\subsection{How many remote GPUs could my application use?}
+All those of the server, and those of other servers that it names: the program sees them as GPUs of one computer. Five GPUs of three servers were
+the most that we measured.
+
+\subsection{What happens if the server, or the network, fails?}
+The program gets an error, in a bounded time, and the server frees what the program had. If the server is killed the error comes after 0.1\,s with
+TCP and RDMA, and after up to 40\,s with UCX. If the network disappears, it comes after 46\,s with TCP, and after 43 to 51 with UCX over TCP. This last case could not be
+tried with RDMA. There is no reconnection.
+
+\subsection{Which networks are supported?}
+TCP/IP on any network, InfiniBand with RDMA, and whatever UCX supports. Each is a module loaded at run time.
+
+\subsection{Do I have to modify my application?}
+No. The applications of this document were compiled for plain CUDA, and the same executables ran natively and with
+GVirtuS. Some link the runtime of CUDA statically by default, as MCX: the option to change is one of the compiler. The sources of GPU-BLAST, of 2013,
+needed small corrections to be accepted by today's compilers and by CUDA 12.
+
+\subsection{Can a GPU in an x86 computer be used from an ARM one?}
+Yes, also from macOS. The functions of the GPU are compiled for the GPU, and do not depend on the processor of the client.
+
+\newpage
+\section{How the communication works}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,box/.style={draw=gray!70,rounded corners=2pt,align=center,minimum height=9mm,inner xsep=5pt},>=stealth]
+\node[box,fill=client!12] (p) at (0,0) {memory of\\the program};
+\node[box,fill=client!22] (k) at (3.0,0) {pack\\parts of 1\,MiB};
+\node[box,fill=ipoib!25,minimum height=20mm] (n) at (6.9,0) {network\\6 to 8 lanes};
+\node[box,fill=server!18] (u) at (10.9,0) {unpack in a ring\\of pinned blocks};
+\node[box,fill=server!32] (g) at (14.5,0) {memory of\\the GPU};
+\draw[<->,thick] (p)--(k); \draw[<->,thick] (u)--(g);
+\foreach \y in {-0.3,-0.1,0.1,0.3} {\draw[<->] (k.east|-0,\y)--(n.west|-0,\y); \draw[<->] (n.east|-0,\y)--(u.west|-0,\y);}
+\node[below=3mm of p,text=client] {client}; \node[below=3mm of g,text=server] {server};
+\end{tikzpicture}
+\end{center}
+All the stages work at once. A part that is ready does not wait for the others, and the slowest stage sets the pace. A
+block of the ring is used again only when the GPU has finished with it. Each part stands alone: it has its position, a
+checksum of its header, and the length of its packed content, which is checked before use.
+
+\begin{center}\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.70\textwidth}@{}}\toprule
+One connection & Overlap of network and PCI Express: small and middle copies\\
+Parallel lanes & More processors for the stack of TCP, encryption and copies\\
+Packed lanes & Fewer bits on the network, without loss\\
+GPUDirect RDMA & Not used. It would avoid the memory of the server, not the limit of the network\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{What does a call cost?}
+A call whose answer the program needs costs a round trip. A launch that nobody waits for is only written on the connection, and hardly depends on the network.
+
+\begin{table}[h!]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & Query & Launch and wait & Launch & \multicolumn{2}{c}{256\,MiB, GB/s}\\
+ & \textmu s & \textmu s & \textmu s & to the GPU & to the host\\\midrule
+\callrows\\\bottomrule
+\end{tabular}
+\caption{Tesla V100, authenticated, pinned memory. Medians of 5 runs, 3 on \GbE. Random bytes cannot be packed, and travel at about these speeds.}\label{tab:calls}
+\end{table}
+
+\subsection{Is it correct?}
+Speed comes after. The reference is always the native execution, and the output must be equal.
+\begin{center}\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}\toprule
+Samples of CUDA & \samplesleast{} to \samplesmost{} equal, according to GPU and version; at most \samplesfailed{} fail because of GVirtuS\\
+Functions, one by one & \functionsleast{} to \functionsmost{} called for each version of CUDA, and compared byte by byte: none differs. A few are refused, and some are not deterministic natively either\\
+Frameworks & 12 programs of PyTorch and 7 of TensorFlow: all those that work natively\\
+Threads, OpenMP, MPI & programs with up to 32 threads in all, also on two computers: the native output, except for one limit with UCX\\
+Failures & processes killed or stopped, connections cut, strangers, a network that disappears: in these tests an error, and no wrong result\\\bottomrule
+\end{tabular}
+\end{center}
+A few differences remain, and are explained in \texttt{docs/evaluation.md}, with the defects that these tests found and what was not tested.
+
+% ============================================================================================ 6
+\newpage
+\section{Sharing GPUs among the jobs of a cluster}
+\subsection{Why?}
+A scheduler such as Slurm gives a job the GPUs of the nodes where it runs. A node whose processors are busy keeps its GPUs from
+the others, and a job that leaves its GPU idle most of the time keeps it all the same. Once the GPU is reached through the network, neither is
+necessary.
+
+\subsection{Does GVirtuS extend Slurm?}
+\textbf{No, there is no plug-in for Slurm today.} An administrator can run the server on the nodes with GPUs, and give
+the jobs of the other nodes its address, or expose the GPUs of all the nodes as one device. Who may use it is decided by the key; how many share a GPU is not limited by GVirtuS. Counting
+remote GPUs as resources of the scheduler is work to be done, and we show no schedule that we did not run.
+
+\subsection{What is measured: several jobs on one GPU}
+We ran 1, 2 and 4 copies of LAMMPS \texttt{in.lj} together, all on the same GPU. Each job uses one core and keeps the GPU busy
+for a small part of its time.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.66\textwidth,height=42mm,scale only axis,ybar=1pt,bar width=13pt,xtick=data,xticklabels={1 job,2 jobs,4 jobs},
+  ylabel={Time until all have finished (s)},ymin=0,enlarge x limits=0.25,enlarge y limits={value=0.1,upper},legend columns=2,
+  legend style={at={(0.5,1.03)},anchor=south},nodes near coords,nodes near coords style={font=\tiny,/pgf/number format/.cd,fixed,precision=1}]
+\addplot[fill=native!35,draw=none] table[x=i,y=seqnative]{data/shared.dat};
+\addplot[fill=native,draw=none] table[x=i,y=native]{data/shared.dat};
+\addplot[fill=fdr!35,draw=none] table[x=i,y=seqfdr]{data/shared.dat};
+\addplot[fill=fdr,draw=none] table[x=i,y=fdr]{data/shared.dat};
+\legend{{CUDA, one after the other},{CUDA, together},{GVirtuS RDMA, one after the other},{GVirtuS RDMA, together}}
+\end{axis}
+\end{tikzpicture}
+\caption{Jobs on one GPU, with the clients in one node. Medians of \runsshared{} rounds. \emph{One after the other} is the time of one job
+multiplied by their number.}\label{fig:shared}
+\end{figure}
+
+With GVirtuS, 4 jobs together end after \sharedfdrfour\,s, rather than \sharedseqfdrfour: \sharedgainfdrfour{} times the throughput.
+Natively the gain is \sharedgainnativefour{} times, but the 4 jobs must be in the node of the GPU. With GVirtuS they share one network adapter,
+which carries all their copies. Each job gave the result that it gives alone.
+
+% ============================================================================================ 7
+\newpage
+\section{How we measured}\label{sec:method}
+\subsection{The conditions}
+\begin{center}\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.77\textwidth}@{}}\toprule
+Nodes & 2 $\times$ Intel Xeon Gold 5218 each. Server: Tesla V100-SXM2 32\,GB. Clients without a GPU\\
+Network & InfiniBand FDR 56\,Gb/s; gigabit Ethernet\\
+Software & CUDA 12.8, driver 570.86.10. GVirtuS of 31 December 2026 to 2 January 2027, authenticated. Each example says which commit it measured, and where it used other versions of CUDA\\
+CUDASW++ & 4.0, commit 8a3bec1; 20 queries of its distribution; Swiss-Prot with 576\,073 sequences\\
+LAMMPS & stable version of 30 September 2026, GPU package; \texttt{-v x 5 -v y 5 -v z 5}, one process\\
+GPU-BLAST & 1.1, in NCBI BLAST+ 2.2.28; the queries of its authors; \texttt{env\_nr} with 6\,031\,291 sequences\\
+GROMACS & 2026.4; 5\,000 steps of \texttt{adh}, 400 of \texttt{water}; all forces on the GPU, 8 threads\\
+MCX & three built-in cases; the number of threads is that of the V100, and so is the result\\
+AutoDock-GPU & 100 runs of the genetic algorithm for each docking; \texttt{exact}: built with \texttt{REPRO=YES}\\
+WaComM++ & \texttt{wacomm-sarno-lite} of its authors: six hours, 10\,000 or 1\,000\,000 particles released in each\\\bottomrule
+\end{tabular}
+\end{center}
+Time is that of the whole process, from start to end. The paths took turns within each round, and a run started only when its GPU
+was free. Values are medians. Natively the program runs in the node of the GPU, with GVirtuS in another node of the same type.
+The \GbE{} series ran at the same time as the others, on another GPU of the same node and from another client. Ollama was also measured on two
+workstations with a Ryzen 9 9900X, one of which has the RTX 4080 SUPER, connected by gigabit Ethernet with encryption.
+
+\textbf{What to keep in mind.}
+\begin{itemize}
+\item \textbf{Why some overheads are below zero.} Natively the driver pins the host memory that a program asks for, page by page:
+we measured 0.11\,s for 256\,MiB, and 0.46\,s for 1\,GiB. The client of GVirtuS gives ordinary memory, at once. CUDASW++ asks for such
+buffers and, with its database already on the GPU, hardly uses them: it saves 0.2\,s when it starts, and something more when it ends. The
+search takes the same time on both sides. A GPU is never faster because it is remote.
+\item \textbf{The node without a GPU was faster.} The one with the GPU also worked for other users. Without any GPU, GPU-BLAST took 3.0\% more
+there, and LAMMPS 1.8\% (\texttt{in.lj}) and 2.0\% (\texttt{in.eam}). This is most of what GPU-BLAST seems to gain. On equal nodes LAMMPS with
+RDMA would lose about 11\% and 8\%. For the other applications it was not measured: differences of 2 or 3\% say little.
+\item \textbf{A faster GPU makes overheads larger.} The network is a fixed cost: the faster the kernel, the larger its share.
+\item \textbf{IPoIB is not a slower InfiniBand.} It is the same link, with the TCP/IP stack in place of RDMA.
+\item \textbf{The cluster was in use.} Other GPUs of the server worked for other users. Medians and turns reduce the effect, and do not
+remove it.
+\item \textbf{Packing depends on the data.} Encrypted, compressed or random content gains nothing.
+\end{itemize}
+The programs, the scripts, the data of each run and the conditions are in the directory \texttt{examples} of the repository: \texttt{applications}, \texttt{openacc}, \texttt{llm},
+\texttt{ollama} and \texttt{multigpu}. The correctness is in \texttt{docs/evaluation.md}, other measures in \texttt{docs/performance.md}.
+
+\vfill
+{\raggedleft{\color{head}\bfseries\large About GVirtuS}\\[2pt]\footnotesize
+GVirtuS gives CUDA programs of clusters, containers, virtual machines and small computers access to GPUs that are elsewhere. Programs are not aware
+of it: the middleware hides the details, and returns the results of native execution.\par}
+\end{document}

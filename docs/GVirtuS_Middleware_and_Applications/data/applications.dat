@@ -1,0 +1,18 @@
+i;label;fdr;ipoib
+16;{CUDASW++, 20 queries};-6.520;-5.343
+15;{GPU-BLAST, 15 queries};-3.654;-4.340
+14;{LAMMPS \texttt{in.eam}};6.178;10.892
+13;{LAMMPS \texttt{in.lj}};8.960;10.805
+12;{MCX \texttt{cube60}};2.704;0.849
+11;{MCX \texttt{skinvessel}};0.171;0.205
+10;{MCX \texttt{spherebox}};1.922;1.344
+9;{GROMACS \texttt{adh-gpu}};6.818;15.675
+8;{GROMACS \texttt{adh-cpu}};16.369;45.349
+7;{GROMACS \texttt{water-gpu}};4.402;5.171
+6;{GROMACS \texttt{water-cpu}};17.566;17.705
+5;{AutoDock-GPU \texttt{1stp-exact}};1.183;0.404
+4;{AutoDock-GPU \texttt{3ce3-exact}};-0.034;-0.174
+3;{AutoDock-GPU \texttt{3ce3-long}};1.232;1.367
+2;{AutoDock-GPU \texttt{screen}};3.111;3.327
+1;{WaComM++, 10\,000 particles};1.903;1.073
+0;{WaComM++, 1\,000\,000 particles};11.091;-7.572

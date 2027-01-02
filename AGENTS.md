@@ -34,6 +34,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
 | `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
 | `plugins/generated/overrides` | what cannot be generated. `<library>_client.h`: what the generated client calls, such as the size of a tensor; `cudnn_frontend_graphs.cpp`: graphs of cuDNN. `cufftw.cpp`, `nvblas.cpp`: libraries that exist on the client only |
+| `docs/GVirtuS_Middleware_and_Applications` | LaTeX project of the paper, whose PDF is beside it. `measurements.py` takes the numbers from the data of `examples` and `docs`, `build.py` makes the PDF |
 | `docs/videos/source` | text, music and scenes of the videos: measured numbers only, as in the documentation |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
 
@@ -187,3 +188,12 @@ C++17, 4 spaces, 120 columns, no trailing whitespace (CI rejects it). Names and
 comments in English; a comment says why, not what. Keep the documentation in step:
 figures are drawn by `docs/figures/diagrams.py` and `charts.py`; numbers live in
 `docs/data`, and are measured, never estimated.
+
+**The paper must be updated each time that features, performance or behaviour change**, in the same commit: both the LaTeX
+project `docs/GVirtuS_Middleware_and_Applications` and `docs/GVirtuS_Middleware_and_Applications.pdf`.
+
+1. Correct `main.tex` where the change makes it wrong or incomplete: text, questions, limitations, conditions, and the few
+   numbers written there. A new example or measure needs a place in `measurements.py` too.
+2. Run `python3 docs/GVirtuS_Middleware_and_Applications/build.py`, which writes `data/` and the PDF, and look at the pages.
+3. Commit the sources, `data/` and the PDF together. `build.py --check` says whether they agree. If the PDF is left behind,
+   a [workflow](.github/workflows/paper.yml) makes it after the push to `development`; it cannot correct the text.

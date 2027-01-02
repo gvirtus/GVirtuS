@@ -1,0 +1,144 @@
+% Written by measurements.py: do not edit.
+\newcommand{\cudaswallfdr}{$-$6.5}
+\newcommand{\cudaswallipoib}{$-$5.3}
+\newcommand{\cudaswalleth}{52.0}
+\newcommand{\blastallfdr}{$-$3.7}
+\newcommand{\blastallipoib}{$-$4.3}
+\newcommand{\blastalleth}{52.6}
+\newcommand{\applicationrows}{%
+CUDASW++, 20 queries & 70.25 & 65.67 & $-$6.5 & 66.49 & $-$5.3 & 106.75 & 52.0\\
+GPU-BLAST, 15 queries & 199.31 & 192.03 & $-$3.7 & 190.66 & $-$4.3 & 304.19 & 52.6\\
+LAMMPS \texttt{in.eam} & 17.55 & 18.63 & 6.2 & 19.46 & 10.9 & 126.09 & 618.4\\
+LAMMPS \texttt{in.lj} & 13.51 & 14.72 & 9.0 & 14.97 & 10.8 & 108.74 & 705.0\\
+MCX \texttt{cube60} & 1.63 & 1.68 & 2.7 & 1.65 & 0.8 & 1.99 & 21.8\\
+MCX \texttt{skinvessel} & 12.88 & 12.90 & 0.2 & 12.91 & 0.2 & 13.44 & 4.3\\
+MCX \texttt{spherebox} & 3.17 & 3.23 & 1.9 & 3.21 & 1.3 & 3.86 & 21.8\\
+GROMACS \texttt{adh-gpu} & 8.48 & 9.06 & 6.8 & 9.81 & 15.7 & 37.59 & 343.2\\
+GROMACS \texttt{adh-cpu} & 11.36 & 13.22 & 16.4 & 16.52 & 45.3 & 159.26 & 1301.5\\
+GROMACS \texttt{water-gpu} & 10.02 & 10.46 & 4.4 & 10.54 & 5.2 & 31.95 & 218.9\\
+GROMACS \texttt{water-cpu} & 12.02 & 14.14 & 17.6 & 14.15 & 17.7 & 126.46 & 951.7\\
+AutoDock-GPU \texttt{1stp-exact} & 2.45 & 2.48 & 1.2 & 2.46 & 0.4 & 2.63 & 7.2\\
+AutoDock-GPU \texttt{3ce3-exact} & 11.78 & 11.78 & 0.0 & 11.76 & $-$0.2 & 11.98 & 1.7\\
+AutoDock-GPU \texttt{3ce3-long} & 9.51 & 9.62 & 1.2 & 9.64 & 1.4 & 9.91 & 4.2\\
+AutoDock-GPU \texttt{screen} & 15.97 & 16.47 & 3.1 & 16.51 & 3.3 & 20.57 & 28.8\\
+WaComM++, 10\,000 particles & 7.21 & 7.35 & 1.9 & 7.29 & 1.1 & 35.51 & 392.3\\
+WaComM++, 1\,000\,000 particles & 11.20 & 12.44 & 11.1 & 10.35 & $-$7.6 & 53.59 & 378.5}
+\newcommand{\applicationcases}{17}
+\newcommand{\totalruns}{704}
+\newcommand{\eamfdr}{6.2}
+\newcommand{\eambefore}{9.6}
+\newcommand{\ljfdr}{9.0}
+\newcommand{\ljbefore}{11.5}
+\newcommand{\gromacsadhgpufdr}{6.8}
+\newcommand{\gromacsadhgpueth}{343.2}
+\newcommand{\gromacsadhcpufdr}{16.4}
+\newcommand{\gromacsadhcpueth}{1301.5}
+\newcommand{\gromacswatergpufdr}{4.4}
+\newcommand{\gromacswatergpueth}{218.9}
+\newcommand{\gromacswatercpufdr}{17.6}
+\newcommand{\gromacswatercpueth}{951.7}
+\newcommand{\mcxcubebefore}{3.2}
+\newcommand{\mcxcubefdr}{2.7}
+\newcommand{\mcxcubeeth}{21.8}
+\newcommand{\mcxskinvesselbefore}{1.9}
+\newcommand{\mcxskinvesselfdr}{0.2}
+\newcommand{\mcxskinvesseleth}{4.3}
+\newcommand{\mcxsphereboxbefore}{5.6}
+\newcommand{\mcxsphereboxfdr}{1.9}
+\newcommand{\mcxsphereboxeth}{21.8}
+\newcommand{\swtransfernative}{50}
+\newcommand{\swtransferfdr}{40}
+\newcommand{\swtransfereth}{1514}
+\newcommand{\ljtransfernative}{1.3}
+\newcommand{\ljtransferfdr}{2.2}
+\newcommand{\runscudasw}{3}
+\newcommand{\runsblast}{3}
+\newcommand{\runsshared}{3}
+\newcommand{\idlehost}{52}
+\newcommand{\idlegpu}{42}
+\newcommand{\swnativetime}{70.2}
+\newcommand{\swnativehostw}{135}
+\newcommand{\swnativehostj}{9450}
+\newcommand{\swnativegpuw}{135}
+\newcommand{\swnativegpuj}{11615}
+\newcommand{\swfdrtime}{65.7}
+\newcommand{\swfdrhostw}{56}
+\newcommand{\swfdrhostj}{3685}
+\newcommand{\swfdrgpuw}{139}
+\newcommand{\swfdrgpuj}{11291}
+\newcommand{\ljnativetime}{13.5}
+\newcommand{\ljnativehostw}{132}
+\newcommand{\ljnativehostj}{1789}
+\newcommand{\ljnativegpuw}{65}
+\newcommand{\ljnativegpuj}{927}
+\newcommand{\ljfdrtime}{14.7}
+\newcommand{\ljfdrhostw}{112}
+\newcommand{\ljfdrhostj}{1643}
+\newcommand{\ljfdrgpuw}{70}
+\newcommand{\ljfdrgpuj}{1080}
+\newcommand{\sharedfdrfour}{16.7}
+\newcommand{\sharedseqfdrfour}{58.9}
+\newcommand{\sharedgainnativefour}{3.5}
+\newcommand{\sharedgainfdrfour}{3.5}
+\newcommand{\copyuppositionsbefore}{6.26}
+\newcommand{\copyuppositionsfdr}{9.64}
+\newcommand{\copyuprandombefore}{6.32}
+\newcommand{\copyuprandomfdr}{6.23}
+\newcommand{\copydownpositionsbefore}{6.32}
+\newcommand{\copydownpositionsfdr}{10.68}
+\newcommand{\copydownrandombefore}{6.38}
+\newcommand{\copydownrandomfdr}{6.34}
+\newcommand{\callrows}{%
+Native & 6.6 & 6.8 & 2.0 & 12.41 & 13.18\\
+Same machine, TCP & 25.0 & 24.8 & 3.3 & 11.64 & 12.39\\
+InfiniBand, RDMA & 11.9 & 12.0 & 2.9 & 6.45 & 6.45\\
+InfiniBand, UCX & 11.9 & 11.3 & 3.2 & 6.34 & 6.33\\
+InfiniBand, TCP/IP & 30.3 & 45.4 & 3.2 & 6.16 & 6.14\\
+Gigabit Ethernet & 129.6 & 200.9 & 3.2 & 0.12 & 0.12}
+\newcommand{\openaccrows}{%
+miniWeather, $100\times50$ & 0.060 & 0.056 & $-$7.3\\
+miniWeather, $2048\times1024$ & 2.924 & 2.945 & 0.7\\
+POT3D, \texttt{validation} & 1.416 & 2.569 & 81.5\\
+POT3D, \texttt{small} & 141.7 & 163.4 & 15.3}
+\newcommand{\languagerows}{%
+Native & 0.545 & 7.44 & 9.56 & 15.99 & 16.83\\
+Same node, TCP & 0.546 & 7.59 & 9.70 & 22.10 & 22.83\\
+InfiniBand, RDMA & 0.545 & 7.65 & 9.78 & 15.15 & 12.40\\
+InfiniBand, UCX & 0.545 & 7.64 & 9.76 & 13.54 & 14.37\\
+InfiniBand, TCP/IP & 0.546 & 7.84 & 9.94 & 27.05 & 22.38\\
+InfiniBand, RDMA, encrypted & 0.546 & 7.70 & 9.83 & 14.22 & 14.69\\
+Gigabit Ethernet & 0.546 & 7.89 & 10.02 & 20.65 & 22.05}
+\newcommand{\ddptwo}{19}
+\newcommand{\ddpfour}{9}
+\newcommand{\graphonefdr}{2.8}
+\newcommand{\graphoneeth}{6.0}
+\newcommand{\graphmanyfdr}{2.2}
+\newcommand{\graphmanyeth}{4.7}
+\newcommand{\ollamarows}{%
+2 $\times$ Xeon Gold 5218, no GPU & 42 & 14.9 & 3.5 & 7\,921\\
+Tesla V100, native & 276 & 120 & 32 & 450\\
+\quad GVirtuS, InfiniBand & 255 (92\%) & 116 (96\%) & 31 (99\%) & 432\\
+\quad GVirtuS, \GbE{} & 98 (35\%) & 67 (56\%) & 26 (83\%) & 736\\
+\quad GVirtuS, \GbE{}, tokens chosen by the GPU & 205 (70\%) & 104 (85\%) & 30 (96\%) & 718\\
+Ryzen 9 9900X, no GPU & 54 & 12.8 & -- & 5\,899\\
+RTX 4080 SUPER, native & 451 & 140 & -- & 164\\
+\quad GVirtuS, \GbE{} & 117 (26\%) & 74 (53\%) & -- & 439\\
+\quad GVirtuS, \GbE{}, tokens chosen by the GPU & 301 (65\%) & 121 (85\%) & -- & 436}
+\newcommand{\chatcpu}{12.8}
+\newcommand{\chatremote}{121}
+\newcommand{\chatgain}{9}
+\newcommand{\jacobifive}{4.1}
+\newcommand{\jacobimpifive}{4.2}
+\newcommand{\nbodyfive}{3.7}
+\newcommand{\nbodympifive}{3.7}
+\newcommand{\singleleast}{1}
+\newcommand{\singlemost}{6}
+\newcommand{\sixfirst}{11.8}
+\newcommand{\sixbyhand}{4.5}
+\newcommand{\sixbond}{4.0}
+\newcommand{\sixpool}{3.7}
+\newcommand{\samplesleast}{111}
+\newcommand{\samplesmost}{136}
+\newcommand{\samplesfailed}{3}
+\newcommand{\functionsleast}{11\,571}
+\newcommand{\functionsmost}{16\,126}
