@@ -29,7 +29,7 @@ requirements against which the project is evaluated:
 
 | Use case | What GVirtuS contributes | Evidence |
 | --- | --- | --- |
-| **High-performance computing** | nodes without a GPU use those of others; one program uses the GPUs of several machines without MPI | [seven applications](../examples/applications/README.md), [several GPUs](../examples/multigpu/README.md) |
+| **High-performance computing** | nodes without a GPU use those of others; one program uses the GPUs of several machines without MPI | [eight applications](../examples/applications/README.md), [several GPUs](../examples/multigpu/README.md) |
 | **Artificial intelligence** | PyTorch, TensorFlow and Ollama, as they are distributed, on a remote GPU | [training and generation](../examples/llm/docs/README.md), [Ollama](../examples/ollama/README.md) |
 | **Cloud and virtualization** | virtual machines and containers without passthrough, licences or privileges | [measures on one machine](performance.md#on-one-machine-containers-and-virtual-machines) |
 | **Edge and Internet of Things** | ARM64 boards and small devices offload to a server | [published studies](project.md#publications), [clients of other kinds](evaluation.md#clients-of-other-kinds) |

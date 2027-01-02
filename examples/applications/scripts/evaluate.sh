@@ -8,6 +8,7 @@
 #     bash evaluate.sh gromacs ROUNDS [PATH...]    # a protein and a box of water, with the steps on the GPU and off it
 #     bash evaluate.sh autodock ROUNDS [PATH...]   # dockings of two ligands, and a list of 20 in one process
 #     bash evaluate.sh wacomm ROUNDS [PATH...]     # six hours of particles in the sea, 10 000 and 1 000 000 each hour
+#     bash evaluate.sh hashcat ROUNDS [PATH...]    # recovers five passwords each of MD5, SHA-256 and sha512crypt
 #     bash evaluate.sh shared ROUNDS [PATH...]     # 1, 2 and 4 runs of in.lj on one GPU at the same time
 #     bash evaluate.sh copies ROUNDS [PATH...]     # bandwidth, with the contents of data/buffers and with random bytes
 #     bash evaluate.sh idle   ROUNDS               # 30 s without work, for the energy
@@ -77,6 +78,7 @@ one() {
     gromacs) gromacs $path $c $x.$c.$path.$round > $log 2>&1; status=$?;;
     autodock) autodock $path $c $x.$c.$path.$round > $log 2>&1; status=$?;;
     wacomm) wacomm $path $c $x.$c.$path.$round > $log 2>&1; status=$?;;
+    hashcat) hashcat $path $c $x.$c.$path.$round > $log 2>&1; status=$?;;
     copies) run $path $W/copies data/buffers/* random > $log 2>&1; status=$?;;
     idle) sleep 30; status=0;;
     esac
@@ -96,6 +98,9 @@ one() {
     wacomm)  # without a GPU it says nothing, and computes on the processor
         [ $(grep -c 'GPU Processed' $log) = 5 ] || status=1
         result=$(drifted $SPOOL/$x.$c.$path.$round) || status=1; rm -rf $SPOOL/$x.$c.$path.$round;;
+    hashcat)  # the five passwords it recovered, which do not depend on anything but the hashes
+        [ "$(wc -l < $W/$x.$c.$path.$round.cracked 2> /dev/null)" = 5 ] || status=1
+        result=$(sort $W/$x.$c.$path.$round.cracked 2> /dev/null | digest); rm -f $W/$x.$c.$path.$round.cracked;;
     *) result=$(digest < $log.out);;
     esac
     [ $status = 0 ] || result=failed
@@ -168,6 +173,21 @@ drifted() {
         for v in $v; do h5dump -d /$v -b LE -o $1/values $f > /dev/null && cat $1/values || echo failed $f $v; rm -f $1/values; done
     done | digest
 }
+# hashcat PATH CASE NAME: recovers five passwords of one kind by brute force over a fixed keyspace whose last candidate is
+# one of them, so the whole space is always searched. The candidates are made and hashed on the GPU; only the mask and the
+# recovered passwords cross the network. The kernels are compiled here, by NVRTC, for the remote GPU.
+hashcat() {
+    local mode mask out=$W/$3.cracked; cd $R/src/hashcat
+    case $2 in
+    md5)         mode=0    mask='?l?l?l?l?l?l?l?l?d';;
+    sha256)      mode=1400 mask='?l?l?l?l?l?l?l?l';;
+    sha512crypt) mode=1800 mask='?l?l?l?l?l';;
+    esac
+    rm -f $out
+    run $1 ./hashcat -m $mode -a 3 -O -w 3 -d 1 --backend-ignore-opencl --backend-ignore-hip \
+        --potfile-disable --quiet --outfile $out --outfile-format 2 --session $3 $R/data/hashcat/$2.hash "$mask"
+}
+
 # Potential energy, conserved energy, temperature and pressure: at the first step, then averages of the run.
 energies() {
     python3 -c "
@@ -230,7 +250,7 @@ running() { kill -0 $(cat $W/$1.pid); }
 case $1 in
 server|running|run|one|wait_gpu|gpu_energy) "$@";;
 stop) [ -f $W/$2.pid ] && kill $(cat $W/$2.pid) 2> /dev/null; rm -f $W/$2.pid;;
-cudasw|lammps|blast|mcx|gromacs|autodock|wacomm|shared|copies|idle)
+cudasw|lammps|blast|mcx|gromacs|autodock|wacomm|hashcat|shared|copies|idle)
     : ${GPUNODE:?} ${CLIENT:?} ${IB:?} ${ETH:?}
     x=$1 rounds=${2:-3}; shift 2; [ $x != cudasw ] || queries; started=1; servers ${*:-fdr ipoib eth}
     case $x in
@@ -239,10 +259,11 @@ cudasw|lammps|blast|mcx|gromacs|autodock|wacomm|shared|copies|idle)
     mcx) cases=${CASES:-"cube60 skinvessel spherebox"};;
     autodock) cases=${CASES:-"1stp-exact 3ce3-exact 3ce3-long screen"};;
     wacomm) cases=${CASES:-"10000 1000000"};;
+    hashcat) cases=${CASES:-"md5 sha256 sha512crypt"};;
     gromacs) cases=${CASES:-"adh-gpu adh-cpu water-gpu water-cpu"};;
     copies) cases=all; g++ -O2 -I$CUDA/include $(dirname $0)/copies.cpp -L$CUDA/lib64 -lcudart -o $W/copies || exit;;
     idle) cases=30; set -- fdr;;  # on the client
     esac
     campaign $x $rounds "$cases" ${*:-native fdr ipoib eth};;
-*) sed -n '2,27s/^# \{0,1\}//p' $0;;
+*) sed -n '2,28s/^# \{0,1\}//p' $0;;
 esac

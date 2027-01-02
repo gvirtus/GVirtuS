@@ -198,7 +198,7 @@ program (positions: 71 MB), V100, authenticated, GB/s:
 | Forces | 12.39 and 13.17 | 6.32 and 6.37 | 7.61 and 7.68 | 7.09 and 7.20 | 0.151 and 0.151 |
 | Random bytes | 12.39 and 13.17 | 6.32 and 6.38 | 6.23 and 6.34 | 5.97 and 6.07 | 0.118 and 0.118 |
 
-Seven applications, unmodified. The figure shows the whole time on InfiniBand as a multiple of the native one; the
+Eight applications, unmodified. The figure shows the whole time on InfiniBand as a multiple of the native one; the
 table has the seconds, and gigabit Ethernet.
 
 ![Bars: time of whole applications on a remote GPU, as multiples of the native time](figures/applications.svg)
@@ -220,12 +220,17 @@ table has the seconds, and gigabit Ethernet.
 | AutoDock-GPU, 20 ligands | 15.97 | 16.47 (+3.1%) | 16.51 (+3.3%) | 20.6 (+28.8%) |
 | WaComM++, 10 000 particles each hour | 7.21 | 7.35 (+1.9%) | 7.29 (+1.1%) | 35.5 (+392.3%) |
 | WaComM++, 1 000 000 particles each hour | 11.20 | 12.44 (+11.1%) | 10.35 (-7.6%) | 53.6 (+378.5%) |
+| hashcat, MD5 | 44.9 | 86.1 (+91.5%) | 86.2 (+91.7%) | 86.3 (+91.9%) |
+| hashcat, SHA-256 | 21.9 | 41.1 (+88.0%) | 41.1 (+88.0%) | 41.1 (+88.2%) |
+| hashcat, sha512crypt | 26.0 | 47.9 (+84.3%) | 47.9 (+84.4%) | 48.1 (+85.2%) |
 
 How they were measured, every run, energy, and several programs on one GPU:
 [examples/applications](../examples/applications/README.md). The remote runs had the quieter node: on equal nodes
 those of GPU-BLAST would take about as long as the native ones, and LAMMPS with RDMA about 11% and 8% more. The GPU is
 not faster because it is remote. On InfiniBand, WaComM++ takes as long as natively: its runs differ from each other by
-more than the paths do. On Ethernet it is slow, because it copies 5 GB for some milliseconds of kernels.
+more than the paths do. On Ethernet it is slow, because it copies 5 GB for some milliseconds of kernels. hashcat is the
+one that costs the same on every network, Ethernet included: it launches a short kernel and waits for its result
+thousands of times, and those waits, not the data, are what a remote GPU adds.
 
 ### OpenACC
 

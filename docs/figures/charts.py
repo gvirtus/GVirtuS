@@ -136,14 +136,15 @@ def applications():
     cases = [('CUDASW++', 'cudasw', None), ('GPU-BLAST', 'blast', None), ('LAMMPS in.eam', 'lammps', 'eam'),
              ('LAMMPS in.lj', 'lammps', 'lj'), ('MCX skinvessel', 'mcx', 'skinvessel'), ('MCX spherebox', 'mcx', 'spherebox'),
              ('GROMACS adh, GPU steps', 'gromacs', 'adh-gpu'), ('GROMACS water, GPU steps', 'gromacs', 'water-gpu'),
-             ('AutoDock-GPU, 20 ligands', 'autodock', 'screen'), ('WaComM++, 10 000 per hour', 'wacomm', '10000')]
+             ('AutoDock-GPU, 20 ligands', 'autodock', 'screen'), ('WaComM++, 10 000 per hour', 'wacomm', '10000'),
+             ('hashcat, MD5', 'hashcat', 'md5')]
 
     def time(experiment, case, path):
         return sum(v for (e, c, p), v in times.items() if (e, p) == (experiment, path) and case in (None, c))
     grouped('applications.svg', 'Time of whole applications on a remote Tesla V100, native = 1', [n for n, _, _ in cases],
             [('InfiniBand, RDMA', AQUA), ('InfiniBand, TCP', YELLOW)],
             [[time(e, c, p) / time(e, c, 'native') for p in ('fdr', 'ipoib')] for _, e, c in cases],
-            'multiple of the native time', [0, 0.25, 0.5, 0.75, 1, 1.25], '%.2f', left=230)
+            'multiple of the native time', [0, 0.5, 1, 1.5, 2], '%.2f', left=230)
 
 
 def bandwidth(rows):

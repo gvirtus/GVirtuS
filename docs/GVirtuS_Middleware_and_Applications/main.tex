@@ -115,7 +115,7 @@ directives, and for PyTorch~\citep{pytorch}, TensorFlow~\citep{tensorflow} and O
 
 \subsection{With GVirtuS, which performance should I expect for my application?}
 The GPU is farther away, so copies between host and GPU take longer, and so does each wait for an answer; kernels run at full speed. The
-loss depends on how much a program copies, and on how often it waits. We measured seven applications, natively and with the GPU
+loss depends on how much a program copies, and on how often it waits. We measured eight applications, natively and with the GPU
 in another node: over 56\,Gb/s InfiniBand with RDMA, over the same adapters with TCP/IP (IPoIB), and over gigabit Ethernet
 (\GbE). \textbf{In all \remoteruns{} runs through GVirtuS, \olderruns{} of them with earlier versions of it, the results were those of the native execution}: equal to the last digit, or, where native runs
 already differ from each other (GROMACS, and two cases of AutoDock-GPU), within limits taken from the native runs.
@@ -123,23 +123,24 @@ already differ from each other (GROMACS, and two cases of AutoDock-GPU), within 
 \begin{figure}[h!]
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=0.66\textwidth,height=96mm,scale only axis,xbar=0pt,bar width=3.1pt,ytick=data,
+\begin{axis}[width=0.66\textwidth,height=112mm,scale only axis,xbar=0pt,bar width=3.1pt,ytick=data,
   yticklabels from table={\applications}{label},ymajorgrids=false,xmajorgrids,xlabel={Overhead of GVirtuS on the time of the whole process (\%)},
-  enlarge y limits=0.035,xmin=-10,xmax=50,legend columns=2,legend style={at={(0.5,1.01)},anchor=south},reverse legend]
+  enlarge y limits=0.03,xmin=-10,xmax=95,legend columns=2,legend style={at={(0.5,1.01)},anchor=south},reverse legend]
 \addplot[fill=ipoib,draw=none] table[y=i,x=ipoib]{\applications};
 \addplot[fill=fdr,draw=none] table[y=i,x=fdr]{\applications};
 \legend{GVirtuS IPoIB,GVirtuS RDMA}
-\draw[gray] (axis cs:0,-1)--(axis cs:0,17);
+\draw[gray] (axis cs:0,-1)--(axis cs:0,20);
 \end{axis}
 \end{tikzpicture}
-\caption{The \applicationcases{} cases of the seven applications on InfiniBand. Medians of 3 to 5 runs. The seconds, and \GbE, are in the
+\caption{The \applicationcases{} cases of the eight applications on InfiniBand. Medians of 3 to 5 runs. The seconds, and \GbE, are in the
 \hyperref[tab:applications]{table of page~\pageref*{tab:applications}}. \emph{Overheads below zero are not a faster GPU}: see
 \hyperref[sec:method]{how we measured}.}\label{fig:overview}
 \end{figure}
 
 On InfiniBand, programs that mostly compute lose 0 to 3\%; those that move data at each step lose more, and the worst case is GROMACS with
 the atoms moved by the processor. \textbf{Gigabit Ethernet is for programs that send little and compute much}, such as MCX and the dockings of
-AutoDock-GPU. The next pages look at each kind.
+AutoDock-GPU. hashcat sends little and computes much, yet it loses about the same, \hashcatcryptfdr{} to \hashcatmdfdr\%, on every network,
+Ethernet included: it waits for a result after each short kernel, and those waits, not the data, are what a remote GPU adds. The next pages look at each kind.
 
 \newpage
 \subsubsection*{Long kernels, one large copy: CUDASW++}
@@ -264,7 +265,7 @@ have changed, and forgets them at each call that could change them.
 \end{minipage}
 
 \newpage
-\subsection{Four more applications, and OpenACC}
+\subsection{Five more applications, and OpenACC}
 \textbf{GROMACS}~\citep{gromacs,gromacsgpu}, molecular dynamics: \texttt{adh}, an enzyme in water with 134\,000 atoms, and \texttt{water}, with 1\,536\,000. The atoms
 are moved on the GPU (\texttt{-gpu}), or by 8 threads of the processor (\texttt{-cpu}), and then positions and forces cross the
 network at each step. With RDMA the first way loses \gromacsadhgpufdr{} and \gromacswatergpufdr\%, the second \gromacsadhcpufdr{} and
@@ -282,6 +283,13 @@ built so that each run gives the same result, and all gave it.
 kernels. On InfiniBand those copies are faster through GVirtuS than natively, with 10\,000 particles 0.71\,s with RDMA against 1.26: the program copies from ordinary memory with one
 thread, GVirtuS uses several connections, and packs. What each is worth was not measured. The whole process does not show it: most of its time the processor reads and writes files, and runs of
 the same case differ by up to 2.7\,s. \emph{Its overheads on InfiniBand, above and below zero, are within that.}
+
+\textbf{hashcat}~\citep{hashcat}, password recovery: it recovers five passwords each of MD5, SHA-256 and sha512crypt by brute force over a fixed
+keyspace. It dlopens the driver, NVRTC and NVML at run time and compiles its kernels with NVRTC; through GVirtuS they are compiled on the client,
+for the remote GPU. It is the one program that costs the same on every network: \hashcatmdfdr, \hashcatmdipoib{} and \hashcatmdeth\% for MD5 with
+RDMA, IPoIB and \GbE. It launches a short kernel and then reads a small buffer back and waits, thousands of times; the launches leave without waiting,
+but each read is a round trip, and hashcat tunes every kernel to about the same short time, so each wait leaves the GPU idle for about as long as it
+just worked. The five passwords it recovered were the native ones on every path.
 
 \begin{table}[h!]
 \centering\small
@@ -476,7 +484,7 @@ of its network adapter.
 \subsection{What is GVirtuS?}
 A middleware that lets CUDA programs use GPUs of other computers, or of the host of a container or virtual machine, without
 changes. It was born in 2009 at the University of Naples ``Parthenope'', and is free software under the Apache License 2.0. Its papers describe the first design~\citep{gvirtus2010}, the use
-from ARM computers~\citep{gvirtusarm,gvirtusrapid}, an earlier design of managed memory~\citep{gvirtusuvm}, and inference on devices without a GPU~\citep{gvirtusedge}.
+from ARM computers~\citep{gvirtusarm,gvirtusrapid}, an earlier design of managed memory~\citep{gvirtusuvm}, a communicator with RDMA~\citep{gvirtusrdma}, and inference on devices without a GPU~\citep{gvirtusedge}.
 
 \subsection{Are there any limitations?}
 \begin{itemize}

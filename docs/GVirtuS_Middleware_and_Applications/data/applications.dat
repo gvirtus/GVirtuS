@@ -1,18 +1,21 @@
 i;label;fdr;ipoib
-16;{CUDASW++, 20 queries};-6.520;-5.343
-15;{GPU-BLAST, 15 queries};-3.654;-4.340
-14;{LAMMPS \texttt{in.eam}};6.178;10.892
-13;{LAMMPS \texttt{in.lj}};8.960;10.805
-12;{MCX \texttt{cube60}};2.704;0.849
-11;{MCX \texttt{skinvessel}};0.171;0.205
-10;{MCX \texttt{spherebox}};1.922;1.344
-9;{GROMACS \texttt{adh-gpu}};6.818;15.675
-8;{GROMACS \texttt{adh-cpu}};16.369;45.349
-7;{GROMACS \texttt{water-gpu}};4.402;5.171
-6;{GROMACS \texttt{water-cpu}};17.566;17.705
-5;{AutoDock-GPU \texttt{1stp-exact}};1.183;0.404
-4;{AutoDock-GPU \texttt{3ce3-exact}};-0.034;-0.174
-3;{AutoDock-GPU \texttt{3ce3-long}};1.232;1.367
-2;{AutoDock-GPU \texttt{screen}};3.111;3.327
-1;{WaComM++, 10\,000 particles};1.903;1.073
-0;{WaComM++, 1\,000\,000 particles};11.091;-7.572
+19;{CUDASW++, 20 queries};-6.520;-5.343
+18;{GPU-BLAST, 15 queries};-3.654;-4.340
+17;{LAMMPS \texttt{in.eam}};6.178;10.892
+16;{LAMMPS \texttt{in.lj}};8.960;10.805
+15;{MCX \texttt{cube60}};2.704;0.849
+14;{MCX \texttt{skinvessel}};0.171;0.205
+13;{MCX \texttt{spherebox}};1.922;1.344
+12;{GROMACS \texttt{adh-gpu}};6.818;15.675
+11;{GROMACS \texttt{adh-cpu}};16.369;45.349
+10;{GROMACS \texttt{water-gpu}};4.402;5.171
+9;{GROMACS \texttt{water-cpu}};17.566;17.705
+8;{AutoDock-GPU \texttt{1stp-exact}};1.183;0.404
+7;{AutoDock-GPU \texttt{3ce3-exact}};-0.034;-0.174
+6;{AutoDock-GPU \texttt{3ce3-long}};1.232;1.367
+5;{AutoDock-GPU \texttt{screen}};3.111;3.327
+4;{WaComM++, 10\,000 particles};1.903;1.073
+3;{WaComM++, 1\,000\,000 particles};11.091;-7.572
+2;{hashcat \texttt{md5}};91.471;91.682
+1;{hashcat \texttt{sha256}};87.994;87.954
+0;{hashcat \texttt{sha512crypt}};84.320;84.378

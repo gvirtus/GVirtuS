@@ -1,7 +1,7 @@
-# Seven applications, natively and with a remote GPU
+# Eight applications, natively and with a remote GPU
 
 CUDASW++ (search of protein sequences), LAMMPS and GROMACS (molecular dynamics), GPU-BLAST, MCX (light in tissues), AutoDock-GPU
-(molecules that bind to proteins) and WaComM++ (pollutants in the sea) run unmodified with the GPU in their own
+(molecules that bind to proteins), WaComM++ (pollutants in the sea) and hashcat (password recovery) run unmodified with the GPU in their own
 computer, and then with the GPU in another: over InfiniBand with RDMA, over InfiniBand with TCP/IP, and over gigabit
 Ethernet. The scripts measure time, energy and sharing of a GPU, and check that each result is the native one: to the
 last digit, except for GROMACS and two cases of AutoDock-GPU, whose native runs already differ from each other.
@@ -15,11 +15,12 @@ last digit, except for GROMACS and two cases of AutoDock-GPU, whose native runs 
 | [GROMACS](https://www.gromacs.org) 2026.4 | a protein in water and a box of water, of its benchmarks, each with the steps on the GPU and on the processor: [below](#gromacs) | about 20 calls at each step of 1 ms, and copies of 1.6 MB |
 | [AutoDock-GPU](https://github.com/ccsb-scripps/AutoDock-GPU) | dockings of two ligands, and a list of 20 in one process: [below](#autodock-gpu) | short kernels, managed memory read by the processor at each generation |
 | [WaComM++](https://github.com/WaComM/wacommplusplus) | six hours of particles from a river into the sea: [below](#wacomm) | 5 GB of sea copied to the GPU for some milliseconds of kernels |
+| [hashcat](https://github.com/hashcat/hashcat) 8.1.0 | recovery of five passwords each of MD5, SHA-256 and sha512crypt, by brute force: [below](#hashcat) | thousands of short kernels, each followed by a synchronous read of the result: latency, on any network |
 
 ## Run
 
 ```bash
-R=$HOME/gvirtus-eval CUDA=/usr/local/cuda bash scripts/setup.sh fetch    # then cudasw, lammps, blast, env_nr, mcx, gromacs, autodock, sarno, wacomm
+R=$HOME/gvirtus-eval CUDA=/usr/local/cuda bash scripts/setup.sh fetch    # then cudasw, lammps, blast, env_nr, mcx, gromacs, autodock, sarno, wacomm, hashcat
 ```
 
 `setup.sh` and `evaluate.sh` print what each step needs when they run without arguments. The second runs on a computer
@@ -202,6 +203,45 @@ first time 1.7); then the particles are moved. Medians of five rounds, in second
 GPUNODE=gpu1 GPU=0 CLIENT=cpu1 IB=10.0.1.1 ETH=10.0.0.1 bash evaluate.sh wacomm 5
 ```
 
+## hashcat
+
+It recovers passwords from their hashes by trying candidates on the GPU. Here five passwords of each of three kinds are
+found by brute force over a fixed set of candidates whose last member is one of them, so the whole set is always
+searched. hashcat loads the driver, NVRTC and NVML at run time, and compiles its kernels with NVRTC: through GVirtuS they
+are compiled on the client, for the remote GPU. Medians of five rounds, in seconds:
+
+| Hashes | Candidates | Native | InfiniBand, RDMA | InfiniBand, TCP/IP | Gigabit Ethernet |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MD5 | 2.1·10^12 | 44.9 | 86.1 (+91.5%) | 86.2 (+91.7%) | 86.3 (+91.9%) |
+| SHA-256 | 2.1·10^11 | 21.9 | 41.1 (+88.0%) | 41.1 (+88.0%) | 41.1 (+88.2%) |
+| sha512crypt, 5000 rounds | 1.2·10^7 | 26.0 | 47.9 (+84.3%) | 47.9 (+84.4%) | 48.1 (+85.2%) |
+
+* **It is slower with a remote GPU by the same amount on every network.** RDMA, TCP/IP over InfiniBand and gigabit
+  Ethernet are within 1% of each other. Unlike every other application here, Ethernet costs no more than InfiniBand: the
+  time is not in the network.
+* **Why.** hashcat launches a kernel, then reads a small buffer back to see what it found and waits, thousands of times.
+  The launches are sent without waiting, but each read must wait for its answer. hashcat tunes every kernel to about the
+  same short time, whatever the hash, so each wait leaves the GPU idle for about as long as it just worked. The wait is
+  the fixed cost of a round trip through the client and the server, which the faster network does not shorten. Nothing in
+  GVirtuS had to change: the launches are already sent without waiting, and a program that synchronized less would pay less.
+* **The results are compared byte by byte**: the five recovered passwords of each kind, which depend only on the hashes.
+  Every run, on every path, recovered the same five.
+* **The candidates run on the GPU; little crosses the network**, only the mask and the recovered passwords. This is why
+  bandwidth does not matter and latency does.
+* **The kernels are compiled on the client.** NVRTC needs no GPU: it turns hashcat's CUDA into PTX for the remote GPU's
+  compute capability, which the driver then loads on the server. The client needs `libnvrtc`, from the toolkit, beside
+  the client libraries.
+* **The hashes are of five known passwords of each kind**, made by `setup.sh` with a fixed salt, so the files are the
+  same every time. They are test values, not anyone's secret.
+* **Forced to the CUDA backend** (`--backend-ignore-opencl`), so the client and the remote GPU run the same kernels;
+  GVirtuS has no OpenCL. The self-test that hashcat runs at startup, which checks each kernel against known vectors,
+  passed on every path.
+* Not tried: hashes with a salt of their own for each entry (bcrypt), several GPUs, and the rule and dictionary attacks.
+
+```bash
+GPUNODE=gpu1 GPU=0 CLIENT=cpu1 IB=10.0.1.1 ETH=10.0.0.1 bash evaluate.sh hashcat 5
+```
+
 ## How to read them
 
 * **Time is that of the whole process, and some overheads are below zero.** Natively the driver pins the host memory that a
@@ -222,6 +262,6 @@ GPUNODE=gpu1 GPU=0 CLIENT=cpu1 IB=10.0.1.1 ETH=10.0.0.1 bash evaluate.sh wacomm 
 * **The version measured** had the copies of this one. Three corrections came later, or between two programs: see
   [Evaluation](../../docs/evaluation.md). They concern the client library, the release of a GPU and the end of a session.
   AutoDock-GPU and WaComM++ were measured with commit bf926ea. One round on InfiniBand, and for AutoDock-GPU on Ethernet, was then repeated with commit 79e1d22: the
-  results are the native ones.
+  results are the native ones. hashcat was measured with commit fd67a5e, which has the same client and server as 79e1d22.
 * `before` is GVirtuS without [packing](../../docs/data-flow.md#packing), commit 05dcc3a; for MCX, commit 21815d5; for GROMACS, commit 9528eb1.
 * `shared` counts in `case` the runs of `in.lj` that were on the GPU together; its time is that of the last one.
