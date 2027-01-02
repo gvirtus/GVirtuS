@@ -3,6 +3,7 @@
 #include "TcpCommunicator.h"
 
 #include <gvirtus/backend/Streaming.h>
+#include <gvirtus/backend/Transfer.h>
 #include <gvirtus/common/Session.h>
 #include <gvirtus/common/Wire.h>
 #include <gvirtus/communicators/Buffer.h>
@@ -18,6 +19,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <thread>
 
@@ -34,6 +36,7 @@ namespace {
 std::atomic<int> failures{0};
 std::uint16_t port = 0;
 int server_log = -1;  // a file in memory
+pid_t server = -1;
 void check(bool condition, const char *what) {
     printf("%s  %s\n", condition ? "ok    " : "FAILED", what);
     fflush(stdout);
@@ -48,11 +51,16 @@ int bad_access(gvirtus::backend::Streaming &) {
     return 0;
 }
 int bad_exception(gvirtus::backend::Streaming &) { throw "nobody catches this"; }
+int lane(gvirtus::backend::Streaming &s) {
+    gvirtus::backend::Transfer::Serve(s.connection);
+    return 0;
+}
 
 [[noreturn]] void serve(TcpCommunicator &listener) {
     signal(SIGCHLD, SIG_IGN);
     gvirtus::backend::Streaming::Routines()["badAccess"] = bad_access;
     gvirtus::backend::Streaming::Routines()["badException"] = bad_exception;
+    gvirtus::backend::Streaming::Routines()[common::kLaneRoutine] = lane;
     for (;;) {
         auto *client = const_cast<Communicator *>(listener.Accept());
         if (fork() == 0) {
@@ -103,6 +111,13 @@ class Client {
     }
     ~Client() { close(mFd); }
     bool Send(const std::string &text) { return send(mFd, text.data(), text.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(text.size()); }
+    /** Sends until the buffers of both sides have been full for a while. */
+    void Fill() {
+        const std::string text(65536, 'x');
+        for (auto moved = Clock::now(); since(moved) < 1;)
+            if (send(mFd, text.data(), text.size(), MSG_NOSIGNAL | MSG_DONTWAIT) > 0) moved = Clock::now();
+            else sleep_ms(10);
+    }
     bool Receive(void *data, size_t size, int seconds = 5) {
         const timeval limit{seconds, 0};
         setsockopt(mFd, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
@@ -125,6 +140,35 @@ class Client {
  private:
     int mFd;
 };
+
+/** Without a connection to it, which would change what is observed. */
+bool exists(const std::string &id) {
+    std::ifstream list("/proc/net/unix");
+    std::string line;
+    while (std::getline(list, line))
+        if (line.find("@gvirtus/" + std::to_string(server) + "/" + id) != std::string::npos) return true;
+    return false;
+}
+
+/**
+ * The client dies when the lanes have sent a part of a copy, and the request has not left. The end of a connection is
+ * behind the content that nobody reads, so the server cannot see it.
+ */
+void abandoned_lanes() {
+    auto a = std::make_unique<Client>("ae01"), b = std::make_unique<Client>("ae01");
+    b->Send(request(common::kLaneRoutine, ""));
+    const auto part = common::LaneHeader::Make(common::LaneHeader::Part, 1, 0, std::uint64_t{1} << 30);
+    b->Send(std::string(reinterpret_cast<const char *>(&part), sizeof(part)));
+    b->Fill();
+    sleep_ms(8000);
+    check(exists("ae01"), "a lane waits for its request as long as the client is there");
+    b.reset();
+    a.reset();
+    const auto start = Clock::now();
+    while (exists("ae01") && since(start) < 15) sleep_ms(100);
+    printf("        %.1f s\n", since(start));
+    check(!exists("ae01"), "a session ends when only lanes are left, and wait for a request");
+}
 
 void joining() {
     {
@@ -254,17 +298,18 @@ int main() {
     getsockname(listener.NativeHandle(), reinterpret_cast<sockaddr *>(&address), &size);
     port = ntohs(address.sin_port);
     server_log = memfd_create("server-log", MFD_CLOEXEC);
-    const pid_t server = fork();
+    server = fork();
     if (server == 0) {
         dup2(server_log, STDERR_FILENO);
         serve(listener);
     }
     listener.StopListening();
-    std::thread other(slow);
+    std::thread other(slow), lanes(abandoned_lanes);
     for (const auto test : {joining, order, lost_connection, lost_request, orderly_end, malformed,
                             silent_on_the_session_socket, crash})
         test();
     other.join();
+    lanes.join();
     kill(server, SIGKILL);
     return failures == 0 ? 0 : 1;
 }

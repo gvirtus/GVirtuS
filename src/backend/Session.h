@@ -52,7 +52,7 @@ class Session {
   bool Join(communicators::Communicator &client, const std::string &id, std::uint16_t &port);
   void AcceptDescriptors(int socket);
 
-  /** Ends the process when the client has gone but a request does not return. */
+  /** Ends the process when the client has gone but a request does not return, or a lane waits for one. */
   void Watch();
 
   void WaitFor(std::uint64_t order);
@@ -72,6 +72,7 @@ class Session {
   std::mutex mMutex;
   std::condition_variable mIdle;
   int mActive = 0;
+  int mLanes = 0;  // among the active connections
   std::list<std::weak_ptr<communicators::Communicator>> mConnections;
   std::list<std::weak_ptr<communicators::Communicator>> mStrangers;  // not yet authenticated, the oldest first
   std::condition_variable mRoom;

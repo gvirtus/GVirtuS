@@ -159,7 +159,10 @@ def killed_server(b):
         b.server.kill()
         b.server.wait()
         for pid in left:
-            os.kill(pid, signal.SIGKILL)
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass  # it ended by itself when it lost the server or the client
         results = [b.finish(p, 30) for p in programs]
         b.check('server killed: 4 programs get an error', all(r[0] == 2 for r in results),
                 ' / '.join(r[1] for r in results if r[0] != 2) or results[0][1])

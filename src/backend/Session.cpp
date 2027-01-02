@@ -2,6 +2,7 @@
 
 #include <gvirtus/backend/Descriptor.h>
 #include <gvirtus/backend/Streaming.h>
+#include <gvirtus/backend/Transfer.h>
 #include <gvirtus/common/ClientFunctions.h>
 #include <gvirtus/common/Session.h>
 #include <gvirtus/common/Wire.h>
@@ -29,6 +30,7 @@ using gvirtus::backend::same_user;
 using gvirtus::backend::send_descriptor;
 using gvirtus::backend::Session;
 using gvirtus::backend::Streaming;
+using gvirtus::backend::Transfer;
 using gvirtus::common::ReplyHeader;
 using gvirtus::common::RequestHeader;
 using gvirtus::communicators::Buffer;
@@ -259,6 +261,9 @@ void Session::Watch() {
         bool alive = mConnections.empty();  // between two connections, or ending
         for (const auto &connection : mConnections)
             if (const auto client = connection.lock(); client != nullptr && !client->PeerClosed()) alive = true;
+        // The end of a connection comes after the content that was sent before. A lane does not read it while it waits
+        // for the request of a copy, and that can only come from a connection that is not a lane.
+        if (mActive > 0 && mActive == mLanes && Transfer::Waiting() > 0) alive = false;
         gone = alive ? 0 : gone + 1;
     }
     LOG4CPLUS_WARN(mLogger, "[Process " << getpid() << "] The client has gone during a request: session closed");
@@ -416,7 +421,7 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
     int deferred = 0;
     auto input = std::make_shared<Buffer>();
     const std::shared_ptr<Communicator> connection = client;  // the watched one, also below a secure one
-    bool welcome = false, failed = true;
+    bool welcome = false, failed = true, lane = false;
     try {
         if (!Welcome(client, stage)) return;
         welcome = true;
@@ -440,6 +445,11 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
 
             snprintf(current_routine, sizeof(current_routine), "%s", routine.c_str());
             common::client_functions::Answering() = (header.flags & RequestHeader::kAnswering) != 0;
+            if (routine == common::kLaneRoutine && !lane) {
+                lane = true;
+                std::lock_guard<std::mutex> lock(mMutex);
+                mLanes++;
+            }
             if (stream != streaming.end()) {
                 bool replied = false;
                 Streaming call{*client, header.payload, mGeneration.load(), [&](std::uint64_t size) {
@@ -517,6 +527,7 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
     if (!welcome) return;
     std::lock_guard<std::mutex> lock(mMutex);
     mActive--;
+    if (lane) mLanes--;
     mIdle.notify_all();
 }
 

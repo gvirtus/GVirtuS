@@ -515,7 +515,7 @@ says so (`Inheritable`), and provides `SessionListener`.
 | wait of the client for the connection (TCP), and for the session reply | 20 s, 60 s |
 | connections of a session not yet authenticated | 64: see [Security](security.md#before-authentication) |
 | clients that have not yet a session | 128 |
-| client gone during a request | the session ends after 5 s |
+| client gone during a request, or only lanes left and one that waits for a request | the session ends after 5 s |
 | peer that cannot be reached | see [Data flow](data-flow.md#when-something-fails) |
 
 Requests for large copies are not subject to the limit of the payload, since they are never kept in memory.
