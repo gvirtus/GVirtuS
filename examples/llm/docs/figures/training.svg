@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 412" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Training, tokens per second, one Tesla V100 (higher is better)</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Training, tokens per second, one Tesla V100 (higher is better)</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Tokens per second</text>
+<path d="M230 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="230" y="392" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M377.5 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="377.5" y="392" font-size="11" fill="#666666" text-anchor="middle">2000</text>
+<path d="M525 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="525" y="392" font-size="11" fill="#666666" text-anchor="middle">4000</text>
+<path d="M672.5 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="672.5" y="392" font-size="11" fill="#666666" text-anchor="middle">6000</text>
+<path d="M820 64 V376" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="392" font-size="11" fill="#666666" text-anchor="middle">8000</text>
+<text x="820" y="408" font-size="11" fill="#666666" text-anchor="end">tokens/s</text>
+<text x="220" y="87" font-size="12" fill="#191919" text-anchor="end">Native</text>
+<path d="M230 74 h550.21 q4 0 4 4 v8 q0 4 -4 4 h-550.21 z" fill="#257de0"/>
+<text x="790.21" y="86" font-size="11" fill="#191919" text-anchor="start">7515</text>
+<text x="220" y="125" font-size="12" fill="#191919" text-anchor="end">Same node, TCP</text>
+<path d="M230 112 h548.906 q4 0 4 4 v8 q0 4 -4 4 h-548.906 z" fill="#257de0"/>
+<text x="788.906" y="124" font-size="11" fill="#191919" text-anchor="start">7497</text>
+<text x="220" y="163" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA</text>
+<path d="M230 150 h549.793 q4 0 4 4 v8 q0 4 -4 4 h-549.793 z" fill="#257de0"/>
+<text x="789.793" y="162" font-size="11" fill="#191919" text-anchor="start">7509</text>
+<text x="220" y="201" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA, before</text>
+<path d="M230 188 h549.275 q4 0 4 4 v8 q0 4 -4 4 h-549.275 z" fill="#257de0"/>
+<text x="789.275" y="200" font-size="11" fill="#191919" text-anchor="start">7502</text>
+<text x="220" y="239" font-size="12" fill="#191919" text-anchor="end">InfiniBand, UCX</text>
+<path d="M230 226 h549.843 q4 0 4 4 v8 q0 4 -4 4 h-549.843 z" fill="#257de0"/>
+<text x="789.843" y="238" font-size="11" fill="#191919" text-anchor="start">7510</text>
+<text x="220" y="277" font-size="12" fill="#191919" text-anchor="end">InfiniBand, TCP</text>
+<path d="M230 264 h549.005 q4 0 4 4 v8 q0 4 -4 4 h-549.005 z" fill="#257de0"/>
+<text x="789.005" y="276" font-size="11" fill="#191919" text-anchor="start">7498</text>
+<text x="220" y="315" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA, encrypted</text>
+<path d="M230 302 h549.656 q4 0 4 4 v8 q0 4 -4 4 h-549.656 z" fill="#257de0"/>
+<text x="789.656" y="314" font-size="11" fill="#191919" text-anchor="start">7507</text>
+<text x="220" y="353" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet</text>
+<path d="M230 340 h549.306 q4 0 4 4 v8 q0 4 -4 4 h-549.306 z" fill="#257de0"/>
+<text x="789.306" y="352" font-size="11" fill="#191919" text-anchor="start">7502</text></svg>

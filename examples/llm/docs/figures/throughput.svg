@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Generation with CUDA graphs, tokens per second (higher is better)</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Generation with CUDA graphs, tokens per second (higher is better)</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Batch 1</text>
+<rect x="107.9" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="128.9" y="48" font-size="12" fill="#191919" text-anchor="start">Batch 8</text>
+<rect x="196.8" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="217.8" y="48" font-size="12" fill="#191919" text-anchor="start">Batch 32</text>
+<path d="M230 64 V664" stroke="#e6e6e6" stroke-width="1"/>
+<text x="230" y="680" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M377.5 64 V664" stroke="#e6e6e6" stroke-width="1"/>
+<text x="377.5" y="680" font-size="11" fill="#666666" text-anchor="middle">1000</text>
+<path d="M525 64 V664" stroke="#e6e6e6" stroke-width="1"/>
+<text x="525" y="680" font-size="11" fill="#666666" text-anchor="middle">2000</text>
+<path d="M672.5 64 V664" stroke="#e6e6e6" stroke-width="1"/>
+<text x="672.5" y="680" font-size="11" fill="#666666" text-anchor="middle">3000</text>
+<path d="M820 64 V664" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="680" font-size="11" fill="#666666" text-anchor="middle">4000</text>
+<text x="820" y="696" font-size="11" fill="#666666" text-anchor="end">tokens/s</text>
+<text x="220" y="105" font-size="12" fill="#191919" text-anchor="end">Native</text>
+<path d="M230 74 h15.6013 q4 0 4 4 v8 q0 4 -4 4 h-15.6013 z" fill="#00b894"/>
+<text x="255.601" y="86" font-size="11" fill="#191919" text-anchor="start">133</text>
+<path d="M230 92 h129.702 q4 0 4 4 v8 q0 4 -4 4 h-129.702 z" fill="#257de0"/>
+<text x="369.702" y="104" font-size="11" fill="#191919" text-anchor="start">906</text>
+<path d="M230 110 h460.221 q4 0 4 4 v8 q0 4 -4 4 h-460.221 z" fill="#f47230"/>
+<text x="700.221" y="122" font-size="11" fill="#191919" text-anchor="start">3147</text>
+<text x="220" y="179" font-size="12" fill="#191919" text-anchor="end">Same node, TCP</text>
+<path d="M230 148 h15.2808 q4 0 4 4 v8 q0 4 -4 4 h-15.2808 z" fill="#00b894"/>
+<text x="255.281" y="160" font-size="11" fill="#191919" text-anchor="start">131</text>
+<path d="M230 166 h127.266 q4 0 4 4 v8 q0 4 -4 4 h-127.266 z" fill="#257de0"/>
+<text x="367.266" y="178" font-size="11" fill="#191919" text-anchor="start">890</text>
+<path d="M230 184 h454.055 q4 0 4 4 v8 q0 4 -4 4 h-454.055 z" fill="#f47230"/>
+<text x="694.055" y="196" font-size="11" fill="#191919" text-anchor="start">3105</text>
+<text x="220" y="253" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA</text>
+<path d="M230 222 h15.2193 q4 0 4 4 v8 q0 4 -4 4 h-15.2193 z" fill="#00b894"/>
+<text x="255.219" y="234" font-size="11" fill="#191919" text-anchor="start">130</text>
+<path d="M230 240 h126.593 q4 0 4 4 v8 q0 4 -4 4 h-126.593 z" fill="#257de0"/>
+<text x="366.593" y="252" font-size="11" fill="#191919" text-anchor="start">885</text>
+<path d="M230 258 h450.81 q4 0 4 4 v8 q0 4 -4 4 h-450.81 z" fill="#f47230"/>
+<text x="690.81" y="270" font-size="11" fill="#191919" text-anchor="start">3083</text>
+<text x="220" y="327" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA, before</text>
+<path d="M230 296 h15.0479 q4 0 4 4 v8 q0 4 -4 4 h-15.0479 z" fill="#00b894"/>
+<text x="255.048" y="308" font-size="11" fill="#191919" text-anchor="start">129</text>
+<path d="M230 314 h126.239 q4 0 4 4 v8 q0 4 -4 4 h-126.239 z" fill="#257de0"/>
+<text x="366.239" y="326" font-size="11" fill="#191919" text-anchor="start">883</text>
+<path d="M230 332 h450.421 q4 0 4 4 v8 q0 4 -4 4 h-450.421 z" fill="#f47230"/>
+<text x="690.421" y="344" font-size="11" fill="#191919" text-anchor="start">3081</text>
+<text x="220" y="401" font-size="12" fill="#191919" text-anchor="end">InfiniBand, UCX</text>
+<path d="M230 370 h15.212 q4 0 4 4 v8 q0 4 -4 4 h-15.212 z" fill="#00b894"/>
+<text x="255.212" y="382" font-size="11" fill="#191919" text-anchor="start">130</text>
+<path d="M230 388 h126.481 q4 0 4 4 v8 q0 4 -4 4 h-126.481 z" fill="#257de0"/>
+<text x="366.481" y="400" font-size="11" fill="#191919" text-anchor="start">885</text>
+<path d="M230 406 h451.66 q4 0 4 4 v8 q0 4 -4 4 h-451.66 z" fill="#f47230"/>
+<text x="691.66" y="418" font-size="11" fill="#191919" text-anchor="start">3089</text>
+<text x="220" y="475" font-size="12" fill="#191919" text-anchor="end">InfiniBand, TCP</text>
+<path d="M230 444 h14.5949 q4 0 4 4 v8 q0 4 -4 4 h-14.5949 z" fill="#00b894"/>
+<text x="254.595" y="456" font-size="11" fill="#191919" text-anchor="start">126</text>
+<path d="M230 462 h124.612 q4 0 4 4 v8 q0 4 -4 4 h-124.612 z" fill="#257de0"/>
+<text x="364.612" y="474" font-size="11" fill="#191919" text-anchor="start">872</text>
+<path d="M230 480 h442.603 q4 0 4 4 v8 q0 4 -4 4 h-442.603 z" fill="#f47230"/>
+<text x="682.603" y="492" font-size="11" fill="#191919" text-anchor="start">3028</text>
+<text x="220" y="549" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA, encrypted</text>
+<path d="M230 518 h15.0838 q4 0 4 4 v8 q0 4 -4 4 h-15.0838 z" fill="#00b894"/>
+<text x="255.084" y="530" font-size="11" fill="#191919" text-anchor="start">129</text>
+<path d="M230 536 h125.689 q4 0 4 4 v8 q0 4 -4 4 h-125.689 z" fill="#257de0"/>
+<text x="365.689" y="548" font-size="11" fill="#191919" text-anchor="start">879</text>
+<path d="M230 554 h448.509 q4 0 4 4 v8 q0 4 -4 4 h-448.509 z" fill="#f47230"/>
+<text x="688.509" y="566" font-size="11" fill="#191919" text-anchor="start">3068</text>
+<text x="220" y="623" font-size="12" fill="#191919" text-anchor="end">Gigabit Ethernet</text>
+<path d="M230 592 h14.5618 q4 0 4 4 v8 q0 4 -4 4 h-14.5618 z" fill="#00b894"/>
+<text x="254.562" y="604" font-size="11" fill="#191919" text-anchor="start">126</text>
+<path d="M230 610 h122.985 q4 0 4 4 v8 q0 4 -4 4 h-122.985 z" fill="#257de0"/>
+<text x="362.985" y="622" font-size="11" fill="#191919" text-anchor="start">861</text>
+<path d="M230 628 h440.51 q4 0 4 4 v8 q0 4 -4 4 h-440.51 z" fill="#f47230"/>
+<text x="680.51" y="640" font-size="11" fill="#191919" text-anchor="start">3014</text></svg>

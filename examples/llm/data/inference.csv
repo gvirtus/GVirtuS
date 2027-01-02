@@ -1,0 +1,49 @@
+path,name,batch,mode,runs,first_token_ms,token_ms,token_min_ms,token_max_ms,tokens_per_s,decode_tokens_per_s,same_tokens_as_native
+native,Native,1,eager,3,17.3605,15.9929,15.9786,16.4058,62.5822,62.6014,yes
+native,Native,1,graph,3,22.4698,7.44213,7.425,7.46626,132.89,133.934,yes
+native,Native,8,eager,3,46.7925,16.7585,16.7185,19.1794,474.669,477.998,yes
+native,Native,8,graph,3,47.0129,8.67456,8.67208,8.70532,906.454,922.101,yes
+native,Native,32,eager,3,161.909,16.8251,16.75,19.3521,1842.49,1904.65,yes
+native,Native,32,graph,3,162.283,9.56446,9.56002,9.56547,3147.26,3343.42,yes
+local,"Same node, TCP",1,eager,3,23.8011,22.0953,21.9477,22.2327,44.9742,45.0047,yes
+local,"Same node, TCP",1,graph,3,24.1475,7.58624,7.58106,7.58636,130.717,131.835,yes
+local,"Same node, TCP",8,eager,3,47.111,23.3228,22.8036,24.7979,337.099,338.406,yes
+local,"Same node, TCP",8,graph,3,47.4739,8.83941,8.83123,8.84349,889.94,905.152,yes
+local,"Same node, TCP",32,eager,3,162.097,22.8298,22.585,24.84,1348.4,1379.94,yes
+local,"Same node, TCP",32,graph,3,162.229,9.70152,9.70149,9.70643,3105.46,3296.09,yes
+ib,"InfiniBand, RDMA",1,eager,3,16.7594,15.1531,11.8341,15.59,65.7115,65.7496,yes
+ib,"InfiniBand, RDMA",1,graph,3,14.3906,7.65096,7.64417,7.65228,130.3,130.748,yes
+ib,"InfiniBand, RDMA",8,eager,3,46.9538,12.2014,12.1342,15.9505,645.287,652.409,yes
+ib,"InfiniBand, RDMA",8,graph,3,46.9251,8.88165,8.87278,8.89565,885.376,900.187,yes
+ib,"InfiniBand, RDMA",32,eager,3,162.089,12.3965,12.3375,16.1604,2454.02,2569.46,yes
+ib,"InfiniBand, RDMA",32,graph,3,162.233,9.777,9.76481,9.79146,3083.46,3271.16,yes
+ib-base,"InfiniBand, RDMA, before",1,eager,3,34.0478,32.3598,32.065,36.1701,30.8755,30.8817,yes
+ib-base,"InfiniBand, RDMA, before",1,graph,3,34.0919,7.63717,7.62371,7.69484,129.138,130.86,yes
+ib-base,"InfiniBand, RDMA, before",8,eager,3,48.8251,32.7484,32.5184,37.1249,243.743,244.21,yes
+ib-base,"InfiniBand, RDMA, before",8,graph,3,47.556,8.90823,8.87258,8.93104,882.974,897.936,yes
+ib-base,"InfiniBand, RDMA, before",32,eager,3,162.336,32.9293,32.63,37.5374,956.935,971.599,yes
+ib-base,"InfiniBand, RDMA, before",32,graph,3,162.254,9.78652,9.7396,9.82517,3080.82,3268.48,yes
+ucx,"InfiniBand, UCX",1,eager,3,14.8851,13.5406,13.4499,13.6789,73.7071,73.7352,yes
+ucx,"InfiniBand, UCX",1,graph,3,15.3038,7.64401,7.64376,7.64844,130.251,130.78,yes
+ucx,"InfiniBand, UCX",8,eager,3,46.9608,14.1603,14.0094,14.274,559.492,564.545,yes
+ucx,"InfiniBand, UCX",8,graph,3,46.9903,8.89252,8.88313,8.90692,884.618,899.435,yes
+ucx,"InfiniBand, UCX",32,eager,3,162.096,14.3659,14.183,14.4786,2139.74,2225.45,yes
+ucx,"InfiniBand, UCX",32,graph,3,162.377,9.76111,9.7474,9.83309,3089.22,3277.87,yes
+ipoib,"InfiniBand, TCP",1,eager,3,30.9463,27.0456,22.1232,28.4606,36.1265,36.1433,yes
+ipoib,"InfiniBand, TCP",1,graph,3,28.2262,7.84345,7.79215,7.8471,126.067,127.345,yes
+ipoib,"InfiniBand, TCP",8,eager,3,47.9554,22.9764,22.0576,28.1158,363.618,365.296,yes
+ipoib,"InfiniBand, TCP",8,graph,3,47.5096,9.00741,9.0041,9.02649,871.945,886.47,yes
+ipoib,"InfiniBand, TCP",32,eager,3,162.638,22.3847,22.3138,32.7889,1393.68,1427.62,yes
+ipoib,"InfiniBand, TCP",32,graph,3,162.95,9.94391,9.90298,10.0094,3027.82,3209.28,yes
+ib-enc,"InfiniBand, RDMA, encrypted",1,eager,3,15.3038,14.2165,14.093,18.4726,70.1996,70.22,yes
+ib-enc,"InfiniBand, RDMA, encrypted",1,graph,3,15.5025,7.69753,7.65431,7.71658,129.382,129.886,yes
+ib-enc,"InfiniBand, RDMA, encrypted",8,eager,3,47.0888,14.5316,14.4377,18.8483,544.223,548.966,yes
+ib-enc,"InfiniBand, RDMA, encrypted",8,graph,3,47.0776,8.94365,8.8835,8.97045,879.245,893.877,yes
+ib-enc,"InfiniBand, RDMA, encrypted",32,eager,3,162.1,14.6886,14.6485,19.0292,2094.08,2176.07,yes
+ib-enc,"InfiniBand, RDMA, encrypted",32,graph,3,162.383,9.82995,9.77504,9.84833,3067.86,3253.74,yes
+eth,Gigabit Ethernet,1,eager,3,22.0147,20.648,20.5836,23.8061,48.4166,48.4255,yes
+eth,Gigabit Ethernet,1,graph,3,22.2683,7.89075,7.88765,7.8978,125.843,126.693,yes
+eth,Gigabit Ethernet,8,eager,3,47.3784,24.1112,21.6633,24.1564,329.756,330.994,yes
+eth,Gigabit Ethernet,8,graph,3,47.7605,9.13094,9.11472,9.15382,860.916,875.156,yes
+eth,Gigabit Ethernet,32,eager,3,162.538,22.051,21.3393,24.338,1417.63,1452.98,yes
+eth,Gigabit Ethernet,32,graph,3,162.605,10.0185,10.0104,10.0313,3013.63,3193.13,yes

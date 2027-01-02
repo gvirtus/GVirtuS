@@ -1,0 +1,9 @@
+path,name,runs,copy_gbps,copy_min_gbps,copy_max_gbps,copy_s,read_s,startup_s
+native,Native,3,4.52139,4.37024,4.65897,0.429083,0.80477,0.195784
+local,"Same node, TCP",3,7.19356,7.1337,7.22491,0.269693,0.802734,0.184202
+ib,"InfiniBand, RDMA",3,4.01125,3.88437,4.04919,0.483652,0.942775,0.206795
+ib-base,"InfiniBand, RDMA, before",3,1.58581,1.54095,1.61484,1.22338,0.890801,0.200746
+ucx,"InfiniBand, UCX",3,1.55819,1.54643,1.58167,1.24507,0.90185,0.749935
+ipoib,"InfiniBand, TCP",3,4.46958,2.21025,4.54808,0.434056,0.853991,0.209803
+ib-enc,"InfiniBand, RDMA, encrypted",3,3.39043,3.10958,3.40066,0.572214,0.864369,0.208579
+eth,Gigabit Ethernet,3,0.116783,0.116742,0.116819,16.6124,0.860806,0.276402
