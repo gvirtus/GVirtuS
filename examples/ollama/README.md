@@ -308,11 +308,16 @@ python3 examples/ollama/collect.py && python3 examples/ollama/charts.py
 * Loading depends on whether the file is in the memory of the system. Compare it only between remote paths, where the
   network decides.
 * **Other programs used the other GPUs of the node** of the cluster. The one measured was reserved with the scheduler.
-* **Four chats at the same time vary, the most with the smallest model on Ethernet**: from 122 to 411 tokens per second in
-  the six rounds from workstation 2 with sampling on the GPU. In the slow rounds the answers stop for about 225 ms at a time. The
-  cause was not looked for. The version measured before does the same: 18 rounds of each in turn, not in the data, gave
-  a median of 374 with this one and of 454 with that. Chance can explain the difference (permutation of the means, p = 0.46),
-  but a small loss is not excluded.
+* **Four chats at the same time vary, the most with the smallest model between the workstations**: from 122 to 411 tokens per
+  second in the six rounds from workstation 2 with sampling on the GPU. In the slow rounds the answers stop, often for about
+  225 ms. The cause is in workstation 2, not in GVirtuS: its network card (Realtek RTL8125, driver `r8169`, Linux 7.0.0-44) had
+  received the answer of the server, and the driver did not take it until another packet came, often the one that TCP
+  sends again after 200 ms. It was so in all the 38 pauses above 150 ms of one trace. With a packet of one byte sent to it every 5 ms, 14 rounds had
+  no pause above 100 ms; 10 rounds without, just after, had 76. Whether the card or the driver is wrong is not known, and the
+  pauses with workstation 1 as the client were not examined. On the cluster none was seen. These rounds are not in the data.
+* **The version measured before has the same pauses**: 18 rounds of each in turn, not in the data, gave a median of 374
+  tokens per second with this one and of 454 with that. Chance can explain the difference (permutation of the means, p = 0.46), but
+  a small loss is not excluded.
 * **An earlier session of the same day**, at commit `632affb`, gave the same texts and, for one chat, about the same speeds: within
   2.5% on the cluster. On the workstations they are now the same or up to 9% higher, probably because the simulation has ended.
 * Later versions of GVirtuS, which [handle pinned memory in another way](../../docs/data-flow.md#memory-shared-by-host-and-gpu), were not measured here.
