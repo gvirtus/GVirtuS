@@ -53,7 +53,7 @@ The failures with GVirtuS:
 | `UnifiedMemoryPerf` on Ethernet | exceeded the limit of 150 s: it moves managed memory back and forth, at 0.12 GB/s |
 
 Samples that need a display, MPI, or libraries that were not installed were not
-built.
+built. Programs with MPI are [tested apart](#threads-openmp-and-mpi).
 
 ### PyTorch and TensorFlow
 
@@ -597,6 +597,10 @@ The errors found, since corrected:
 
 MPI over RDMA also sent old contents of memory that it kept registered, which GVirtuS cannot see: hence the
 [settings](deployment.md#mpi-and-openmp) of `gvirtus-run`.
+
+After these corrections the samples were executed again on a V100 with CUDA 12.8, over TCP, RDMA and UCX: each time
+the only one that failed for a reason of GVirtuS was `simpleCUFFT_callback`. In an earlier execution over UCX,
+`simplePrintf` failed once. It then passed 300 times in a row, and the cause was not found.
 
 ## Published evaluations
 

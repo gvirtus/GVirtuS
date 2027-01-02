@@ -85,9 +85,15 @@ On the client:
 $GVIRTUS_HOME/bin/gvirtus-run -b gpu-server:9999 ./my_cuda_program
 ```
 
-`gvirtus-run` puts the client libraries before those of NVIDIA. For programs that
-do not record library paths, `LD_LIBRARY_PATH=$GVIRTUS_HOME/lib/frontend:$GVIRTUS_HOME/lib`
-is equivalent. Compile with the shared runtime, since a static one cannot be replaced:
+`gvirtus-run` puts the client libraries before those of NVIDIA, and before the C library. For many programs
+`LD_LIBRARY_PATH=$GVIRTUS_HOME/lib/frontend:$GVIRTUS_HOME/lib` is enough, but not for those that
+
+* record library paths, as PyTorch does;
+* use [MPI](#mpi-and-openmp), which needs other variables too;
+* block signals or install handlers for them, with a C library older than 2.34:
+  [the reason](data-flow.md#threads-and-processes).
+
+Compile with the shared runtime, since a static one cannot be replaced:
 
 ```bash
 nvcc -cudart shared program.cu -o program
@@ -163,8 +169,8 @@ address of the bridge, with security enabled:
 docker run --rm -v $GVIRTUS_HOME:$GVIRTUS_HOME:ro -v /etc/gvirtus:/etc/gvirtus:ro -e GVIRTUS_BACKEND=172.17.0.1:9999 my-image $GVIRTUS_HOME/bin/gvirtus-run ./my_cuda_program
 ```
 
-The image must have the libraries GVirtuS depends on (`liblog4cplus`, and
-`libssl3` for security). The key must belong to the user inside the container.
+The image must have `libssl3` if security is used. The client needs no other library than those of C and C++:
+`liblog4cplus` is for the server only. The key must belong to the user inside the container.
 
 ## Virtual machines
 
@@ -252,6 +258,7 @@ The second variable lets the GPU choose the tokens: otherwise half a megabyte of
 
 | Symptom | Cause |
 | --- | --- |
+| a program with MPI stops with a bus error, or its results are wrong, with pinned or managed memory | MPI reads the messages in place: start it with `gvirtus-run`, and see [MPI and OpenMP](#mpi-and-openmp) |
 | `no answer from the backend` | server not running, address, firewall |
 | `the peer is not authenticated`, handshake errors | different `mode` or key: the log of the server tells |
 | `of another version`, `not a GVirtuS client` | client and server are of different versions: install the same |

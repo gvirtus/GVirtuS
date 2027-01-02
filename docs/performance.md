@@ -33,6 +33,7 @@ where they are not protected. N-body and training: difference from the native ti
 | | What works | Limits |
 | --- | --- | --- |
 | **Programs** | unmodified CUDA programs, PyTorch, TensorFlow | libraries of CUDA must be linked dynamically |
+| **Parallel programs** | [pthreads, OpenMP and MPI](deployment.md#mpi-and-openmp), also together, on one or more computers | tested with Open MPI only; its large messages are slower, because they are [copied](cuda-coverage.md#mpi) |
 | **CUDA versions** | tested with 12.0, 12.8, 13.2, 13.5 | client and server need the same major version |
 | **Libraries** | runtime, driver, NVML, cuBLAS, cuBLASLt, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP, nvJPEG: [16 109 functions](cuda-coverage.md) with CUDA 12.8; cuFFTW and NVBLAS on the client | 14 functions refuse some arguments in host memory |
 | **Unified memory** | managed, pinned and registered memory, also with several threads; coherent by page faults | kernels and the program cannot use the same page at the same time |

@@ -3,11 +3,12 @@
 #
 #     gvirtus-run [-c properties.json] [-b host:port] program [arguments...]
 #
-# LD_LIBRARY_PATH is enough for most programs. Python packages such as PyTorch
+# LD_LIBRARY_PATH is enough for many programs. Python packages such as PyTorch
 # and TensorFlow record where their CUDA libraries are (RPATH), which has the
-# precedence: for them the client libraries are loaded first (LD_PRELOAD).
+# precedence: for them the client libraries are loaded first (LD_PRELOAD). MPI
+# is told to copy its messages, by variables that are set unless they exist.
 set -e
-usage() { sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 64; }
+usage() { sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 64; }
 
 home=${GVIRTUS_HOME:-$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/.." && pwd)}
 backend=
