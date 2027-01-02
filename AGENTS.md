@@ -18,7 +18,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `src/communicators` | TCP, RDMA, UCX, security (TLS 1.3) |
 | `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
 | `include/gvirtus/communicators/Pack.h` | lossless packing of the parts of large copies |
-| `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST and MCX: how to build them, measure them and check their results |
+| `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST, MCX and GROMACS: how to build them, measure them and check their results |
 | `examples/ollama` | language models with Ollama on the processor, on a native GPU and through GVirtuS: scripts, measures, charts |
 | `examples/llm` | a language model of one billion parameters in PyTorch, trained and run natively and through GVirtuS |
 | `include/gvirtus/common/Wire.h`, `Session.h` | message format and session handshake, described in `docs/protocol.md` |

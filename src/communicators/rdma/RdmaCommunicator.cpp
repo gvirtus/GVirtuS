@@ -10,6 +10,7 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <poll.h>
+#include <sched.h>
 
 #include <algorithm>
 #include <cerrno>
@@ -189,10 +190,11 @@ bool RdmaCommunicator::Progress(bool wait) {
     if (count == 0 && wait) {
         // Spin briefly: a round trip takes a few microseconds and sleeping would
         // dominate it. Then block, so an idle connection costs no CPU.
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::microseconds(100);
-        do {
+        const auto start = std::chrono::steady_clock::now();
+        for (auto now = start; count == 0 && now < start + mSpin; now = std::chrono::steady_clock::now()) {
+            if (now > start + kLeastSpin) sched_yield();  // for long only if nobody else wants the processor
             count = ibv_poll_cq(mCq, 1, &completion);
-        } while (count == 0 && std::chrono::steady_clock::now() < deadline);
+        }
 
         while (count == 0) {
             if ((errno = ibv_req_notify_cq(mCq, 0)) != 0) fail("ibv_req_notify_cq");

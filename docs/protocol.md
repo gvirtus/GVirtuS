@@ -5,7 +5,7 @@ which messages are valid, and what each side does when something is wrong. It is
 another client, or to read a capture. *Why* the protocol is made this way, and what it gains, is in
 [Data flow](data-flow.md).
 
-It describes version **10** (`kSessionVersion`), whose requests begin with `GVS3`. The definitions are in
+It describes version **11** (`kSessionVersion`), whose requests begin with `GVS3`. The definitions are in
 [`Wire.h`](../include/gvirtus/common/Wire.h) and [`Session.h`](../include/gvirtus/common/Session.h);
 if this page and the code disagree, the code is right and this page has a defect.
 
@@ -507,11 +507,12 @@ messages above.
 sent at the end of the message, with `TCP_NODELAY`: a small request is one segment.
 
 **RDMA.** A reliable connected queue pair, opened with the connection manager (`RDMA_PS_TCP`). The stream is cut
-in `SEND` messages of at most 256 KiB, whose boundaries mean nothing. Each side has 32 buffers for data and 4
+in `SEND` messages of at most 64 KiB, whose boundaries mean nothing. Each side has 64 buffers for data and 4
 more, posted before the connection is established. The immediate value of each message, in network byte order,
-is the number of buffers that the sender has freed since the previous one: the peer may have at most 32 messages
-in flight. A message without content only returns buffers, and is sent when 16 are free. An empty `RDMA WRITE`
-is a probe.
+is the number of buffers that the sender has freed since the previous one: the peer may have at most 64 messages
+in flight. A message without content only returns buffers, and is sent when 32 are free. An empty `RDMA WRITE`
+is a probe. Until version 10 the messages had 256 KiB, and the buffers were 32: the two sides must agree, since a message
+larger than the buffer ends the connection. The messages of the session are small, so that a different version is still told.
 
 **UCX.** The stream is cut in messages of at most 1 MiB with the tag `0x47560001`, which UCX delivers in order,
 with at most 8 in flight. An empty one is the end of the stream. If the peer dies when only a part of a message has
@@ -549,7 +550,7 @@ Requests for large copies are not subject to the limit of the payload, since the
 
 These bytes were captured on TCP between the client library of this version and a small server written for the
 purpose in Python, which shares no code with GVirtuS. That was version 8. The two messages of the session, the only
-ones here that changed, were then exchanged again with the real server of version 10. The program sets 4096 bytes of device memory to zero, then
+ones here that changed, were then exchanged again with the real server of version 10. Version 11 changes only its own number, and RDMA. The program sets 4096 bytes of device memory to zero, then
 asks how many devices there are. There is no security.
 
 **Session request**: 40 + 14 + 53 bytes.

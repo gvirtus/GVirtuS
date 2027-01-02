@@ -4,8 +4,9 @@
     collect.py DIRECTORY [--logs WORK]   # DIRECTORY has the files cudasw.csv, lammps.csv, ...
 
 Writes summary.csv: for each experiment, case and path, the median of the time, its least and greatest value, and the
-overhead: median over that of native execution, less one. Fails if a result is not that of native execution. With --logs
-it also writes phases.csv, from what CUDASW++ and LAMMPS print about themselves.
+overhead: median over that of native execution, less one. Fails if a result is not that of native execution; for GROMACS,
+whose native runs differ from each other, if its energies are too far from the native ones. With --logs it also writes
+phases.csv, from what CUDASW++, LAMMPS and GROMACS print about themselves.
 """
 import argparse
 import csv
@@ -20,7 +21,16 @@ FIELDS = ['case', 'path', 'round', 'seconds', 'digest', 'host_joules', 'gpu_joul
 # What the programs say about their own phases. LAMMPS: as its GPU package adds them up.
 PHASES = {'cudasw': [('transfer', r'transfer DB to GPUs\): ([\d.e-]+)s'), ('computation', r'Scan time: ([\d.e-]+) s')],
           'lammps': [('transfer', r'Data Transfer: +([\d.]+) s'), ('computation', r'Force calc: +([\d.]+) s'),
-                     ('neighbors', r'Neighbor build: +([\d.]+) s'), ('loop', r'Loop time of ([\d.]+)')]}
+                     ('neighbors', r'Neighbor build: +([\d.]+) s'), ('loop', r'Loop time of ([\d.]+)')],
+          'gromacs': [('step_ms', r'Performance: +[\d.]+ +[\d.]+ +([\d.]+)')]}
+# GROMACS: what evaluate.sh takes from its log, and how far it may be from the median of the native runs, as a part of it.
+# Threads add in any order, so that the first step differs in the last digits and the atoms take other ways afterwards: of the
+# rest of the run only averages can be compared. That of the pressure changes too much to say anything. The first pressure is
+# a small difference of large terms, and its limit is in bar: five standard deviations of 20 native starts, see
+# data/gromacs-starts.csv.
+PRESSURE = 0.07
+ENERGIES = [('first potential energy', 2e-5), ('first conserved energy', 2e-5), ('first temperature', 2e-5),
+            ('first pressure', None), ('potential energy', 1e-3), ('conserved energy', 1e-4), ('temperature', 2e-3)]
 
 
 def write(path, header, rows):
@@ -29,13 +39,26 @@ def write(path, header, rows):
     print('%s: %d rows' % (path, len(rows)))
 
 
+def far(result, native):
+    """The energies of a run of GROMACS that are not the native ones."""
+    native = [[float(v) for v in r['digest'].split()] for r in native if r['digest'] != 'failed']
+    if result == 'failed' or not native:
+        return ['failed, or no native run']
+    wrong = []
+    for (name, part), found, value in zip(ENERGIES, result.split(), map(median, zip(*native))):
+        limit = PRESSURE if part is None else part * abs(value)
+        if not abs(float(found) - value) <= limit:
+            wrong.append('%s %s, native %g' % (name, found, value))
+    return wrong
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('directory')
     parser.add_argument('--logs')
     args = parser.parse_args()
     rows, wrong = [], 0
-    for experiment in ('cudasw', 'lammps', 'blast', 'mcx', 'shared', 'idle'):
+    for experiment in ('cudasw', 'lammps', 'blast', 'mcx', 'gromacs', 'shared', 'idle'):
         path = os.path.join(args.directory, experiment + '.csv')
         if not os.path.exists(path):
             continue
@@ -47,8 +70,10 @@ def main():
             native = runs.get((case, 'native'), [])
             expected = {r['digest'] for r in native or group}
             different = [r for r in group if r['digest'] not in expected or r['digest'] == 'failed']
-            if len(expected) != 1 or different:
-                found = sorted({r['digest'] for r in group} | expected)
+            found = sorted({r['digest'] for r in group} | expected) if len(expected) != 1 or different else []
+            if experiment == 'gromacs':
+                found = [f for r in group for f in far(r['digest'], native)]
+            if found:
                 print('%s %s %s: results differ: %s' % (experiment, case, where, found))
                 wrong += 1
             seconds = [float(r['seconds']) for r in group]

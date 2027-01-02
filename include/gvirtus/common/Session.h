@@ -8,7 +8,7 @@ namespace gvirtus::common {
  * string, then the version of the client. Reply: SessionReply.
  */
 constexpr const char *kSessionRoutine = "gvirtusSession";
-constexpr std::uint32_t kSessionVersion = 10;
+constexpr std::uint32_t kSessionVersion = 11;
 struct SessionReply {
   std::uint32_t version;
   std::uint32_t port;   ///< for further connections of the same session, or 0: the main one

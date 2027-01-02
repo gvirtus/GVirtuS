@@ -83,6 +83,19 @@ PCIe bus, so that the slower of the two sets the pace, not their sum.
 1.5 and 2.6. With TCP the content goes directly from the memory of the program to the
 connection; RDMA and UCX copy it in buffers that the adapter can read.
 
+With RDMA those buffers have 64 KiB. What arrives can be used only when a whole message is there, so that in a copy of
+1 MiB messages of 256 KiB left the steps waiting for each other: [smaller ones](performance.md#copies-at-each-step) let
+them overlap.
+
+### A server that stays awake
+
+A program that computes on the processor and on the GPU at each step sends nothing for some hundreds of microseconds,
+then a copy. If the thread of the server slept in the meantime, to wake it took longer than most calls. With RDMA
+it looks for the next request for 1 ms before it sleeps, and after the first 100 µs it offers the processor to others each time.
+A program that calls CUDA all the time thus keeps
+one processor of the server busy. An idle client still costs nothing, and the threads of the lanes sleep as before. With TCP the same was tried, and the gain was
+not larger than the differences between runs: there the server sleeps at once.
+
 ### Parallel copies
 
 ![A copy cut in parts, which travel on several lanes to a ring of pinned blocks and then to the GPU](figures/lanes.svg)
