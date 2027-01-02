@@ -64,6 +64,7 @@ architecture.
 | `GVIRTUS_BACKEND` | `host:port`, in place of the address in the file |
 | `GVIRTUS_LOGLEVEL` | 0 (everything) to 60000 (nothing); 10000 is debug |
 | `GVIRTUS_LANES` | connections for a [large copy](data-flow.md#parallel-copies), at most 16; 0: none of them |
+| `GVIRTUS_PACK` | `0`: large copies are never [packed](data-flow.md#packing); `1`: also between programs of one computer |
 | `GVIRTUS_DUMP_STATS` | `1`: at the end, requests, bytes and seconds on the standard error |
 | `UCX_TLS`, `UCX_NET_DEVICES`, … | the settings of UCX, if it is used: which paths and adapters it may choose |
 | `GVIRTUS_SYNCHRONOUS` | `1`: every call waits, so that an error is reported by the call that caused it |

@@ -20,14 +20,14 @@ class EndpointFactory {
    * a client opens one connection per thread to the same endpoint, so an
    * implicit "next endpoint" counter would run past the end of the list.
    */
-  static std::shared_ptr<Endpoint> get_endpoint(const fs::path &json_path,
+  static std::shared_ptr<Endpoint> get_endpoint(const std::string &json_path,
                                                 int endpoint_index = 0) {
     static std::mutex mutex;  // from_json() reads the shared index
     std::lock_guard<std::mutex> lock(mutex);
     ind_endpoint = endpoint_index;
 
     std::ifstream ifs(json_path);
-    if (!ifs) throw std::string("Cannot open configuration file '") + json_path.string() + "'.";
+    if (!ifs) throw std::string("Cannot open configuration file '") + json_path + "'.";
     nlohmann::json j;
     try {
       ifs >> j;
@@ -44,7 +44,7 @@ class EndpointFactory {
       }
       throw std::string("EndpointFactory: unsupported suite '") + suite + "'.";
     } catch (const nlohmann::json::exception &e) {
-      throw std::string("Invalid configuration file '") + json_path.string() + "': " + e.what();
+      throw std::string("Invalid configuration file '") + json_path + "': " + e.what();
     }
   }
 

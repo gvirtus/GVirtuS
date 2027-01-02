@@ -1,5 +1,6 @@
 #include <gvirtus/backend/Transfer.h>
 #include <gvirtus/common/Wire.h>
+#include <gvirtus/communicators/Pack.h>
 
 #include <algorithm>
 #include <chrono>
@@ -9,6 +10,8 @@
 using gvirtus::backend::Transfer;
 using gvirtus::common::LaneHeader;
 using gvirtus::communicators::Communicator;
+
+namespace pack = gvirtus::communicators::pack;
 
 namespace {
 struct Registry {
@@ -23,8 +26,9 @@ Registry &registry() {
 }
 constexpr auto kLook = std::chrono::milliseconds(500);
 
-void send(Communicator &lane, LaneHeader::Kind kind, std::uint64_t transfer, std::uint64_t offset, std::uint64_t size) {
-    const auto header = LaneHeader::Make(kind, transfer, offset, size);
+void send(Communicator &lane, LaneHeader::Kind kind, std::uint64_t transfer, std::uint64_t offset, std::uint64_t size,
+          std::uint32_t packed = 0) {
+    const auto header = LaneHeader::Make(kind, transfer, offset, size, packed);
     lane.Write(reinterpret_cast<const char *>(&header), sizeof(header));
 }
 }  // namespace
@@ -135,12 +139,12 @@ void Transfer::Finish() {
     r.changed.notify_all();
 }
 
-void Transfer::Receive(Communicator &lane, std::uint64_t offset, std::uint64_t size) {
+void Transfer::Receive(Communicator &lane, std::uint64_t offset, std::uint64_t size, std::uint32_t packed) {
     int index = -1;
     {
         std::unique_lock<std::mutex> lock(mMutex);
         if (!mToDevice || size == 0 || size > mBlock || offset > mTotal || size > mTotal - offset ||
-            size > mTotal - mMoved) {
+            size > mTotal - mMoved || packed > pack::Room(size)) {
             mFailed = mBroken = true;
             mChanged.notify_all();
             throw std::string("malformed copy: part");
@@ -153,10 +157,12 @@ void Transfer::Receive(Communicator &lane, std::uint64_t offset, std::uint64_t s
             mUsers++;
         }
     }
-    static thread_local std::vector<char> discarded;
-    if (index < 0) discarded.resize(mBlock);
+    static thread_local std::vector<char> scratch;  // for what is packed, or thrown away
+    if (index < 0 || packed > 0) scratch.resize(pack::Room(mBlock));
     try {
-        lane.ReadExact(index < 0 ? discarded.data() : mRing[index], size);
+        lane.ReadExact(index < 0 || packed > 0 ? scratch.data() : mRing[index], packed > 0 ? packed : size);
+        if (index >= 0 && packed > 0 && !pack::Unpack(scratch.data(), packed, mRing[index], size))
+            throw std::string("malformed copy: packed content");
     } catch (...) {
         std::lock_guard<std::mutex> lock(mMutex);
         mFailed = mBroken = true;
@@ -170,7 +176,9 @@ void Transfer::Receive(Communicator &lane, std::uint64_t offset, std::uint64_t s
     mChanged.notify_all();
 }
 
-void Transfer::Send(Communicator &lane) {
+void Transfer::Send(Communicator &lane, bool wanted) {
+    static thread_local std::vector<char> scratch;
+    if (wanted) scratch.resize(pack::Room(mBlock));
     for (;;) {
         Block block;
         {
@@ -186,8 +194,10 @@ void Transfer::Send(Communicator &lane) {
         bool good = true;
         std::string error;
         try {
-            send(lane, LaneHeader::Part, mNumber, block.offset, block.size);
-            lane.Write(mRing[block.index], block.size);
+            const char *const content = mRing[block.index];
+            const size_t packed = wanted ? pack::Pack(content, block.size, scratch.data()) : 0;
+            send(lane, LaneHeader::Part, mNumber, block.offset, block.size, static_cast<std::uint32_t>(packed));
+            packed > 0 ? lane.Write(scratch.data(), packed) : lane.Write(content, block.size);
             lane.Sync();
         } catch (const std::string &e) {
             good = false;
@@ -211,11 +221,11 @@ void Transfer::Serve(Communicator &lane) {
         const auto transfer = Find(header.transfer, lane);
         if (header.kind == LaneHeader::Part) {
             if (transfer == nullptr) throw std::string("a part of a copy that has ended");
-            transfer->Receive(lane, header.offset, header.size);
+            transfer->Receive(lane, header.offset, header.size, header.packed);
         } else if (header.kind == LaneHeader::Fetch) {
             if (transfer != nullptr) {
                 if (transfer->mToDevice) throw std::string("malformed copy: direction");
-                transfer->Send(lane);
+                transfer->Send(lane, header.packed != 0);
             }
             send(lane, LaneHeader::End, header.transfer, 0, 0);
             lane.Sync();

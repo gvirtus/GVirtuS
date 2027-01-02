@@ -135,13 +135,13 @@ int serve(std::uint64_t number, std::vector<char> &device, bool to_device, std::
 }
 
 /** One copy. Returns false if it could not use the lanes. */
-bool copy(size_t size, bool to_device, int blocks, unsigned seed) {
+bool copy(size_t size, bool to_device, int blocks, unsigned seed, bool regular = false) {
     lanes::Turn turn;
     if (!lanes::Turn::Take(turn, size)) return false;
     std::vector<char> from(size), to(size, 0);
     std::minstd_rand random(seed);
     for (size_t i = 0; i + 4 <= size; i += 4) {
-        const auto value = static_cast<std::uint32_t>(random());
+        const auto value = static_cast<std::uint32_t>(regular ? i / 64 : random());
         memcpy(&from[i], &value, 4);
     }
     std::vector<char> &host = to_device ? from : to, &device = to_device ? to : from;
@@ -209,6 +209,12 @@ int main() {
     }
     CHECK(opened == 4);
 
+    // Packed, when the content allows it.
+    lanes::SetLimit(16, 4, 4 * kMega, true);
+    for (const size_t size : {4 * kMega, 21 * kMega + 5})
+        for (const bool to_device : {true, false})
+            for (const bool regular : {true, false}) CHECK(copy(size, to_device, 3, seed++, regular));
+
     // Many threads: some find the lanes busy, and use their own connection. Nobody waits for ever.
     std::atomic<int> by_lanes{0}, alone{0};
     std::vector<std::thread> pool;
@@ -228,13 +234,14 @@ int main() {
     }
 
     // Who sends nonsense loses the connection, and nothing else.
-    for (int kind = 0; kind < 4; kind++) {
+    for (int kind = 0; kind < 5; kind++) {
         const int before = ended, wrong = refused;
         auto lane = open_lane();
         LaneHeader header = LaneHeader::Make(LaneHeader::Part, 1, 0, 100);  // number 1 has ended
         if (kind == 1) header.size ^= 1;                                     // the checksum does not match
         if (kind == 2) memset(&header, 0xff, sizeof(header));
         if (kind == 3) header = LaneHeader::Make(static_cast<LaneHeader::Kind>(9), 1);
+        if (kind == 4) header = LaneHeader::Make(LaneHeader::Part, 1, 0, 100, 0xffffffff);
         lane->Write(reinterpret_cast<const char *>(&header), sizeof(header));
         lane->Sync();
         while (ended == before) std::this_thread::yield();

@@ -370,15 +370,15 @@ reply. From now on the connection carries only these messages:
 | 4 | `u32` | `kind` | 1 `Part`, 2 `Fetch`, 3 `End` |
 | 8 | `u64` | `transfer` | number of the copy |
 | 16 | `u64` | `offset` | position of the part in the copy; 0 in the others |
-| 24 | `u64` | `size` | bytes of the part, which follow the header; 0 in the others |
-| 32 | `u32` | `check` | [checksum](#checksum) |
-| 36 | `u32` | | reserved |
+| 24 | `u64` | `size` | bytes of the part; 0 in the others |
+| 32 | `u32` | `packed` | `Part`: bytes that follow the header, if its content is [packed](#packed-parts); 0: `size` bytes follow, as they are. `Fetch`: 1 if the parts may be packed. 0 in `End` |
+| 36 | `u32` | `check` | [checksum](#checksum) |
 
 The client numbers the copies from 1, and the numbers of a session only grow. The request of the copy travels on
 the connection of the thread, in its [order](#order), with `transfer` and `part`, and without content.
 
 **To the device.** The client sends `Part` messages on any lane, in any order, until all the bytes have left.
-The server knows that the copy is complete when it has received `size` bytes. Parts may arrive before the
+The server knows that the copy is complete when it has received `size` bytes, counted before packing. Parts may arrive before the
 request: the lane waits for it. The request is one-way in the same cases as on one connection.
 
 **From the device.** The client sends one `Fetch` on each lane. The server answers on each with any number of
@@ -394,7 +394,27 @@ request: the lane waits for it. The request is one-way in the same cases as on o
 | `Fetch` of a copy that has already ended | | `End`, without parts |
 
 The client makes one copy at a time on the lanes, with parts of 1 MiB. A server must not rely on the second. How
-many lanes, and from which size, is the choice of the client: see [Data flow](data-flow.md#parallel-copies).
+many lanes, from which size, and whether to pack, is the choice of the client: see
+[Data flow](data-flow.md#parallel-copies).
+
+### Packed parts
+
+Each part is packed on its own, and without loss. Its content is an array of words of 64 bits, little-endian, seen as a
+table with 1 to 4 columns. It is cut in frames of 128 rows.
+
+| What | Bytes | Content |
+| --- | ---: | --- |
+| columns | 8 | `C`, 1 to 4 |
+| for each whole frame, for each column: first | 8 | word of the first row |
+| mask | 8 | the bits that are not the same in all the rows |
+| bits | 16 n | n is the number of ones in the mask. For each row, its exclusive or with `first`, of which only the bits of the mask are kept, moved together to the right. The groups of n bits follow each other from the lowest bit of the first word |
+| the rest | `size` mod 1024 `C` | as it is |
+
+Before this, each half of a word is replaced by its Gray code, `h ^ (h >> 1)`: two numbers on the two sides of a power of
+two then differ in one bit of the exponent, not in all of them. `first` and `mask` are those of the replaced words.
+
+Who receives checks the number of columns, that no frame goes beyond `packed` bytes, and that they end together with the
+part. `packed` is at most `size` + `size` / 32 + 64. Anything else is malformed, and the copy fails.
 
 ## Functions of the program
 
@@ -504,7 +524,7 @@ Requests for large copies are not subject to the limit of the payload, since the
 
 These bytes were captured on TCP between the client library of this version and a small server written for the
 purpose in Python, which shares no code with GVirtuS. That was version 8. The two messages of the session, the only
-ones that changed, were then exchanged again with the real server of version 9. The program sets 4096 bytes of device memory to zero, then
+ones here that changed, were then exchanged again with the real server of version 10. The program sets 4096 bytes of device memory to zero, then
 asks how many devices there are. There is no security.
 
 **Session request**: 40 + 14 + 53 bytes.
@@ -517,7 +537,7 @@ fd 2b 69 dc  00 00 00 00                                 check
 21 00 00 00 00 00 00 00     21 00 00 00 00 00 00 00      33, twice
 34 61 63 36 36 39 35 62 33 36 64 39 35 32 66 35          4ac6695b36d952f5
 30 39 34 38 61 64 66 65 65 38 35 33 36 37 62 64  00      0948adfee85367bd, zero
-09 00 00 00                                              version 9
+0a 00 00 00                                              version 10
 ```
 
 **Session reply**: 40 + 16 bytes.
@@ -526,7 +546,7 @@ fd 2b 69 dc  00 00 00 00                                 check
 00 00 00 00  00 00 00 00    00 00 00 00 00 00 00 00      code 0, no deferred error, 0 seconds
 10 00 00 00 00 00 00 00     00 00 00 00  00 00 00 00     payload of 16, no text
 0c ac ea 1d  00 00 00 00                                 check
-09 00 00 00  00 00 00 00  10 00 00 00  01 00 00 00       version 9, same port, 16 lanes, new session
+0a 00 00 00  00 00 00 00  10 00 00 00  01 00 00 00       version 10, same port, 16 lanes, new session
 ```
 
 **`cudaMemset(0x7f0000001000, 0, 4096)`**: one-way, 40 + 10 + 72 bytes, and no reply.
@@ -576,7 +596,7 @@ and sent them back: the content was the same. It is not part of the sources: it 
 * A new wait needs an answer to: what if the other side is dead?
 * Update this page, and the figures drawn by `docs/figures/diagrams.py`.
 
-The tests are `backend-arguments`, `lanes`, `tcp-communicator-lifecycle`, `secure-communicator` and
+The tests are `backend-arguments`, `lanes`, `pack`, `tcp-communicator-lifecycle`, `secure-communicator` and
 `client-functions`, which need no GPU, `session`, which needs none but only runs on Linux, and `tests/acceptance/protocol_faults.py`, which needs one: see
 [CI/CD](development/ci-cd.md). What was considered and left out is in the [plan of the
 protocol](development/protocol-plan.md).

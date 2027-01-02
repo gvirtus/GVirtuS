@@ -1,0 +1,73 @@
+#!/bin/bash
+# Gets and builds the applications, from the sites of their authors. Each step can run on a different node:
+#
+#     bash setup.sh fetch       # sources, databases and queries, about 3 GB
+#     bash setup.sh cudasw      # on a node with the GPU: it is built for the one that it finds
+#     bash setup.sh lammps
+#     bash setup.sh blast       # GPU-BLAST inside NCBI BLAST+ 2.2.28, about 20 minutes
+#     bash setup.sh env_nr      # the database of GPU-BLAST: after fetch, and after blast
+#
+# Settings: $R, where everything goes; $CUDA, the toolkit; $GCC12, a compiler with all of C++17.
+R=${R:-$HOME/gvirtus-eval}; CUDA=${CUDA:-/usr/local/cuda}; GCC12=${GCC12:-/opt/rh/gcc-toolset-12/root/usr/bin}; J=${J:-16}
+export PATH=$CUDA/bin:$PATH; mkdir -p $R/{src,data,work,tools}
+NCBI=https://ftp.ncbi.nlm.nih.gov/blast; GPUBLAST=https://sahinidis.coe.gatech.edu/public/content/gpublast
+CUDASW_COMMIT=8a3bec1 SEQUENCES=6031291  # of env_nr: as many as in the instructions of GPU-BLAST
+B=$R/src/blast C=$R/src/blast/ncbi-blast-2.2.28+-src/c++; P=$C/GCC482-ReleaseMT64
+
+case $1 in
+fetch)
+    cd $R/src
+    git clone https://github.com/asbschmidt/CUDASW4 && git -C CUDASW4 checkout -q $CUDASW_COMMIT &
+    git clone -q --depth 1 -b stable https://github.com/lammps/lammps &
+    curl -sSfO $NCBI/executables/blast+/2.2.28/ncbi-blast-2.2.28+-src.tar.gz &
+    curl -sSfO $GPUBLAST/gpu-blast-1.1_ncbi-blast-2.2.28.tar.gz &
+    (mkdir -p $R/data/queries $R/data/env_nr; cd $R/data
+     curl -sSfO https://ftp.uniprot.org/pub/databases/uniprot/current_release/knowledgebase/complete/uniprot_sprot.fasta.gz
+     curl -sSf $GPUBLAST/queries.tar.gz | tar xz -C queries
+     cd env_nr; for i in 00 01 02; do curl -sSf $NCBI/db/env_nr.$i.tar.gz | tar xz; done
+     # The tools of today read the format of today: from there to FASTA, which those of 2013 read.
+     curl -sSf $NCBI/executables/blast+/2.17.0/ncbi-blast-2.17.0+-x64-linux.tar.gz | tar xz) &
+    wait;;
+cudasw)
+    # The runtime must be a shared library, or there is nothing for GVirtuS to replace.
+    cd $R/src/CUDASW4; export PATH=$GCC12:$PATH NVCC_APPEND_FLAGS="-cudart=shared -ldl"
+    make -j $J makedb align && mkdir -p $R/data/sprot && ./makedb $R/data/uniprot_sprot.fasta.gz $R/data/sprot/sprot;;
+lammps)
+    cd $R/src; cmake -S lammps/cmake -B lammps-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_SKIP_RPATH=ON -DPKG_GPU=on \
+        -DGPU_API=cuda -DGPU_ARCH=${ARCH:-sm_70} -DCUDPP_OPT=no -DCUDA_MPS_SUPPORT=off -DPKG_MANYBODY=on \
+        -DBUILD_MPI=off -DBUILD_OMP=off && cmake --build lammps-build -j $J;;
+blast)
+    # The sources are of 2013. What they need to compile today, and nothing else: no change to what they compute.
+    printf '#!/bin/bash\n[ "$*" = -dumpversion ] && echo 4.8.2 && exit  # the form that configure knows\nexec /usr/bin/gcc "$@"\n' > $R/tools/gcc
+    cat > $R/tools/g++ <<-END
+	#!/bin/bash
+	[ "\$*" = -dumpversion ] && echo 4.8.2 && exit
+	# GCC 8 crashes with this file. What GCC 12 makes of it needs, when linking, a function of its own library.
+	case " \$* " in
+	*objmgr/util/sequence.cpp*) exec $GCC12/g++ "\$@";;
+	*" -c "*) exec /usr/bin/g++ "\$@";;
+	*) exec /usr/bin/g++ "\$@" \$($GCC12/g++ -print-file-name=libstdc++_nonshared.a);;
+	esac
+	END
+    chmod +x $R/tools/gcc $R/tools/g++
+    mkdir -p $B; cd $B; tar xzf ../ncbi-blast-2.2.28+-src.tar.gz; tar xzf ../gpu-blast-1.1_ncbi-blast-2.2.28.tar.gz
+    sed -i '3739s/IStringDecoder\* GetEncoder/IStringEncoder* GetEncoder/' $C/include/corelib/ncbistr.hpp  # wrong type
+    sed -i 's/^texture<int, 1, cudaReadModeElementType> texRef;//' gpu_blast/gpu_blastp_kernel.h  # unused, not in CUDA 12
+    cd $C; CC=$R/tools/gcc CXX=$R/tools/g++ CXXFLAGS="-std=gnu++98 -fpermissive -w -O2" CFLAGS="-w -O2" ./configure \
+        --without-debug --with-mt --without-sybase --without-ftds --without-fastcgi --without-ncbi-c --without-sssdb \
+        --without-sss --without-geo --without-sp --without-orbacus --without-boost --without-gnutls --without-openssl || exit
+    cd $B/gpu_blast && sh ./modify $C && make -B NVCC_PATH=$CUDA/bin/nvcc PROJ_DIR=$P CXX_DIR=$C CUDA_LIB=$CUDA/lib64 || exit
+    sed -i '/^CONF_LIBS/ s/$/ -lgpublast -lcudart/' $P/build/Makefile.mk
+    # The code that is generated first has a race between parallel jobs.
+    make -C $P/build/serial/datatool all_r; make -C $P/build/objects all_r; make -C $P/build -j $J all_r
+    ls -l $P/bin/blastp $P/bin/makeblastdb;;
+env_nr)
+    cd $R/data/env_nr
+    ./ncbi-blast-2.17.0+/bin/blastdbcmd -db env_nr -entry all -outfmt %f 2> /dev/null |
+        awk -v most=$SEQUENCES '/^>/{if (++n > most) exit} {print}' > env_nr.fasta
+    $P/bin/makeblastdb -in env_nr.fasta -out sorted_env_nr -dbtype prot -sort_volumes -max_file_sz 500MB
+    # The form of the database for the GPU. It is written once, and then read by each search. The name needs a directory.
+    LD_LIBRARY_PATH=$CUDA/lib64 $P/bin/blastp -query $R/data/queries/SequenceLength_00000100.txt -db $PWD/sorted_env_nr \
+        -gpu t -method 2 -gpu_blocks 256 -gpu_threads 32 > /dev/null; ls -l *.gpu;;
+*) sed -n '2,11s/^# \{0,1\}//p' $0;;
+esac

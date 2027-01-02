@@ -4,9 +4,9 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 
-#include <filesystem>
+#include <string>
 
-namespace fs = std::filesystem;
+#include <sys/stat.h>
 
 namespace gvirtus::common {
 /**
@@ -30,58 +30,34 @@ class JSON {
    * Parameterized constructor
    * @param file_path: the path where json file is located
    */
-  // TOdO: default path?
-  JSON(fs::path file_path) { path(file_path); }
+  explicit JSON(const std::string &file_path) { path(file_path); }
   /**
    * This method loads the contents of the json file into the json object using
-   * a std::fstream file handler
+   * a std::fstream file handler.
+   * The path is a string, and not std::filesystem::path: this header is part of the client, which is loaded in programs
+   * made by any compiler. The layout of that class changed with GCC 9, and a program that exports its functions, as
+   * those linked with -rdynamic, would replace ours with its own.
    * @param file_path: the path where json file is located
    * @return reference to itself (Fluent Interface API)
-   *///TOdO: default path?
-  JSON &path(fs::path &file_path) {
-    _handler.
-        exceptions(std::ios::failbit
-                       | std::ios::badbit);
-
-    if (
-        fs::exists(file_path)
-            &&
-                fs::is_regular_file(file_path)
-            &&
-                file_path.
-                        filename()
-                    .
-                        extension()
-                    == ".json") {
-      _handler.
-          open(file_path
-                   .
-                       string()
-      );
-
-      if (_handler.
-          is_open()
-          ) {
-        _file_path = file_path;
-        _handler >>
-                 _json;
-      } else
-// TODO: exception or optional?
-        throw std::ifstream::failure("Can't open file");
-    } else
-// TODO: exception or optional?
+   */
+  JSON &path(const std::string &file_path) {
+    static const std::string kExtension = ".json";
+    struct stat status;
+    if (file_path.size() <= kExtension.size() ||
+        file_path.compare(file_path.size() - kExtension.size(), kExtension.size(), kExtension) != 0 ||
+        stat(file_path.c_str(), &status) != 0 || !S_ISREG(status.st_mode))
       throw std::ifstream::failure("No such file, or file is irregular");
-
+    _handler.exceptions(std::ios::failbit | std::ios::badbit);
+    _handler.open(file_path);
+    _file_path = file_path;
+    _handler >> _json;
     return *this;
   }
 
 /**
  * @return the path where json file is located
  */
-  inline const fs::path
-  path() const {
-    return _file_path;
-  }
+  const std::string &path() const { return _file_path; }
 /**
  * @return copy of the object built from json file
  */
@@ -106,6 +82,6 @@ class JSON {
  private:
   nlohmann::json _json;
   std::ifstream _handler;
-  fs::path _file_path;
+  std::string _file_path;
 };  // namespace gvirtus::util
 }

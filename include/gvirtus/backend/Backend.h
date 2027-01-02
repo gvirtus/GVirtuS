@@ -21,7 +21,7 @@ namespace gvirtus::backend {
  */
     class Backend : public common::Observer {
     public:
-        Backend(const fs::path &path);
+        Backend(const std::string &file);
 
         /**
          * Serves until SIGINT, SIGTERM or SIGHUP. Returns false if every endpoint

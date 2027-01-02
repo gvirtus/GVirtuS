@@ -32,6 +32,10 @@ add_executable(backend-arguments-test backend/ArgumentsTest.cpp)
 target_link_libraries(backend-arguments-test PRIVATE gvirtus-communicators)
 add_test(NAME backend-arguments COMMAND backend-arguments-test)
 
+add_executable(pack-test transport/PackTest.cpp)
+target_link_libraries(pack-test PRIVATE gvirtus-communicators)
+add_test(NAME pack COMMAND pack-test)
+
 if(NOT WIN32)
     add_executable(shared-memory-test frontend/SharedMemoryTest.cpp)
     target_link_libraries(shared-memory-test PRIVATE gvirtus-frontend Threads::Threads)
@@ -62,6 +66,7 @@ add_test(NAME client-functions COMMAND client-functions-test)
 add_custom_target(gvirtus-hardware-independent-tests DEPENDS
         backend-arguments-test
         client-functions-test
+        pack-test
         tcp-communicator-test)
 if(TARGET shared-memory-test)
     add_dependencies(gvirtus-hardware-independent-tests shared-memory-test lanes-test)
@@ -71,4 +76,11 @@ if(TARGET session-test)
 endif()
 if(TARGET secure-communicator-test)
     add_dependencies(gvirtus-hardware-independent-tests secure-communicator-test)
+endif()
+
+# The client is loaded in programs made by any compiler. It must not share with them what differs between versions
+# of GCC.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_NM)
+    add_test(NAME client-symbols
+            COMMAND sh -c "! ${CMAKE_NM} -DC $<TARGET_FILE:gvirtus-frontend> | grep std::filesystem")
 endif()

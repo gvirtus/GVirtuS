@@ -43,8 +43,10 @@
 
 #include "Lanes.h"
 
+#include <netinet/in.h>
 #include <pthread.h>
 #include <strings.h>
+#include <sys/socket.h>
 #ifdef __linux__
 #include <sys/syscall.h>
 #endif
@@ -244,6 +246,20 @@ common::SessionReply join(Communicator &stream, const std::string &session) {
     return reply;
 }
 
+/** True if the server is on this machine: there the memory is the limit, and packing only adds work. */
+bool same_machine(const Communicator &stream) {
+    sockaddr_storage ends[2] = {};
+    for (int i = 0; i < 2; i++) {
+        socklen_t length = sizeof(ends[i]);
+        auto *address = reinterpret_cast<sockaddr *>(&ends[i]);
+        const int fd = stream.NativeHandle();
+        if (fd < 0 || (i == 0 ? getsockname : getpeername)(fd, address, &length) != 0) return false;
+        if (address->sa_family != AF_INET) return address->sa_family == AF_UNIX;
+    }
+    const auto *own = reinterpret_cast<sockaddr_in *>(&ends[0]), *other = reinterpret_cast<sockaddr_in *>(&ends[1]);
+    return own->sin_addr.s_addr == other->sin_addr.s_addr;
+}
+
 /** Opens one more connection of this process, and protects it as the configuration says. */
 std::shared_ptr<Communicator> connect(Library *keep) {
     Shared &s = shared();
@@ -286,7 +302,10 @@ std::shared_ptr<Communicator> connect(Library *keep) {
     const bool encrypted = security.mode == communicators::Security::Mode::Encrypt;
     const std::string &protocol = endpoint->protocol();
     const size_t least = encrypted ? 4 : protocol == "ib" ? 32 : protocol == "ucx" ? 8 : 4;
-    gvirtus::frontend::lanes::SetLimit(reply.lanes, encrypted ? 8 : 4, least << 20);
+    // Packing takes more processors than copying: see docs/data-flow.md.
+    const bool pack = !same_machine(*stream);
+    const unsigned best = encrypted || (pack && protocol != "ib") ? 8 : pack ? 6 : 4;
+    gvirtus::frontend::lanes::SetLimit(reply.lanes, best, least << 20, pack);
     if (keep != nullptr) *keep = library;
     return security.Protect(stream, false, s.session);
 }

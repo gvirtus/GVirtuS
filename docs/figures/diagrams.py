@@ -274,9 +274,9 @@ def protocol_messages():
                            ('output', 4, ORANGE), ('errors', 4, ORANGE), ('check', 4, GREY), ('0', 4, GREY)],
             [('text for the output', 180, SURFACE), ('text for the errors', 150, SURFACE), ('results, each aligned to 16 bytes', 590, SURFACE)])
     message(308, 'Message of a lane', [('magic', 4, BLUE), ('kind', 4, BLUE), ('transfer', 8, BLUE), ('offset', 8, AQUA),
-                                       ('size', 8, AQUA), ('check', 4, GREY), ('0', 4, GREY)],
+                                       ('size', 8, AQUA), ('packed', 4, AQUA), ('check', 4, GREY)],
             [('content of the part', 920, SURFACE)])
-    d.text(500, 448, 'Numbers are bytes. Each header has 40; the checksum covers the first 32.', 13, SOFT, 'middle')
+    d.text(500, 448, 'Numbers are bytes. Each header has 40; the checksum covers what precedes it.', 13, SOFT, 'middle')
     d.save('protocol-messages.svg')
 
 

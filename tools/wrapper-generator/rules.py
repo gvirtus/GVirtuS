@@ -504,7 +504,7 @@ AFTER = {
         (r'cudaLibraryGetManaged', 'if ({0} && {1}) AdoptManagedMemory(*{0}, *{1})'),
         (r'cudaGetDeviceProperties(_v2)?', 'HideSharedMemory({0})'),
         (r'cudaDeviceGetAttribute', 'HideSharedMemory({0}, static_cast<int>({1}))'),
-        (r'cudaDeviceReset', 'Frontend::ForgetCurrent()'),
+        (r'cudaDeviceReset|cudaThreadExit', 'Frontend::ForgetCurrent()'),
     ],
     'cuda': [
         UNIFIED,

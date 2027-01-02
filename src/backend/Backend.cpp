@@ -11,6 +11,9 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstring>
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 using gvirtus::backend::Backend;
 
@@ -49,7 +52,8 @@ void load_libraries(const std::string &directory, log4cplus::Logger &logger) {
 }
 }  // namespace
 
-Backend::Backend(const fs::path &path) {
+Backend::Backend(const std::string &file) {
+    const fs::path path(file);
     // logger setup
     this->logger = log4cplus::Logger::getInstance(LOG4CPLUS_TEXT("Backend"));
 
@@ -70,7 +74,7 @@ Backend::Backend(const fs::path &path) {
     // endpoints setup
     LOG4CPLUS_TRACE(logger, "🛈  - Initializing endpoints setup");
 
-    _properties = common::JSON<Property>(path).parser();
+    _properties = common::JSON<Property>(file).parser();
     _children.reserve(_properties.endpoints());
 
     LOG4CPLUS_TRACE(logger, "🛈  - Got properties and reserved children array");
@@ -90,7 +94,7 @@ Backend::Backend(const fs::path &path) {
             _children.push_back(
                     std::make_unique<Process>(
                             communicators::CommunicatorFactory::get_communicator(
-                                    communicators::EndpointFactory::get_endpoint(path, i),
+                                    communicators::EndpointFactory::get_endpoint(file, i),
                                     _properties.secure()
                             ),
                             _properties.plugins().at(i), security

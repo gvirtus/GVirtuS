@@ -79,15 +79,34 @@ ends:
 
 | Connection | Lanes | From |
 | --- | ---: | ---: |
-| TCP | 4 | 4 MiB |
-| RDMA | 4 | 32 MiB |
-| UCX | 4 | 8 MiB |
+| TCP | 8 | 4 MiB |
+| RDMA | 6 | 32 MiB |
+| UCX | 8 | 8 MiB |
 | any, encrypted | 8 | 4 MiB |
+| TCP, RDMA or UCX, without packing | 4 | as above |
 
 They are at most half of the processors of the client. One RDMA connection already fills the
 network, and lanes help only when the content no longer fits in the cache of the processor that
 copies it. UCX needs more work for each message, and gains earlier. The thresholds were
 [measured](performance.md#parallel-copies). `GVIRTUS_LANES` changes the number, and 0 disables them.
+
+### Packing
+
+When client and server are two computers, the lanes also *pack* what they carry, without loss. Arrays of numbers
+waste bits: coordinates of atoms in the same region have the same exponent, a fourth component is always the same, a
+`double` that holds a sum of `float` ends with zeros. In a part, the words of 64 bits are seen as a table of 1 to 4
+columns. For 128 rows at a time, and for each column, only the bits that change are sent
+([format](protocol.md#packed-parts)).
+
+* It costs about as much as a copy, and the processor works while the network is busy. More lanes share
+  the work, hence 6 or 8 rather than 4.
+* Before any work, a sample of each part says how much would be saved. Below one eighth the part travels as it is: text
+  and random numbers lose next to nothing.
+* Parts are independent, as before: nothing is remembered from one to the next, and a lost lane spoils nothing else.
+* On one computer there is no network to save, and the client does not ask for it. It compares the two ends of its
+  connection to know.
+
+`GVIRTUS_PACK` decides instead of the client: 1 always, 0 never.
 
 ### Memory shared by host and GPU
 

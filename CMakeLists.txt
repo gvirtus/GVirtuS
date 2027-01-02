@@ -46,7 +46,7 @@ add_library(gvirtus-common SHARED
 
 add_dependencies(gvirtus-common log4cplus)
 
-target_link_libraries(gvirtus-common ${GVIRTUS_FILESYSTEM_LIBRARY} Threads::Threads ${CMAKE_DL_LIBS} ${LIBLOG4CPLUS})
+target_link_libraries(gvirtus-common Threads::Threads ${CMAKE_DL_LIBS} ${LIBLOG4CPLUS})
 
 gvirtus_install_target(gvirtus-common)
 if(GVIRTUS_BUNDLED_JSON)
@@ -68,6 +68,7 @@ add_library(gvirtus-communicators SHARED
         src/communicators/Result.cpp
         src/communicators/Security.cpp
         src/communicators/Streaming.cpp
+        src/communicators/Pack.cpp
         src/communicators/Transfer.cpp
         )
 target_link_libraries(gvirtus-communicators gvirtus-common Threads::Threads ${CMAKE_DL_LIBS})
@@ -146,7 +147,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             src/backend/Process.cpp
             src/backend/Property.cpp
             src/backend/Session.cpp)
-    target_link_libraries(gvirtus-backend gvirtus-communicators Threads::Threads)
+    target_link_libraries(gvirtus-backend gvirtus-communicators ${GVIRTUS_FILESYSTEM_LIBRARY} Threads::Threads)
     gvirtus_install_target(gvirtus-backend)
 endif()
 

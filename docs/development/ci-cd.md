@@ -41,6 +41,7 @@ two outputs. See [Evaluation](../evaluation.md) for the last results.
 | `tests/acceptance/unified_memory.cu` | managed, pinned and registered memory used in turn by the program, by its threads, by kernels and by libraries |
 | `tests/acceptance/ancillary_libraries.cpp` | compilers, linkers, cuFFTW, cuSOLVER-Mg, NVTX, cuFile and, with `-DWITH_NVBLAS`, NVBLAS |
 | `tests/acceptance/frontend_only/portable_client.c` | clients without toolkit: ARM64, macOS |
+| `tests/acceptance/device_reset.cpp` | large copies before and after the program releases all that it had on the GPU |
 | `tests/acceptance/concurrent_copies.cu` | copies of every size by several threads at once, each with its content verified |
 | `tests/acceptance/protocol_faults.py` | the same program while processes are killed or stopped, strangers connect, one connection is cut, and the network disappears |
 | `tests/benchmarks/overhead.cu` | latency, bandwidth, a computation |

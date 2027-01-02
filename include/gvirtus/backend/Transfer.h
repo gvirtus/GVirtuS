@@ -59,8 +59,8 @@ class Transfer {
   Transfer() = default;
   template <class Condition>
   void Wait(std::unique_lock<std::mutex> &lock, const Alive &alive, Condition condition);
-  void Receive(communicators::Communicator &lane, std::uint64_t offset, std::uint64_t size);
-  void Send(communicators::Communicator &lane);
+  void Receive(communicators::Communicator &lane, std::uint64_t offset, std::uint64_t size, std::uint32_t packed);
+  void Send(communicators::Communicator &lane, bool pack);
   static std::shared_ptr<Transfer> Find(std::uint64_t number, communicators::Communicator &lane);
 
   std::mutex mMutex;
