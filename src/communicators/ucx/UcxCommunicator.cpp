@@ -11,9 +11,12 @@
 #include <gvirtus/communicators/Communicator.h>
 #include <gvirtus/communicators/Endpoint_Rdma.h>
 
+#include <dirent.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <poll.h>
+#include <sys/socket.h>
 #include <ucp/api/ucp.h>
 #include <unistd.h>
 
@@ -21,6 +24,7 @@
 #include <atomic>
 #include <cerrno>
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <memory>
@@ -83,6 +87,42 @@ sockaddr_in resolve(const std::string &host, const std::string &port) {
     memcpy(&address, result->ai_addr, sizeof(address));
     freeaddrinfo(result);
     return address;
+}
+
+bool same_place(const sockaddr_storage &a, const sockaddr_storage &b) {
+    if (a.ss_family != AF_INET || b.ss_family != AF_INET) return false;
+    const auto &x = reinterpret_cast<const sockaddr_in &>(a), &y = reinterpret_cast<const sockaddr_in &>(b);
+    return x.sin_port == y.sin_port && x.sin_addr.s_addr == y.sin_addr.s_addr;
+}
+
+/**
+ * Over TCP, UCX does not always notice that the other machine, or the network, has disappeared: a connection that waits
+ * for an answer may wait for ever, and one with data on their way a quarter of an hour. But it keeps the socket with
+ * which the connection was opened, where nothing travels any more, and reports its end. So the kernel probes that one:
+ * it answers also for a process that is busy. UCX_TCP_USER_TIMEOUT would end connections whose peer does not read.
+ */
+void probe_peer(ucp_ep_h endpoint) {
+    ucp_ep_attr_t ends{};
+    ends.field_mask = UCP_EP_ATTR_FIELD_LOCAL_SOCKADDR | UCP_EP_ATTR_FIELD_REMOTE_SOCKADDR;
+    if (ucp_ep_query(endpoint, &ends) != UCS_OK) return;
+    DIR *files = opendir("/proc/self/fd");
+    if (files == nullptr) return;
+    while (const dirent *file = readdir(files)) {
+        const int fd = atoi(file->d_name);
+        sockaddr_storage local{}, remote{};
+        socklen_t local_size = sizeof(local), remote_size = sizeof(remote);
+        if (getsockname(fd, reinterpret_cast<sockaddr *>(&local), &local_size) != 0 ||
+            getpeername(fd, reinterpret_cast<sockaddr *>(&remote), &remote_size) != 0 ||
+            !same_place(local, ends.local_sockaddr) || !same_place(remote, ends.remote_sockaddr))
+            continue;  // none is found if the adapter opened the connection: then it also sees a lost peer
+        const int enabled = 1, idle = 15, interval = 5, probes = 6;  // as in TcpCommunicator
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle));
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof(interval));
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &probes, sizeof(probes));
+        setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &enabled, sizeof(enabled));
+        break;
+    }
+    closedir(files);
 }
 
 class UcxCommunicator : public Communicator {
@@ -292,6 +332,8 @@ class UcxCommunicator : public Communicator {
         } else {
             SetPatience(0);
         }
+        std::lock_guard<std::mutex> lock(mMutex);
+        probe_peer(mEndpoint);
     }
 
     /**

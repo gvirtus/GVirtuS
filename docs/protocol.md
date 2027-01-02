@@ -539,6 +539,8 @@ larger than the buffer ends the connection. The messages of the session are smal
 with at most 8 in flight. An empty one is the end of the stream. If the peer dies when only a part of a message has
 arrived, UCX never ends its reception: who waits for it gives up 2 seconds after UCX says that the connection closed.
 When the connection opens, each side sends one byte, 1, the client first: only then it is known to work.
+If UCX opened it over TCP, each side then has the system probe the socket of the opening, which stays open and carries
+nothing else: after 15 s of silence, every 5 s, 6 times. Its end is the end of the connection.
 
 A library for another transport implements `Communicator`. If its connections cannot move to another process it
 says so (`Inheritable`), and provides `SessionListener`.

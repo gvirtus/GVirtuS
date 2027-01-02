@@ -78,7 +78,7 @@ overrides is not finished until these pass:
   and threads, on one and two computers, and `mapped_copies.cpp`, if you touched `Threads`, `Frontend`, `Call`,
   `AddressSpace`, `SystemCalls`, `HostMemory` or `gvirtus-run`;
 * `protocol_faults.py`, on each transport you can, if you touched `Frontend`, `Lanes`, `Transfer`, `Session` or a
-  communicator; its test `vanished` runs alone and takes three minutes;
+  communicator; its test `vanished`, with TCP and with UCX, runs alone and takes three minutes;
 * `examples/multigpu/scripts/bench.sh features`, if you touched `Devices` or `Servers`, or how a call finds its server: with
   GPUs of several machines too;
 * `tests/benchmarks/overhead.cu`, if performance may change, and `first_copy.cpp`, if the lanes or their ring changed: a
@@ -116,7 +116,8 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   lanes write into the free ones as soon as `Transfer::Begin` is called.
 * **A wait must end.** A new one needs an answer to: what if the other side is dead? Do not rely on a library to end its
   requests when a connection closes: UCX never ends that of a message cut in half. Nor on `PeerClosed()` for a TCP
-  connection that nobody reads: its end is behind the data, and does not arrive while the buffers are full.
+  connection that nobody reads: its end is behind the data, and does not arrive while the buffers are full. Nor on the
+  probes of UCX over TCP. And a limit must not end a wait for a peer that is only busy, as `TCP_USER_TIMEOUT` does.
 * **An answer kept by the client must be forgotten by every call that can change it.** Add that call to the rules next
   to those that use `caches::Forget`. After `fork()` nothing that was kept is valid.
 * **With several servers, a call has one.** It is that of its arguments (`servers::Scope`, and the tables of the generator), or of

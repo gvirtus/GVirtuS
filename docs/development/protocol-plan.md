@@ -61,7 +61,8 @@ If a process dies, its system closes the connection. If the machine or the cable
 says so, and the other side waits for ever. TCP gets short keep-alive intervals and a limit on
 unacknowledged data. A queue pair notices a dead peer only when it sends something: one that
 waits sends an empty RDMA write from time to time, which the adapter of the peer confirms
-without its processor.
+without its processor. UCX has probes of its own, but over TCP they do not notice every lost
+peer: there the system probes the socket with which UCX opened the connection.
 
 ### 3. Lanes
 
