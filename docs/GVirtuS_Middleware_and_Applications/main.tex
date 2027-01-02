@@ -11,9 +11,13 @@
 \usepackage[scaled=0.95]{helvet}
 \renewcommand{\familydefault}{\sfdefault}
 \usepackage{microtype,xcolor,graphicx,booktabs,array,caption,subcaption,enumitem,titlesec,fancyhdr,pgfplots,pgfplotstable}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
+\usepackage{doi}\renewcommand{\doitext}{doi:}
 \usetikzlibrary{positioning}
 \pgfplotsset{compat=1.16}
+
+\renewcommand{\bibsection}{\subsection*{References}}\setlength{\bibsep}{2.5pt}\renewcommand{\bibfont}{\footnotesize}
 
 % --- Colours: those of each series are the same in all the charts
 \definecolor{title}{HTML}{6E574E}
@@ -93,12 +97,12 @@
 \end{center}
 
 \subsection{Will my application work with GVirtuS?}
-GVirtuS lets an unmodified CUDA program use a GPU that is in another computer. It replaces the CUDA libraries that the
+GVirtuS~\citep{gvirtus2010,gvirtusrapid} lets an unmodified CUDA program use a GPU that is in another computer. It replaces the CUDA libraries that the
 program loads: runtime, driver, NVML, cuBLAS, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP and nvJPEG, with CUDA 12 and 13. The
-client and the server talk over InfiniBand with RDMA, over UCX, or over TCP/IP on any network, with authentication or
-encryption. \textbf{If your program links the CUDA libraries dynamically and does not use graphics, it is likely to work
+client and the server talk over InfiniBand with RDMA, over UCX~\citep{ucx}, or over TCP/IP on any network, with authentication or
+encryption, with TLS 1.3~\citep{tls}. \textbf{If your program links the CUDA libraries dynamically and does not use graphics, it is likely to work
 without being recompiled.} This holds for programs with threads, OpenMP and MPI, for those that a compiler makes from OpenACC
-directives, and for PyTorch, TensorFlow and Ollama as they are distributed. What is not covered refuses the call and says so.
+directives, and for PyTorch~\citep{pytorch}, TensorFlow~\citep{tensorflow} and Ollama~\citep{ollama} as they are distributed. What is not covered refuses the call and says so.
 
 \subsection{With GVirtuS, which performance should I expect for my application?}
 The GPU is farther away, so copies between host and GPU take longer, and so does each wait for an answer; kernels run at full speed. The
@@ -146,8 +150,8 @@ AutoDock-GPU. The next pages look at each kind.
 \end{tikzpicture}
 \end{minipage}\hfill
 \begin{minipage}{0.28\textwidth}\small
-{\large\bfseries CUDASW++}\\[3pt]
-20 protein queries of 144 to 5\,478 residues against Swiss-Prot. Bars, left axis: overhead. Lines, right axis: time of the
+{\large\bfseries CUDASW++}~\citep{cudasw}\\[3pt]
+20 protein queries of 144 to 5\,478 residues against Swiss-Prot~\citep{uniprot}. Bars, left axis: overhead. Lines, right axis: time of the
 whole process.\\[4pt]
 Below: the search on the GPU, and the copy of the database to the GPU, as the program measures them. The copy takes
 \swtransfernative\,ms natively, \swtransferfdr\,ms with RDMA, and \swtransfereth\,ms on \GbE.\\[4pt]
@@ -161,7 +165,7 @@ For the 20 queries together, the overhead is \cudaswallfdr\% with RDMA,
 \subsubsection*{Copies at each step, and a busy processor: LAMMPS and GPU-BLAST}
 \begin{figure}[h!]
 \begin{minipage}[t]{0.37\textwidth}\small
-\textbf{LAMMPS} with \texttt{in.eam} and \texttt{in.lj}, scaled by 5 in the three dimensions: 4\,000\,000 atoms, 100 steps.
+\textbf{LAMMPS}~\citep{lammps,lammpsgpu} with \texttt{in.eam} and \texttt{in.lj}, scaled by 5 in the three dimensions: 4\,000\,000 atoms, 100 steps.
 Numbers over the bars: overhead with respect to CUDA.\\[4pt]
 \begin{tikzpicture}
 \begin{axis}[width=0.84\linewidth,height=42mm,scale only axis,ybar=0pt,bar width=9.5pt,xtick={0,1},
@@ -177,7 +181,7 @@ Numbers over the bars: overhead with respect to CUDA.\\[4pt]
 \end{tikzpicture}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.60\textwidth}\small
-\textbf{GPU-BLAST.} 15 queries of 2 to 1\,400 residues against 6\,031\,291 sequences of \texttt{env\_nr}. Bars, left axis:
+\textbf{GPU-BLAST}~\citep{gpublast}. 15 queries of 2 to 1\,400 residues against 6\,031\,291 sequences of \texttt{env\_nr}. Bars, left axis:
 overhead. Lines, right axis: time of the whole process. All together: \blastallfdr\% with RDMA, \blastallipoib\% with
 IPoIB, \blastalleth\% on \GbE.\\[4pt]
 \overheadandtime{blast}{0.77\linewidth}{42mm}{bar width=2.2pt}{}
@@ -252,20 +256,20 @@ have changed, and forgets them at each call that could change them.
 
 \newpage
 \subsection{Four more applications, and OpenACC}
-\textbf{GROMACS}, molecular dynamics: \texttt{adh}, an enzyme in water with 134\,000 atoms, and \texttt{water}, with 1\,536\,000. The atoms
+\textbf{GROMACS}~\citep{gromacs,gromacsgpu}, molecular dynamics: \texttt{adh}, an enzyme in water with 134\,000 atoms, and \texttt{water}, with 1\,536\,000. The atoms
 are moved on the GPU (\texttt{-gpu}), or by 8 threads of the processor (\texttt{-cpu}), and then positions and forces cross the
 network at each step. With RDMA the first way loses \gromacsadhgpufdr{} and \gromacswatergpufdr\%, the second \gromacsadhcpufdr{} and
 \gromacswatercpufdr\%. These are whole processes of 8 to 12\,s natively, which also start and end: \emph{for each step the loss is larger}, 10.4 and 5.0\% the
 first way, 24.3 and 22.8\% the second, and a long simulation comes close to that. \textbf{With a remote GPU, move the steps to the GPU}: it is also faster natively.
 
-\textbf{MCX}, light in tissues by the Monte Carlo method, $10^8$ photons: one long kernel and one copy of the result, the opposite of LAMMPS. It
+\textbf{MCX}~\citep{mcx}, light in tissues by the Monte Carlo method, $10^8$ photons: one long kernel and one copy of the result, the opposite of LAMMPS. It
 loses \mcxskinvesselfdr{} to \mcxcubefdr\% with RDMA, and \mcxskinvesseleth{} to \mcxcubeeth\% on \GbE. Its files are the native ones, byte by byte.
 
-\textbf{AutoDock-GPU}, small molecules that bind to proteins: one docking (\texttt{1stp}, \texttt{3ce3}), and \texttt{screen}, 20
+\textbf{AutoDock-GPU}~\citep{autodock}, small molecules that bind to proteins: one docking (\texttt{1stp}, \texttt{3ce3}), and \texttt{screen}, 20
 ligands in one process. The program reads the progress of each generation from managed memory, and copies little. The cases \texttt{exact} are
 built so that each run gives the same result, and all gave it.
 
-\textbf{WaComM++}, pollutants in the sea: particles from the river Sarno in the gulf of Naples. It is made of copies: 5\,GB of sea, for some milliseconds of
+\textbf{WaComM++}~\citep{wacomm}, pollutants in the sea: particles from the river Sarno in the gulf of Naples. It is made of copies: 5\,GB of sea, for some milliseconds of
 kernels. On InfiniBand those copies are faster through GVirtuS than natively, with 10\,000 particles 0.71\,s with RDMA against 1.26: the program copies from ordinary memory with one
 thread, GVirtuS uses several connections, and packs. What each is worth was not measured. The whole process does not show it: most of its time the processor reads and writes files, and runs of
 the same case differ by up to 2.7\,s. \emph{Its overheads on InfiniBand, above and below zero, are within that.}
@@ -281,8 +285,8 @@ the same case differ by up to 2.7\,s. \emph{Its overheads on InfiniBand, above a
 \end{table}
 
 \begin{minipage}{0.44\textwidth}\small
-\textbf{OpenACC.} The compiler writes the kernels, and its runtime launches them: nobody wrote those calls for GVirtuS. On its smallest grid POT3D waits for the
-GPU 52\,000 times in 1.4\,s, and each wait is a round trip: of the programs of this document, it suffers most from distance on InfiniBand. On a larger grid, and in miniWeather, the
+\textbf{OpenACC.} The compiler writes the kernels, and its runtime launches them: nobody wrote those calls for GVirtuS. On its smallest grid POT3D~\citep{pot3d,pot3dacc} waits for the
+GPU 52\,000 times in 1.4\,s, and each wait is a round trip: of the programs of this document, it suffers most from distance on InfiniBand. On a larger grid, and in miniWeather~\citep{miniweather}, the
 computation hides it. The files with the solution are the native ones.
 \end{minipage}\hfill
 \begin{minipage}{0.53\textwidth}\small\centering
@@ -297,7 +301,7 @@ computation hides it. The files with the solution are the native ones.
 \newpage
 \section{Artificial intelligence on a GPU elsewhere}
 \subsection{Training and generation with PyTorch}
-A model of 0.97 billion parameters, with the architecture of Llama, trained and then used to generate text: the same program, natively and through GVirtuS.
+A model of 0.97 billion parameters, with the architecture of Llama~\citep{llama}, trained and then used to generate text: the same program, natively and through GVirtuS.
 
 \begin{table}[h!]
 \centering\small
@@ -320,7 +324,7 @@ but that is not the distance alone: the GPUs were two of one node with GVirtuS, 
 does not forward, is about twice as fast.
 
 \subsection{Chat with Ollama}
-Ollama runs as it is downloaded, on computers without an NVIDIA GPU, with the models Qwen\,2.5 of three sizes.
+Ollama runs as it is downloaded, on computers without an NVIDIA GPU, with the models Qwen\,2.5~\citep{qwen} of three sizes.
 
 \begin{table}[h!]
 \centering\small
@@ -462,7 +466,8 @@ of its network adapter.
 
 \subsection{What is GVirtuS?}
 A middleware that lets CUDA programs use GPUs of other computers, or of the host of a container or virtual machine, without
-changes. It was born in 2009 at the University of Naples ``Parthenope'', and is free software under the Apache License 2.0.
+changes. It was born in 2009 at the University of Naples ``Parthenope'', and is free software under the Apache License 2.0. Its papers describe the first design~\citep{gvirtus2010}, the use
+from ARM computers~\citep{gvirtusarm,gvirtusrapid}, an earlier design of managed memory~\citep{gvirtusuvm}, and inference on devices without a GPU~\citep{gvirtusedge}.
 
 \subsection{Are there any limitations?}
 \begin{itemize}
@@ -472,7 +477,7 @@ changes. It was born in 2009 at the University of Naples ``Parthenope'', and is 
 \item Between two servers, no kernel reads the memory of the other GPU: programs are told so, and can copy.
 \item GPUs are shared without quotas: fairness is that of the driver. All users have the same key.
 \item GPUDirect RDMA is not used: data passes through the memory of the server.
-\item MPI was tested with Open MPI only, and copies its large messages. The client does not run on Windows.
+\item MPI was tested with Open MPI~\citep{openmpi} only, and copies its large messages. The client does not run on Windows.
 \end{itemize}
 
 \subsection{How can I start using it?}
@@ -556,7 +561,7 @@ A few differences remain, and are explained in \texttt{docs/evaluation.md}, with
 \newpage
 \section{Sharing GPUs among the jobs of a cluster}
 \subsection{Why?}
-A scheduler such as Slurm gives a job the GPUs of the nodes where it runs. A node whose processors are busy keeps its GPUs from
+A scheduler such as Slurm~\citep{slurm} gives a job the GPUs of the nodes where it runs. A node whose processors are busy keeps its GPUs from
 the others, and a job that leaves its GPU idle most of the time keeps it all the same. Once the GPU is reached through the network, neither is
 necessary.
 
@@ -601,7 +606,7 @@ Network & InfiniBand FDR 56\,Gb/s; gigabit Ethernet\\
 Software & CUDA 12.8, driver 570.86.10. GVirtuS of 31 December 2026 to 2 January 2027, authenticated. Each example says which commit it measured, and where it used other versions of CUDA\\
 CUDASW++ & 4.0, commit 8a3bec1; 20 queries of its distribution; Swiss-Prot with 576\,073 sequences\\
 LAMMPS & stable version of 30 September 2026, GPU package; \texttt{-v x 5 -v y 5 -v z 5}, one process\\
-GPU-BLAST & 1.1, in NCBI BLAST+ 2.2.28; the queries of its authors; \texttt{env\_nr} with 6\,031\,291 sequences\\
+GPU-BLAST & 1.1, in NCBI BLAST+~\citep{blastplus} 2.2.28; the queries of its authors; \texttt{env\_nr} with 6\,031\,291 sequences\\
 GROMACS & 2026.4; 5\,000 steps of \texttt{adh}, 400 of \texttt{water}; all forces on the GPU, 8 threads\\
 MCX & three built-in cases; the number of threads is that of the V100, and so is the result\\
 AutoDock-GPU & 100 runs of the genetic algorithm for each docking; \texttt{exact}: built with \texttt{REPRO=YES}\\
@@ -630,6 +635,9 @@ remove it.
 \end{itemize}
 The programs, the scripts, the data of each run and the conditions are in the directory \texttt{examples} of the repository: \texttt{applications}, \texttt{openacc}, \texttt{llm},
 \texttt{ollama} and \texttt{multigpu}. The correctness is in \texttt{docs/evaluation.md}, other measures in \texttt{docs/performance.md}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
 
 \vfill
 {\raggedleft{\color{head}\bfseries\large About GVirtuS}\\[2pt]\footnotesize
