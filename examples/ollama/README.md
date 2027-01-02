@@ -74,8 +74,8 @@ On the machine with the GPU and on the client, in the same directory `ROOT` (`$H
 Ollama passes them to the engine, llama.cpp. With the same settings the text is the native one:
 see [Correctness](#correctness). Without the prompt cache it can differ from that with it, natively as well.
 
-* **`LLAMA_ARG_BACKEND_SAMPLING=1`** lets the GPU choose the next token. Otherwise the scores of all the 151,936 words of
-  the vocabulary go to the processor for each token: 0.6 MB, or 5 ms of a gigabit link. With it, a reply of 257 tokens
+* **`LLAMA_ARG_BACKEND_SAMPLING=1`** lets the GPU choose the next token. Otherwise the scores of all the words of the
+  vocabulary, about 152,000, go to the processor for each token: 0.6 MB, or 5 ms of a gigabit link. With it, a reply of 257 tokens
   receives 0.41 MB instead of 150 MB.
 * **`LLAMA_ARG_CACHE_RAM=0`** does not keep the conversations that end. Otherwise, when a different one begins, the state of
   the last goes from the GPU to the memory of the client, tens or hundreds of MB, and the first token waits for it. Do not

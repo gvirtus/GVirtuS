@@ -104,7 +104,7 @@ directives, and for PyTorch, TensorFlow and Ollama as they are distributed. What
 The GPU is farther away, so copies between host and GPU take longer, and so does each wait for an answer; kernels run at full speed. The
 loss depends on how much a program copies, and on how often it waits. We measured seven applications, natively and with the GPU
 in another node: over 56\,Gb/s InfiniBand with RDMA, over the same adapters with TCP/IP (IPoIB), and over gigabit Ethernet
-(\GbE). \textbf{In all \totalruns{} runs the results were those of the native execution}: equal to the last digit, or, where native runs
+(\GbE). \textbf{In all \remoteruns{} runs through GVirtuS, \olderruns{} of them with earlier versions of it, the results were those of the native execution}: equal to the last digit, or, where native runs
 already differ from each other (GROMACS, and two cases of AutoDock-GPU), within limits taken from the native runs.
 
 \begin{figure}[h!]
@@ -255,7 +255,8 @@ have changed, and forgets them at each call that could change them.
 \textbf{GROMACS}, molecular dynamics: \texttt{adh}, an enzyme in water with 134\,000 atoms, and \texttt{water}, with 1\,536\,000. The atoms
 are moved on the GPU (\texttt{-gpu}), or by 8 threads of the processor (\texttt{-cpu}), and then positions and forces cross the
 network at each step. With RDMA the first way loses \gromacsadhgpufdr{} and \gromacswatergpufdr\%, the second \gromacsadhcpufdr{} and
-\gromacswatercpufdr\%. \textbf{With a remote GPU, move the steps to the GPU}: it is also faster natively.
+\gromacswatercpufdr\%. These are whole processes of 8 to 12\,s natively, which also start and end: \emph{for each step the loss is larger}, 10.4 and 5.0\% the
+first way, 24.3 and 22.8\% the second, and a long simulation comes close to that. \textbf{With a remote GPU, move the steps to the GPU}: it is also faster natively.
 
 \textbf{MCX}, light in tissues by the Monte Carlo method, $10^8$ photons: one long kernel and one copy of the result, the opposite of LAMMPS. It
 loses \mcxskinvesselfdr{} to \mcxcubefdr\% with RDMA, and \mcxskinvesseleth{} to \mcxcubeeth\% on \GbE. Its files are the native ones, byte by byte.
@@ -265,7 +266,7 @@ ligands in one process. The program reads the progress of each generation from m
 built so that each run gives the same result, and all gave it.
 
 \textbf{WaComM++}, pollutants in the sea: particles from the river Sarno in the gulf of Naples. It is made of copies: 5\,GB of sea, for some milliseconds of
-kernels. On InfiniBand those copies are faster through GVirtuS than natively, 0.71\,s with RDMA against 1.26: the program copies from ordinary memory with one
+kernels. On InfiniBand those copies are faster through GVirtuS than natively, with 10\,000 particles 0.71\,s with RDMA against 1.26: the program copies from ordinary memory with one
 thread, GVirtuS uses several connections, and packs. What each is worth was not measured. The whole process does not show it: most of its time the processor reads and writes files, and runs of
 the same case differ by up to 2.7\,s. \emph{Its overheads on InfiniBand, above and below zero, are within that.}
 
@@ -314,7 +315,8 @@ waiting for an answer, and the program asks for the loss once. \textbf{Generatio
 from Python, and the time is that of the processor: the client ran on an idle node, the native program on a shared one, and the lower numbers
 say this, not that the GPU is faster.
 
-On several nodes the training gives the native loss. With the same collective library, Gloo, it is \ddptwo\% slower on 2 GPUs and \ddpfour\% on 4. Native NCCL, which GVirtuS
+On several nodes the training gives the native loss. With the same collective library, Gloo, it is \ddpfour\% slower on 4 GPUs. On 2 it is \ddptwo\% slower,
+but that is not the distance alone: the GPUs were two of one node with GVirtuS, and one of each of two nodes natively. Native NCCL, which GVirtuS
 does not forward, is about twice as fast.
 
 \subsection{Chat with Ollama}
@@ -332,7 +334,7 @@ with a GPU, of 3 on the workstation without, of one on the node without. --: not
 \end{table}
 
 A workstation without a GPU generates \chatcpu{} tokens per second with 7 billion parameters; with the GPU of another one, through gigabit Ethernet,
-\chatremote: \textbf{\chatgain{} times as many}. At that distance one setting matters: if the GPU also chooses the tokens, the scores of 151\,936 words do not
+\chatremote: \textbf{\chatgain{} times as many}. At that distance one setting matters: if the GPU also chooses the tokens, the scores of some 152\,000 words do not
 cross the network for each of them. All the 408 texts that were compared are the native ones.
 
 \textbf{When not to.} From a Mac across the Internet it works, and gives 2.5 to 5 tokens per second, against 192 of the processor of the same Mac: each token needs
@@ -402,7 +404,7 @@ with several servers, were not measured.
 \newpage
 \section{Power, and clients without a GPU}
 \subsection{Why clients without a GPU?}
-A GPU in each node is often idle. With GVirtuS a node needs none: neither the GPU, nor its driver, nor the CUDA toolkit. The
+A GPU is idle whenever the programs of its node do not use it. With GVirtuS a node needs none: neither the GPU, nor its driver, nor the CUDA toolkit. The
 client is a set of libraries that builds on x86-64 and on ARM64, on Linux and on macOS, and so a small, frugal computer can
 send its kernels to a GPU elsewhere in the building.
 
@@ -435,7 +437,8 @@ GPU. With GVirtuS they are in two nodes.
 \vspace{3pt}
 \begin{minipage}{0.13\textwidth}\centering\small\textbf{LAMMPS}\\\texttt{in.lj}\end{minipage}\begin{minipage}{0.86\textwidth}\three{lj}{}\end{minipage}
 \caption{Time, average power and energy, natively and with GVirtuS over RDMA. Medians. \emph{Processors}: both sockets of the node
-where the program runs, as their own counters report. \emph{GPU}: the board, from its counter. Not included: the processors of the
+where the program runs, as their own counters report. \emph{GPU}: the board, from its counter, read shortly before
+and after each run, and its power is the average of that longer time. Not included: the processors of the
 server, memory, disks, fans and network.}
 \label{fig:energy}
 \end{figure}
@@ -443,7 +446,8 @@ server, memory, disks, fans and network.}
 \textbf{How to read it.} In the native runs the node with the GPU was shared with jobs of other users, and the counters
 cannot tell their work from ours: the native bar of the processors is therefore an upper bound. For the same reason the processors of
 the server are not in the figure with GVirtuS. The node of the client was otherwise idle: without work its
-processors take \idlehost\,W, and the GPU \idlegpu\,W. With GVirtuS a second node is powered on: \emph{this is not a saving of energy for one
+processors take \idlehost\,W, and the GPU \idlegpu\,W. The counter of the GPU covers about \swwindow\,s more than each run, on both paths: if the GPU is idle in that time,
+the energy in the figure is about \swexcess\% too high for CUDASW++, a process for each query, and \ljexcess\% for LAMMPS; the power during the runs is higher than shown. With GVirtuS a second node is powered on: \emph{this is not a saving of energy for one
 program}. The saving, if any, comes from having fewer GPUs, used more.
 
 \subsection{And on ARM?}
@@ -616,7 +620,7 @@ we measured 0.11\,s for 256\,MiB, and 0.46\,s for 1\,GiB. The client of GVirtuS 
 buffers and, with its database already on the GPU, hardly uses them: it saves 0.2\,s when it starts, and something more when it ends. The
 search takes the same time on both sides. A GPU is never faster because it is remote.
 \item \textbf{The node without a GPU was faster.} The one with the GPU also worked for other users. Without any GPU, GPU-BLAST took 3.0\% more
-there, and LAMMPS 1.8\% (\texttt{in.lj}) and 2.0\% (\texttt{in.eam}). This is most of what GPU-BLAST seems to gain. On equal nodes LAMMPS with
+there, and LAMMPS 1.8\% (\texttt{in.lj}) and 2.0\% (\texttt{in.eam}, with a single run on that node). This is most of what GPU-BLAST seems to gain. On equal nodes LAMMPS with
 RDMA would lose about 11\% and 8\%. For the other applications it was not measured: differences of 2 or 3\% say little.
 \item \textbf{A faster GPU makes overheads larger.} The network is a fixed cost: the faster the kernel, the larger its share.
 \item \textbf{IPoIB is not a slower InfiniBand.} It is the same link, with the TCP/IP stack in place of RDMA.

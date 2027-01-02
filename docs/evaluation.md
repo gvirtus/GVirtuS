@@ -13,7 +13,7 @@ manual](evaluation-manual.md).*
 | [Samples of the toolkit](#samples-of-the-cuda-toolkit) | 111 to 136 equal for each configuration, at most 3 fail because of GVirtuS |
 | [PyTorch and TensorFlow](#pytorch-and-tensorflow) | all the programs that work natively |
 | [OpenACC](#openacc-programs) | two programs, four cases, the native files |
-| [Functions, one at a time](#one-function-at-a-time) | no difference left, in 11 571 to 16 126 functions, according to the version of CUDA |
+| [Functions, one at a time](#one-function-at-a-time) | no difference left, in the 10 180 to 16 068 functions that were called, according to GPU and version of CUDA |
 | [Threads, OpenMP and MPI](#threads-openmp-and-mpi) | four programs, native output, one limit with UCX |
 | [GPUs of several machines](#gpus-of-several-machines) | native output, except what is refused between two servers |
 

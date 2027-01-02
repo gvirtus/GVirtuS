@@ -109,7 +109,10 @@ def applications(paper):
     paper.macro('applicationrows', '%\n' + '\\\\\n'.join(lines))
     paper.macro('applicationcases', len(listed))
     paper.data('applications', ['i', 'label', 'fdr', 'ipoib'], chart, ';')
-    paper.macro('totalruns', thousands(sum(len(g) for d in data.values() for g in d.values())))
+    # Runs through GVirtuS: 'before' is an earlier version of it. The native ones are the reference.
+    count = {p: sum(len(g) for d in data.values() for (_, path), g in d.items() if path == p) for p in PATHS + ['before']}
+    paper.macro('remoteruns', thousands(sum(n for p, n in count.items() if p != 'native')))
+    paper.macro('olderruns', count['before'])
 
     rows = []
     for i, c in enumerate(['eam', 'lj']):
@@ -162,6 +165,11 @@ def energy(paper, data):
             paper.macro(name + p + 'hostj', '%.0f' % host)
             paper.macro(name + p + 'gpuw', '%.0f' % (gpu / gpus))
             paper.macro(name + p + 'gpuj', '%.0f' % gpu)
+            if p == 'native':
+                # The counter of the GPU is read before and after the run: how much longer that is, for each run, and the part
+                # of the energy that it explains if the GPU does nothing in the meantime.
+                paper.macro(name + 'window', '%.1f' % ((gpus - s) / len(cases)))
+                paper.macro(name + 'excess', '%.0f' % (100 * float(paper.macros['idlegpu']) * (gpus - s) / (gpu - float(paper.macros['idlegpu']) * (gpus - s))))
 
 
 def shared(paper, groups):
@@ -300,7 +308,7 @@ def correctness(paper):
     functions = defaultdict(int)
     for r in table('docs/data/functions.csv'):
         assert int(r['differs']) == 0, r
-        functions[r['cuda'], r['gpu']] += int(r['functions'])
+        functions[r['cuda'], r['gpu']] += int(r['functions']) - int(r['not_exported']) - int(r['not_called'])
     paper.macro('functionsleast', thousands(min(functions.values()))), paper.macro('functionsmost', thousands(max(functions.values())))
 
 
