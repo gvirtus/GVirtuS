@@ -50,6 +50,7 @@
 #ifdef __linux__
 #include <sys/syscall.h>
 #endif
+#include <signal.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -62,6 +63,7 @@
 #include <new>
 #include <random>
 #include <sstream>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -126,7 +128,7 @@ void add(std::atomic<double> &total, double value) {
 }
 
 void dump_statistics();
-std::shared_ptr<Communicator> open_lane();
+std::vector<std::shared_ptr<Communicator>> open_lanes(unsigned count);
 
 Shared &shared() {
     static Shared *instance = [] {
@@ -138,9 +140,9 @@ Shared &shared() {
         snprintf(id, sizeof(id), "%08x%08x%08x%08x", random(), random(), random(), random());
         s->session = id;
         s->statistics = enabled("GVIRTUS_DUMP_STATS");
-        gvirtus::frontend::lanes::Configure([] {
+        gvirtus::frontend::lanes::Configure([](unsigned count) {
             std::lock_guard<std::mutex> lock(shared().mutex);
-            return open_lane();
+            return open_lanes(count);
         });
         if (s->statistics) atexit(dump_statistics);
 #ifndef _WIN32
@@ -298,7 +300,7 @@ std::shared_ptr<Communicator> connect(Library *keep) {
     const common::SessionReply reply = join(*stream, s.session);
     if (reply.fresh != 0 && s.joined)
         throw std::string("the session of this program has ended on the server, with the content of its device memory");
-    s.joined = true;
+    if (!s.joined) s.joined = true;  // not written by the lanes, which are opened together
     if (s.sessionPort == 0) s.sessionPort = static_cast<std::uint16_t>(reply.port);
     // One RDMA connection fills the network until the processor has to decrypt, or to copy what no longer fits in its
     // cache. The others need more processors from a smaller size. Measured: docs/performance.md.
@@ -308,7 +310,9 @@ std::shared_ptr<Communicator> connect(Library *keep) {
     // Packing takes more processors than copying: see docs/data-flow.md.
     const bool pack = !same_machine(*stream);
     const unsigned best = encrypted || (pack && protocol != "ib") ? 8 : pack ? 6 : 4;
-    gvirtus::frontend::lanes::SetLimit(reply.lanes, best, least << 20, pack);
+    // Lanes take 50 ms to open with RDMA, and then spare 4 to 15 ms in 128 MiB. Elsewhere they repay it much sooner.
+    const size_t before = protocol == "ib" && !encrypted ? size_t{512} << 20 : 0;
+    gvirtus::frontend::lanes::SetLimit(reply.lanes, best, least << 20, pack, before);
     if (keep != nullptr) *keep = library;
     return security.Protect(stream, false, s.session);
 }
@@ -381,7 +385,46 @@ std::shared_ptr<Communicator> open(const char *routine) {
     stream->Sync();
     return stream;
 }
-std::shared_ptr<Communicator> open_lane() { return open(common::kLaneRoutine); }
+
+/**
+ * All at the same time: each needs several round trips, and with RDMA buffers that the adapter must know, 12 ms for each
+ * lane. The caller holds the lock of the shared state, which the session has filled already: here it is only read.
+ */
+std::vector<std::shared_ptr<Communicator>> open_lanes(unsigned count) {
+    std::vector<std::shared_ptr<Communicator>> lanes(count);
+    std::mutex mutex;
+    std::string error;
+    auto open_one = [&](unsigned i) {
+        std::string why;
+        try {
+            lanes[i] = open(common::kLaneRoutine);
+            return;
+        } catch (const std::string &e) {
+            why = e;
+        } catch (const std::exception &e) {
+            why = e.what();
+        }
+        std::lock_guard<std::mutex> lock(mutex);
+        if (error.empty()) error = why.empty() ? "unknown error" : why;
+    };
+    sigset_t all, previous;  // the signals of the program are for its threads
+    sigfillset(&all);
+    for (int fault : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) sigdelset(&all, fault);
+    std::vector<std::thread> others;
+    others.reserve(count);
+    pthread_sigmask(SIG_SETMASK, &all, &previous);
+    unsigned next = 1;
+    try {
+        for (; next < count; next++) others.emplace_back(open_one, next);
+    } catch (const std::system_error &) {  // no more threads: the rest one after the other
+    }
+    pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+    if (count > 0) open_one(0);
+    for (; next < count; next++) open_one(next);
+    for (std::thread &other : others) other.join();
+    if (!error.empty()) throw error;
+    return lanes;
+}
 }  // namespace
 
 void Frontend::Count(size_t bytes, double seconds, bool sent) {

@@ -96,12 +96,15 @@ ends:
   Streams, contexts and errors are treated as for any other call.
 * The content is cut in parts of 1 MiB. A lane takes the next part when it is free, so a slow one
   does not hold the others. Parts arrive in any order, and say where they belong.
-* The server puts them in a ring of 64 MiB of pinned memory. A block is used again only when
+* The server puts them in a ring of pinned memory, of 16 MiB, which grows up to 64 if the GPU is late. A block is used again only when
   the GPU has finished with it, and the last one released is the first to be used: its memory is still in
   the cache of the processor. On a desktop processor this made large copies to
   the device 1.5 to 2 times as fast. If none is free the lanes stop reading, and the transport stops the client.
-* Lanes are opened at the first copy that deserves them, with the same security as the other
+* Lanes are opened all together, at the first copy that deserves them, with the same security as the other
   connections. Small programs do not pay for them.
+* With RDMA and without encryption they are opened later, when such copies reach 512 MiB in all: to open them takes
+  [longer](performance.md#the-first-large-copy) than they spare to a program that copies a result once. If
+  `GVIRTUS_LANES` is set there is no such wait.
 * One copy at a time uses the lanes. If another thread copies in the meantime it uses its own
   connection, and so nobody waits.
 * If a lane fails the copy fails on both sides, and the program receives an error. A

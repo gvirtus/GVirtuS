@@ -143,6 +143,25 @@ multiply it. One RDMA connection already fills the network towards the device: t
 other direction, where the processor of the client has to copy what arrives, and only from 32 MiB. With UCX they help from 8 MiB. Each
 byte returned was compared with the original, in all these configurations.
 
+### The first large copy
+
+The lanes must be opened, and the server must pin its blocks. A program that copies one result at its end pays for both and gains little:
+[MCX](../examples/applications/README.md#mcx) showed it. Time of a copy in a new process, V100, authenticated, medians of five processes, in ms:
+
+| Device to host | RDMA, before | RDMA | InfiniBand, TCP, before | InfiniBand, TCP |
+| --- | ---: | ---: | ---: | ---: |
+| 32 MiB, first copy | 103.5 | 6.4 | 60.7 | 28.1 |
+| 128 MiB, first copy | 118.2 | 26.5 | 77.0 | 44.0 |
+| 128 MiB, second to fourth | 21.1 | 27.0 | 22.2 | 22.2 |
+| 128 MiB that can be packed, second to fourth | 11.3 | 27.0 | 11.6 | 13.0 |
+
+Three changes: the lanes open together and not one after the other, the server pins 16 MiB and more only if they are needed, and
+with RDMA without encryption the lanes wait until the large copies of the program reach 512 MiB. That is where the time
+spared, 0 to 15 ms in 128 MiB, repays the 50 ms still needed to open them, if the content can be packed; random bytes need more. The cost is in the last
+two rows: until then, copies use one connection and are not packed. `GVIRTUS_LANES=6` opens the lanes at once. With TCP they still open at the
+first copy, because on a slow network they repay it at once. UCX and encryption were not measured here, and open at the first copy too. Every
+case, in both directions: `docs/data/first-copy.csv`, by `tests/benchmarks/first_copy.cpp`.
+
 ## Packed copies and applications
 
 Between two computers the lanes [pack](data-flow.md#packing) what they carry. The tables above were measured before, and remain valid for contents
@@ -155,7 +174,7 @@ authenticated, GB/s:
 | Forces | 12.39 and 13.17 | 6.32 and 6.37 | 7.61 and 7.68 | 7.09 and 7.20 | 0.151 and 0.151 |
 | Random bytes | 12.39 and 13.17 | 6.32 and 6.38 | 6.23 and 6.34 | 5.97 and 6.07 | 0.118 and 0.118 |
 
-Three applications, unmodified, in seconds:
+Four applications, unmodified, in seconds:
 
 | | Native | InfiniBand, RDMA | InfiniBand, TCP | Gigabit Ethernet |
 | --- | ---: | ---: | ---: | ---: |
@@ -163,6 +182,9 @@ Three applications, unmodified, in seconds:
 | GPU-BLAST, 15 queries | 199.3 | 192.0 (-3.7%) | 190.7 (-4.3%) | 304.2 (+52.6%) |
 | LAMMPS `in.eam` | 17.6 | 18.6 (+6.2%) | 19.5 (+10.9%) | 126.1 (+618.5%) |
 | LAMMPS `in.lj` | 13.5 | 14.7 (+9.0%) | 15.0 (+10.8%) | 108.7 (+705.0%) |
+| MCX `cube60` | 1.63 | 1.68 (+2.7%) | 1.65 (+0.8%) | 1.99 (+21.8%) |
+| MCX `skinvessel` | 12.88 | 12.90 (+0.2%) | 12.91 (+0.2%) | 13.44 (+4.3%) |
+| MCX `spherebox` | 3.17 | 3.23 (+1.9%) | 3.21 (+1.3%) | 3.86 (+21.8%) |
 
 How they were measured, every run, energy, and several programs on one GPU:
 [examples/applications](../examples/applications/README.md). The remote runs had the quieter node: on equal nodes those of

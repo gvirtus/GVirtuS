@@ -508,7 +508,7 @@ says so (`Inheritable`), and provides `SessionListener`.
 | session request | 1024 bytes |
 | lanes | 16 |
 | part on a lane | 4 KiB to 16 MiB; the client uses 1 MiB |
-| blocks for a copy on the lanes | 64 MiB of pinned memory, at most 64 blocks |
+| blocks for a copy on the lanes | 16 to 64 MiB of pinned memory, at most 64 blocks |
 | blocks for a copy on one connection | 4, of 256 KiB to 2 MiB |
 | text of a reply | 2^30 bytes for each of the two; the rest follows with the next |
 | from the connection to the session request, however fast its bytes arrive | 15 s |

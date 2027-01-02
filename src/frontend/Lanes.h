@@ -11,16 +11,19 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace gvirtus::frontend::lanes {
-/** Opens a connection of this session that is a lane. Throws. */
-using Open = std::function<std::shared_ptr<communicators::Communicator>()>;
+/** Opens as many connections of this session, each of them a lane. Throws if one fails. */
+using Open = std::function<std::vector<std::shared_ptr<communicators::Communicator>>(unsigned)>;
 void Configure(Open open);
 /**
  * What the server accepts, 0 until it is known; what is best for this connection, the smallest copy worth it, and
- * whether the network is so slow that the content should be packed, see communicators/Pack.h.
+ * whether the network is so slow that the content should be packed, see communicators/Pack.h. Opening the lanes takes
+ * time: they are opened when the copies worth it, the next one included, reach `before` bytes. Not waited for if the
+ * user asked for a number of lanes.
  */
-void SetLimit(unsigned lanes, unsigned best = 4, size_t least = size_t{4} << 20, bool pack = false);
+void SetLimit(unsigned lanes, unsigned best = 4, size_t least = size_t{4} << 20, bool pack = false, size_t before = 0);
 
 /** The right to use the lanes for one copy. */
 class Turn {

@@ -538,7 +538,7 @@ The tests of parallel copies and of [failures](performance.md#reliability) found
 * with UCX, two threads waited for each other: one for a transfer, and one, of UCX, for a lock that the
   first held while it waited.
 
-The [three applications](../examples/applications/README.md) of 2013 to 2026 in `examples` found two more, since corrected:
+The first three of the [applications](../examples/applications/README.md) in `examples`, of 2013 to 2026, found two more, since corrected:
 
 * the client used and exported `std::filesystem`, whose layout changed with GCC 9. A program that exports the functions of a
   later version, as those linked with `-rdynamic`, replaced ours with its own and crashed at the first call. The

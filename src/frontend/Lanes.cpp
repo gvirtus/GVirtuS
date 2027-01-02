@@ -33,7 +33,7 @@ Open &opener() {
     return *open;
 }
 std::atomic<unsigned> server_limit{0}, best_number{0};
-std::atomic<size_t> least_size{0};
+std::atomic<size_t> least_size{0}, bytes_before{0};
 std::atomic<bool> slow_network{false};
 
 bool packing() {
@@ -44,12 +44,18 @@ bool packing() {
     return asked >= 0 ? asked != 0 : slow_network.load();
 }
 
-/** Wanted by the user, or as many as help without taking the processors of the program. */
-unsigned wanted() {
+/** The number that the user wants, or -1. */
+int asked_number() {
     static const int asked = [] {
         const char *value = getenv("GVIRTUS_LANES");
         return value != nullptr && *value != 0 ? std::max(0, atoi(value)) : -1;
     }();
+    return asked;
+}
+
+/** Wanted by the user, or as many as help without taking the processors of the program. */
+unsigned wanted() {
+    const int asked = asked_number();
     const unsigned number = asked >= 0 ? asked : std::min(best_number.load(), std::thread::hardware_concurrency() / 2);
     return std::min(number, gvirtus::common::kLanesLimit);
 }
@@ -69,14 +75,20 @@ class Pool {
     std::mutex turn;  // held during a copy
     std::uint64_t transfers = 0;
 
+    /** False while the copies, this one included, are too few to repay the opening. Called with the turn. */
+    bool Worth(size_t size) {
+        if (!mConnections.empty() || asked_number() >= 0) return true;
+        mSeen += size;
+        return mSeen >= bytes_before;
+    }
+
     bool Start(unsigned lanes) {
         if (!mConnections.empty()) return !mBroken;
         if (mBroken) return false;
         try {
-            for (unsigned i = 0; i < lanes; i++) mConnections.push_back(opener()());
+            mConnections = opener()(lanes);
         } catch (const std::string &e) {
             Frontend::Warn("large copies use one connection: " + e);
-            mConnections.clear();
             mBroken = true;
             return false;
         }
@@ -171,6 +183,7 @@ class Pool {
     }
 
     std::vector<std::shared_ptr<Communicator>> mConnections;
+    std::uint64_t mSeen = 0;  // bytes of the copies before the lanes
     std::mutex mMutex;
     std::condition_variable mChanged;
     std::uint64_t mRound = 0;
@@ -194,8 +207,9 @@ Pool *pool() {
 }  // namespace
 
 void gvirtus::frontend::lanes::Configure(Open open) { opener() = std::move(open); }
-void gvirtus::frontend::lanes::SetLimit(unsigned lanes, unsigned best, size_t least, bool pack) {
+void gvirtus::frontend::lanes::SetLimit(unsigned lanes, unsigned best, size_t least, bool pack, size_t before) {
     slow_network = pack;
+    bytes_before = before;
     best_number = best;
     least_size = least;
     server_limit = lanes;
@@ -206,7 +220,7 @@ bool Turn::Take(Turn &turn, size_t size) {
     if (size < least_size || lanes < 2) return false;
     Pool *p = pool();
     if (!p->turn.try_lock()) return false;  // the other copy has the processors and the network already
-    if (!p->Start(lanes)) {
+    if (!p->Worth(size) || !p->Start(lanes)) {
         p->turn.unlock();
         return false;
     }
