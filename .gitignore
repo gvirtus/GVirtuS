@@ -62,3 +62,7 @@ gtest
 gvirtus/backend/gvirtus-backend
 
 gvirtus/uWebSockets-prefix/
+
+# Images of the documentation
+!docs/logos/png/*.png
+!docs/videos/*.png

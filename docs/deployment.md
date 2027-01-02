@@ -1,103 +1,19 @@
 # Deployment
 
+*The server owns the GPUs and runs `gvirtus-backend`; everything else is a client. What changes from a cluster to a
+laptop is the network between the two, and the software around the program. This chapter goes through the scenarios,
+and states for each what is particular to it. It assumes an [installation](installation-manual.md), and the notions of
+the [user manual](user-manual.md).*
+
 ![Clients in cluster nodes, virtual machines, containers, single-board computers and workstations, sharing the GPUs of a server](figures/scenarios.svg)
 
-The server owns the GPUs and runs `gvirtus-backend`. Everything else is a client:
-the scenarios differ only in the network between the two.
-
-## Build
-
-On a machine with the CUDA toolkit:
-
-```bash
-sudo apt-get install build-essential cmake git python3 liblog4cplus-dev libssl-dev
-```
-
-```bash
-export GVIRTUS_HOME=/opt/gvirtus && cmake -S . -B build -DGVIRTUS_CUDA_ROOT=/usr/local/cuda && cmake --build build -j 8 && cmake --install build
-```
-
-The result contains both sides and can be copied to the clients that have the same
-architecture. The build directory remembers `GVIRTUS_HOME`: later builds, and the
-configurations they start by themselves, install there even without the variable.
-Without it the first time, the default is `$HOME/GVirtuS`.
-
-| Option | Default | Meaning |
+| Scenario | Why | What to read |
 | --- | --- | --- |
-| `GVIRTUS_CUDA_ROOT` | `CUDA_HOME`, or where `nvcc` is | toolkit to support |
-| `GVIRTUS_CUDNN_ROOT` | | cuDNN, when it is outside the toolkit |
-| `GVIRTUS_DRIVER_INCLUDE` | | directory of a `cuda.h` newer than the toolkit; see [below](#pytorch-and-tensorflow) |
-| `GVIRTUS_ENABLE_RDMA` | `OFF` | InfiniBand; needs `rdma-core` development files |
-| `GVIRTUS_ENABLE_UCX`, `UCX_ROOT` | `OFF` | UCX, tested with 1.23, for InfiniBand, RoCE and shared memory; where it is installed |
-| `GVIRTUS_SECURITY` | `AUTO` | authentication and encryption; needs OpenSSL 1.1.1 |
-| `GVIRTUS_FRONTEND_ONLY` | `OFF`, `ON` on macOS | client side only |
-| `GVIRTUS_CUDA_INCLUDE`, `GVIRTUS_CUDA_EXPORTS` | | headers and symbol lists, for a client without toolkit |
-| `GVIRTUS_REMOTE_COMPILERS` | `OFF` | also forward NVRTC and nvJitLink |
-| `GVIRTUS_BUILD_TESTS` | `OFF` | unit tests |
-
-## Configure
-
-`$GVIRTUS_HOME/etc/properties.json` has the same format on both sides:
-
-```json
-{
-  "communicator": [{
-    "endpoint": { "suite": "tcp/ip", "protocol": "tcp",
-                  "server_address": "10.0.0.5", "port": "9999" },
-    "plugins": [ "cudart", "cuda", "cublas" ]
-  }],
-  "cuda_libraries": [],
-  "security": { "mode": "encrypt", "psk_file": "/etc/gvirtus/psk" }
-}
-```
-
-| Key | Meaning |
-| --- | --- |
-| `suite`, `protocol` | `tcp/ip`, `tcp`; `infiniband-rdma`, `ib`; or `ucx`, `ucx` |
-| `server_address`, `port` | where the server listens and the client connects. For InfiniBand, the IP address of the InfiniBand interface |
-| `plugins` | libraries loaded by the server; keep the installed list unless you want fewer |
-| `cuda_libraries` | server: directories of CUDA libraries to use in place of the toolkit's |
-| `security` | see [security](security.md). Do not listen outside the loopback interface without it |
-
-| Variable | Meaning |
-| --- | --- |
-| `GVIRTUS_HOME` | installation directory |
-| `GVIRTUS_CONFIG` | configuration file of the client |
-| `GVIRTUS_BACKEND` | `host:port`, in place of the address in the file |
-| `GVIRTUS_LOGLEVEL` | 0 (everything) to 60000 (nothing); 10000 is debug |
-| `GVIRTUS_LANES` | connections for a [large copy](data-flow.md#parallel-copies), at most 16; 0: none of them. If it is set they open at the first such copy; otherwise, with RDMA and without encryption, [after 512 MiB](performance.md#the-first-large-copy) |
-| `GVIRTUS_PACK` | `0`: large copies are never [packed](data-flow.md#packing); `1`: also between programs of one computer |
-| `GVIRTUS_DUMP_STATS` | `1`: at the end, requests, bytes and seconds on the standard error |
-| `UCX_TLS`, `UCX_NET_DEVICES`, … | the settings of UCX, if it is used: which paths and adapters it may choose |
-| `GVIRTUS_SYNCHRONOUS` | `1`: every call waits, so that an error is reported by the call that caused it |
-
-## Run
-
-On the server:
-
-```bash
-$GVIRTUS_HOME/bin/gvirtus-backend $GVIRTUS_HOME/etc/properties.json
-```
-
-On the client:
-
-```bash
-$GVIRTUS_HOME/bin/gvirtus-run -b gpu-server:9999 ./my_cuda_program
-```
-
-`gvirtus-run` puts the client libraries before those of NVIDIA, and before the C library. For many programs
-`LD_LIBRARY_PATH=$GVIRTUS_HOME/lib/frontend:$GVIRTUS_HOME/lib` is enough, but not for those that
-
-* record library paths, as PyTorch does;
-* use [MPI](#mpi-and-openmp), which needs other variables too;
-* block signals or install handlers for them, with a C library older than 2.34:
-  [the reason](data-flow.md#threads-and-processes).
-
-Compile with the shared runtime, since a static one cannot be replaced:
-
-```bash
-nvcc -cudart shared program.cu -o program
-```
+| **Cluster nodes without a GPU** | accelerators are few, and idle when they belong to one node | [Remote nodes](#remote-nodes), [GPUs](#which-gpus-a-client-sees), [MPI](#mpi-and-openmp) |
+| **Virtual machines and containers** | no passthrough, no licences, no privileges | [Containers](#containers), [Virtual machines](#virtual-machines) |
+| **The edge** | boards that could never host a GPU | [Single-board computers](#raspberry-pi-and-other-single-board-computers) |
+| **Workstations** | a laptop, also a Mac, that develops on a remote GPU | [macOS](#macos) |
+| **Artificial intelligence** | training and inference where the GPU is not | [PyTorch and TensorFlow](#pytorch-and-tensorflow), [Ollama](#ollama) |
 
 ## Remote nodes
 
@@ -128,10 +44,11 @@ devices 0, 1, …. The key `devices` of an endpoint, next to `endpoint` and `plu
 "devices": { "expose": "bond", "gpus": [0, 1] },
 ```
 
-**A bond shares processes out, not the work of one.** A program of one process on a bond of four GPUs uses one of them, and is
-as fast as on one. What becomes faster is many programs, or a parallel program with a process for each GPU, none of which
-has to choose: each sees device 0. A program that divides its work among devices by itself needs `each`. Memory can be
-shared between processes (`cudaIpcGetMemHandle`) as natively, if their GPUs are in the same machine.
+**A bond shares processes out, not the work of one.** A program of one process on a bond of four GPUs uses one of
+them, and is as fast as on one. What becomes faster is many programs, or a parallel program with a process for each
+GPU, none of which has to choose: each sees device 0. A program that divides its work among devices by itself needs
+`each`. Memory can be shared between processes (`cudaIpcGetMemHandle`) as natively, if their GPUs are in the same
+machine.
 
 A server can have several endpoints, for example one of each kind on two ports. They count the processes together.
 
@@ -165,8 +82,9 @@ Devices are numbered from those of this machine, then server by server. The othe
 * If one of the servers ends, calls for its GPUs return an error.
 * At most 31 other servers. Theirs are not followed: what a server lists is what its clients see.
 
-What a program cannot do across machines is in [CUDA coverage](cuda-coverage.md#gpus-of-several-machines). Measures with up to
-five GPUs of three machines, and the scripts to repeat them, are in [the example](../examples/multigpu/README.md).
+What a program cannot do across machines is in [CUDA coverage](cuda-coverage.md#gpus-of-several-machines). Measures
+with up to five GPUs of three machines, and the scripts to repeat them, are in [the
+example](../examples/multigpu/README.md).
 
 ## MPI and OpenMP
 
@@ -241,14 +159,8 @@ With a bridged network use the address of the host, and enable security.
 
 ## Raspberry Pi and other single-board computers
 
-A 64-bit system is required, because CUDA structures have a different layout in
-32-bit programs. The board needs only the client, built from three things copied from
-the server: these sources, the `include` directory of the toolkit, and the symbol
-lists in `$GVIRTUS_HOME/share/gvirtus`.
-
-```bash
-cmake -S . -B build -DGVIRTUS_FRONTEND_ONLY=ON -DGVIRTUS_CUDA_INCLUDE=$HOME/cuda-include -DGVIRTUS_CUDA_EXPORTS=$HOME/exports && cmake --build build -j 4 && cmake --install build
-```
+The board needs a 64-bit system and the client only: how to build it is in the
+[installation manual](installation-manual.md#single-board-computers-and-other-arm64-clients).
 
 There are two ways to have a program for the board:
 
@@ -266,8 +178,8 @@ much. Use `encrypt`: the cipher adapts to processors without AES instructions.
 
 ## macOS
 
-CUDA has not supported macOS since 2019, but a Mac can be a client. The build is the
-one of the single-board computers. A convenient and safe path to a server that
+CUDA has not supported macOS since 2019, but a Mac can be a client. The build is
+[that of any client](installation-manual.md#macos). A convenient and safe path to a server that
 listens on loopback is an SSH tunnel:
 
 ```bash
@@ -299,17 +211,18 @@ example, natively as well as remotely.
 
 ## OpenACC and MPI
 
-Programs compiled by `nvfortran`, `nvc` or `nvc++` of the NVIDIA HPC SDK run without changes: their runtime, `libaccdevice.so`,
-opens the driver by name and finds that of the client. It must be the shared one, as it is by default. With MPI, `gvirtus-run` goes [after `mpirun`](#mpi-and-openmp):
+Programs compiled by `nvfortran`, `nvc` or `nvc++` of the NVIDIA HPC SDK run without changes: their runtime,
+`libaccdevice.so`, opens the driver by name and finds that of the client. It must be the shared one, as it is by
+default. With MPI, `gvirtus-run` goes [after `mpirun`](#mpi-and-openmp):
 
 ```bash
 mpirun -n 1 $GVIRTUS_HOME/bin/gvirtus-run ./program
 ```
 
-On a client without a GPU do not use the `mpirun` in `comm_libs/mpi/bin` of the SDK: it chooses the version of CUDA by the
-GPU that it finds, and without one takes the latest. Call that of `comm_libs/12.9/hpcx/*/ompi/bin`, or of your version, with
-`OPAL_PREFIX` set to the directory above `bin`. Otherwise a program that gives device memory to MPI ends with a segmentation fault in
-`libucp`. The [example](../examples/openacc/README.md) does this, and has the measures.
+On a client without a GPU do not use the `mpirun` in `comm_libs/mpi/bin` of the SDK: it chooses the version of CUDA by
+the GPU that it finds, and without one takes the latest. Call that of `comm_libs/12.9/hpcx/*/ompi/bin`, or of your
+version, with `OPAL_PREFIX` set to the directory above `bin`. Otherwise a program that gives device memory to MPI ends
+with a segmentation fault in `libucp`. The [example](../examples/openacc/README.md) does this, and has the measures.
 
 ## Ollama
 
@@ -323,28 +236,4 @@ OLLAMA_LLM_LIBRARY=cuda_v12 LLAMA_ARG_BACKEND_SAMPLING=1 gvirtus-run -b gpu-serv
 The second variable lets the GPU choose the tokens: otherwise half a megabyte of scores travels for each token. The
 [example](../examples/ollama/README.md) has the scripts, a container for a Mac, and the measures.
 
-## When something is wrong
-
-| Symptom | Cause |
-| --- | --- |
-| a program with MPI stops with a bus error, or its results are wrong, with pinned or managed memory | MPI reads the messages in place: start it with `gvirtus-run`, and see [MPI and OpenMP](#mpi-and-openmp) |
-| `no answer from the backend` | server not running, address, firewall |
-| `the peer is not authenticated`, handshake errors | different `mode` or key: the log of the server tells |
-| `of another version`, `not a GVirtuS client` | client and server are of different versions: install the same |
-| `the server has device memory only at addresses that this process uses` | the allocation failed, because its address would be ambiguous. Update the server: one installed before this protection has the same version of the protocol, and [ignores the request](protocol.md#addresses-of-the-client) without a message |
-| `the session of this program has ended on the server` | the process of the session ended, and the content of device memory with it: start the program again, and see the log of the server |
-| `not supported by the backend` | different versions of GVirtuS, or a library missing from `plugins` |
-| a warning that names a function and a parameter | see [what does not work](cuda-coverage.md#what-does-not-work) |
-| the program uses the local GPU, or finds none | CUDA linked statically: check with `ldd` |
-| `connection closed in the middle of a message` | the process of the session has ended: look for `session crashed` in the log of the server |
-| an error reported by an unrelated call | asynchronous error; repeat with `GVIRTUS_SYNCHRONOUS=1` |
-
-The report of a crash is in the log of the server, also if the log level hides the rest:
-
-```text
-GVirtuS backend: session crashed in gvirtusLaunchKernel: SIGSEGV at address 0x1230, code 1, process 4242, thread 4250
-```
-
-It names the last call of the thread, which may already have ended; the signal, with the address if the processor
-raised it, or the process that sent it; and then the functions that were being executed. If the cause is an exception
-that nothing caught, a line before this one has its text. The other sessions go on.
+Symptoms of problems, and their causes, are in the [user manual](user-manual.md#when-something-is-wrong).

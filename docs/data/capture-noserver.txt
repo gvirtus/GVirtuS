@@ -1,0 +1,5 @@
+$ ls /dev/nvidia*
+ls: cannot access '/dev/nvidia*': No such file or directory
+$ gvirtus-run -b 127.0.0.1:9999 python3 devices.py
+GVirtuS error: TcpCommunicator: Can't connect to 127.0.0.1:9999: Connection refused.
+cudaGetDeviceCount: 999 devices: 0

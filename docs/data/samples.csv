@@ -1,0 +1,8 @@
+configuration,pass,differs,fails_natively,fails_with_gvirtus
+"CUDA 12.0, RTX 4080, loopback",117,5,5,0
+"CUDA 12.8, V100, InfiniBand, RDMA",132,6,7,2
+"CUDA 12.8, V100, InfiniBand, UCX",132,6,7,2
+"CUDA 12.8, V100, gigabit Ethernet",132,5,7,3
+"CUDA 12.8, Blackwell, loopback",111,3,4,2
+"CUDA 13.2, RTX 4080, loopback",136,4,7,1
+"CUDA 13.5, Blackwell, loopback",121,4,5,2

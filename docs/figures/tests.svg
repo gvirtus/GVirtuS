@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 317" role="img" font-size="13" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><title>Terminal: tests</title><rect width="100%" height="100%" rx="10" fill="#1d1f21"/><circle cx="22" cy="20" r="6" fill="#ff5f57"/><circle cx="42" cy="20" r="6" fill="#febc2e"/><circle cx="62" cy="20" r="6" fill="#28c840"/>
+<text x="20" y="58" fill="#7ee2a8" xml:space="preserve" textLength="86.13">$ uname -sm</text>
+<text x="20" y="75" fill="#e8e8e8" xml:space="preserve" textLength="93.96">Darwin arm64</text>
+<text x="20" y="92" fill="#7ee2a8" xml:space="preserve" textLength="227.07">$ ctest --test-dir build -j 4</text>
+<text x="20" y="109" fill="#e8e8e8" xml:space="preserve" textLength="555.93"> 1/10 Test #10: client-functions .................   Passed    0.41 sec</text>
+<text x="20" y="126" fill="#e8e8e8" xml:space="preserve" textLength="555.93"> 2/10 Test  #3: backend-arguments ................   Passed    0.00 sec</text>
+<text x="20" y="143" fill="#e8e8e8" xml:space="preserve" textLength="555.93"> 3/10 Test  #4: pack .............................   Passed    0.25 sec</text>
+<text x="20" y="160" fill="#e8e8e8" xml:space="preserve" textLength="555.93"> 4/10 Test  #7: caches ...........................   Passed    0.00 sec</text>
+<text x="20" y="177" fill="#e8e8e8" xml:space="preserve" textLength="555.93"> 5/10 Test  #9: threads ..........................   Passed    0.01 sec</text>
+<text x="20" y="194" fill="#e8e8e8" xml:space="preserve" textLength="555.93"> 6/10 Test  #5: host-places ......................   Passed    0.00 sec</text>
+<text x="20" y="211" fill="#e8e8e8" xml:space="preserve" textLength="555.93"> 7/10 Test  #1: tcp-communicator-lifecycle .......   Passed    0.00 sec</text>
+<text x="20" y="228" fill="#e8e8e8" xml:space="preserve" textLength="555.93"> 8/10 Test  #8: lanes ............................   Passed    1.84 sec</text>
+<text x="20" y="245" fill="#e8e8e8" xml:space="preserve" textLength="555.93"> 9/10 Test  #2: secure-communicator ..............   Passed    1.90 sec</text>
+<text x="20" y="262" fill="#e8e8e8" xml:space="preserve" textLength="555.93">10/10 Test  #6: shared-memory ....................   Passed   14.25 sec</text>
+<text x="20" y="279" fill="#e8e8e8" xml:space="preserve" textLength="211.41">100% tests passed out of 10</text>
+<text x="20" y="296" fill="#e8e8e8" xml:space="preserve" textLength="274.05">Total Test time (real) =  14.26 sec</text>
+</svg>

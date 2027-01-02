@@ -34,6 +34,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
 | `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
 | `plugins/generated/overrides` | what cannot be generated. `<library>_client.h`: what the generated client calls, such as the size of a tensor; `cudnn_frontend_graphs.cpp`: graphs of cuDNN. `cufftw.cpp`, `nvblas.cpp`: libraries that exist on the client only |
+| `docs/videos/source` | text, music and scenes of the videos: measured numbers only, as in the documentation |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
 
 ## Build and test

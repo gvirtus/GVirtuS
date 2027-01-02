@@ -85,6 +85,66 @@ def grouped(name, title, groups, series, values, unit, ticks, form, width=900, l
     d.save(name)
 
 
+def stacked(name, title, groups, series, values, unit, width=900, left=230, least=0.045):
+    """One bar for each group, divided among the series; values are counts, lengths are parts of the total."""
+    thick, step = 20, 34
+    height = 74 + len(groups) * step + 40
+    d = Chart(width, height, title)
+    d.text(16, 24, title, 15, INK, bold=True)
+    d.legend(16, 48, series)
+    top, bottom, span = 64, height - 36, width - left - 90
+    for t in range(0, 101, 25):
+        d.grid(left + span * t / 100, top, bottom, '%d%%' % t)
+    d.text(width - 90, height - 4, unit, 11, SOFT, 'end')
+    for i, (g, row) in enumerate(zip(groups, values)):
+        y, x, total = top + 8 + i * step, left, sum(row)
+        d.text(left - 10, y + 14, g, 12, INK, 'end')
+        for (_, color), v in zip(series, row):
+            if v:
+                w = span * v / total
+                d.body.append('<rect x="%.1f" y="%g" width="%.1f" height="%g" fill="%s"/>' % (x, y, max(w - 2, 1), thick, color))
+                if v / total >= least:
+                    d.text(x + (w - 2) / 2, y + 14, '%d' % v, 11, INK, 'middle')
+                x += w
+        d.text(left + span + 8, y + 14, '{:,}'.format(total).replace(',', ' '), 11, INK)
+    d.save(name)
+
+
+def columns(name, title, rows, unit, width=900, height=300):
+    """One column for each year, with its value above."""
+    d = Chart(width, height, title)
+    d.text(16, 24, title, 15, INK, bold=True)
+    bottom, tall, most = height - 46, height - 110, max(v for _, v in rows)
+    step = (width - 60) / len(rows)
+    d.body.append('<path d="M30 %g H%g" stroke="%s"/>' % (bottom, width - 30, GRID))
+    for i, (label, v) in enumerate(rows):
+        x, h = 30 + i * step + step * 0.2, tall * v / most
+        if v:
+            r = min(4, h / 2)
+            d.body.append('<path d="M%.1f %g v%.1f q0 %g %g %g h%.1f q%g 0 %g %g v%.1f z" fill="%s"/>' % (
+                x, bottom, -(h - r), -r, r, -r, step * 0.6 - 2 * r, r, r, r, h - r, BLUE))
+            d.text(x + step * 0.3, bottom - h - 6, str(v), 11, INK, 'middle')
+        d.text(x + step * 0.3, bottom + 16, label, 11, SOFT, 'middle')
+    d.text(width - 30, height - 8, unit, 11, SOFT, 'end')
+    d.save(name)
+
+
+def applications():
+    """Times of whole programs with the GPU in another node, as multiples of the native ones."""
+    with open(os.path.join(DATA, '..', '..', 'examples', 'applications', 'data', 'summary.csv')) as f:
+        times = {(r['experiment'], r['case'], r['path']): float(r['median_s']) for r in csv.DictReader(f)}
+    cases = [('CUDASW++', 'cudasw', None), ('GPU-BLAST', 'blast', None), ('LAMMPS in.eam', 'lammps', 'eam'),
+             ('LAMMPS in.lj', 'lammps', 'lj'), ('MCX skinvessel', 'mcx', 'skinvessel'), ('MCX spherebox', 'mcx', 'spherebox'),
+             ('GROMACS adh, GPU steps', 'gromacs', 'adh-gpu'), ('GROMACS water, GPU steps', 'gromacs', 'water-gpu')]
+
+    def time(experiment, case, path):
+        return sum(v for (e, c, p), v in times.items() if (e, p) == (experiment, path) and case in (None, c))
+    grouped('applications.svg', 'Time of whole applications on a remote Tesla V100, native = 1', [n for n, _, _ in cases],
+            [('InfiniBand, RDMA', AQUA), ('InfiniBand, TCP', YELLOW)],
+            [[time(e, c, p) / time(e, c, 'native') for p in ('fdr', 'ipoib')] for _, e, c in cases],
+            'multiple of the native time', [0, 0.25, 0.5, 0.75, 1, 1.25], '%.2f', left=230)
+
+
 def bandwidth(rows):
     d = Chart(1000, 430, 'Bandwidth of copies by size')
     d.text(16, 24, 'Bandwidth of copies by size, pinned memory', 15, INK, bold=True)
@@ -162,6 +222,27 @@ def main():
             grouped('%s-%s.svg' % (framework.lower(), 'v100' if system == V100 else 'rtx4080'), '%s programs, %s' % (framework, where),
                     [p for p, _ in chosen], [(n, c) for _, n, c in paths], [[v[p] for p, _, _ in paths] for _, v in chosen],
                     'seconds', range(0, most + 1), '%.2f')
+    applications()
+    wrappers = {r['library']: r for r in read('coverage.csv') if r['cuda'] == '12.8'}
+    wrappers['npp'] = {k: sum(int(r[k]) for n, r in wrappers.items() if n.startswith('npp'))
+                       for k in ('generated', 'handwritten', 'undocumented')}
+    shown = [('Runtime', 'cudart'), ('Driver', 'cuda'), ('NVML', 'nvml'), ('cuBLAS', 'cublas'), ('cuBLASLt', 'cublasLt'), ('cuDNN', 'cudnn'),
+             ('cuFFT', 'cufft'), ('cuRAND', 'curand'), ('cuSOLVER', 'cusolver'), ('cuSPARSE', 'cusparse'), ('NPP', 'npp'), ('nvJPEG', 'nvjpeg')]
+    stacked('coverage.svg', 'Exported functions of each library, CUDA 12.8', [n for n, _ in shown],
+            [('Generated', BLUE), ('Written by hand', ORANGE), ('Not declared in the headers', '#c9c9c9')],
+            [[int(wrappers[k][c]) for c in ('generated', 'handwritten', 'undocumented')] for _, k in shown], 'part of the exported functions; total at the right')
+    samples = read('samples.csv')
+    stacked('samples.svg', 'Samples of the CUDA toolkit, compared with native execution', [r['configuration'] for r in samples],
+            [('Same output', BLUE), ('Differs, explained', ORANGE), ('Fails natively too', '#c9c9c9'), ('Fails with GVirtuS', MAGENTA)],
+            [[int(r[c]) for c in ('pass', 'differs', 'fails_natively', 'fails_with_gvirtus')] for r in samples],
+            'part of the samples; total at the right', left=260, least=0.02)
+    copy = {(r['path'], r['direction'], r['mib'], r['content'], r['version']): float(r['first_ms']) for r in read('first-copy.csv')}
+    chosen = [(n + ', %s MiB' % m, p, m) for p, n in (('fdr', 'InfiniBand, RDMA'), ('ipoib', 'InfiniBand, TCP')) for m in ('32', '128')]
+    grouped('first-copy.svg', 'First large copy of a process, device to host, Tesla V100', [n for n, _, _ in chosen],
+            [('Before', BLUE), ('Now', ORANGE)], [[copy[p, 'down', m, 'random', v] for v in ('21815d5', 'this')] for _, p, m in chosen],
+            'milliseconds', [0, 25, 50, 75, 100, 125], '%.1f', left=200)
+    columns('activity.svg', 'Commits for each year', [(r['year'], int(r['commits'])) for r in read('activity.csv')],
+            'commits reachable from the development branch, 2 January 2027')
 
 
 if __name__ == '__main__':

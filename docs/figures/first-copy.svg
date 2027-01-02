@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 332" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>First large copy of a process, device to host, Tesla V100</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">First large copy of a process, device to host, Tesla V100</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Before</text>
+<rect x="101.2" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="122.2" y="48" font-size="12" fill="#191919" text-anchor="start">Now</text>
+<path d="M200 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="200" y="312" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M324 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="324" y="312" font-size="11" fill="#666666" text-anchor="middle">25</text>
+<path d="M448 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="448" y="312" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<path d="M572 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="572" y="312" font-size="11" fill="#666666" text-anchor="middle">75</text>
+<path d="M696 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="696" y="312" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<path d="M820 64 V296" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="312" font-size="11" fill="#666666" text-anchor="middle">125</text>
+<text x="820" y="328" font-size="11" fill="#666666" text-anchor="end">milliseconds</text>
+<text x="190" y="96" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA, 32 MiB</text>
+<path d="M200 74 h509.36 q4 0 4 4 v8 q0 4 -4 4 h-509.36 z" fill="#257de0"/>
+<text x="719.36" y="86" font-size="11" fill="#191919" text-anchor="start">103.5</text>
+<path d="M200 92 h27.744 q4 0 4 4 v8 q0 4 -4 4 h-27.744 z" fill="#f47230"/>
+<text x="237.744" y="104" font-size="11" fill="#191919" text-anchor="start">6.4</text>
+<text x="190" y="152" font-size="12" fill="#191919" text-anchor="end">InfiniBand, RDMA, 128 MiB</text>
+<path d="M200 130 h582.272 q4 0 4 4 v8 q0 4 -4 4 h-582.272 z" fill="#257de0"/>
+<text x="792.272" y="142" font-size="11" fill="#191919" text-anchor="start">118.2</text>
+<path d="M200 148 h127.44 q4 0 4 4 v8 q0 4 -4 4 h-127.44 z" fill="#f47230"/>
+<text x="337.44" y="160" font-size="11" fill="#191919" text-anchor="start">26.5</text>
+<text x="190" y="208" font-size="12" fill="#191919" text-anchor="end">InfiniBand, TCP, 32 MiB</text>
+<path d="M200 186 h297.072 q4 0 4 4 v8 q0 4 -4 4 h-297.072 z" fill="#257de0"/>
+<text x="507.072" y="198" font-size="11" fill="#191919" text-anchor="start">60.7</text>
+<path d="M200 204 h135.376 q4 0 4 4 v8 q0 4 -4 4 h-135.376 z" fill="#f47230"/>
+<text x="345.376" y="216" font-size="11" fill="#191919" text-anchor="start">28.1</text>
+<text x="190" y="264" font-size="12" fill="#191919" text-anchor="end">InfiniBand, TCP, 128 MiB</text>
+<path d="M200 242 h377.92 q4 0 4 4 v8 q0 4 -4 4 h-377.92 z" fill="#257de0"/>
+<text x="587.92" y="254" font-size="11" fill="#191919" text-anchor="start">77.0</text>
+<path d="M200 260 h214.24 q4 0 4 4 v8 q0 4 -4 4 h-214.24 z" fill="#f47230"/>
+<text x="424.24" y="272" font-size="11" fill="#191919" text-anchor="start">44.0</text></svg>

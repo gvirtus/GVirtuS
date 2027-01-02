@@ -1,0 +1,15 @@
+$ uname -sm
+Darwin arm64
+$ ctest --test-dir build -j 4
+ 1/10 Test #10: client-functions .................   Passed    0.41 sec
+ 2/10 Test  #3: backend-arguments ................   Passed    0.00 sec
+ 3/10 Test  #4: pack .............................   Passed    0.25 sec
+ 4/10 Test  #7: caches ...........................   Passed    0.00 sec
+ 5/10 Test  #9: threads ..........................   Passed    0.01 sec
+ 6/10 Test  #5: host-places ......................   Passed    0.00 sec
+ 7/10 Test  #1: tcp-communicator-lifecycle .......   Passed    0.00 sec
+ 8/10 Test  #8: lanes ............................   Passed    1.84 sec
+ 9/10 Test  #2: secure-communicator ..............   Passed    1.90 sec
+10/10 Test  #6: shared-memory ....................   Passed   14.25 sec
+100% tests passed out of 10
+Total Test time (real) =  14.26 sec

@@ -1,5 +1,8 @@
 # Security
 
+*A service that executes the code of others must be explicit about whom it trusts. This chapter states what an
+attacker could do, which protections exist and how they are built, what they cost, and what they do not cover.*
+
 ## Threat model
 
 The purpose of the backend is to run code for its clients: a client can load any
@@ -105,9 +108,10 @@ lose 1 to 5% on the nodes of the cluster, about 40% on the workstation: see the 
 * **A flood is attenuated, not stopped.** Strangers who open connections faster than the server drops them
   delay new clients, and new threads of the programs that run: with 200 strangers in its session, a program needed 33
   seconds instead of one. Work in progress is not affected. Close the port to who has no business there.
-* **A server can send its clients to others.** With [GPUs of several machines](deployment.md#gpus-of-several-machines), the client connects to the
-  addresses that the first server names. It uses its own security settings there too, whatever the server says: who does not
-  have the key is refused. All those servers must therefore share the key, and whoever holds it can play any of them.
+* **A server can send its clients to others.** With [GPUs of several
+  machines](deployment.md#gpus-of-several-machines), the client connects to the addresses that the first server names.
+  It uses its own security settings there too, whatever the server says: who does not have the key is refused. All
+  those servers must therefore share the key, and whoever holds it can play any of them.
 * **Users are not distinguished.** Holders of the key are equivalent, and all
   sessions run as the user of the backend. Do not run it as root. To separate
   groups, run a backend for each, with different users, keys and ports.

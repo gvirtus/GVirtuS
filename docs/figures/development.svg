@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>How support for a function is added</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">From a refused call to a supported one</text>
+<rect x="20" y="60" width="225" height="70" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="132.5" y="92.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">1. Read the warning</text>
+<text x="132.5" y="108.5" font-size="12" fill="#666666" text-anchor="middle">function and parameter</text>
+<rect x="265" y="60" width="225" height="70" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="377.5" y="92.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">2. Read the reference</text>
+<text x="377.5" y="108.5" font-size="12" fill="#666666" text-anchor="middle">true extent of the array</text>
+<path d="M245 95 L263 95" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="510" y="60" width="225" height="70" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="622.5" y="92.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">3. Write a rule</text>
+<text x="622.5" y="108.5" font-size="12" fill="#666666" text-anchor="middle">rules.py, extents.py, sparse.py</text>
+<path d="M490 95 L508 95" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="755" y="60" width="225" height="70" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="867.5" y="92.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">4. Build</text>
+<text x="867.5" y="108.5" font-size="12" fill="#666666" text-anchor="middle">both sides are generated</text>
+<path d="M735 95 L753 95" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="755" y="210" width="225" height="80" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="867.5" y="240" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">5. Compare</text>
+<text x="867.5" y="256" font-size="12" fill="#666666" text-anchor="middle">functions.py, native</text>
+<text x="867.5" y="271" font-size="12" fill="#666666" text-anchor="middle">and remote</text>
+<path d="M867 130 L867 208" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="510" y="210" width="225" height="80" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="622.5" y="240" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">6. Measure</text>
+<text x="622.5" y="256" font-size="12" fill="#666666" text-anchor="middle">overhead.cu, if performance</text>
+<text x="622.5" y="271" font-size="12" fill="#666666" text-anchor="middle">may change</text>
+<path d="M755 250 L737 250" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="265" y="210" width="225" height="80" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="377.5" y="240" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">7. Document</text>
+<text x="377.5" y="256" font-size="12" fill="#666666" text-anchor="middle">coverage, results, and</text>
+<text x="377.5" y="271" font-size="12" fill="#666666" text-anchor="middle">what was not tested</text>
+<path d="M510 250 L492 250" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<path d="M632 210 L632 132" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<text x="640" y="175" font-size="12" fill="#666666" text-anchor="start">not equal: back to the rule</text></svg>

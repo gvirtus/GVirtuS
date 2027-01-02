@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<!-- Scenes of the videos, as functions of the time. render.py gives the timeline to start(), then calls seek(t) for each frame.
+     To look at them in a browser: scenes.html?t=40 needs timeline.js, which render.py writes next to its frames. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>GVirtuS, scenes of the videos</title>
+<style>
+  html, body { margin: 0; background: #141813; }
+  svg { display: block; font-family: "Avenir Next", "Nunito Sans", "Segoe UI", sans-serif; }
+  .mono { font-family: Menlo, "DejaVu Sans Mono", monospace; }
+</style>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const INK = '#141813', PANEL = '#1F261D', LINE = '#3C4838', TEXT = '#F3F6EE', SOFT = '#A9B3A2', GREEN = '#8CC152',
+      DEEP = '#2C3D20', AMBER = '#F0B54A', BLUE = '#74B4E8', NS = 'http://www.w3.org/2000/svg';
+const stage = document.getElementById('stage');
+let W = 1920, H = 1080, timeline, scenes = [], now;  // "now" is the scene under construction.
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => { x = clamp(x); return 1 - (1 - x) ** 3; };
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const mix = (a, b, x) => a + (b - a) * x;
+
+function el(tag, attributes, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attributes) e.setAttribute(k, attributes[k]);
+  parent.appendChild(e);
+  return e;
+}
+/* A group that appears at a time of its scene, moving from dx, dy, and may fade to a lower opacity later. */
+function at(t, { dx = 0, dy = 24, d = .6, out = null, rest = 0, parent = now.g } = {}) {
+  const g = el('g', { opacity: 0 }, parent);
+  now.tracks.push(s => {
+    const k = ease((s - t) / d);
+    g.setAttribute('opacity', (out === null ? k : k * mix(1, rest, smooth((s - out) / .5))).toFixed(3));
+    g.setAttribute('transform', `translate(${(dx * (1 - k)).toFixed(2)} ${(dy * (1 - k)).toFixed(2)})`);
+  });
+  return g;
+}
+const track = f => now.tracks.push(f);
+function text(g, x, y, s, size, o = {}) {
+  const e = el('text', { x, y, 'font-size': size, fill: o.fill || TEXT, 'text-anchor': o.anchor || 'middle',
+    'font-weight': o.weight || 500, ...(o.mono ? { class: 'mono' } : {}) }, g);
+  e.textContent = s;
+  return e;
+}
+function lines(g, x, y, list, size, o = {}) { list.forEach((s, i) => text(g, x, y + i * size * (o.lead || 1.35), s, size, o)); }
+const box = (g, x, y, w, h, o = {}) => el('rect', { x, y, width: w, height: h, rx: o.r ?? 18, fill: o.fill || PANEL,
+  stroke: o.stroke || LINE, 'stroke-width': o.sw ?? 2, ...(o.dash ? { 'stroke-dasharray': o.dash } : {}) }, g);
+const path = (g, d, o = {}) => el('path', { d, fill: o.fill || 'none', stroke: o.stroke || SOFT, 'stroke-width': o.sw || 4,
+  'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...(o.dash ? { 'stroke-dasharray': o.dash } : {}) }, g);
+/* A line that is drawn from its start. */
+function draw(g, d, t, length = 1, o = {}) {
+  const p = path(g, d, o), n = p.getTotalLength();
+  p.setAttribute('stroke-dasharray', n);
+  track(s => { const k = smooth((s - t) / length); p.setAttribute('stroke-dashoffset', n * (1 - k)); p.setAttribute('opacity', k > 0 ? 1 : 0); });
+  return p;
+}
+/* Something that travels from a to b between two times. */
+function travel(g, a, b, t, d, o = {}) {
+  const e = el('rect', { width: o.w || 44, height: o.h || 26, rx: 7, fill: o.fill || GREEN, opacity: 0 }, g);
+  track(s => {
+    const k = (s - t) / d, m = smooth(k);
+    e.setAttribute('opacity', k > 0 && k < 1 ? clamp(Math.min(k, 1 - k) * 12) : 0);
+    e.setAttribute('x', mix(a[0], b[0], m) - (o.w || 44) / 2);
+    e.setAttribute('y', mix(a[1], b[1], m) - (o.h || 26) / 2);
+  });
+  return e;
+}
+const title = (s, sub) => {
+  const g = at(.15, { dy: 16 });
+  text(g, 120, 128, s, 58, { anchor: 'start', weight: 700 });
+  if (sub) text(g, 120, 184, sub, 32, { anchor: 'start', fill: SOFT });
+};
+
+/* Icons, centred in 0, 0, about 120 wide. */
+const icons = {
+  gpu(g, c = GREEN) {
+    el('rect', { x: -78, y: -48, width: 156, height: 84, rx: 12, fill: DEEP, stroke: c, 'stroke-width': 5 }, g);
+    for (const x of [-38, 38]) {
+      el('circle', { cx: x, cy: -6, r: 27, fill: INK, stroke: c, 'stroke-width': 4 }, g);
+      const fan = el('g', {}, g);
+      for (let i = 0; i < 4; i++) path(fan, `M${x} -6 m0 -6 q10 -6 6 -15`, { stroke: c, sw: 4 }).setAttribute('transform', `rotate(${i * 90} ${x} -6)`);
+      track(s => fan.setAttribute('transform', `rotate(${(s * 150) % 360} ${x} -6)`));
+    }
+    path(g, 'M-60 36 v14 h74 v-14', { stroke: c, sw: 5 });
+  },
+  node(g, c = SOFT) {
+    for (const y of [-52, -14, 24]) {
+      el('rect', { x: -70, y, width: 140, height: 32, rx: 7, fill: INK, stroke: c, 'stroke-width': 5 }, g);
+      el('circle', { cx: -48, cy: y + 16, r: 5, fill: c }, g);
+      path(g, `M0 ${y + 16} h48`, { stroke: c, sw: 4 });
+    }
+  },
+  vm(g, c = SOFT) {
+    el('rect', { x: -72, y: -52, width: 144, height: 100, rx: 10, fill: INK, stroke: c, 'stroke-width': 5 }, g);
+    el('rect', { x: -40, y: -24, width: 80, height: 50, rx: 7, fill: DEEP, stroke: c, 'stroke-width': 4 }, g);
+    path(g, 'M-26 62 h52', { stroke: c, sw: 5 });
+  },
+  container(g, c = SOFT) {
+    el('rect', { x: -74, y: -40, width: 148, height: 84, rx: 6, fill: INK, stroke: c, 'stroke-width': 5 }, g);
+    for (let x = -48; x <= 48; x += 24) path(g, `M${x} -22 v48`, { stroke: c, sw: 5 });
+  },
+  board(g, c = SOFT) {
+    el('rect', { x: -66, y: -44, width: 132, height: 88, rx: 10, fill: INK, stroke: c, 'stroke-width': 5 }, g);
+    el('rect', { x: -20, y: -18, width: 40, height: 40, rx: 4, fill: DEEP, stroke: c, 'stroke-width': 4 }, g);
+    for (let x = -48; x <= 48; x += 16) el('circle', { cx: x, cy: -32, r: 3.5, fill: c }, g);
+    for (const y of [-8, 14]) { path(g, `M-50 ${y} h14`, { stroke: c, sw: 5 }); path(g, `M36 ${y} h14`, { stroke: c, sw: 5 }); }
+  },
+  laptop(g, c = SOFT) {
+    el('rect', { x: -58, y: -50, width: 116, height: 76, rx: 8, fill: INK, stroke: c, 'stroke-width': 5 }, g);
+    path(g, 'M-82 42 h164', { stroke: c, sw: 9 });
+    path(g, 'M-36 -24 l14 12 -14 12 M-10 2 h26', { stroke: c, sw: 5 });
+  },
+  users(g, c = SOFT) {
+    for (const [x, y] of [[-46, 6], [46, 6], [0, -8]]) {
+      el('circle', { cx: x, cy: y - 22, r: 17, fill: INK, stroke: c, 'stroke-width': 5 }, g);
+      path(g, `M${x - 28} ${y + 42} q0 -38 28 -38 t28 38 z`, { stroke: c, sw: 5, fill: INK });
+    }
+  },
+  many(g, c = SOFT) {
+    for (const [x, y] of [[-50, -26], [50, -26], [0, 34]]) {
+      path(g, `M0 0 L${x} ${y}`, { stroke: c, sw: 4 });
+      el('rect', { x: x - 34, y: y - 20, width: 68, height: 40, rx: 7, fill: DEEP, stroke: c, 'stroke-width': 5 }, g);
+      el('circle', { cx: x, cy: y, r: 10, fill: 'none', stroke: c, 'stroke-width': 4 }, g);
+    }
+  },
+  chat(g, c = SOFT) {
+    path(g, 'M-70 -48 h140 q8 0 8 8 v56 q0 8 -8 8 h-84 l-26 26 v-26 h-30 q-8 0 -8 -8 v-56 q0 -8 8 -8 z', { stroke: c, sw: 5, fill: INK });
+    for (const x of [-34, 0, 34]) el('circle', { cx: x, cy: -12, r: 7, fill: c }, g);
+  },
+};
+function icon(g, name, x, y, k = 1, color) { const e = el('g', { transform: `translate(${x} ${y}) scale(${k})` }, g); icons[name](e, color); return e; }
+function logo(g, x, y, w) { el('image', { href: '../../logos/gvirtus-logo-dark.svg', x: x - w / 2, y: y - w * 492 / 1599 / 2, width: w, height: w * 492 / 1599 }, g); }
+
+/* The path of a call: program, client libraries, server, libraries of NVIDIA, GPU. */
+function machine(g, x, y, w, h, name) { box(g, x, y, w, h, { fill: '#191F17', r: 26 }); text(g, x + 32, y + 48, name, 28, { anchor: 'start', fill: SOFT }); }
+
+const S = {
+  hook(c) {
+    let g = at(c[0][0] - .3, { dx: -60, dy: 0 });
+    icon(g, 'laptop', 430, 620, 2.2, TEXT); text(g, 430, 800, 'the program', 40);
+    g = at(c[0][0], { dx: 60, dy: 0 });
+    icon(g, 'gpu', 1490, 620, 2, GREEN); text(g, 1490, 800, 'the GPU', 40);
+    g = at(0, { dy: 0 });
+    const gap = path(g, 'M650 625 H1290', { stroke: LINE, sw: 5, dash: '4 20' });
+    track(s => gap.setAttribute('opacity', 1 - smooth((s - c[1][0]) / .8)));
+    draw(g, 'M650 625 H1290', c[1][0], 1.2, { stroke: GREEN, sw: 7 });
+    for (let t = c[1][0] + 1.3; t < 18; t += .9) travel(g, [660, 625], [1280, 625], t, 1.3);
+    for (let t = c[1][0] + 2.6; t < 18; t += 1.8) travel(g, [1280, 625], [660, 625], t, 1.3, { fill: AMBER, w: 24, h: 24 });
+    logo(at(c[1][0] - .2, { dy: -24 }), 960, 290, 760);
+    ['what it solves', 'how it works', 'who is behind it'].forEach((s, i) =>
+      text(at(c[2][0] + .3 + i * .9), 560 + i * 400, 950, s, 38, { fill: SOFT }));
+  },
+  problem(c) {
+    title('The problem', 'A GPU belongs to one machine');
+    let g = at(c[0][0] - .3);
+    machine(g, 120, 260, 520, 440, 'a computer'); icon(g, 'gpu', 380, 440, 1.7);
+    path(g, 'M380 540 v34', { stroke: AMBER, sw: 7, dash: '2 12' });
+    el('rect', { x: 356, y: 590, width: 48, height: 40, rx: 8, fill: AMBER }, g); path(g, 'M366 590 v-12 a14 14 0 0 1 28 0 v12', { stroke: AMBER, sw: 7 });
+    const d = (c[1][1] - c[1][0]) / 4;
+    [['node', 'cluster node'], ['vm', 'virtual machine'], ['container', 'container'], ['board', 'board at the edge']].forEach(([i, s], k) => {
+      const x = 810 + (k % 2) * 570, y = 260 + (k >> 1) * 230, b = at(c[1][0] + .4 + k * d * .95, { dx: 40, dy: 0 });
+      box(b, x - 110, y, 530, 200); icon(b, i, x, y + 100, .95);
+      text(b, x + 100, y + 92, s, 30, { anchor: 'start', weight: 600 }); text(b, x + 100, y + 136, 'no GPU', 28, { anchor: 'start', fill: AMBER });
+    });
+    g = at(c[2][0], { out: c[3][0] - .4 });
+    text(g, 120, 800, 'one GPU, one program (illustration)', 28, { anchor: 'start', fill: SOFT });
+    box(g, 120, 830, 1680, 90, { r: 12 });
+    [[0, 190], [330, 120], [620, 260], [1080, 90], [1370, 200]].forEach(([x, w]) => el('rect', { x: 124 + x, y: 834, width: w, height: 82, rx: 8, fill: GREEN }, g));
+    for (const [x, s] of [[219, 'busy'], [384, 'idle'], [659, 'idle'], [1104, 'idle'], [1394, 'idle']]) text(g, x, 886, s, 28, { fill: s === 'busy' ? INK : SOFT, weight: 600 });
+    ['move the program', 'rewrite it', 'buy more hardware'].forEach((s, i) => {
+      const b = at(c[3][0] + 1.1 + i * 1.2); box(b, 120 + i * 570, 800, 540, 130); text(b, 390 + i * 570, 878, s, 38, { weight: 600 });
+    });
+  },
+  what(c) {
+    title('GVirtuS', 'The GPU Virtualization Service');
+    let g = at(c[0][0]);
+    machine(g, 120, 270, 640, 520, 'the machine of the program');
+    g = at(c[0][0] + .4); machine(g, 1160, 270, 640, 520, 'the machine of the GPU');
+    g = at(c[1][0] - .2); box(g, 170, 350, 540, 110); text(g, 440, 418, 'CUDA program, unmodified', 34, { weight: 600 });
+    path(g, 'M440 460 v60', { stroke: SOFT });
+    g = at(c[1][0] + .9, { out: c[1][0] + 4 }); box(g, 170, 530, 540, 200, { dash: '10 10' }); text(g, 440, 642, 'CUDA libraries', 34, { fill: SOFT });
+    g = at(c[1][0] + 4.2, { dx: -60, dy: 0 }); box(g, 170, 530, 540, 200, { stroke: GREEN, fill: DEEP, sw: 4 });
+    text(g, 440, 610, 'GVirtuS client libraries', 36, { weight: 700 }); text(g, 440, 664, 'same names, same functions', 29, { fill: SOFT });
+    g = at(c[2][0]); draw(g, 'M710 630 H1210', c[2][0], .8, { stroke: GREEN, sw: 6 }); text(g, 960, 590, 'network', 30, { fill: SOFT });
+    g = at(c[2][0] + 1.2); box(g, 1210, 580, 540, 110, { stroke: GREEN, fill: DEEP, sw: 4 }); text(g, 1480, 648, 'GVirtuS server', 36, { weight: 700 });
+    g = at(c[2][0] + 3.2); path(g, 'M1480 580 v-40'); box(g, 1210, 440, 320, 100); text(g, 1370, 502, 'NVIDIA libraries', 32, { weight: 600 });
+    path(g, 'M1530 490 h60'); icon(g, 'gpu', 1670, 490, .95);
+    g = at(0, { dy: 0 });
+    for (let t = c[2][0] + 1.4; t < 33; t += 1.5) { travel(g, [720, 630], [1200, 630], t, 1.1); travel(g, [1200, 660], [720, 660], t + 1.3, 1.1, { fill: AMBER, w: 24, h: 24 }); }
+    for (const [x, s, k, o] of [[120, 'native execution', 0, 'the reference'], [980, 'through GVirtuS', .7, 'the same output']]) {
+      const b = at(c[3][0] + 1.9 + k); box(b, x, 840, 820, 130, { fill: '#0E120D' });
+      text(b, x + 36, 918, s, 32, { anchor: 'start', fill: SOFT }); text(b, x + 784, 918, o, 32, { anchor: 'end', fill: GREEN, mono: 1 });
+    }
+  },
+  uses(c) {
+    title('What it is for');
+    [['node', 'Cluster nodes', 'without accelerators of their own'], ['vm', 'VMs and containers', 'that cannot see the GPU'],
+     ['users', 'Sharing', 'one GPU, a process for each client'], ['board', 'ARM boards and macOS', 'where CUDA has no GPU'],
+     ['many', 'GPUs of many machines', 'as if in one computer'], ['chat', 'Language models', 'on a workstation without a GPU']].forEach(([i, a, b], k) => {
+      const x = 120 + (k % 3) * 575, y = 230 + (k >> 1 >= 0 ? Math.floor(k / 3) : 0) * 390, t = c[k][0] + (k ? -.1 : 1.3);
+      const g = at(t), r = box(g, x, y, 530, 350);
+      const a1 = el('g', {}, g), a2 = el('g', {}, g);
+      icon(a1, i, x + 265, y + 118, 1.25); icon(a2, i, x + 265, y + 118, 1.25, GREEN);
+      const end = k < 5 ? c[k + 1][0] : 99;
+      track(s => { const on = s >= t && s < end ? 1 : 0; r.setAttribute('stroke', on ? GREEN : LINE); r.setAttribute('stroke-width', on ? 4 : 2); a1.setAttribute('opacity', 1 - on); a2.setAttribute('opacity', on); });
+      text(g, x + 265, y + 252, a, 38, { weight: 700 }); text(g, x + 265, y + 302, b, 29, { fill: SOFT });
+    });
+  },
+  call(c) {
+    title('How it works', 'One call');
+    const t = c[1][0];
+    let g = at(c[0][0]); box(g, 120, 300, 700, 130, { fill: '#0E120D' }); text(g, 470, 380, 'cudaMemcpy(dst, src, n, …)', 38, { mono: 1 });
+    g = at(t + .3); path(g, 'M470 430 v70', { stroke: GREEN }); text(g, 500, 474, 'encode', 28, { anchor: 'start', fill: SOFT });
+    ['order', 'function', 'dst', 'n', 'bytes'].forEach((s, i) => {
+      const b = at(t + .7 + i * .3, { dx: -30, dy: 0 }), x = 120 + i * 140;
+      box(b, x, 510, 132, 90, { r: 10, fill: i === 4 ? AMBER : GREEN, sw: 0 }); text(b, x + 66, 565, s, 27, { fill: INK, weight: 700 });
+    });
+    g = at(t + 2.8); text(g, 470, 650, 'a message', 30, { fill: SOFT }); draw(g, 'M840 555 H1120', t + 2.9, .7, { stroke: GREEN, sw: 6 });
+    for (let k = 0; k < 7; k++) travel(g, [850, 555], [1110, 555], t + 3.6 + k * 1.4, 1);
+    g = at(t + 3.6); machine(g, 1130, 260, 670, 620, 'the server');
+    [['session of client 1', 0], ['session of client 2', 1], ['session of client 3', 2]].forEach(([s, i]) => {
+      const b = at(t + 3.9 + i * .5); box(b, 1180, 340 + i * 110, 570, 90, i === 0 ? { stroke: GREEN, fill: DEEP, sw: 4 } : {}); text(b, 1465, 397 + i * 110, s, 31, { weight: 600, fill: i ? SOFT : TEXT });
+    });
+    g = at(t + 6.6); path(g, 'M1465 660 v50', { stroke: GREEN }); text(g, 1495, 696, 'decode, call', 28, { anchor: 'start', fill: SOFT });
+    g = at(t + 7.6); box(g, 1180, 720, 330, 110); text(g, 1345, 786, 'NVIDIA library', 32, { weight: 600 }); path(g, 'M1510 775 h50'); icon(g, 'gpu', 1645, 780, .95);
+  },
+  oneway(c) {
+    title('How it works', 'Most calls do not wait');
+    [[120, 'every call waits', 0], [1000, 'GVirtuS', 1]].forEach(([x, name, fast]) => {
+      const t0 = fast ? c[1][0] : c[0][0] + .8, g = at(t0 - .5);
+      text(g, x + 400, 290, name, 38, { weight: 700, fill: fast ? GREEN : SOFT });
+      path(g, `M${x + 100} 390 V960`, { stroke: LINE }); path(g, `M${x + 700} 390 V960`, { stroke: LINE });
+      text(g, x + 100, 366, 'client', 30, { fill: SOFT }); text(g, x + 700, 366, 'server', 30, { fill: SOFT });
+      const a = x + 106, b = x + 694;
+      if (!fast) for (let i = 0; i < 4; i++) {
+        const y = 420 + i * 135, t = t0 + i * 1.0;
+        draw(g, `M${a} ${y} L${b} ${y + 50}`, t, .45, { stroke: GREEN, sw: 5 }); draw(g, `M${b} ${y + 62} L${a} ${y + 112}`, t + .5, .45, { stroke: AMBER, sw: 5 });
+      } else {
+        for (let i = 0; i < 6; i++) draw(g, `M${a} ${420 + i * 42} L${b} ${470 + i * 42}`, t0 + 1 + i * .25, .6, { stroke: GREEN, sw: 5 });
+        const w = c[1][0] + 4.6;
+        draw(g, `M${a} 720 L${b} 770`, w, .6, { stroke: GREEN, sw: 5 }); draw(g, `M${b} 782 L${a} 832`, w + .7, .6, { stroke: AMBER, sw: 5 });
+        text(at(w + 1), x + 400, 890, 'the answer matters: wait', 30, { fill: AMBER });
+      }
+    });
+  },
+  lanes(c) {
+    title('How it works', 'Large copies travel in parts, on several connections');
+    const t = c[0][0], g = at(t - .3);
+    text(g, 300, 330, 'memory of the program', 30, { fill: SOFT }); text(g, 1620, 330, 'GPU', 30, { fill: SOFT });
+    box(g, 190, 360, 220, 560, { r: 12 }); box(g, 1510, 360, 220, 560, { r: 12 });
+    for (let l = 0; l < 4; l++) path(g, `M430 ${430 + l * 140} H1490`, { stroke: LINE, sw: 30 });
+    for (let i = 0; i < 12; i++) {
+      const l = i % 4, y = 366 + i * 45.8, t0 = t + .9 + Math.floor(i / 4) * 1.5 + l * .17;
+      const a = el('rect', { x: 196, y, width: 208, height: 41, rx: 6, fill: GREEN }, g), b = el('rect', { x: 1516, y, width: 208, height: 41, rx: 6, fill: GREEN, opacity: 0 }, g);
+      track(s => { a.setAttribute('opacity', mix(1, .25, smooth((s - t0) / .3))); b.setAttribute('opacity', smooth((s - t0 - 2.2) / .3)); });
+      travel(g, [440, 430 + l * 140], [1480, 430 + l * 140], t0 + .1, 2.1, { w: 120, h: 24 });
+    }
+  },
+  memory(c) {
+    title('How it works', 'Shared memory stays coherent');
+    const t = c[0][0], g = at(t - .3);
+    machine(g, 120, 280, 720, 580, 'the program'); machine(g, 1080, 280, 720, 580, 'the GPU');
+    for (let i = 0; i < 12; i++) {
+      const x = 170 + (i % 4) * 160, y = 380 + Math.floor(i / 4) * 145, hit = i === 5 || i === 6, t0 = t + 3 + (i === 6 ? .9 : 0);
+      const a = box(g, x, y, 140, 120, { r: 10 }); box(g, x + 960, y, 140, 120, { r: 10, fill: DEEP, stroke: GREEN });
+      const lock = el('g', {}, g); el('rect', { x: x + 52, y: y + 54, width: 36, height: 30, rx: 5, fill: SOFT }, lock);
+      path(lock, `M${x + 60} ${y + 54} v-9 a10 10 0 0 1 20 0 v9`, { sw: 5 });
+      if (hit) {
+        travel(g, [x + 960, y + 60], [x + 130, y + 60], t0 + .3, 1.1, { w: 100, h: 70 });
+        track(s => { const k = smooth((s - t0 - 1.3) / .3); lock.setAttribute('opacity', 1 - k); a.setAttribute('fill', k > .5 ? GREEN : s > t0 ? '#5A4620' : PANEL); a.setAttribute('stroke', s > t0 && k < .5 ? AMBER : k > .5 ? GREEN : LINE); });
+      }
+    }
+    text(at(t + 2.9), 960, 950, 'The program touches a protected page: its content arrives first.', 34, { fill: AMBER });
+  },
+  wrappers(c) {
+    title('How it works', 'The wrappers are generated');
+    const t = c[0][0];
+    let g = at(t); box(g, 120, 330, 480, 400, { fill: '#0E120D' });
+    ['cuda_runtime_api.h', 'cublas_v2.h', 'cudnn_ops.h', 'cufft.h', 'nvml.h', '…'].forEach((s, i) => text(at(t + .2 + i * .15, { parent: g }), 160, 395 + i * 56, s, 31, { mono: 1, anchor: 'start', fill: SOFT }));
+    text(g, 360, 790, 'headers of the toolkit', 32, { fill: SOFT });
+    g = at(t + 2.1); path(g, 'M620 530 h130', { stroke: GREEN }); box(g, 770, 440, 360, 180, { stroke: GREEN, fill: DEEP, sw: 4 }); text(g, 950, 520, 'generator', 40, { weight: 700 }); text(g, 950, 570, 'and its rules', 30, { fill: SOFT });
+    for (const [y, s, k] of [[330, 'client side', 0], [610, 'server side', .5]]) {
+      g = at(t + 5 + k); path(g, `M1150 530 L1300 ${y + 60}`, { stroke: GREEN }); box(g, 1320, y, 480, 120); text(g, 1560, y + 72, s, 36, { weight: 600 });
+    }
+    g = at(t + 6.2); const n = text(g, 960, 920, '', 84, { weight: 700, fill: GREEN });
+    track(s => n.textContent = 'about ' + (Math.round(160 * ease((s - t - 6.2) / 1.8)) * 100).toLocaleString('en-US') + ' functions');
+    for (let k = 0; k < 9; k++) travel(g, [620, 530], [770, 530], t + 3 + k * .8, .7, { w: 26, h: 20 });
+  },
+  cost(c) {
+    title('What it costs', 'Time added to a call that waits for its answer');
+    [['InfiniBand, RDMA', 5, 0], ['gigabit Ethernet', 123, 3]].forEach(([s, v, d], i) => {
+      const y = 390 + i * 250, t = c[1][0] + 1.2 + d, g = at(t);
+      text(g, 120, y, s, 38, { anchor: 'start', weight: 600 });
+      const r = el('rect', { x: 120, y: y + 30, height: 90, rx: 8, fill: i ? AMBER : GREEN }, g), n = text(g, 0, y + 92, '', 50, { anchor: 'start', weight: 700 });
+      track(z => { const k = ease((z - t) / 1.2), w = 1340 * v / 123 * k; r.setAttribute('width', w); n.setAttribute('x', 150 + w); n.textContent = '+' + Math.round(v * k) + ' µs'; });
+    });
+    text(at(c[1][0] + 1), 120, 960, 'Two-way call, Tesla V100, against native execution. Data: docs/data/performance.csv', 27, { anchor: 'start', fill: SOFT });
+  },
+  apps(c) {
+    title('What it costs', 'Whole applications, GPU in another node');
+    let g = at(c[0][0], { out: c[1][0] - .4 });
+    text(g, 120, 290, 'time, native = 100', 30, { anchor: 'start', fill: SOFT });
+    [['LAMMPS in.lj', 109.0, '+9.0%', 3.5], ['LAMMPS in.eam', 106.2, '+6.2%', 5], ['MCX skinvessel', 100.2, '+0.2%', 9.2]].forEach(([s, v, p, d], i) => {
+      const y = 370 + i * 180, b = at(c[0][0] + d, { parent: g });
+      text(b, 480, y + 60, s, 36, { anchor: 'end', weight: 600 });
+      const r = el('rect', { x: 520, y, height: 90, rx: 8, fill: GREEN }, b); track(z => r.setAttribute('width', 10 * v * ease((z - c[0][0] - d) / .9)));
+      text(b, 540 + 10 * v, y + 62, p, 44, { anchor: 'start', weight: 700 });
+    });
+    path(g, 'M1520 330 V880', { stroke: TEXT, sw: 3, dash: '8 10' }); text(g, 1520, 925, 'native', 30);
+    text(g, 120, 990, 'Tesla V100, InfiniBand at 56 Gb/s with RDMA. Data: examples/applications/data', 27, { anchor: 'start', fill: SOFT });
+    g = at(c[1][0], { out: c[2][0] - .4 });
+    icon(g, 'chat', 560, 560, 2.6, GREEN); text(g, 1180, 590, '98%', 230, { weight: 700, fill: GREEN });
+    text(g, 1180, 690, 'of the native speed', 44); text(g, 960, 860, 'Qwen 2.5, 32 billion parameters, Ollama, Tesla V100, InfiniBand', 32, { fill: SOFT });
+    g = at(c[2][0]); text(g, 120, 290, 'on gigabit Ethernet', 38, { anchor: 'start', weight: 700, fill: AMBER });
+    [['LAMMPS in.lj', 'two large copies at each step', 8.05, '×8.1', 1.6, AMBER], ['LAMMPS in.eam', 'two large copies at each step', 7.19, '×7.2', 2.4, AMBER], ['MCX skinvessel', 'sends little, computes much', 1.043, '+4.3%', 6.6, GREEN]].forEach(([s, w, v, p, d, f], i) => {
+      const y = 350 + i * 190, b = at(c[2][0] + d, { parent: g });
+      text(b, 600, y + 42, s, 36, { anchor: 'end', weight: 600 }); text(b, 600, y + 84, w, 27, { anchor: 'end', fill: SOFT });
+      const r = el('rect', { x: 640, y, height: 90, rx: 8, fill: f }, b); track(z => r.setAttribute('width', 125 * v * ease((z - c[2][0] - d) / 1)));
+      text(b, 660 + 125 * v, y + 62, p, 44, { anchor: 'start', weight: 700 });
+    });
+    path(g, 'M765 320 V890', { stroke: TEXT, sw: 3, dash: '8 10' }); text(g, 765, 935, 'native', 30);
+  },
+  story(c) {
+    title('The story');
+    const g = at(.2, { dy: 0 }), band = el('g', {}, g), e = [
+      ['2009', 'First sources', ['University of Naples', '“Parthenope”'], c[0][0] + 1], ['2010', 'Euro-Par paper', ['virtual machines', 'of scientific clouds'], c[1][0]],
+      ['2013', 'ARM clusters', ['that share', 'high-end GPUs'], c[2][0] + .8], ['2015', 'RAPID, Horizon 2020', ['European project,', '2015 to 2017'], c[2][0] + 4.3],
+      ['2016', 'Android', ['offloading from', 'low-power devices'], c[2][0] + 7.4], ['2017', 'Applications', ['bathymetry, denoising,', 'antivirus'], c[3][0]],
+      ['2019', 'Edge', ['offloading near', 'the devices'], c[4][0]], ['2022', 'Unified memory', ['coherent across', 'the network'], c[4][0] + 1],
+      ['2024', 'RDMA', ['InfiniBand without', 'the kernel'], c[4][0] + 2], ['2026', 'Deep learning', ['and the wrappers', 'are generated'], c[4][0] + 3]];
+    path(band, `M0 560 H${420 * e.length + 1600}`, { stroke: LINE, sw: 6 });
+    const fades = [];
+    const mark = path(band, 'M0 560 H1', { stroke: GREEN, sw: 8 });
+    e.forEach(([y, a, b, t], i) => {
+      const x = 300 + i * 420, fade = el('g', {}, band), k = at(t, { parent: fade });
+      fades.push(fade);
+      el('circle', { cx: x, cy: 560, r: 17, fill: GREEN, stroke: INK, 'stroke-width': 6 }, k);
+      text(k, x, 490, y, 78, { weight: 700, fill: GREEN }); text(k, x, 650, a, 38, { weight: 700 }); lines(k, x, 702, b, 30, { fill: SOFT });
+    });
+    track(s => {
+      let p = 0; e.forEach(([, , , t], i) => p += i ? smooth((s - t + .5) / 1) : 0);
+      const shift = clamp(p - 3, 0, 6) * 420;
+      band.setAttribute('transform', `translate(${-shift} 0)`);
+      fades.forEach((f, i) => f.setAttribute('opacity', clamp((300 + i * 420 - shift) / 300)));
+      mark.setAttribute('d', `M0 560 H${300 + p * 420}`);
+    });
+  },
+  people(c) {
+    title('The people');
+    let g = at(c[0][0] - .2); text(g, 120, 260, 'Authors of the original design', 34, { anchor: 'start', fill: GREEN, weight: 600 });
+    ['Giulio Giunta', 'Raffaele Montella', 'Giuseppe Agrillo', 'Giuseppe Coviello'].forEach((s, i) => {
+      const b = at(c[0][0] + 2.6 + i * 1.3); box(b, 120 + i * 425, 295, 405, 130, { stroke: GREEN, fill: DEEP }); text(b, 322 + i * 425, 374, s, 38, { weight: 700 });
+    });
+    g = at(c[1][0] - .3); text(g, 120, 530, 'Contributors to the code', 34, { anchor: 'start', fill: GREEN, weight: 600 });
+    ['Mariano Aponte', 'Giuseppe Coviello', 'Roberto Di Lauro', 'Carmine Ferraro', 'Flora Giannone', 'Sokol Kosta', 'Antonio Mentone', 'Raffaele Montella',
+     'Carlo Palmieri', 'Valentina Pelliccia', 'Antonio Pilato', 'Juan Pablo Ruiz', 'Vincenzo Santopietro'].forEach((s, i) =>
+      text(at(c[1][0] + i * .14), 120 + (i % 4) * 425, 610 + Math.floor(i / 4) * 78, s, 38, { anchor: 'start', weight: 500 }));
+    text(at(c[1][0] + 2.4), 120, 975, 'and the co-authors of the publications, listed in docs/project.md', 30, { anchor: 'start', fill: SOFT });
+  },
+  institutions(c) {
+    title('The institutions', 'Participation in the research, the projects or the code');
+    [['University of Naples “Parthenope”', 'Italy'], ['University of Naples “Federico II”', 'Italy'], ['Sapienza University of Rome', 'Italy'], ['Universidad Carlos III de Madrid', 'Spain'],
+     ['Aalborg University Copenhagen', 'Denmark'], ['Queen’s University Belfast', 'United Kingdom'], ['University College Dublin', 'Ireland'], ['University of Chicago', 'United States'],
+     ['Argonne National Laboratory', 'United States'], ['FORTH', 'Greece'], ['Technology Innovation Institute', 'United Arab Emirates'], ['Atos Spain, Herta Security, SingularLogic', 'partners of RAPID']].forEach(([a, b], i) => {
+      const x = 120 + (i % 3) * 570, y = 240 + Math.floor(i / 3) * 180, g = at(c[0][0] + i * .85);
+      box(g, x, y, 545, 155, i ? {} : { stroke: GREEN, fill: DEEP, sw: 4 });
+      text(g, x + 30, y + 72, a, a.length > 34 ? 25 : 29, { anchor: 'start', weight: 700 }); text(g, x + 30, y + 116, b, 27, { anchor: 'start', fill: SOFT });
+    });
+    text(at(c[0][0] + 10.6), 120, 1010, 'RAPID received funding from the European Union, Horizon 2020, grant agreement 644312.', 27, { anchor: 'start', fill: SOFT });
+  },
+  close(c) {
+    logo(at(.2), 960, 370, 980);
+    text(at(c[0][0] + 1), 960, 640, 'github.com/gvirtus/GVirtuS', 58, { weight: 700, fill: GREEN });
+    text(at(c[0][0] + 1.6), 960, 720, 'Apache License 2.0', 36, { fill: SOFT });
+    text(at(c[1][0]), 960, 860, 'Your program stays here. The GPU can be somewhere else.', 44, { weight: 600 });
+    text(at(c[1][0] + 1), 960, 1000, 'Synthetic voice: Kokoro-82M. Music: original, free of royalties.', 26, { fill: SOFT });
+  },
+
+  /* Vertical, 1080 x 1920. Captions take the part from 1450 to 1650; networks cover what is below. */
+  s_hook(c) {
+    let g = at(c[0][0] - .6, { dx: -60, dy: 0 }); icon(g, 'laptop', 540, 420, 3, TEXT);
+    g = at(c[1][0] - .2, { dx: 60, dy: 0 }); icon(g, 'gpu', 540, 1180, 3);
+    path(at(c[1][0], { dy: 0 }), 'M540 640 V990', { stroke: AMBER, sw: 10, dash: '4 34' });
+  },
+  s_what(c) {
+    let g = at(0, { dy: 0, d: .2 }); icon(g, 'laptop', 540, 420, 3, TEXT); icon(g, 'gpu', 540, 1180, 3);
+    draw(g, 'M540 610 V690', .5, .4, { stroke: GREEN, sw: 12 }); draw(g, 'M540 950 V1020', .8, .4, { stroke: GREEN, sw: 12 });
+    logo(at(.3), 540, 820, 760);
+    for (let t = 1.2; t < 7; t += .8) { travel(g, [540, 600], [540, 700], t, .7, { w: 60, h: 34 }); travel(g, [540, 940], [540, 1030], t + .5, .7, { w: 60, h: 34 }); }
+  },
+  s_how(c) {
+    const t = c[0][0], rows = [['CUDA program', 'unmodified', 0, 0], ['GVirtuS client libraries', 'in place of those of CUDA', 1, .6], ['GVirtuS server', 'next to the GPU', 1, 3], ['NVIDIA libraries and GPU', 'the real execution', 0, 4.4]];
+    rows.forEach(([a, b, own, d], i) => {
+      const y = 250 + i * 290, g = at(t + d); box(g, 130, y, 820, 190, own ? { stroke: GREEN, fill: DEEP, sw: 5 } : { sw: 3 });
+      text(g, 540, y + 88, a, 54, { weight: 700 }); text(g, 540, y + 146, b, 38, { fill: SOFT });
+      if (i) path(g, `M540 ${y - 92} v84`, { stroke: i === 2 ? GREEN : SOFT, sw: 7 });
+    });
+    const g = at(t + 3, { dy: 0 }); text(g, 600, 784, 'network', 36, { anchor: 'start', fill: SOFT });
+    for (let k = t + 4; k < 9; k += .9) { travel(g, [520, 730], [520, 825], k, .7, { w: 54, h: 30 }); travel(g, [565, 825], [565, 730], k + .5, .7, { w: 28, h: 28, fill: AMBER }); }
+  },
+  s_uses(c) {
+    [['node', 'cluster nodes'], ['vm', 'virtual machines'], ['container', 'containers'], ['board', 'ARM boards'], ['laptop', 'macOS'], ['gpu', 'one remote GPU']].forEach(([i, s], k) => {
+      const x = 80 + (k % 2) * 475, y = 240 + Math.floor(k / 2) * 380, g = at(k === 5 ? .3 : c[0][0] + .8 + k * .9);
+      box(g, x, y, 445, 345, k === 5 ? { stroke: GREEN, fill: DEEP, sw: 5 } : { sw: 3 }); icon(g, i, x + 222, y + 140, 1.5, k === 5 ? GREEN : TEXT); text(g, x + 222, y + 295, s, 44, { weight: 700 });
+    });
+  },
+  s_proof(c) {
+    let g = at(.3, { out: c[1][0] - .3 }); icon(g, 'chat', 540, 420, 2.6, GREEN);
+    text(at(4, { parent: g }), 540, 860, '98%', 300, { weight: 700, fill: GREEN }); text(at(4, { parent: g }), 540, 970, 'of the native speed', 58, { weight: 600 });
+    lines(g, 540, 1100, ['Qwen 2.5, 32 billion parameters,', 'Ollama, Tesla V100 over InfiniBand'], 38, { fill: SOFT });
+    g = at(c[1][0]); text(g, 540, 340, 'LAMMPS in.lj', 60, { weight: 700 }); text(g, 540, 405, 'time against native', 38, { fill: SOFT });
+    [['InfiniBand, RDMA', 1.09, '+9%', GREEN], ['gigabit Ethernet', 8.05, '×8.1', AMBER]].forEach(([s, v, p, f], i) => {
+      const y = 560 + i * 300; text(g, 100, y, s, 48, { anchor: 'start', weight: 600 });
+      const r = el('rect', { x: 100, y: y + 30, height: 120, rx: 10, fill: f }, g); track(z => r.setAttribute('width', 85 * v * ease((z - c[1][0] - .3) / 1)));
+      text(g, 125 + 85 * v, y + 112, p, 64, { anchor: 'start', weight: 700 });
+    });
+    text(g, 540, 1260, 'every measure is in the repository', 40, { fill: SOFT });
+  },
+  s_story(c) {
+    const g = at(.2); text(g, 540, 400, '2009', 220, { weight: 700, fill: GREEN }); lines(g, 540, 510, ['University of Naples', '“Parthenope”'], 54, { weight: 700 });
+    ['Naples · Rome · Madrid', 'Copenhagen · Belfast · Dublin', 'Chicago · Argonne', 'Crete · Abu Dhabi'].forEach((s, i) =>
+      text(at(c[0][0] + 4.1 + i * .8), 540, 790 + i * 120, s, 56, { weight: 600 }));
+  },
+  s_close(c) {
+    logo(at(.1, { d: .4 }), 540, 620, 860); text(at(.5), 540, 920, 'github.com/gvirtus/GVirtuS', 60, { weight: 700, fill: GREEN });
+    text(at(.9), 540, 1010, 'free software, Apache License 2.0', 42, { fill: SOFT }); text(at(1.3), 540, 1300, 'Synthetic voice, original music', 32, { fill: SOFT });
+  },
+};
+
+function start(data) {
+  timeline = data;
+  const tall = data.name === 'short';
+  if (tall) [W, H] = [1080, 1920];
+  stage.setAttribute('width', W); stage.setAttribute('height', H); stage.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  el('rect', { width: W, height: H, fill: INK }, stage);
+  for (const s of data.scenes) {
+    now = { ...s, g: el('g', {}, stage), tracks: [] };
+    S[s.id](s.cues);
+    scenes.push(now);
+  }
+  const bar = el('rect', { x: 0, y: tall ? 0 : H - 8, height: 8, fill: GREEN }, stage);
+  const caption = tall && lines2();
+  window.seek = t => {
+    scenes.forEach((s, i) => {
+      const first = i === 0, last = i === scenes.length - 1;
+      const k = Math.min(first ? 1 : smooth((t - s.start) / .3), last ? smooth((s.end - t) / .6) : smooth((s.end - t) / .3));
+      const visible = t >= s.start && t <= s.end;
+      s.g.setAttribute('visibility', visible ? 'visible' : 'hidden');
+      if (!visible) return;
+      s.g.setAttribute('opacity', k);
+      for (const f of s.tracks) f(t - s.start);
+    });
+    bar.setAttribute('width', W * t / data.duration);
+    if (caption) caption(t);
+  };
+}
+function lines2() {
+  const g = el('g', {}, stage), r = el('rect', { y: 1478, height: 112, rx: 20, fill: '#0A0D09' }, g), e = text(g, 540, 1552, '', 54, { weight: 700 });
+  return t => {
+    const c = timeline.captions.find(c => t >= c.start - .05 && t < c.end);
+    g.setAttribute('visibility', c ? 'visible' : 'hidden');
+    if (!c) return;
+    e.textContent = c.text;
+    const w = e.getComputedTextLength() + 70; r.setAttribute('x', 540 - w / 2); r.setAttribute('width', w);
+  };
+}
+</script>
+</html>

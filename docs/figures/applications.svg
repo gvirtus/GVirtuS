@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 556" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Time of whole applications on a remote Tesla V100, native = 1</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Time of whole applications on a remote Tesla V100, native = 1</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">InfiniBand, RDMA</text>
+<rect x="168.2" y="38" width="12" height="12" rx="3" fill="#f2a600"/>
+<text x="189.2" y="48" font-size="12" fill="#191919" text-anchor="start">InfiniBand, TCP</text>
+<path d="M230 64 V520" stroke="#e6e6e6" stroke-width="1"/>
+<text x="230" y="536" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<path d="M348 64 V520" stroke="#e6e6e6" stroke-width="1"/>
+<text x="348" y="536" font-size="11" fill="#666666" text-anchor="middle">0.25</text>
+<path d="M466 64 V520" stroke="#e6e6e6" stroke-width="1"/>
+<text x="466" y="536" font-size="11" fill="#666666" text-anchor="middle">0.5</text>
+<path d="M584 64 V520" stroke="#e6e6e6" stroke-width="1"/>
+<text x="584" y="536" font-size="11" fill="#666666" text-anchor="middle">0.75</text>
+<path d="M702 64 V520" stroke="#e6e6e6" stroke-width="1"/>
+<text x="702" y="536" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<path d="M820 64 V520" stroke="#e6e6e6" stroke-width="1"/>
+<text x="820" y="536" font-size="11" fill="#666666" text-anchor="middle">1.25</text>
+<text x="820" y="552" font-size="11" fill="#666666" text-anchor="end">multiple of the native time</text>
+<text x="220" y="96" font-size="12" fill="#191919" text-anchor="end">CUDASW++</text>
+<path d="M230 74 h437.226 q4 0 4 4 v8 q0 4 -4 4 h-437.226 z" fill="#00b894"/>
+<text x="677.226" y="86" font-size="11" fill="#191919" text-anchor="start">0.93</text>
+<path d="M230 92 h442.769 q4 0 4 4 v8 q0 4 -4 4 h-442.769 z" fill="#f2a600"/>
+<text x="682.769" y="104" font-size="11" fill="#191919" text-anchor="start">0.95</text>
+<text x="220" y="152" font-size="12" fill="#191919" text-anchor="end">GPU-BLAST</text>
+<path d="M230 130 h450.755 q4 0 4 4 v8 q0 4 -4 4 h-450.755 z" fill="#00b894"/>
+<text x="690.755" y="142" font-size="11" fill="#191919" text-anchor="start">0.96</text>
+<path d="M230 148 h447.52 q4 0 4 4 v8 q0 4 -4 4 h-447.52 z" fill="#f2a600"/>
+<text x="687.52" y="160" font-size="11" fill="#191919" text-anchor="start">0.96</text>
+<text x="220" y="208" font-size="12" fill="#191919" text-anchor="end">LAMMPS in.eam</text>
+<path d="M230 186 h497.181 q4 0 4 4 v8 q0 4 -4 4 h-497.181 z" fill="#00b894"/>
+<text x="737.181" y="198" font-size="11" fill="#191919" text-anchor="start">1.06</text>
+<path d="M230 204 h519.422 q4 0 4 4 v8 q0 4 -4 4 h-519.422 z" fill="#f2a600"/>
+<text x="759.422" y="216" font-size="11" fill="#191919" text-anchor="start">1.11</text>
+<text x="220" y="264" font-size="12" fill="#191919" text-anchor="end">LAMMPS in.lj</text>
+<path d="M230 242 h510.28 q4 0 4 4 v8 q0 4 -4 4 h-510.28 z" fill="#00b894"/>
+<text x="750.28" y="254" font-size="11" fill="#191919" text-anchor="start">1.09</text>
+<path d="M230 260 h518.981 q4 0 4 4 v8 q0 4 -4 4 h-518.981 z" fill="#f2a600"/>
+<text x="758.981" y="272" font-size="11" fill="#191919" text-anchor="start">1.11</text>
+<text x="220" y="320" font-size="12" fill="#191919" text-anchor="end">MCX skinvessel</text>
+<path d="M230 298 h468.806 q4 0 4 4 v8 q0 4 -4 4 h-468.806 z" fill="#00b894"/>
+<text x="708.806" y="310" font-size="11" fill="#191919" text-anchor="start">1.00</text>
+<path d="M230 316 h468.989 q4 0 4 4 v8 q0 4 -4 4 h-468.989 z" fill="#f2a600"/>
+<text x="708.989" y="328" font-size="11" fill="#191919" text-anchor="start">1.00</text>
+<text x="220" y="376" font-size="12" fill="#191919" text-anchor="end">MCX spherebox</text>
+<path d="M230 354 h477.08 q4 0 4 4 v8 q0 4 -4 4 h-477.08 z" fill="#00b894"/>
+<text x="717.08" y="366" font-size="11" fill="#191919" text-anchor="start">1.02</text>
+<path d="M230 372 h474.252 q4 0 4 4 v8 q0 4 -4 4 h-474.252 z" fill="#f2a600"/>
+<text x="714.252" y="384" font-size="11" fill="#191919" text-anchor="start">1.01</text>
+<text x="220" y="432" font-size="12" fill="#191919" text-anchor="end">GROMACS adh, GPU steps</text>
+<path d="M230 410 h500.168 q4 0 4 4 v8 q0 4 -4 4 h-500.168 z" fill="#00b894"/>
+<text x="740.168" y="422" font-size="11" fill="#191919" text-anchor="start">1.07</text>
+<path d="M230 428 h541.964 q4 0 4 4 v8 q0 4 -4 4 h-541.964 z" fill="#f2a600"/>
+<text x="781.964" y="440" font-size="11" fill="#191919" text-anchor="start">1.16</text>
+<text x="220" y="488" font-size="12" fill="#191919" text-anchor="end">GROMACS water, GPU steps</text>
+<path d="M230 466 h488.774 q4 0 4 4 v8 q0 4 -4 4 h-488.774 z" fill="#00b894"/>
+<text x="728.774" y="478" font-size="11" fill="#191919" text-anchor="start">1.04</text>
+<path d="M230 484 h492.448 q4 0 4 4 v8 q0 4 -4 4 h-492.448 z" fill="#f2a600"/>
+<text x="732.448" y="496" font-size="11" fill="#191919" text-anchor="start">1.05</text></svg>

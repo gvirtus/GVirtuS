@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>History of GVirtuS</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">GVirtuS, 2009 to 2027</text>
+<path d="M40 240 L960 240" stroke="#9a9a9a" stroke-width="1.2"/>
+<path d="M96 166 L96 214" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="96" cy="240" r="25" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="96" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2009</text>
+<rect x="10" y="70" width="172" height="96" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="96" y="108" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">First sources</text>
+<text x="96" y="124" font-size="12" fill="#666666" text-anchor="middle">split driver for CUDA,</text>
+<text x="96" y="139" font-size="12" fill="#666666" text-anchor="middle">Parthenope</text>
+<path d="M186 266 L186 320" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="186" cy="240" r="25" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="186" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2010</text>
+<rect x="100" y="320" width="172" height="96" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="186" y="358" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">Euro-Par paper</text>
+<text x="186" y="374" font-size="12" fill="#666666" text-anchor="middle">GPUs for virtual machines</text>
+<text x="186" y="389" font-size="12" fill="#666666" text-anchor="middle">in HPC clouds</text>
+<path d="M276 166 L276 214" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="276" cy="240" r="25" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="276" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2014</text>
+<rect x="190" y="70" width="172" height="96" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="276" y="108" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">ARM clusters</text>
+<text x="276" y="124" font-size="12" fill="#666666" text-anchor="middle">high-end GPUs for</text>
+<text x="276" y="139" font-size="12" fill="#666666" text-anchor="middle">low-power nodes</text>
+<path d="M366 266 L366 320" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="366" cy="240" r="25" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="366" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2015</text>
+<rect x="280" y="320" width="172" height="96" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="366" y="358" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">RAPID, Horizon 2020</text>
+<text x="366" y="374" font-size="12" fill="#666666" text-anchor="middle">offloading for low-power</text>
+<text x="366" y="389" font-size="12" fill="#666666" text-anchor="middle">devices, until 2017</text>
+<path d="M456 166 L456 214" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="456" cy="240" r="25" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="456" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2017</text>
+<rect x="370" y="70" width="172" height="96" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="456" y="108" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">Applications</text>
+<text x="456" y="124" font-size="12" fill="#666666" text-anchor="middle">bathymetry, imaging,</text>
+<text x="456" y="139" font-size="12" fill="#666666" text-anchor="middle">floating things</text>
+<path d="M546 266 L546 320" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="546" cy="240" r="25" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="546" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2019</text>
+<rect x="460" y="320" width="172" height="96" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="546" y="358" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">Edge offloading</text>
+<text x="546" y="374" font-size="12" fill="#666666" text-anchor="middle">sources restructured,</text>
+<text x="546" y="389" font-size="12" fill="#666666" text-anchor="middle">built with CMake</text>
+<path d="M636 166 L636 214" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="636" cy="240" r="25" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="636" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2022</text>
+<rect x="550" y="70" width="172" height="96" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="636" y="108" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">Unified memory</text>
+<text x="636" y="124" font-size="12" fill="#666666" text-anchor="middle">managed memory</text>
+<text x="636" y="139" font-size="12" fill="#666666" text-anchor="middle">across a network</text>
+<path d="M726 266 L726 320" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="726" cy="240" r="25" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="726" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2024</text>
+<rect x="640" y="320" width="172" height="96" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="726" y="358" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">RDMA</text>
+<text x="726" y="374" font-size="12" fill="#666666" text-anchor="middle">InfiniBand</text>
+<text x="726" y="389" font-size="12" fill="#666666" text-anchor="middle">communicator</text>
+<path d="M816 166 L816 214" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="816" cy="240" r="25" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="816" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2026</text>
+<rect x="730" y="70" width="172" height="96" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="816" y="108" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">Deep learning</text>
+<text x="816" y="124" font-size="12" fill="#666666" text-anchor="middle">inference on devices</text>
+<text x="816" y="139" font-size="12" fill="#666666" text-anchor="middle">without a GPU</text>
+<path d="M906 266 L906 320" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="906" cy="240" r="25" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="906" y="245" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">2027</text>
+<rect x="820" y="320" width="172" height="96" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="906" y="358" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">Generated wrappers</text>
+<text x="906" y="374" font-size="12" fill="#666666" text-anchor="middle">every CUDA library, GPUs</text>
+<text x="906" y="389" font-size="12" fill="#666666" text-anchor="middle">of several machines</text>
+<text x="500" y="452" font-size="12" fill="#666666" text-anchor="middle">Origin and clouds, then low-power devices and the edge, then modern CUDA. Years of papers are those of publication.</text></svg>

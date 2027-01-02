@@ -1,6 +1,22 @@
 # Evaluation
 
-Two questions: are the results of a remote GPU *correct*, and what do they *cost*?
+*The central claim of GVirtuS is that a program gives the same output wherever its GPU is. This chapter examines the
+claim with samples, frameworks, applications and every function of every library, one at a time. It also records what
+the experiments found wrong, because the defects say more about the difficulty of the problem than the successes. What
+remote execution costs is in [Performance](performance.md); how to repeat the experiments, in the [evaluation
+manual](evaluation-manual.md).*
+
+![The same program runs natively and through GVirtuS; outputs and times are compared](figures/method.svg)
+
+| Evidence | In short |
+| --- | --- |
+| [Samples of the toolkit](#samples-of-the-cuda-toolkit) | 111 to 136 equal for each configuration, at most 3 fail because of GVirtuS |
+| [PyTorch and TensorFlow](#pytorch-and-tensorflow) | all the programs that work natively |
+| [OpenACC](#openacc-programs) | two programs, four cases, the native files |
+| [Functions, one at a time](#one-function-at-a-time) | no difference left, in 11 571 to 16 126 functions, according to the version of CUDA |
+| [Threads, OpenMP and MPI](#threads-openmp-and-mpi) | four programs, native output, one limit with UCX |
+| [GPUs of several machines](#gpus-of-several-machines) | native output, except what is refused between two servers |
+
 All the numbers were measured between 31 December 2026 and 1 January 2027 with the
 sources of this repository; the data are in [data/](data/).
 
@@ -16,6 +32,10 @@ All times come from the cluster, on idle nodes. The workstation was busy with th
 work of other users: it was used to check results, not to measure.
 
 ## Correctness
+
+The evidence goes from the general to the particular: first programs that others wrote, then each function by itself,
+then programs written to insist on one mechanism. The first shows that the system is useful, the second that it is
+complete, the third that it does not work by chance.
 
 ### Samples of the CUDA toolkit
 
@@ -33,15 +53,15 @@ equal to the last digit; the others, such as times, are ignored.
 | CUDA 13.2, RTX 4080, loopback | 136 | 4 | 7 | 1 |
 | CUDA 13.5, Blackwell, loopback | 121 | 4 | 5 | 2 |
 
-*Differs* was examined case by case. The causes are the order of lines printed by
-concurrent threads, measured times and bandwidths, the name of the host, messages of
-the compiler that depend on its cache, and algorithms that are not deterministic
-natively either: `cdpSimplePrint`, for one, passes in some runs and not in others, and
-`batchedLabelMarkersAndLabelCompressionNPP` counts 3731 or 3732 labels of an image about as
-often on both sides (15 executions each). Over Ethernet, and in some runs with CUDA 13.5,
-`graphMemoryFootprint` reports less memory: CUDA reuses that of a graph that has finished,
-and there the first graphs finish before the last are launched. `systemWideAtomics` reports, correctly, that the device cannot
-access pageable memory.
+![Stacked bars: outcome of the samples for each configuration](figures/samples.svg)
+
+*Differs* was examined case by case. The causes are the order of lines printed by concurrent threads, measured times
+and bandwidths, the name of the host, messages of the compiler that depend on its cache, and algorithms that are not
+deterministic natively either: `cdpSimplePrint`, for one, passes in some runs and not in others, and
+`batchedLabelMarkersAndLabelCompressionNPP` counts 3731 or 3732 labels of an image about as often on both sides (15
+executions each). Over Ethernet, and in some runs with CUDA 13.5, `graphMemoryFootprint` reports less memory: CUDA
+reuses that of a graph that has finished, and there the first graphs finish before the last are launched.
+`systemWideAtomics` reports, correctly, that the device cannot access pageable memory.
 
 The failures with GVirtuS:
 
@@ -74,22 +94,22 @@ needs the header files of Python, which are not installed there.
 
 ### OpenACC programs
 
-[miniWeather and POT3D](../examples/openacc/README.md), compiled with the NVIDIA HPC SDK 25.9, V100, a client without a GPU, InfiniBand: in each of
-three runs of four cases the files with the solution are the native ones, those of miniWeather byte by byte, and POT3D
-passes the validation of its authors. The second gives device memory to MPI.
+[miniWeather and POT3D](../examples/openacc/README.md), compiled with the NVIDIA HPC SDK 25.9, V100, a client without
+a GPU, InfiniBand: in each of three runs of four cases the files with the solution are the native ones, those of
+miniWeather byte by byte, and POT3D passes the validation of its authors. The second gives device memory to MPI.
 
 They showed two defects:
 
-* **A number changed into an address.** The large grid of POT3D failed in 3 of 18 runs, on two nodes: a stride was equal to an address of
-  pinned memory, and the client replaced it. Such memory now has [the same address on both sides](data-flow.md), nothing is
-  replaced, and none of 71 runs failed.
-  `tests/acceptance/kernel_numbers.cu` makes the coincidence certain: before, the first number was wrong and the program failed; now
-  its 111 lines are the native ones, for programs that are position-independent and for those that are not. `HostPlacesTest.cpp` checks
-  without a GPU that the server never takes memory that it uses for something else.
-* **Too many questions**: 580 000 requests in four seconds, half of them about what could not have changed. What the client
-  now [remembers](data-flow.md) has two tests: `CachesTest.cpp`, without a GPU, for what must be forgotten and when, and
-  `tests/acceptance/remembered_answers.cpp`, which asks again after blocks are freed, contexts destroyed and blocks of other sizes
-  allocated. Its 333 lines are the native ones, on two V100.
+* **A number changed into an address.** The large grid of POT3D failed in 3 of 18 runs, on two nodes: a stride was
+  equal to an address of pinned memory, and the client replaced it. Such memory now has [the same address on both
+  sides](data-flow.md), nothing is replaced, and none of 71 runs failed. `tests/acceptance/kernel_numbers.cu` makes
+  the coincidence certain: before, the first number was wrong and the program failed; now its 111 lines are the native
+  ones, for programs that are position-independent and for those that are not. `HostPlacesTest.cpp` checks without a
+  GPU that the server never takes memory that it uses for something else.
+* **Too many questions**: 580 000 requests in four seconds, half of them about what could not have changed. What the
+  client now [remembers](data-flow.md) has two tests: `CachesTest.cpp`, without a GPU, for what must be forgotten and
+  when, and `tests/acceptance/remembered_answers.cpp`, which asks again after blocks are freed, contexts destroyed and
+  blocks of other sizes allocated. Its 333 lines are the native ones, on two V100.
 
 ### Clients of other kinds
 
@@ -425,13 +445,13 @@ processor, then changes the matrix, and ends with triangular solutions. The outp
 native one with CUDA 12.0, 13.2 and 13.5, in ordinary and in pinned memory, and with
 CUDA 12.8 on the V100 in pinned memory.
 
-`tests/acceptance/cudnn_host_memory.cpp` does the same for what cuDNN uses after the call that
-names it: fused operations, whose pack keeps addresses; a product added to a graph of CUDA,
-launched with other values, and then updated with other matrices; and a convolution followed by
-a normalization, an activation, a pooling, a dropout and a fused operation on a stream that is being
-captured, in the relaxed and in the global mode. The output is the native one with CUDA 12.0
-and 13.2, and with 12.8 on the RTX PRO 6000, in ordinary and in pinned memory, with CUDA 13.5 in
-ordinary memory, and with CUDA 12.8 on the V100 in pinned memory. It found three errors, two of which did not depend on cuDNN:
+`tests/acceptance/cudnn_host_memory.cpp` does the same for what cuDNN uses after the call that names it: fused
+operations, whose pack keeps addresses; a product added to a graph of CUDA, launched with other values, and then
+updated with other matrices; and a convolution followed by a normalization, an activation, a pooling, a dropout and a
+fused operation on a stream that is being captured, in the relaxed and in the global mode. The output is the native
+one with CUDA 12.0 and 13.2, and with 12.8 on the RTX PRO 6000, in ordinary and in pinned memory, with CUDA 13.5 in
+ordinary memory, and with CUDA 12.8 on the V100 in pinned memory. It found three errors, two of which did not depend
+on cuDNN:
 
 * pinned memory used for the first time during a capture in the global mode, the default one,
   invalidated the capture, because its counterpart was allocated then;
@@ -536,9 +556,9 @@ The profiler of PyTorch used to stop the program, and now measures the CPU.
 
 ## The protocol
 
-The [reference of the protocol](protocol.md) was checked against the client library of version 8: a small independent server, written in
-Python for this purpose, opened a session, answered calls, and returned the same content for copies on one connection and on
-four lanes, over TCP and without security. It executed no CUDA.
+The [reference of the protocol](protocol.md) was checked against the client library of version 8: a small independent
+server, written in Python for this purpose, opened a session, answered calls, and returned the same content for copies
+on one connection and on four lanes, over TCP and without security. It executed no CUDA.
 
 Two later reviews of the security and of the sessions, one of them by a reader who did not know the code, found
 that one lost connection could make the other threads of a program wait for ever, that strangers could hold or
@@ -557,18 +577,20 @@ The tests of parallel copies and of [failures](performance.md#reliability) found
 * with UCX, two threads waited for each other: one for a transfer, and one, of UCX, for a lock that the
   first held while it waited.
 
-The first three of the [applications](../examples/applications/README.md) in `examples`, of 2013 to 2026, found two more, since corrected:
+The first three of the [applications](../examples/applications/README.md) in `examples`, of 2013 to 2026, found two
+more, since corrected:
 
-* the client used and exported `std::filesystem`, whose layout changed with GCC 9. A program that exports the functions of a
-  later version, as those linked with `-rdynamic`, replaced ours with its own and crashed at the first call. The
-  client no longer contains it, and the unit test `client-symbols` checks it;
-* `cudaThreadExit`, the old name of `cudaDeviceReset`, released the blocks that the server uses for copies without telling
-  it, and the next large copy ended the session. `tests/acceptance/device_reset.cpp` does both, between copies.
+* the client used and exported `std::filesystem`, whose layout changed with GCC 9. A program that exports the
+  functions of a later version, as those linked with `-rdynamic`, replaced ours with its own and crashed at the first
+  call. The client no longer contains it, and the unit test `client-symbols` checks it;
+* `cudaThreadExit`, the old name of `cudaDeviceReset`, released the blocks that the server uses for copies without
+  telling it, and the next large copy ended the session. `tests/acceptance/device_reset.cpp` does both, between
+  copies.
 
-Repeating the tests of failures for this work found a third. A connection that waited to enter a session, when the session
-ended, opened a new one in its place: without the key it was refused, but only after another 15 seconds. It is now refused
-at once. A fourth, with UCX, made a program [wait for ever](performance.md#reliability) for a server that was killed: now that
-wait ends too.
+Repeating the tests of failures for this work found a third. A connection that waited to enter a session, when the
+session ended, opened a new one in its place: without the key it was refused, but only after another 15 seconds. It is
+now refused at once. A fourth, with UCX, made a program [wait for ever](performance.md#reliability) for a server that
+was killed: now that wait ends too.
 
 The same tests, repeated after that correction, found two more, since corrected:
 
@@ -576,7 +598,8 @@ The same tests, repeated after that correction, found two more, since corrected:
   with its device memory: with TCP, about 1 round in 20 of five killed clients. It now ends
   [within six seconds](data-flow.md#when-something-fails), and 80 rounds left none;
 * device memory could be placed where the client had memory of its own, and a program read wrong data. The server now
-  [avoids those addresses](data-flow.md#device-memory); how often it happened is in [Reliability](performance.md#reliability).
+  [avoids those addresses](data-flow.md#device-memory); how often it happened is in
+  [Reliability](performance.md#reliability).
 
 ## Threads, OpenMP and MPI
 
@@ -623,9 +646,10 @@ the only one that failed for a reason of GVirtuS was `simpleCUFFT_callback`. In 
 
 ## GPUs of several machines
 
-The same programs, with a server that [exposes GPUs of others](deployment.md#gpus-of-several-machines), on nodes with Tesla V100, CUDA 12.8 and
-RDMA over InfiniBand. *Far* is the hardest configuration for correctness: the first server has no GPU of its own, and every call goes to another one. *Mixed* is one
-GPU of the first server and one of a second. The reference is the native execution.
+The same programs, with a server that [exposes GPUs of others](deployment.md#gpus-of-several-machines), on nodes with
+Tesla V100, CUDA 12.8 and RDMA over InfiniBand. *Far* is the hardest configuration for correctness: the first server
+has no GPU of its own, and every call goes to another one. *Mixed* is one GPU of the first server and one of a second.
+The reference is the native execution.
 
 | Programs | Result |
 | --- | --- |
@@ -642,20 +666,23 @@ GPU of the first server and one of a second. The reference is the native executi
 | One of two servers killed during a program, over RDMA and TCP | the program ends with an error within half a second |
 | `protocol_faults.py`, with `authenticate`, over TCP and RDMA | passed. Its test `vanished`, and UCX, were not run on this version |
 
-The runs on three servers, far, and mixed for the samples are of the version before
-[threads and MPI](#threads-openmp-and-mpi) were made safe and [OpenACC](#openacc-programs) was added, and so are NVML and the server killed
-among two; the others were repeated after all three were joined. Two things were corrected then, which the example now tests:
+The runs on three servers, far, and mixed for the samples are of the version before [threads and
+MPI](#threads-openmp-and-mpi) were made safe and [OpenACC](#openacc-programs) was added, and so are NVML and the
+server killed among two; the others were repeated after all three were joined. Two things were corrected then, which
+the example now tests:
 
-* a copy between the host and a GPU, for a stream of another server, was refused although it is possible. MPI does it with managed memory;
-* the client remembers attributes and the stack of contexts, and pinned memory has one address on both sides: with several servers, both
-  have to say which server is meant.
+* a copy between the host and a GPU, for a stream of another server, was refused although it is possible. MPI does it
+  with managed memory;
+* the client remembers attributes and the stack of contexts, and pinned memory has one address on both sides: with
+  several servers, both have to say which server is meant.
 
-Programs on one server did not become slower. Without and with this work, on the same GPU and nodes, in turns, medians of three
-rounds, over RDMA: a launch with its wait takes 11.8 µs in both versions, each launch of a burst 2.9 and 3.0, and a query 12.2 and 12.6;
-copies of 4 KiB or more differ by 3.1% at most, in both directions, those of 256 KiB or more by 0.3%, and ten steps of n-body by less
-than 0.1%. Differences of two or three per cent are those of the nodes.
+Programs on one server did not become slower. Without and with this work, on the same GPU and nodes, in turns, medians
+of three rounds, over RDMA: a launch with its wait takes 11.8 µs in both versions, each launch of a burst 2.9 and 3.0,
+and a query 12.2 and 12.6; copies of 4 KiB or more differ by 3.1% at most, in both directions, those of 256 KiB or
+more by 0.3%, and ten steps of n-body by less than 0.1%. Differences of two or three per cent are those of the nodes.
 
-Not tested across servers: cuDNN, NPP and NVML function by function, and machines with different GPUs or versions of CUDA.
+Not tested across servers: cuDNN, NPP and NVML function by function, and machines with different GPUs or versions of
+CUDA.
 
 ## Published evaluations
 
@@ -673,7 +700,7 @@ session of a healthy program at the launch of its first kernel; the program got 
 indicates a crash, but the test had kept only the last ones. About 1900 further runs of programs on the same machine did
 not repeat it. On another machine, with CUDA 13.2, AddressSanitizer found nothing in the server during 382 programs, nor
 did ThreadSanitizer during three. Since then the test keeps the whole log, and the report of a crash has the signal and
-the address: see [Deployment](deployment.md#when-something-is-wrong).
+the address: see the [user manual](user-manual.md#when-something-is-wrong).
 
 ## What was not evaluated
 
@@ -692,6 +719,7 @@ the address: see [Deployment](deployment.md#when-something-is-wrong).
 ## To repeat it
 
 The scripts are listed in [CI/CD](development/ci-cd.md#checks-that-need-a-gpu). The
+commands and the precautions are in the [evaluation manual](evaluation-manual.md). The
 figures are drawn from the data by:
 
 ```bash

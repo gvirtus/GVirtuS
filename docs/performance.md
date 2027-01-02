@@ -1,9 +1,16 @@
-# Performance and features
+# Performance
 
-This chapter says what GVirtuS does, and how fast a program runs on a remote or virtualized GPU
-compared with **native** execution: the same program, on the same GPU, without GVirtuS. Every
-number was measured on the systems below; none is an estimate. Most tables are older than the
-last changes of the lanes: [the first large copy](#the-first-large-copy) says what is different since then. Whether results are *correct* is the subject of the [evaluation](evaluation.md).
+*How much slower is a program when its GPU is somewhere else? There is no single answer, because three costs of
+different nature are involved: that of a round trip, that of moving bytes, and that of computing, which does not
+change. This chapter measures each of them, then whole programs, and relates the second to the first.*
+
+Every comparison is with **native** execution: the same program, on the same GPU, without GVirtuS. Every number was
+measured on the systems below; none is an estimate. Most tables are older than the last changes of the lanes: [the
+first large copy](#the-first-large-copy) says what is different since then. Whether results are *correct* is the
+subject of the [evaluation](evaluation.md), how to repeat the measures that of the [evaluation
+manual](evaluation-manual.md), and what the system does that of [Features](features.md).
+
+## Summary
 
 | | In short |
 | --- | --- |
@@ -25,27 +32,12 @@ last changes of the lanes: [the first large copy](#the-first-large-copy) says wh
 | KVM virtual machine, user network | RTX 4080 | +70 µs | 0.21 and 0.61 | 1% and 2% | ×1.9 | – |
 | Same machine | RTX PRO 6000 | +5 µs | 16.48 and 12.85 | 31% and 25% | +1.0% | – |
 
+The two networks at the extremes show the first two costs. From InfiniBand with RDMA to gigabit Ethernet, the time
+added to a call that waits grows from 5 to 123 µs, and the bandwidth falls by a factor of fifty. The computation
+itself is the same everywhere.
+
 *Same machine* means TCP on the loopback interface. The connections are authenticated, except on the RTX PRO 6000,
 where they are not protected. N-body and training: difference from the native time.
-
-## Features
-
-| | What works | Limits |
-| --- | --- | --- |
-| **Programs** | unmodified CUDA programs, [OpenACC](../examples/openacc/README.md) compiled by the NVIDIA HPC SDK, PyTorch, TensorFlow | libraries of CUDA must be linked dynamically |
-| **Parallel programs** | [pthreads, OpenMP and MPI](deployment.md#mpi-and-openmp), also together, on one or more computers | tested with Open MPI only; its large messages are slower, because they are [copied](cuda-coverage.md#mpi) |
-| **CUDA versions** | tested with 12.0, 12.8, 13.2, 13.5 | client and server need the same major version |
-| **Libraries** | runtime, driver, NVML, cuBLAS, cuBLASLt, cuDNN, cuFFT, cuRAND, cuSOLVER, cuSPARSE, NPP, nvJPEG: [16 109 functions](cuda-coverage.md) with CUDA 12.8; cuFFTW and NVBLAS on the client | 14 functions refuse some arguments in host memory |
-| **Unified memory** | managed, pinned and registered memory, also with several threads; coherent by page faults | kernels and the program cannot use the same page at the same time |
-| **Clients** | Linux on x86-64 and ARM64, macOS; no GPU, driver or toolkit needed | Windows is not supported |
-| **Where** | other machines, Docker containers, KVM virtual machines | |
-| **Sharing** | many clients on one GPU, each in a process of its own | no quotas, no fairness beyond that of the driver |
-| **Several GPUs** | [each, all as one, or those of several machines](deployment.md#which-gpus-a-client-sees) as devices of one program | between machines, no kernel reads the memory of another GPU: [details](cuda-coverage.md#gpus-of-several-machines) |
-| **Networks** | TCP; InfiniBand and RoCE with RDMA; UCX | RoCE was not tested; no GPUDirect |
-| **Large copies** | overlap of network and bus, [parallel lanes](data-flow.md#parallel-copies), [packing](data-flow.md#packing) without loss between two computers | random numbers and text are not reduced |
-| **Security** | [authentication, or encryption with TLS 1.3](security.md), on every network | one key for all users |
-| **Failures** | [an error, in a bounded time](#reliability), and the resources of the client freed | no migration, no reconnection |
-| **Not available** | graphics interoperability, NCCL, profilers of the GPU | [details](cuda-coverage.md) |
 
 ## Systems
 
@@ -62,6 +54,9 @@ also the least and the greatest. Half of the measures vary by less than 3% of th
 nine in ten by less than 23%. The workstation was also used by other people: its values vary most.
 
 ## Calls
+
+The first cost is that of asking. It concerns only calls whose answer the program needs, and depends on the network
+alone.
 
 ![Bars: time of a query and of a launch that waits, for each connection](figures/latency.svg)
 
@@ -82,6 +77,9 @@ on the connection: its cost hardly depends on the network. Programs that wait af
 suffer most, those that launch much work and wait seldom do not notice.
 
 ## Copies
+
+The second cost is that of moving content. Here the network has a limit that no protocol can exceed, and the question
+is how close to it a copy comes, and from which size.
 
 ![Bars: bandwidth of copies of 256 MiB for each connection, in both directions](figures/connections.svg)
 
@@ -120,9 +118,9 @@ From ordinary memory to the GPU:
 | InfiniBand, TCP | 0.75 (31%) | 2.82 (75%) | 5.11 (97%) | 6.17 (125%) |
 | Gigabit Ethernet | 0.084 (3%) | 0.114 (3%) | 0.117 (2%) | 0.118 (2%) |
 
-InfiniBand at 56 Gb/s can carry 7 GB/s, and the bus of this GPU 13. Large copies reach 92% of the network
-with RDMA. On gigabit Ethernet the network is full from 1 MiB on. From ordinary memory
-GVirtuS can exceed 100%: the native driver copies the content through a pinned buffer with one processor, GVirtuS with several.
+InfiniBand at 56 Gb/s can carry 7 GB/s, and the bus of this GPU 13. Large copies reach 92% of the network with RDMA.
+On gigabit Ethernet the network is full from 1 MiB on. From ordinary memory GVirtuS can exceed 100%: the native driver
+copies the content through a pinned buffer with one processor, GVirtuS with several.
 
 ## Parallel copies
 
@@ -139,19 +137,20 @@ GVirtuS can exceed 100%: the native driver copies the content through a pinned b
 | InfiniBand, TCP | 4.29 | 6.16 (×1.4) | 3.86 | 6.14 (×1.6) |
 | InfiniBand, TCP, encrypted | 1.82 | 6.10 (×3.4) | 1.61 | 6.03 (×3.7) |
 
-Copies of 4 MiB or more travel on several connections at once, [the lanes](data-flow.md#parallel-copies): for this table
-four, or eight with encryption. One connection is served by one processor at each end, and where that is the limit the lanes
-multiply it. One RDMA connection already fills the network towards the device: there they only help in the
-other direction, where the processor of the client has to copy what arrives, and only from 32 MiB. With UCX they help from 8 MiB. Each
-byte returned was compared with the original, in all these configurations.
+Copies of 4 MiB or more travel on several connections at once, [the lanes](data-flow.md#parallel-copies): for this
+table four, or eight with encryption. One connection is served by one processor at each end, and where that is the
+limit the lanes multiply it. One RDMA connection already fills the network towards the device: there they only help in
+the other direction, where the processor of the client has to copy what arrives, and only from 32 MiB. With UCX they
+help from 8 MiB. Each byte returned was compared with the original, in all these configurations.
 
-This table was measured when the lanes always opened at the first such copy. Now, with RDMA and without encryption, a program
-has one connection until its large copies reach 512 MiB, unless `GVIRTUS_LANES` is set.
+This table was measured when the lanes always opened at the first such copy. Now, with RDMA and without encryption, a
+program has one connection until its large copies reach 512 MiB, unless `GVIRTUS_LANES` is set.
 
 ### The first large copy
 
-The lanes must be opened, and the server must pin its blocks. A program that copies one result at its end pays for both and gains little:
-[MCX](../examples/applications/README.md#mcx) showed it. Time of a copy in a new process, V100, authenticated, medians of five processes, in ms:
+The lanes must be opened, and the server must pin its blocks. A program that copies one result at its end pays for
+both and gains little: [MCX](../examples/applications/README.md#mcx) showed it. Time of a copy in a new process, V100,
+authenticated, medians of five processes, in ms:
 
 | Device to host | RDMA, before | RDMA | InfiniBand, TCP, before | InfiniBand, TCP |
 | --- | ---: | ---: | ---: | ---: |
@@ -160,18 +159,22 @@ The lanes must be opened, and the server must pin its blocks. A program that cop
 | 128 MiB, second to fourth | 21.1 | 27.0 | 22.2 | 22.2 |
 | 128 MiB that can be packed, second to fourth | 11.3 | 27.0 | 11.6 | 13.0 |
 
-Three changes: the lanes open together and not one after the other, the server pins 16 MiB and more only if they are needed, and
-with RDMA without encryption the lanes wait until the large copies of the program reach 512 MiB. That is where the time
-spared, 0 to 15 ms in 128 MiB, repays the 50 ms still needed to open them, if the content can be packed; random bytes need more. The cost is in the last
-two rows: until then, copies use one connection and are not packed. `GVIRTUS_LANES=6` opens the lanes at once. With TCP they still open at the
-first copy, because on a slow network they repay it at once. UCX and encryption were not measured here, and open at the first copy too. Every
-case, in both directions: `docs/data/first-copy.csv`, by `tests/benchmarks/first_copy.cpp`.
+![Bars: first large copy of a process, before and after the change](figures/first-copy.svg)
+
+Three changes: the lanes open together and not one after the other, the server pins 16 MiB and more only if they are
+needed, and with RDMA without encryption the lanes wait until the large copies of the program reach 512 MiB. That is
+where the time spared, 0 to 15 ms in 128 MiB, repays the 50 ms still needed to open them, if the content can be
+packed; random bytes need more. The cost is in the last two rows: until then, copies use one connection and are not
+packed. `GVIRTUS_LANES=6` opens the lanes at once. With TCP they still open at the first copy, because on a slow
+network they repay it at once. UCX and encryption were not measured here, and open at the first copy too. Every case,
+in both directions: `docs/data/first-copy.csv`, by `tests/benchmarks/first_copy.cpp`.
 
 ### Copies at each step
 
-Simulations such as [GROMACS](../examples/applications/README.md#gromacs) copy 1 or 2 MB at each step: too little for the lanes. With RDMA such copies
-became faster with messages of 64 KiB instead of 256, and the server now [stays awake](data-flow.md#a-server-that-stays-awake) between two
-steps. Pinned memory, V100, authenticated, medians of three runs, GB/s. The tables above, measured before, have the old values for RDMA:
+Simulations such as [GROMACS](../examples/applications/README.md#gromacs) copy 1 or 2 MB at each step: too little for
+the lanes. With RDMA such copies became faster with messages of 64 KiB instead of 256, and the server now [stays
+awake](data-flow.md#a-server-that-stays-awake) between two steps. Pinned memory, V100, authenticated, medians of three
+runs, GB/s. The tables above, measured before, have the old values for RDMA:
 
 | RDMA | 64 KiB | 256 KiB | 1 MiB | 4 MiB | 16 MiB |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -180,13 +183,14 @@ steps. Pinned memory, V100, authenticated, medians of three runs, GB/s. The tabl
 | To host, before | 1.25 | 2.27 | 4.20 | 5.53 | 5.96 |
 | To host | 1.26 | 3.06 (+35%) | 4.95 (+18%) | 5.85 (+6%) | 6.05 (+2%) |
 
-Calls, launches and larger copies did not change. Every run: `docs/data/rdma-messages.csv`, by `tests/benchmarks/overhead.cu`.
+Calls, launches and larger copies did not change. Every run: `docs/data/rdma-messages.csv`, by
+`tests/benchmarks/overhead.cu`.
 
 ## Packed copies and applications
 
-Between two computers the lanes [pack](data-flow.md#packing) what they carry. The tables above were measured before, and remain valid for contents
-that cannot be packed: the last row below. 96 MB from and to pinned memory of the program (positions: 71 MB), V100,
-authenticated, GB/s:
+Between two computers the lanes [pack](data-flow.md#packing) what they carry. The tables above were measured before,
+and remain valid for contents that cannot be packed: the last row below. 96 MB from and to pinned memory of the
+program (positions: 71 MB), V100, authenticated, GB/s:
 
 | Content | Native | RDMA, before | RDMA | InfiniBand, TCP | Gigabit Ethernet |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -194,7 +198,10 @@ authenticated, GB/s:
 | Forces | 12.39 and 13.17 | 6.32 and 6.37 | 7.61 and 7.68 | 7.09 and 7.20 | 0.151 and 0.151 |
 | Random bytes | 12.39 and 13.17 | 6.32 and 6.38 | 6.23 and 6.34 | 5.97 and 6.07 | 0.118 and 0.118 |
 
-Five applications, unmodified, in seconds:
+Five applications, unmodified. The figure shows the whole time on InfiniBand as a multiple of the native one; the
+table has the seconds, and gigabit Ethernet.
+
+![Bars: time of whole applications on a remote GPU, as multiples of the native time](figures/applications.svg)
 
 | | Native | InfiniBand, RDMA | InfiniBand, TCP | Gigabit Ethernet |
 | --- | ---: | ---: | ---: | ---: |
@@ -211,13 +218,14 @@ Five applications, unmodified, in seconds:
 | GROMACS `water`, steps on the processor | 12.02 | 14.14 (+17.6%) | 14.15 (+17.7%) | 126.5 (+951.7%) |
 
 How they were measured, every run, energy, and several programs on one GPU:
-[examples/applications](../examples/applications/README.md). The remote runs had the quieter node: on equal nodes those of
-GPU-BLAST would take about as long as the native ones, and LAMMPS with RDMA about 11% and 8% more. The GPU is not faster because
-it is remote.
+[examples/applications](../examples/applications/README.md). The remote runs had the quieter node: on equal nodes
+those of GPU-BLAST would take about as long as the native ones, and LAMMPS with RDMA about 11% and 8% more. The GPU is
+not faster because it is remote.
 
 ### OpenACC
 
-Two programs whose kernels are written by the compiler, from directives; times that they measure themselves, in seconds, RDMA:
+Two programs whose kernels are written by the compiler, from directives; times that they measure themselves, in
+seconds, RDMA:
 
 | | Native | Remote GPU |
 | --- | ---: | ---: |
@@ -226,8 +234,8 @@ Two programs whose kernels are written by the compiler, from directives; times t
 | POT3D, smallest grid of its tests | 1.416 | 2.569 (+81%) |
 | POT3D, a larger one | 141.7 | 163.4 (+15%) |
 
-The third is the hard case: in 1.4 s about 31 600 kernels, and 52 000 waits of one round trip each. It was ×3.4 until the client
-[remembered](data-flow.md) what the runtime of OpenACC and MPI ask again each time. How they were measured:
+The third is the hard case: in 1.4 s about 31 600 kernels, and 52 000 waits of one round trip each. It was ×3.4 until
+the client [remembered](data-flow.md) what the runtime of OpenACC and MPI ask again each time. How they were measured:
 [examples/openacc](../examples/openacc/README.md).
 
 ## On one machine: containers and virtual machines
@@ -245,12 +253,13 @@ Copies of 64 MiB from and to pinned memory:
 | RTX PRO 6000, CUDA 13.5 | Native | 14.58 | 4.64 | 53.4 | 52.2 | 110 |
 | RTX PRO 6000, CUDA 13.5 | Same machine, TCP | 19.42 | 9.54 | 16.48 (31%) | 12.85 (25%) | 112 (+1.0%) |
 
-Another process or a container on the same machine reaches the GPU through the memory of the host, which each byte crosses several times: this, and not the
-bus, is the limit of desktop processors. Computation is not affected. CUDA 12.0 and 12.8 on the same systems gives 11.71 and 9.69 GB/s on the RTX 4080, 20.1 and 13.07 on the RTX PRO 6000.
+Another process or a container on the same machine reaches the GPU through the memory of the host, which each byte
+crosses several times: this, and not the bus, is the limit of desktop processors. Computation is not affected. CUDA
+12.0 and 12.8 on the same systems gives 11.71 and 9.69 GB/s on the RTX 4080, 20.1 and 13.07 on the RTX PRO 6000.
 
-The virtual machine used the *user network* of QEMU, which needs no privileges on the host and is an emulation in one thread:
-its bandwidth is that of this network, 0.21 to 0.61 GB/s, not of GVirtuS. The bridged or
-vhost network that production systems use was not measured.
+The virtual machine used the *user network* of QEMU, which needs no privileges on the host and is an emulation in one
+thread: its bandwidth is that of this network, 0.21 to 0.61 GB/s, not of GVirtuS. The bridged or vhost network that
+production systems use was not measured.
 
 ## Security
 
@@ -266,12 +275,16 @@ Tesla V100, copies of 256 MiB:
 | InfiniBand, TCP | 30.3 | 34.1 | 6.16 | 6.10 | 6.14 | 6.03 |
 | Gigabit Ethernet | 130 | 157 | 0.118 | 0.117 | 0.118 | 0.117 |
 
-Authentication has a cost only when a connection opens: on the same machine 11.64 GB/s with it, and 11.65 without. Encryption adds
-3 to 30 µs to a round trip, and takes 1 to 5% of bandwidth to large copies, on these nodes, since eight connections encrypt in parallel. With
-one connection it was limited to what one processor can do, 1.7 to 3 GB/s. On the RTX 4080 the encrypted bandwidth for
-64 MiB is 6.78 GB/s to the device and 6.07 to the host, about 40% less than without. It was not measured on the RTX PRO 6000, where the development files of OpenSSL are not installed.
+Authentication has a cost only when a connection opens: on the same machine 11.64 GB/s with it, and 11.65 without.
+Encryption adds 3 to 30 µs to a round trip, and takes 1 to 5% of bandwidth to large copies, on these nodes, since
+eight connections encrypt in parallel. With one connection it was limited to what one processor can do, 1.7 to 3 GB/s.
+On the RTX 4080 the encrypted bandwidth for 64 MiB is 6.78 GB/s to the device and 6.07 to the host, about 40% less
+than without. It was not measured on the RTX PRO 6000, where the development files of OpenSSL are not installed.
 
 ## Programs
+
+Programs of frameworks combine the three costs in proportions that their authors did not choose. Training, whose
+kernels are long, is close to native; programs that execute each operation once show the cost of starting.
 
 ![Bars: seconds of each PyTorch program on the V100](figures/pytorch-v100.svg)
 
@@ -314,19 +327,20 @@ RTX 4080 SUPER, client and server on one machine; PyTorch 2.16, TensorFlow 2.22:
 | TensorFlow, `train_keras` | 3.29 s | 3.32 s (+1%) |
 | TensorFlow, `recurrent` | 0.15 s | 0.16 s (+7%) |
 
-Training costs a few percent, except on Ethernet. The short programs execute each operation once: the first call of each kind has to load code and open
-connections, and this weighs more than the work. Those below 0.1 s natively are only in
-[the data](data/frameworks.csv), and small differences are noise. On gigabit Ethernet most programs take two to six times as
-long, and those that read many small results much more.
+Training costs a few percent, except on Ethernet. The short programs execute each operation once: the first call of
+each kind has to load code and open connections, and this weighs more than the work. Those below 0.1 s natively are
+only in [the data](data/frameworks.csv), and small differences are noise. On gigabit Ethernet most programs take two
+to six times as long, and those that read many small results much more.
 
 Language models are measured apart, in the [example of Ollama](../examples/ollama/README.md): tokens per
 second on the processor, on the native GPU and through GVirtuS, on each system and from a Mac.
 
 ## Several GPUs
 
-One program without MPI on a node without a GPU, with five Tesla V100 of three machines over InfiniBand, is 4.1 times (heat on a plate) and 3.7
-times (n-body) as fast as with one native GPU; with MPI, natively, 4.2 and 3.7. With the GPUs of one machine it takes 1 to 6% more than natively.
-Programs, tables and conditions are in [the example](../examples/multigpu/README.md#results).
+One program without MPI on a node without a GPU, with five Tesla V100 of three machines over InfiniBand, is 4.1 times
+(heat on a plate) and 3.7 times (n-body) as fast as with one native GPU; with MPI, natively, 4.2 and 3.7. With the
+GPUs of one machine it takes 1 to 6% more than natively. Programs, tables and conditions are in [the
+example](../examples/multigpu/README.md#results).
 
 ![Speed with one to five GPUs, natively and through GVirtuS](../examples/multigpu/figures/scaling.svg)
 
@@ -353,19 +367,20 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | network absent for good | error after 46 s, session ends after 57 s | not testable here | over TCP: error after 43 to 51 s, and the session ends |
 | a client of another version | refused, with the two versions | the same code, not repeated | the same code, not repeated |
 
-**Addresses.** Client and server place their memory in similar regions, and device memory could be given an address that
-the client uses for something else: the program could then read wrong data. By chance this is rare: 5 collisions in 900 short
-programs, of which 3 had wrong data. A second run of 900, on another node, had none with wrong data. Without random addresses,
-and with blocks of 512 MiB, the overlap is certain. An older version, which did not look for it, gave wrong data in 8 programs
-of 8, without a message. The next one asked for another address: 12 runs of 12 were right, but took 39 to 59 s. Now the server
-[avoids the addresses of the client](data-flow.md#device-memory): 28 of 28 are right, in about 1 s, and so are 900 short
-programs of 900 in each of two runs. `same_addresses` repeats the certain case.
+**Addresses.** Client and server place their memory in similar regions, and device memory could be given an address
+that the client uses for something else: the program could then read wrong data. By chance this is rare: 5 collisions
+in 900 short programs, of which 3 had wrong data. A second run of 900, on another node, had none with wrong data.
+Without random addresses, and with blocks of 512 MiB, the overlap is certain. An older version, which did not look for
+it, gave wrong data in 8 programs of 8, without a message. The next one asked for another address: 12 runs of 12 were
+right, but took 39 to 59 s. Now the server [avoids the addresses of the client](data-flow.md#device-memory): 28 of 28
+are right, in about 1 s, and so are 900 short programs of 900 in each of two runs. `same_addresses` repeats the
+certain case.
 
-With UCX, a program could wait for ever when its server was killed during copies: 13 of 208 did. UCX had reported that the
-peer was dead, but it never ends the reception of a message of which only the first fragments have arrived. Now such a wait
-ends two seconds after the connection closes: of 180 programs 15 were in that state, and all ended with an error. Client and
-server were on one machine, with and without packing and encryption. Noticing a dead server still takes longer than with RDMA,
-which is also faster: prefer it on InfiniBand.
+With UCX, a program could wait for ever when its server was killed during copies: 13 of 208 did. UCX had reported that
+the peer was dead, but it never ends the reception of a message of which only the first fragments have arrived. Now
+such a wait ends two seconds after the connection closes: of 180 programs 15 were in that state, and all ended with an
+error. Client and server were on one machine, with and without packing and encryption. Noticing a dead server still
+takes longer than with RDMA, which is also faster: prefer it on InfiniBand.
 
 With UCX over TCP, a program could also wait for ever when the network disappeared for good: UCX does not probe its
 connections in every state. In 3 runs of 3 the program had not ended after 120 s, and neither had its session. Now the system
@@ -376,6 +391,24 @@ runs of 8 the program still waited.
 The other cases pass on each transport without security, with authentication and with encryption. The absence of
 the network was obtained with network namespaces, which InfiniBand does not go through: for RDMA, and for
 UCX on InfiniBand, only the harmlessness of the probes was verified, not that they notice a node that disappears.
+
+## Discussion
+
+Two questions tell most of what to expect from a program: how often does it wait for the GPU, and how many bytes does
+it move?
+
+* **Programs that mostly compute** are close to native on InfiniBand: 0.2 to 3% more for MCX, 1 to 2% for N-body, 6 to
+  9% for the training of small networks.
+* **Programs that move data at each step** pay for the network. GROMACS loses 7% and 4% with the steps on the GPU, and
+  16% and 18% with the steps on the processor: moving the step to the GPU is the remedy.
+* **Programs that wait at each step** pay for the distance. POT3D on its smallest grid waits 52 000 times in 1.4 s,
+  and takes 81% more; on a larger grid, 15%.
+* **The network decides which of them are practical.** InfiniBand was adequate for nearly all those measured. Gigabit
+  Ethernet suits programs that send little and compute much, such as MCX, or language models that choose their tokens
+  on the GPU.
+
+This is a guide, not a formula. The 52 000 waits of POT3D, at 5 µs each, explain about a quarter of the 1.15 s that it
+loses; the rest is spread over 282 000 requests, and was not broken down further.
 
 ## What was not measured
 
