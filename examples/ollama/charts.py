@@ -47,28 +47,28 @@ def speed(runs, model, name, ticks, far=False):
     v = lambda client, gpu, path, variant="plain": value(runs, client, gpu, path, model, "chat", variant=variant)
     gs = "gpu sampling"
     groups = [
-        ("No accelerator", [("Ryzen 9 9900X (sunbow)", CPU, v("sunbow", "none", "cpu")),
-                            ("purpleJeans node", CPU, v("purplejeans", "none", "cpu")),
+        ("No accelerator", [("Ryzen 9 9900X (workstation 2)", CPU, v("workstation2", "none", "cpu")),
+                            ("Cluster node", CPU, v("cluster", "none", "cpu")),
                             ("Apple M4 Max, processor", CPU, v("mac", "none", "cpu"))]),
         ("Apple M4 Max", [("Native, Metal", NATIVE, v("mac", "M4Max", "metal"))]),
-        ("Tesla V100 (purpleJeans)", [
-            ("Native", NATIVE, v("purplejeans", "V100", "native")),
-            ("GVirtuS, same node", LOCAL, v("purplejeans", "V100", "local")),
-            ("GVirtuS, InfiniBand", NEAR, v("purplejeans", "V100", "ib")),
-            ("GVirtuS, gigabit Ethernet", FAR, v("purplejeans", "V100", "eth")),
-            ("... and sampling on the GPU", FAR, v("purplejeans", "V100", "eth", gs))]),
-        ("RTX 4080 SUPER (rainbow)", [
-            ("Native", NATIVE, v("rainbow", "RTX4080", "native")),
-            ("GVirtuS, same machine", LOCAL, v("rainbow", "RTX4080", "local")),
-            ("GVirtuS, from sunbow, gigabit", FAR, v("sunbow", "RTX4080", "lan")),
-            ("... and sampling on the GPU", FAR, v("sunbow", "RTX4080", "lan", gs)),
+        ("Tesla V100 (cluster)", [
+            ("Native", NATIVE, v("cluster", "V100", "native")),
+            ("GVirtuS, same node", LOCAL, v("cluster", "V100", "local")),
+            ("GVirtuS, InfiniBand", NEAR, v("cluster", "V100", "ib")),
+            ("GVirtuS, gigabit Ethernet", FAR, v("cluster", "V100", "eth")),
+            ("... and sampling on the GPU", FAR, v("cluster", "V100", "eth", gs))]),
+        ("RTX 4080 SUPER (workstation 1)", [
+            ("Native", NATIVE, v("workstation1", "RTX4080", "native")),
+            ("GVirtuS, same machine", LOCAL, v("workstation1", "RTX4080", "local")),
+            ("GVirtuS, from workstation 2, gigabit", FAR, v("workstation2", "RTX4080", "lan")),
+            ("... and sampling on the GPU", FAR, v("workstation2", "RTX4080", "lan", gs)),
             ("GVirtuS, from the Mac, Internet", FAR, v("mac", "RTX4080", "remote")),
             ("... and sampling on the GPU", FAR, v("mac", "RTX4080", "remote", gs))]),
-        ("RTX PRO 6000 (sunbow)", [
-            ("Native", NATIVE, v("sunbow", "RTXPRO6000", "native")),
-            ("GVirtuS, same machine", LOCAL, v("sunbow", "RTXPRO6000", "local")),
-            ("GVirtuS, from rainbow, gigabit", FAR, v("rainbow", "RTXPRO6000", "lan")),
-            ("... and sampling on the GPU", FAR, v("rainbow", "RTXPRO6000", "lan", gs))])]
+        ("RTX PRO 6000 (workstation 2)", [
+            ("Native", NATIVE, v("workstation2", "RTXPRO6000", "native")),
+            ("GVirtuS, same machine", LOCAL, v("workstation2", "RTXPRO6000", "local")),
+            ("GVirtuS, from workstation 1, gigabit", FAR, v("workstation1", "RTXPRO6000", "lan")),
+            ("... and sampling on the GPU", FAR, v("workstation1", "RTXPRO6000", "lan", gs))])]
     groups = [(h, b) for h, b in groups if any(x[2] is not None for x in b)]
     bars(name, "One chat with %s: tokens per second" % model, "tokens per second", ticks, groups,
          [("Processor", CPU), ("Native GPU", NATIVE), ("GVirtuS, same machine", LOCAL), ("InfiniBand", NEAR),
@@ -85,8 +85,8 @@ def by_size(runs):
             for variant, more in (("plain", ""), ("gpu sampling", ", sampling on the GPU")):
                 if variant != "plain" and path != "eth":
                     continue
-                v = value(runs, "purplejeans", "V100", path, model, "chat", variant=variant)
-                n = value(runs, "purplejeans", "V100", "native", model, "chat", variant=variant)
+                v = value(runs, "cluster", "V100", path, model, "chat", variant=variant)
+                n = value(runs, "cluster", "V100", "native", model, "chat", variant=variant)
                 entries.append((label + more, color, 100 * v / n if v and n else None))
         groups.append((model, entries))
     bars("model-size.svg", "The larger the model, the smaller the cost of distance (Tesla V100)",
@@ -98,7 +98,7 @@ def first_token(runs):
     groups = []
     for model in (SMALL, MIDDLE, LARGE):
         v = lambda path, variant="gpu sampling": value(
-            runs, "purplejeans", "V100", path, model, "chat", "first_token_ms", variant, first=2)
+            runs, "cluster", "V100", path, model, "chat", "first_token_ms", variant, first=2)
         groups.append((model, [
             ("Native", NATIVE, v("native")), ("GVirtuS, same node", LOCAL, v("local")), ("GVirtuS, InfiniBand", NEAR, v("ib")),
             ("GVirtuS, gigabit Ethernet", FAR, v("eth")),

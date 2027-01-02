@@ -1,14 +1,14 @@
 #!/bin/bash
-# The measurements on purpleJeans. Run from the front end, where /home is shared with the nodes:
+# The measurements on a cluster. Run from the front end, where /home is shared with the nodes:
 #
 #     cluster.sh gpu PASSES      native, and GVirtuS on the same node, over InfiniBand and over Ethernet
 #     cluster.sh cache PASSES    native and over Ethernet, when conversations that end are not kept
 #     cluster.sh cpu             no accelerator, on the client node
 #
-# GPUNODE and GPU: where the server runs; CLIENT: a node without GPU. The GPU must not be used by others: the script
-# waits until it is free. Records go to ROOT/ex/data/raw/purplejeans/.
-export ROOT=${ROOT:-$HOME/gvirtus-ollama}; E=$ROOT/ex; OUT=$E/data/raw/purplejeans
-GPUNODE=${GPUNODE:-gn01} GPU=${GPU:-3} CLIENT=${CLIENT:-wn04} MODELS=${MODELS:-qwen2.5:1.5b qwen2.5:7b qwen2.5:32b}
+# Set GPUNODE and GPU, where the server runs, and CLIENT, a node without GPU. The GPU must not be used by others: the script
+# waits until it is free. Records go to ROOT/ex/data/raw/cluster/.
+export ROOT=${ROOT:-$HOME/gvirtus-ollama}; E=$ROOT/ex; OUT=$E/data/raw/cluster
+GPU=${GPU:-0} MODELS=${MODELS:-qwen2.5:1.5b qwen2.5:7b qwen2.5:32b}
 on() { local h=$1; shift; ssh -o BatchMode=yes -o LogLevel=ERROR $h "ROOT=$ROOT GPU=$GPU $*" < /dev/null 2>&1 | grep -vE 'Loading|gcc-8.5.0/'; }
 address() { getent hosts $1 | awk '{print $1}'; }
 idle() {
@@ -20,8 +20,9 @@ idle() {
 }
 run() {  # NODE PATH LABEL MODEL PASS [variable]
     idle
-    on $1 "LABEL=$3 $6 bash $E/scripts/measure.sh $2 $4 $OUT/$3.${4/:/-}.$5.json --system purplejeans --gpu V100 --rounds 3 --first-round $((5 * $5 - 4))"
+    on $1 "LABEL=$3 $6 bash $E/scripts/measure.sh $2 $4 $OUT/$3.${4/:/-}.$5.json --system cluster --gpu V100 --rounds 3 --first-round $((5 * $5 - 4))"
 }
+[ $# = 0 ] || : ${GPUNODE:?} ${CLIENT:?}
 case $1 in
 gpu)
     on $GPUNODE "bash $E/scripts/server.sh start local tcp 127.0.0.1 18801 authenticate $GPU"
@@ -44,7 +45,7 @@ cache)
     on $GPUNODE "bash $E/scripts/server.sh stop eth";;
 cpu)
     for m in $MODELS; do
-        on $CLIENT "bash $E/scripts/measure.sh cpu $m $OUT/cpu.${m/:/-}.1.json --system purplejeans --gpu none --rounds 1"
+        on $CLIENT "bash $E/scripts/measure.sh cpu $m $OUT/cpu.${m/:/-}.1.json --system cluster --gpu none --rounds 1"
     done;;
 *) sed -n '2,10s/^# \{0,1\}//p' $0;;
 esac

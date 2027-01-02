@@ -19,8 +19,8 @@
 # Settings: $GPUNODE, $GPU, $CLIENT; $IB and $ETH, addresses of the GPU node on the two networks; $R as in setup.sh;
 # $G and $BEFORE, installations of GVirtuS; $CUDA, the toolkit. Two campaigns can run together, on other nodes or GPUs, if
 # each has its $W, for logs and settings, $OUT, for results, and $PORT, the first of four.
-R=${R:-$HOME/gvirtus-eval}; CUDA=${CUDA:-/opt/share/libs/nvidia/cuda-12.8.0}; G=${G:-$R/inst}; BEFORE=${BEFORE:-$R/inst-base}
-GPUNODE=${GPUNODE:-gn04}; GPU=${GPU:-2}; CLIENT=${CLIENT:-wn02}; IB=${IB:-192.168.4.104}; ETH=${ETH:-192.168.0.104}
+R=${R:-$HOME/gvirtus-eval}; CUDA=${CUDA:-/usr/local/cuda}; G=${G:-$R/inst}; BEFORE=${BEFORE:-$R/inst-base}
+GPU=${GPU:-0}
 W=${W:-$R/work}; PORT=${PORT:-19801}; OUT=${OUT:-$R/raw}; S=$R/evaluate.sh; BLAST=$R/src/blast/ncbi-blast-2.2.28+-src/c++/GCC482-ReleaseMT64/bin
 mkdir -p $W $OUT; export CUDA_DEVICE_ORDER=PCI_BUS_ID
 settings="R=$R CUDA=$CUDA G=$G BEFORE=$BEFORE GPUNODE=$GPUNODE GPU=$GPU CLIENT=$CLIENT IB=$IB ETH=$ETH OUT=$OUT W=$W PORT=$PORT"
@@ -128,6 +128,7 @@ case $1 in
 server|run|one|wait_gpu|gpu_energy) "$@";;
 stop) [ -f $W/$2.pid ] && kill $(cat $W/$2.pid) 2> /dev/null; rm -f $W/$2.pid;;
 cudasw|lammps|blast|shared|copies|idle)
+    : ${GPUNODE:?} ${CLIENT:?} ${IB:?} ${ETH:?}
     x=$1 rounds=${2:-3}; shift 2; queries; started=1; servers
     case $x in
     cudasw) cases=${CASES:-$(seq 0 19)};; lammps) cases=${CASES:-"lj eam"};;
@@ -136,5 +137,5 @@ cudasw|lammps|blast|shared|copies|idle)
     idle) cases=30; set -- fdr;;  # on the client
     esac
     campaign $x $rounds "$cases" ${*:-native fdr ipoib eth};;
-*) sed -n '2,25s/^# \{0,1\}//p' $0;;
+*) sed -n '2,21s/^# \{0,1\}//p' $0;;
 esac

@@ -101,17 +101,17 @@ Tokens per second; in brackets, the part of the native speed of the same GPU wit
 | GVirtuS, gigabit Ethernet, GPU sampling | 206 (70%) | 104 (84%) | 30 (96%) |
 | **RTX 4080 SUPER**, native | 445 | 140 | – |
 | GVirtuS, same machine | 401 (90%) | 136 (98%) | – |
-| GVirtuS, from sunbow | 117 (26%) | 74 (53%) | – |
+| GVirtuS, from workstation 2 | 117 (26%) | 74 (53%) | – |
 | native, GPU sampling | 460 | 141 | – |
 | GVirtuS, same machine, GPU sampling | 413 (90%) | 139 (98%) | – |
-| GVirtuS, from sunbow, GPU sampling | 280 (61%) | 118 (84%) | – |
+| GVirtuS, from workstation 2, GPU sampling | 280 (61%) | 118 (84%) | – |
 | GVirtuS, from the Mac, Internet | 4.9 (1%) | – | – |
 | GVirtuS, from the Mac, Internet, GPU sampling | 3.4 (1%) | – | – |
 | **RTX PRO 6000**, native | 552 | – | – |
 | GVirtuS, same machine | 510 (92%) | – | – |
-| GVirtuS, from rainbow | 115 (21%) | – | – |
+| GVirtuS, from workstation 1 | 115 (21%) | – | – |
 | native, GPU sampling | 566 | – | – |
-| GVirtuS, from rainbow, GPU sampling | 275 (49%) | – | – |
+| GVirtuS, from workstation 1, GPU sampling | 275 (49%) | – | – |
 
 ![Bars: tokens per second of a model of 1.5 billion parameters on each system](figures/chat-1.5b.svg)
 
@@ -139,17 +139,17 @@ Milliseconds from the request to the first token, with about 1,400 tokens to rea
 | GVirtuS, gigabit Ethernet, GPU sampling | 320 | 733 | 2722 |
 | **RTX 4080 SUPER**, native | 83 | 186 | – |
 | GVirtuS, same machine | 94 | 198 | – |
-| GVirtuS, from sunbow | 229 | 467 | – |
+| GVirtuS, from workstation 2 | 229 | 467 | – |
 | native, GPU sampling | 72 | 183 | – |
 | GVirtuS, same machine, GPU sampling | 103 | 227 | – |
-| GVirtuS, from sunbow, GPU sampling | 225 | 464 | – |
+| GVirtuS, from workstation 2, GPU sampling | 225 | 464 | – |
 | GVirtuS, from the Mac, Internet | 10212 | – | – |
 | GVirtuS, from the Mac, Internet, GPU sampling | 9583 | – | – |
 | **RTX PRO 6000**, native | 38 | – | – |
 | GVirtuS, same machine | 43 | – | – |
-| GVirtuS, from rainbow | 369 | – | – |
+| GVirtuS, from workstation 1 | 369 | – | – |
 | native, GPU sampling | 38 | – | – |
-| GVirtuS, from rainbow, GPU sampling | 308 | – | – |
+| GVirtuS, from workstation 1, GPU sampling | 308 | – | – |
 
 Here a GPU far away wins by the largest factor: the processor of a workstation needs 5.9 s to read what the RTX 4080 on the
 other side of a gigabit link reads in 0.5 s.
@@ -172,17 +172,17 @@ Tokens per second, total:
 | GVirtuS, gigabit Ethernet, GPU sampling | 318 (48%) | 200 (63%) | 61 (76%) |
 | **RTX 4080 SUPER**, native | 1030 | 459 | – |
 | GVirtuS, same machine | 892 (87%) | 429 (93%) | – |
-| GVirtuS, from sunbow | 120 (12%) | 114 (25%) | – |
+| GVirtuS, from workstation 2 | 120 (12%) | 114 (25%) | – |
 | native, GPU sampling | 1223 | 476 | – |
 | GVirtuS, same machine, GPU sampling | 866 (71%) | 449 (94%) | – |
-| GVirtuS, from sunbow, GPU sampling | 421 (34%) | 262 (55%) | – |
+| GVirtuS, from workstation 2, GPU sampling | 421 (34%) | 262 (55%) | – |
 | GVirtuS, from the Mac, Internet | 5.0 (0%) | – | – |
 | GVirtuS, from the Mac, Internet, GPU sampling | 3.8 (0%) | – | – |
 | **RTX PRO 6000**, native | 1031 | – | – |
 | GVirtuS, same machine | 844 (82%) | – | – |
-| GVirtuS, from rainbow | 99 (10%) | – | – |
+| GVirtuS, from workstation 1 | 99 (10%) | – | – |
 | native, GPU sampling | 971 | – | – |
-| GVirtuS, from rainbow, GPU sampling | 245 (25%) | – | – |
+| GVirtuS, from workstation 1, GPU sampling | 245 (25%) | – | – |
 
 These vary more than the others, mostly with the small model: the four answers do not always share the GPU in the same way.
 See the single rounds in [the data](data/runs.csv).
@@ -243,11 +243,11 @@ requests last and does not compare their texts.
 
 | System | Processor | GPU, driver | Network | System |
 | --- | --- | --- | --- | --- |
-| purpleJeans, node with GPU | 2 × Xeon Gold 5218, 32 cores | Tesla V100 SXM2 32 GB, 570.86.10 | InfiniBand 56 Gb/s, Ethernet 1 Gb/s | Rocky Linux 8.10 |
-| purpleJeans, client node | the same | none | the same | the same |
-| rainbow | Ryzen 9 9900X, 12 cores | RTX 4080 SUPER 16 GB, 595.58.03 | Ethernet 1 Gb/s | Ubuntu 24.04 |
-| sunbow | Ryzen 9 9900X, 12 cores | RTX PRO 6000 Blackwell 96 GB, 620.70.06 | Ethernet 1 Gb/s | Ubuntu 24.04 |
-| Mac | Apple M4 Max, 64 GB | its own, with Metal | home Internet, 19 Mb/s up, 69 Mb/s down, about 26 ms to rainbow | macOS 27.3.1; the client in Docker, ARM64 |
+| Cluster, node with GPU | 2 × Xeon Gold 5218, 32 cores | Tesla V100 SXM2 32 GB, 570.86.10 | InfiniBand 56 Gb/s, Ethernet 1 Gb/s | Rocky Linux 8.10 |
+| Cluster, client node | the same | none | the same | the same |
+| Workstation 1 | Ryzen 9 9900X, 12 cores | RTX 4080 SUPER 16 GB, 595.58.03 | Ethernet 1 Gb/s | Ubuntu 24.04 |
+| Workstation 2 | Ryzen 9 9900X, 12 cores | RTX PRO 6000 Blackwell 96 GB, 620.70.06 | Ethernet 1 Gb/s | Ubuntu 24.04 |
+| Mac | Apple M4 Max, 64 GB | its own, with Metal | home Internet, 19 Mb/s up, 69 Mb/s down, about 26 ms to workstation 1 | macOS 27.3.1; the client in Docker, ARM64 |
 
 Ollama 0.40.26 with its CUDA 12.8 libraries; models Qwen 2.5 of 1.5, 7 and 32 billion parameters, Q4_K_M, as Ollama
 distributes them; context of 2048 tokens for each of 4 slots; flash attention and the rest as Ollama decides. 2 January 2027.
@@ -260,7 +260,7 @@ Three workloads, with streaming, as a chat program does:
 * **four chats**: four questions at the same time. The speed is the total, with everything included.
 
 Each start of Ollama measures three rounds, and everything is repeated in a second pass, except on the processor and from
-the Mac; on the processor of purpleJeans there is one round. The tables have the medians. Each prompt contains the number of the round, or the cache would skip the reading.
+the Mac; on the processor of the cluster there is one round. The tables have the medians. Each prompt contains the number of the round, or the cache would skip the reading.
 
 To repeat it, put models (`ollama pull` with `OLLAMA_MODELS=ROOT/models`) and this directory (as `ROOT/ex`) on each machine:
 
@@ -291,12 +291,12 @@ python3 examples/ollama/collect.py && python3 examples/ollama/charts.py
 
 ## Limits of these measures
 
-* **rainbow was busy.** A simulation of another user kept all its cores occupied. Its processor was therefore not
-  measured: sunbow has the same one, free. One run there, of 1.5 billion parameters
+* **Workstation 1 was busy.** A simulation of another user kept all its cores occupied. Its processor was therefore not
+  measured: workstation 2 has the same one, free. One run there, of 1.5 billion parameters
   inside the machine with sampling on the GPU, gave 40 tokens per second instead of 410. Six repetitions and a third pass
   did not show it again. Client and server had to share each core with the simulation, which may be the reason; it
   was not proved. The run is in the data: see the minimum printed by `collect.py`.
-* **sunbow's GPU was almost full** of another service, which was not stopped: only the smallest model fitted, with
+* **Workstation 2's GPU was almost full** of another service, which was not stopped: only the smallest model fitted, with
   `LLAMA_ARG_FIT_TARGET=200`, and the other service was idle as far as could be seen.
 * **Ollama finds a GPU through Vulkan too**, also with `CUDA_VISIBLE_DEVICES=-1`. A first measure of the "processor" was
   one of the GPU. `bench.py` refuses it if any memory of the GPU is in use.
@@ -304,8 +304,8 @@ python3 examples/ollama/collect.py && python3 examples/ollama/charts.py
 * From the Mac only the smallest model was measured: at the speed of that link 4.7 GB take more than an hour.
 * Loading depends on whether the file is in the memory of the system. Compare it only between remote paths, where the
   network decides.
-* During part of the second pass on purpleJeans another program used one or two of the 32 cores of the client node. The
+* During part of the second pass on the cluster another program used one or two of the 32 cores of the client node. The
   results are those of the first pass, which had the node for itself.
-* The measures are of the version before protocol 10. The ones of 7 billion parameters on purpleJeans were repeated with
+* The measures are of the version before protocol 10. The ones of 7 billion parameters on the cluster were repeated with
   protocol 10: the speeds were within 2% and the 48 texts identical. They are not in the data.
 * One client at a time. Several programs on one GPU were not measured.

@@ -20,7 +20,7 @@ R=$HOME/gvirtus-eval CUDA=/usr/local/cuda bash scripts/setup.sh fetch    # then 
 that reaches by `ssh` a node with the GPU and one without, which share the directory `$R`, as in a cluster:
 
 ```bash
-GPUNODE=gn04 GPU=3 CLIENT=wn02 IB=192.168.4.104 ETH=192.168.0.104 bash evaluate.sh cudasw 3
+GPUNODE=gpu1 GPU=0 CLIENT=cpu1 IB=10.0.1.1 ETH=10.0.0.1 bash evaluate.sh cudasw 3
 ```
 
 ```bash

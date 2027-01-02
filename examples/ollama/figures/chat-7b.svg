@@ -29,10 +29,10 @@
 <text x="830" y="474" font-size="11" fill="#666666" text-anchor="middle">160</text>
 <text x="830" y="490" font-size="11" fill="#666666" text-anchor="end">tokens per second</text>
 <text x="16" y="79" font-size="12" fill="#191919" text-anchor="start" font-weight="600">No accelerator</text>
-<text x="290" y="98" font-size="12" fill="#191919" text-anchor="end">Ryzen 9 9900X (sunbow)</text>
+<text x="290" y="98" font-size="12" fill="#191919" text-anchor="end">Ryzen 9 9900X (workstation 2)</text>
 <path d="M300 86 h38.4 q4 0 4 4 v8 q0 4 -4 4 h-38.4 z" fill="#9a9a9a"/>
 <text x="348.4" y="98" font-size="11" fill="#191919" text-anchor="start">13</text>
-<text x="290" y="118" font-size="12" fill="#191919" text-anchor="end">purpleJeans node</text>
+<text x="290" y="118" font-size="12" fill="#191919" text-anchor="end">Cluster node</text>
 <path d="M300 106 h45.3563 q4 0 4 4 v8 q0 4 -4 4 h-45.3563 z" fill="#9a9a9a"/>
 <text x="355.356" y="118" font-size="11" fill="#191919" text-anchor="start">15</text>
 <text x="290" y="138" font-size="12" fill="#191919" text-anchor="end">Apple M4 Max, processor</text>
@@ -42,7 +42,7 @@
 <text x="290" y="190" font-size="12" fill="#191919" text-anchor="end">Native, Metal</text>
 <path d="M300 178 h301.081 q4 0 4 4 v8 q0 4 -4 4 h-301.081 z" fill="#257de0"/>
 <text x="611.081" y="190" font-size="11" fill="#191919" text-anchor="start">92</text>
-<text x="16" y="223" font-size="12" fill="#191919" text-anchor="start" font-weight="600">Tesla V100 (purpleJeans)</text>
+<text x="16" y="223" font-size="12" fill="#191919" text-anchor="start" font-weight="600">Tesla V100 (cluster)</text>
 <text x="290" y="242" font-size="12" fill="#191919" text-anchor="end">Native</text>
 <path d="M300 230 h393.334 q4 0 4 4 v8 q0 4 -4 4 h-393.334 z" fill="#257de0"/>
 <text x="703.334" y="242" font-size="11" fill="#191919" text-anchor="start">120</text>
@@ -58,14 +58,14 @@
 <text x="290" y="322" font-size="12" fill="#191919" text-anchor="end">... and sampling on the GPU</text>
 <path d="M300 310 h339.838 q4 0 4 4 v8 q0 4 -4 4 h-339.838 z" fill="#9a4fc9"/>
 <text x="649.838" y="322" font-size="11" fill="#191919" text-anchor="start">104</text>
-<text x="16" y="355" font-size="12" fill="#191919" text-anchor="start" font-weight="600">RTX 4080 SUPER (rainbow)</text>
+<text x="16" y="355" font-size="12" fill="#191919" text-anchor="start" font-weight="600">RTX 4080 SUPER (workstation 1)</text>
 <text x="290" y="374" font-size="12" fill="#191919" text-anchor="end">Native</text>
 <path d="M300 362 h459.419 q4 0 4 4 v8 q0 4 -4 4 h-459.419 z" fill="#257de0"/>
 <text x="769.419" y="374" font-size="11" fill="#191919" text-anchor="start">140</text>
 <text x="290" y="394" font-size="12" fill="#191919" text-anchor="end">GVirtuS, same machine</text>
 <path d="M300 382 h447.991 q4 0 4 4 v8 q0 4 -4 4 h-447.991 z" fill="#f47230"/>
 <text x="757.991" y="394" font-size="11" fill="#191919" text-anchor="start">136</text>
-<text x="290" y="414" font-size="12" fill="#191919" text-anchor="end">GVirtuS, from sunbow, gigabit</text>
+<text x="290" y="414" font-size="12" fill="#191919" text-anchor="end">GVirtuS, from workstation 2, gigabit</text>
 <path d="M300 402 h240.628 q4 0 4 4 v8 q0 4 -4 4 h-240.628 z" fill="#9a4fc9"/>
 <text x="550.628" y="414" font-size="11" fill="#191919" text-anchor="start">74</text>
 <text x="290" y="434" font-size="12" fill="#191919" text-anchor="end">... and sampling on the GPU</text>
