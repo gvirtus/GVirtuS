@@ -606,6 +606,38 @@ which carries all their copies. Each job gave the result that it gives alone.
 
 % ============================================================================================ 7
 \newpage
+\section{Related work}
+Intercepting the calls of a library and executing them elsewhere, \emph{API remoting}, has been used for CUDA since 2009 at least. A survey~\citep{gpusurvey} orders the ways to
+virtualize a GPU by where they act: in the library, in the driver, or in the hardware. GVirtuS acts in the library. What follows
+is what the authors of each system report.
+
+\subsection{GPUs for virtual machines}
+vCUDA~\citep{vcuda} and GViM~\citep{gvim}, both of 2009, give the GPU of the host to its virtual machines, the second with Xen. The first design of
+GVirtuS~\citep{gvirtus2010} had the same aim. qCUDA~\citep{qcuda} does so for QEMU-KVM, with a driver based on virtio, and reports more than 95\% of the native bandwidth in most
+cases. AvA~\citep{ava} generates the guest libraries and the servers from a description of the API, and lets the hypervisor enforce
+how an accelerator is shared. GVirtuS generates its wrappers too, from the headers of CUDA and from rules, but no hypervisor takes part, and it enforces no quota.
+
+\subsection{GPUs of other nodes}
+rCUDA~\citep{rcuda} proposed remote GPUs so that a cluster needs fewer of them, with savings in energy, cost and space. Its authors found remote GPUs close to local ones over
+InfiniBand at 100\,Gb/s, and some applications faster~\citep{rcudaedr}. With a modified Slurm that assigns remote GPUs to jobs, they report twice the throughput of a cluster, and up to
+40\% less energy~\citep{rcudaslurm}: GVirtuS has no such scheduler today. DS-CUDA~\citep{dscuda} shows the GPUs of a cloud as local ones, and repeats computations to
+trust consumer boards. VOCL~\citep{vocl} and SnuCL~\citep{snucl} do for OpenCL what the others do for CUDA. Cricket~\citep{cricket}, which is open source as GVirtuS is, adds
+checkpoint and restart to remote execution.
+
+\subsection{GPUs in pools, and their failures}
+DGSF~\citep{dgsf} gives serverless functions virtual GPUs, backed by a few real ones on dedicated servers. DxPU~\citep{dxpu} separates GPUs from their hosts at the scale of a datacenter.
+A study of the network that remoting needs~\citep{remotingnet} concludes that, with a careful design, applications of artificial intelligence can run on common networks without loss:
+our measures agree for training on one GPU, and for generation they depend on how often the program waits for an answer.
+Recent systems help programs to survive failures: PhoenixOS~\citep{phoenixos} saves and restores GPU processes while they run, and
+Hyperion~\citep{hyperion} moves training jobs to healthy GPUs. GVirtuS does neither: when the server dies, the program gets an error.
+
+\subsection{What this document adds, and what it does not}
+It reports the cost of remote GPUs for unmodified programs of today, from molecular dynamics to language models, on three
+networks, together with what did not go well, and with the data and the scripts to repeat each measure. \textbf{We did not run the other systems}: their numbers come from
+other GPUs, networks and years, and cannot be compared with ours.
+
+% ============================================================================================ 8
+\newpage
 \section{How we measured}\label{sec:method}
 \subsection{The conditions}
 \begin{center}\small
