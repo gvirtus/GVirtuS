@@ -271,8 +271,8 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | 8 threads that copy at the same time, each byte verified | right | right | right |
 | 6 programs at once; 0, 1, 3 and 16 lanes | right | right | right |
 | client killed during copies | session ends, next client served | same | same |
-| session killed during copies | error after 0.1 s | error after 0.1 s | error after 0.1 s, or up to 20 s |
-| server killed, then started again | error after 0.1 s, next client served | same | error after 0.1 to 26 s, **or a program that does not end**; next client served |
+| session killed during copies | error after 0.1 s | error after 0.1 s | error after 0.1 to 23 s |
+| server killed, then started again | error after 0.1 s, next client served | same | error after 0.1 to 35 s, next client served |
 | client and server stopped for a while, then resumed | right | right | right |
 | 25 s without a request | right | right | right |
 | random bytes; connections that say nothing | dropped, other clients not disturbed | not tested: the test uses sockets | not tested: the test uses sockets |
@@ -283,9 +283,11 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | network absent for good | error after 46 s, session ends after 57 s | not testable here | not testable here |
 | a client of another version | refused, with the two versions | the same code, not repeated | the same code, not repeated |
 
-**Known defect with UCX.** When the server was killed during copies, 2 programs of 47 did not end: a thread waited for an
-answer, and UCX did not report that the peer was dead. Client and server were on one machine, and packing was not in use in those
-two. Until it is corrected prefer RDMA on InfiniBand, which is also faster.
+With UCX, a program could wait for ever when its server was killed during copies: 13 of 208 did. UCX had reported that the
+peer was dead, but it never ends the reception of a message of which only the first fragments have arrived. Now such a wait
+ends two seconds after the connection closes: of 180 programs 15 were in that state, and all ended with an error. Client and
+server were on one machine, with and without packing and encryption. Noticing a dead server still takes longer than with RDMA,
+which is also faster: prefer it on InfiniBand.
 
 The other cases pass on each transport without security, with authentication and with encryption. The absence of
 the network was obtained with network namespaces, which InfiniBand does not go through: for RDMA only
