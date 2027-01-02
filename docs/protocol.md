@@ -451,6 +451,7 @@ form use a routine of GVirtuS, whose name starts with `gvirtus`. These belong to
 | Routine | Purpose |
 | --- | --- |
 | `gvirtusSession`, `gvirtusLane` | [open](#opening-a-connection) a connection |
+| `gvirtusAddresses` | first request of a session: the addresses that the client uses, [to be avoided](data-flow.md#device-memory) for device memory. A `u64` count, at most 1024, then for each interval its first address and the one after the last, `u64`. The reply is empty. A server that does not know it answers with an error, which the client ignores |
 | `gvirtusLost` | tells that a one-way request [did not leave](#order) |
 | `gvirtusMemcpyUpload`, `gvirtusMemcpyDownload` | [large copies](#large-copies) |
 | `gvirtusHostLink` | allocates on the server the counterpart of a block of pinned memory |

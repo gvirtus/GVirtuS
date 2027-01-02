@@ -582,20 +582,26 @@ int gvirtus::frontend::AllocateDevice(void **pointer, size_t size, const std::fu
                                       const std::function<void(void *)> &release) {
     if (pointer == nullptr) return allocate(pointer);
     constexpr size_t kAttempts = 8;
+    constexpr size_t kPool = size_t{4} << 20;  // small blocks are near each other: all those of a pool may be unusable
+    constexpr int kNoMemory = 2;               // for the runtime and for the driver
     std::vector<void *> unusable;
+    const auto enough = [&] {
+        return unusable.size() >= kAttempts && unusable.size() * std::max<size_t>(size, 256) >= kPool;
+    };
     int error;
     for (;;) {
         error = allocate(pointer);
         if (error != 0 || *pointer == nullptr || AddressSpace::AddDevice(*pointer, size)) break;
         unusable.push_back(*pointer);
-        if (unusable.size() == kAttempts) break;
+        if (enough()) {
+            // With an address that is also of the client, the program would read and write the wrong memory.
+            Frontend::Warn("the server has device memory only at addresses that this process uses for its own memory");
+            *pointer = nullptr;
+            error = kNoMemory;
+            break;
+        }
     }
     for (void *address : unusable) release(address);
-    if (unusable.size() == kAttempts || (error != 0 && !unusable.empty())) {
-        // No other address, or no memory for another block while keeping the others: as the backend gives it.
-        error = allocate(pointer);
-        if (error == 0) AddressSpace::Add(*pointer, size, AddressSpace::Kind::Device);  // says it once
-    }
     return error;
 }
 

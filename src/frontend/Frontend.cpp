@@ -52,6 +52,7 @@
 #endif
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -62,6 +63,8 @@
 #include <random>
 #include <sstream>
 #include <thread>
+#include <utility>
+#include <vector>
 
 
 using gvirtus::communicators::Buffer;
@@ -310,6 +313,61 @@ std::shared_ptr<Communicator> connect(Library *keep) {
     return security.Protect(stream, false, s.session);
 }
 
+/** What kernels, and libraries on the server, printed: it comes with any reply. */
+void print_texts(Communicator &stream, const common::ReplyHeader &header) {
+    for (const auto &text : {std::make_pair(header.output, stdout), std::make_pair(header.errors, stderr)}) {
+        if (text.first == 0) continue;
+        std::string content(text.first, '\0');
+        stream.ReadExact(&content[0], content.size());
+        fwrite(content.data(), 1, content.size(), text.second);
+    }
+}
+
+/**
+ * Tells the server which addresses this process uses. Client and server are similar processes, and the driver places
+ * device memory where the server has room, which may be where the client has memory of its own: then no address says
+ * any more on which side it is. Around them it asks for room, for what the program will allocate later.
+ */
+void announce_addresses(Communicator &stream) {
+    constexpr std::uint64_t kRoom = std::uint64_t{1} << 40;
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> used;
+    if (FILE *maps = fopen("/proc/self/maps", "re"); maps != nullptr) {  // in order of address
+        char line[512];
+        bool start = true;  // of a line: a long name takes several pieces
+        while (fgets(line, sizeof(line), maps) != nullptr) {
+            unsigned long long first, last;
+            if (start && sscanf(line, "%llx-%llx", &first, &last) == 2 && first >= common::kLowAddresses) {
+                first = std::max<std::uint64_t>(first - kRoom, common::kLowAddresses);
+                last = last + kRoom < last ? last : last + kRoom;
+                if (!used.empty() && first <= used.back().second) used.back().second = last;
+                else used.emplace_back(first, last);
+            }
+            start = strchr(line, '\n') != nullptr;
+        }
+        fclose(maps);
+    }
+    if (used.empty() || used.size() > common::kAddressesLimit) return;
+    Buffer request;
+    request.Add<std::uint64_t>(used.size());
+    for (const auto &[first, last] : used) {
+        request.Add<std::uint64_t>(first);
+        request.Add<std::uint64_t>(last);
+    }
+    common::RequestHeader header{};
+    header.magic = common::RequestHeader::kMagic;
+    header.nameLength = static_cast<std::uint16_t>(strlen(common::kAddressesRoutine));
+    header.payload = request.GetBufferSize();
+    header.Seal();
+    stream.Write(reinterpret_cast<const char *>(&header), sizeof(header));
+    stream.Write(common::kAddressesRoutine, header.nameLength);
+    stream.Write(request.GetBuffer(), request.GetBufferSize());
+    stream.Sync();
+    common::ReplyHeader answer;
+    stream.ReadExact(reinterpret_cast<char *>(&answer), sizeof(answer));
+    if (!answer.Valid() || answer.payload != 0) throw std::string("unexpected answer of the server");
+    print_texts(stream, answer);
+}
+
 /** A further connection, used for one purpose: the routine has no arguments and no reply. */
 std::shared_ptr<Communicator> open(const char *routine) {
     const auto stream = connect(nullptr);
@@ -354,7 +412,10 @@ void Frontend::Init(Communicator *) {
     }
 
     try {
+        const bool first = !s.joined;
         mStream = connect(&_communicator);
+        // Before any other request, also of other threads: they wait for the mutex to connect.
+        if (first) announce_addresses(*mStream);
         mpInitialized = true;
         s.live++;
         // After the first connection, hence called before the destructors of all that it used.
@@ -511,12 +572,7 @@ bool Frontend::ReceiveHeader(const char *routine, size_t &payload) {
             std::call_once(once, [] { atexit(report_errors); });
         }
         payload = header.payload;
-        for (const auto &text : {std::make_pair(header.output, stdout), std::make_pair(header.errors, stderr)}) {
-            if (text.first == 0) continue;
-            std::string content(text.first, '\0');
-            Stream()->ReadExact(&content[0], content.size());
-            fwrite(content.data(), 1, content.size(), text.second);
-        }
+        print_texts(*Stream(), header);
         Shared &s = shared();
         if (s.statistics) {
             add(s.executing, header.seconds);

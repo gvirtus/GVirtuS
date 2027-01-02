@@ -275,6 +275,7 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | server killed, then started again | error after 0.1 s, next client served | same | error after 0.1 to 35 s, next client served |
 | client and server stopped for a while, then resumed | right | right | right |
 | 25 s without a request | right | right | right |
+| client and server with the same layout of addresses | right | right | right |
 | random bytes; connections that say nothing | dropped, other clients not disturbed | not tested: the test uses sockets | not tested: the test uses sockets |
 | strangers who send slowly, or are hundreds | dropped or limited, other clients served | not tested: the test uses sockets | not tested: the test uses sockets |
 | 16 clients frozen while they connect | next client served within a second | same | same |
@@ -282,6 +283,11 @@ real server, and `concurrent_copies` verifies each byte of what it copies.
 | network absent for 8 s, then back | right | not testable here | not testable here |
 | network absent for good | error after 46 s, session ends after 57 s | not testable here | not testable here |
 | a client of another version | refused, with the two versions | the same code, not repeated | the same code, not repeated |
+
+**Addresses.** Client and server place their memory in similar regions, and device memory could be given an address that
+the client uses for something else: the program then read wrong data. By chance this is rare: 5 collisions in 900 short programs, of
+which 3 had wrong data. Without random addresses, and with blocks of 512 MiB, it was certain: 8 programs of 8, without a message. Now the
+server [avoids the addresses of the client](data-flow.md#device-memory), and the same 8 programs are right. `same_addresses` repeats this case.
 
 With UCX, a program could wait for ever when its server was killed during copies: 13 of 208 did. UCX had reported that the
 peer was dead, but it never ends the reception of a message of which only the first fragments have arrived. Now such a wait

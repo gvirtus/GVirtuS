@@ -56,14 +56,19 @@ array on the host.
 
 That works only if no address is both. Natively the driver guarantees it; here the server
 chooses the addresses of the device and the client those of the host, in similar regions of
-two similar processes. The client therefore reserves the addresses of each allocation of the
+two similar processes. The driver puts device memory where the process of the session has room, just below what it uses.
+So the first request of a client says which addresses it uses (`gvirtusAddresses`), and the
+session reserves them, without memory behind, before it calls CUDA. Around them it leaves 1 TiB, for what the
+program will allocate later. Before this, a program whose memory was in that place read wrong data, without a message:
+see [Reliability](performance.md#reliability).
+
+The client also reserves the addresses of each allocation of the
 device in its own space, without memory behind them: no memory of the client is placed there
 afterwards. Managed memory, which has the same address on both sides, may replace such a
-reservation. The opposite cannot be prevented: the server may place device memory where the
-client already has memory of its own. `cudaMalloc` and `cuMemAlloc` then keep that block, ask for
-another, and release the unusable ones afterwards (`AllocateDevice` in `Call.cpp`); only if eight
-attempts fail, or another allocator of the server did it, the block is taken as it is and the
-client prints one warning. This happened with four clients: the fat binary of a module, at such
+reservation. Should device memory still come where the client has memory of its own, `cudaMalloc` and `cuMemAlloc`
+keep that block, ask for another, and release the unusable ones afterwards (`AllocateDevice` in `Call.cpp`). If that
+does not help the call fails for lack of memory, rather than give an address that is both. The other functions that allocate
+only print a warning. This happened with four clients: the fat binary of a module, at such
 an address, was sent as a device address, and the module was not loaded. Without the reservation,
 data-parallel PyTorch, whose Gloo buffers take several GB of pinned memory, had blocks of pinned
 memory over device memory, and its processes ended with different weights;

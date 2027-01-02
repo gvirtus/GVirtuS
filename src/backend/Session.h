@@ -55,6 +55,9 @@ class Session {
   /** Ends the process when the client has gone but a request does not return, or a lane waits for one. */
   void Watch();
 
+  /** Reserves here the addresses that the client uses: see common::kAddressesRoutine. */
+  static void Avoid(communicators::Buffer &request);
+
   void WaitFor(std::uint64_t order);
   void Completed(std::uint64_t order);
   /** A request may have been lost: whoever waits for it gets an error. */

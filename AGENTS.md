@@ -116,6 +116,8 @@ Report what you ran and what you did not. "It compiles" is not a test result.
   faults with its lock taken, and the handler waits for ever.
 * **No `std::filesystem` in the client.** Programs bring a C++ library of their own, where its classes may have
   another layout and the same names.
+* **An address is of the client or of the device, never of both.** The driver places device memory near what its process
+  uses: nothing may call CUDA in a session before `gvirtusAddresses`, and no allocator may return an address of the client.
 * **A page becomes accessible only when its content is complete.** Otherwise another thread reads
   half of it, and its changes are lost. Write behind the protection (`Behind` in `AddressSpace.cpp`).
 * **A capture of a stream is fragile.** While one is in progress (`graph_memory::NoCapture()`

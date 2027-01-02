@@ -21,9 +21,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <fstream>
 #include <ext/stdio_filebuf.h>
 #include <iostream>
 #include <thread>
+#include <utility>
 
 using gvirtus::backend::receive_descriptor;
 using gvirtus::backend::same_user;
@@ -477,7 +479,10 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
                 if (routine.find(name) != std::string::npos) mGeneration++;
             std::shared_ptr<Result> result;
             const auto start = std::chrono::steady_clock::now();
-            if (handler == nullptr) {
+            if (routine == common::kAddressesRoutine) {
+                Avoid(*input);
+                result = std::make_shared<Result>(0, std::make_shared<Buffer>());
+            } else if (handler == nullptr) {
                 LOG4CPLUS_ERROR(mLogger, "[Process " << getpid() << "] Unknown routine " << routine);
                 result = std::make_shared<Result>(common::kUnknownRoutine, std::make_shared<Buffer>());
             } else {
@@ -529,6 +534,47 @@ void Session::Serve(std::shared_ptr<Communicator> client, Stage stage) {
     mActive--;
     if (lane) mLanes--;
     mIdle.notify_all();
+}
+
+void Session::Avoid(Buffer &request) {
+    constexpr std::uint64_t kSmallest = std::uint64_t{2} << 20;  // the driver does not use less
+    const auto page = static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE));
+    const auto count = request.Get<std::uint64_t>();
+    if (count > common::kAddressesLimit) throw std::string("malformed list of addresses");
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> ranges;
+    for (std::uint64_t i = 0; i < count; i++) {
+        const auto first = std::max(request.Get<std::uint64_t>(), common::kLowAddresses);
+        const auto last = request.Get<std::uint64_t>();
+        if (first < last) ranges.emplace_back(first, last);
+    }
+    // The free intervals of this process. The stack grows down in the one below it, where the system places nothing.
+    constexpr std::uint64_t kHeap = std::uint64_t{64} << 30;  // left to the heap, which grows up
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> room;
+    std::ifstream maps("/proc/self/maps");
+    std::string line;
+    std::uint64_t end = common::kLowAddresses;
+    while (std::getline(maps, line)) {
+        unsigned long long first, last;
+        if (sscanf(line.c_str(), "%llx-%llx", &first, &last) != 2) continue;
+        if (first > end && line.find("[stack]") == std::string::npos) room.emplace_back(end, first);
+        end = std::max<std::uint64_t>(end, last + (line.find("[heap]") != std::string::npos ? kHeap : 0));
+    }
+#ifdef MAP_FIXED_NOREPLACE
+    constexpr int kExactly = MAP_FIXED_NOREPLACE;
+#else
+    constexpr int kExactly = 0;
+#endif
+    for (const auto &[from, to] : room)
+        for (const auto &[first, last] : ranges) {
+            const auto begin = std::max(from, first / page * page);
+            const auto stop = std::min(to, last / page * page);  // the client announces whole pages
+            if (begin >= stop || stop - begin < kSmallest) continue;
+            // Without memory behind. If it cannot be done the client finds out, when it receives an address.
+            void *const wanted = reinterpret_cast<void *>(begin);
+            void *const result = mmap(wanted, stop - begin, PROT_NONE,
+                                      MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | kExactly, -1, 0);
+            if (result != MAP_FAILED && result != wanted) munmap(result, stop - begin);
+        }
 }
 
 void Session::WaitFor(std::uint64_t order) {

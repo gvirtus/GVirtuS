@@ -68,13 +68,13 @@ class Bench:
         with open(self.config, 'w') as f:
             json.dump(text, f)
         self.log = open(os.path.join(folder, 'server.log'), 'w+')
-        self.server = None
+        self.server, self.layout = None, []
         self.start()
 
     def start(self):
         env = dict(os.environ, GVIRTUS_HOME=self.args.home,
                    LD_LIBRARY_PATH=self.args.home + '/lib:' + self.args.native)
-        self.server = subprocess.Popen(self.inside + [self.args.home + '/bin/gvirtus-backend', self.config], env=env, stdout=self.log,
+        self.server = subprocess.Popen(self.inside + self.layout + [self.args.home + '/bin/gvirtus-backend', self.config], env=env, stdout=self.log,
                                        stderr=self.log)
         time.sleep(1.5)
 
@@ -87,7 +87,7 @@ class Bench:
         env = dict(os.environ, GVIRTUS_HOME=self.args.home, GVIRTUS_CONFIG=self.config, GVIRTUS_LANES=str(self.args.lanes),
                    LD_LIBRARY_PATH='%s/lib/frontend:%s/lib:%s' % (self.args.home, self.args.home, self.args.native))
         env.update(environment)
-        return subprocess.Popen([self.args.program] + [str(a) for a in arguments], env=env, stdout=subprocess.PIPE,
+        return subprocess.Popen(self.layout + [self.args.program] + [str(a) for a in arguments], env=env, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, universal_newlines=True)
 
     def check(self, name, good, detail=''):
@@ -193,6 +193,22 @@ def stopped(b):
 def idle(b):
     code, text = b.finish(b.client(2, 0, 32, 25), 60)
     b.check('25 s without a request', code == 0, text)
+
+
+def same_addresses(b):
+    """Without random addresses client and server place their memory in the same way: that of the device must not be
+    where the client has its own. The blocks are large enough to go beyond the libraries of the server."""
+    b.server.terminate()
+    b.server.wait()
+    b.layout = ['setarch', os.uname().machine, '-R']
+    b.start()
+    for _ in range(2):
+        code, text = b.finish(b.client(4, 0, 512), 60)
+        b.check('client and server with the same addresses', code == 0 and 'warning' not in text, text)
+    b.server.terminate()
+    b.server.wait()
+    b.layout = []
+    b.start()
 
 
 def nonsense(b):
@@ -376,7 +392,7 @@ def vanished(b):
     quiet.communicate()
 
 
-TESTS = {f.__name__: f for f in (load, killed_client, killed_session, killed_server, stopped, idle, nonsense, strangers, frozen,
+TESTS = {f.__name__: f for f in (load, killed_client, killed_session, killed_server, stopped, idle, same_addresses, nonsense, strangers, frozen,
                                  one_connection, vanished)}
 
 

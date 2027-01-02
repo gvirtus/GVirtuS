@@ -56,10 +56,20 @@ int lane(gvirtus::backend::Streaming &s) {
     return 0;
 }
 
+/** Where the system places a large block, as the driver asks it for device memory. */
+int place(gvirtus::backend::Streaming &s) {
+    void *address = mmap(nullptr, size_t{1} << 28, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    s.reply(sizeof(address));
+    s.connection.Write(reinterpret_cast<const char *>(&address), sizeof(address));
+    s.connection.Sync();
+    return 0;
+}
+
 [[noreturn]] void serve(TcpCommunicator &listener) {
     signal(SIGCHLD, SIG_IGN);
     gvirtus::backend::Streaming::Routines()["badAccess"] = bad_access;
     gvirtus::backend::Streaming::Routines()["badException"] = bad_exception;
+    gvirtus::backend::Streaming::Routines()["place"] = place;
     gvirtus::backend::Streaming::Routines()[common::kLaneRoutine] = lane;
     for (;;) {
         auto *client = const_cast<Communicator *>(listener.Accept());
@@ -217,6 +227,33 @@ void orderly_end() {
     check(b.Answered(), "a thread that ends breaks nothing");
 }
 
+void addresses() {
+    Client a("af01");
+    const auto placed = [&a] {
+        std::uint64_t address = 0;
+        a.Send(request("place", ""));
+        return a.Answered() && a.Receive(&address, sizeof(address)) ? address : 0;
+    };
+    const auto avoid = [&a](std::uint64_t count, std::uint64_t first, std::uint64_t last) {
+        Buffer b;
+        for (const std::uint64_t value : {count, first, last}) b.Add<std::uint64_t>(value);
+        a.Send(request(common::kAddressesRoutine, std::string(b.GetBuffer(), b.GetBufferSize())));
+    };
+    constexpr std::uint64_t kAround = std::uint64_t{1} << 40;
+    const std::uint64_t before = placed();
+    avoid(1, before - kAround, before + kAround);
+    check(a.Answered(), "the client says which addresses it uses");
+    const std::uint64_t after = placed();
+    printf("        %#llx, then %#llx\n", static_cast<unsigned long long>(before),
+           static_cast<unsigned long long>(after));
+    check(before != 0 && after != 0 && (after + (std::uint64_t{1} << 28) <= before - kAround || after >= before + kAround),
+          "memory of the device goes elsewhere");
+    avoid(1, 0, ~std::uint64_t{0});
+    check(a.Answered() && Client("af02").fresh == 1, "all the addresses: the session goes on");
+    avoid(1000, before, after);
+    check(a.Dropped(), "a list of addresses longer than its content is refused");
+}
+
 void malformed() {
     std::string text = join_request("ff01");
     check((Client().Send("GET / HTTP/1.1\r\n\r\n"), true), "strangers");
@@ -305,7 +342,7 @@ int main() {
     }
     listener.StopListening();
     std::thread other(slow), lanes(abandoned_lanes);
-    for (const auto test : {joining, order, lost_connection, lost_request, orderly_end, malformed,
+    for (const auto test : {joining, order, lost_connection, lost_request, orderly_end, addresses, malformed,
                             silent_on_the_session_socket, crash})
         test();
     other.join();
