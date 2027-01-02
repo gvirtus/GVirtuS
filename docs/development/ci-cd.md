@@ -1,5 +1,9 @@
 # CI/CD
 
+*What can be verified on any computer is verified at each push; what needs a GPU is verified by hand, with programs
+that compare with native execution. This chapter lists both, and keeps them distinct. How to use the second is in the
+[evaluation manual](../evaluation-manual.md).*
+
 GVirtuS uses focused GitHub Actions workflows rather than treating all build
 configurations as equivalent.
 
@@ -9,9 +13,9 @@ configurations as equivalent.
 with CUDA plugins and RDMA disabled, then builds and runs the tests of the TCP communicator, of its security layer
 (when OpenSSL is present), of the arguments of a request, malformed ones included, of the functions that the server
 asks the client to run, of the coherence of shared memory, of parallel copies, with broken and slow connections, of
-their packing, of the GPUs that a server exposes, of what the client keeps for threads that end or are cancelled, of the libraries that the client needs,
-and of the sessions of the server, strangers included, with GCC and Clang in Debug and Release modes. It also rejects
-whitespace errors in changed lines.
+their packing, of the GPUs that a server exposes, of what the client keeps for threads that end or are cancelled, of
+the libraries that the client needs, and of the sessions of the server, strangers included, with GCC and Clang in
+Debug and Release modes. It also rejects whitespace errors in changed lines.
 
 `nightly.yml` runs the same hardware-independent regression under AddressSanitizer
 and UndefinedBehaviorSanitizer. It can also be started manually.

@@ -20,7 +20,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/frontend/Servers.h` | with several servers: the one where a call goes, decided from its arguments |
 | `src/frontend/Lanes.h`, `include/gvirtus/backend/Transfer.h` | large copies on several connections: client and server side |
 | `include/gvirtus/communicators/Pack.h` | lossless packing of the parts of large copies |
-| `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST, MCX and GROMACS: how to build them, measure them and check their results |
+| `examples/applications` | CUDASW++, LAMMPS, GPU-BLAST, MCX, GROMACS, AutoDock-GPU and WaComM++: how to build them, measure them and check their results |
 | `examples/multigpu` | front-ends without a GPU, back-ends with several, MPI or not: features and scaling |
 | `examples/openacc` | miniWeather and POT3D, written with OpenACC: how to build them, run them and check their results |
 | `examples/ollama` | language models with Ollama on the processor, on a native GPU and through GVirtuS: scripts, measures, charts |
@@ -34,6 +34,7 @@ the one of the native execution.** Speed comes second, coverage third.
 | `include/gvirtus/frontend/SparseObjects.h` | arrays in host memory that an object keeps (cuSPARSE, dropout of cuDNN): a copy on the device as long as the object |
 | `tools/wrapper-generator/generate.py`, `rules.py`, `extents.py`, `sparse.py` | writes both sides of each CUDA function; `extents.py`: size of the arrays for the kernels, and of images; `sparse.py`: objects that keep arrays |
 | `plugins/generated/overrides` | what cannot be generated. `<library>_client.h`: what the generated client calls, such as the size of a tensor; `cudnn_frontend_graphs.cpp`: graphs of cuDNN. `cufftw.cpp`, `nvblas.cpp`: libraries that exist on the client only |
+| `docs/videos/source` | text, music and scenes of the videos: measured numbers only, as in the documentation |
 | `plugins/<library>` | old hand-written plugins, `-DGVIRTUS_PLUGIN_SET=legacy`: do not extend |
 
 ## Build and test

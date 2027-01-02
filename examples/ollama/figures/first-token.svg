@@ -28,49 +28,49 @@
 <text x="830" y="498" font-size="11" fill="#666666" text-anchor="end">milliseconds</text>
 <text x="16" y="79" font-size="12" fill="#191919" text-anchor="start" font-weight="600">qwen2.5:1.5b</text>
 <text x="290" y="98" font-size="12" fill="#191919" text-anchor="end">Native</text>
-<path d="M300 86 h2.37175 q2.37175 0 2.37175 2.37175 v11.2565 q0 2.37175 -2.37175 2.37175 h-2.37175 z" fill="#257de0"/>
-<text x="310.743" y="98" font-size="11" fill="#191919" text-anchor="start">36</text>
+<path d="M300 86 h2.16638 q2.16638 0 2.16638 2.16638 v11.6672 q0 2.16638 -2.16638 2.16638 h-2.16638 z" fill="#257de0"/>
+<text x="310.333" y="98" font-size="11" fill="#191919" text-anchor="start">33</text>
 <text x="290" y="118" font-size="12" fill="#191919" text-anchor="end">GVirtuS, same node</text>
-<path d="M300 106 h4.35412 q4 0 4 4 v8 q0 4 -4 4 h-4.35412 z" fill="#f47230"/>
-<text x="314.354" y="118" font-size="11" fill="#191919" text-anchor="start">63</text>
+<path d="M300 106 h4.67213 q4 0 4 4 v8 q0 4 -4 4 h-4.67213 z" fill="#f47230"/>
+<text x="314.672" y="118" font-size="11" fill="#191919" text-anchor="start">65</text>
 <text x="290" y="138" font-size="12" fill="#191919" text-anchor="end">GVirtuS, InfiniBand</text>
-<path d="M300 126 h4.91725 q4 0 4 4 v8 q0 4 -4 4 h-4.91725 z" fill="#00937a"/>
-<text x="314.917" y="138" font-size="11" fill="#191919" text-anchor="start">67</text>
+<path d="M300 126 h3.94188 q3.94188 0 3.94188 3.94188 v8.11625 q0 3.94188 -3.94188 3.94188 h-3.94188 z" fill="#00937a"/>
+<text x="313.884" y="138" font-size="11" fill="#191919" text-anchor="start">60</text>
 <text x="290" y="158" font-size="12" fill="#191919" text-anchor="end">GVirtuS, gigabit Ethernet</text>
-<path d="M300 146 h51.2326 q4 0 4 4 v8 q0 4 -4 4 h-51.2326 z" fill="#9a4fc9"/>
-<text x="361.233" y="158" font-size="11" fill="#191919" text-anchor="start">417</text>
+<path d="M300 146 h51.9614 q4 0 4 4 v8 q0 4 -4 4 h-51.9614 z" fill="#9a4fc9"/>
+<text x="361.961" y="158" font-size="11" fill="#191919" text-anchor="start">422</text>
 <text x="290" y="178" font-size="12" fill="#191919" text-anchor="end">... and no prompt cache</text>
-<path d="M300 166 h1.42106 q1.42106 0 1.42106 1.42106 v13.1579 q0 1.42106 -1.42106 1.42106 h-1.42106 z" fill="#9a4fc9"/>
-<text x="308.842" y="178" font-size="11" fill="#191919" text-anchor="start">21</text>
+<path d="M300 166 h1.38462 q1.38462 0 1.38462 1.38462 v13.2308 q0 1.38462 -1.38462 1.38462 h-1.38462 z" fill="#9a4fc9"/>
+<text x="308.769" y="178" font-size="11" fill="#191919" text-anchor="start">21</text>
 <text x="16" y="211" font-size="12" fill="#191919" text-anchor="start" font-weight="600">qwen2.5:7b</text>
 <text x="290" y="230" font-size="12" fill="#191919" text-anchor="end">Native</text>
-<path d="M300 218 h4.4005 q4 0 4 4 v8 q0 4 -4 4 h-4.4005 z" fill="#257de0"/>
-<text x="314.401" y="230" font-size="11" fill="#191919" text-anchor="start">63</text>
+<path d="M300 218 h3.89881 q3.89881 0 3.89881 3.89881 v8.20237 q0 3.89881 -3.89881 3.89881 h-3.89881 z" fill="#257de0"/>
+<text x="313.798" y="230" font-size="11" fill="#191919" text-anchor="start">59</text>
 <text x="290" y="250" font-size="12" fill="#191919" text-anchor="end">GVirtuS, same node</text>
-<path d="M300 238 h12.0193 q4 0 4 4 v8 q0 4 -4 4 h-12.0193 z" fill="#f47230"/>
-<text x="322.019" y="250" font-size="11" fill="#191919" text-anchor="start">121</text>
+<path d="M300 238 h11.4826 q4 0 4 4 v8 q0 4 -4 4 h-11.4826 z" fill="#f47230"/>
+<text x="321.483" y="250" font-size="11" fill="#191919" text-anchor="start">117</text>
 <text x="290" y="270" font-size="12" fill="#191919" text-anchor="end">GVirtuS, InfiniBand</text>
-<path d="M300 258 h12.1253 q4 0 4 4 v8 q0 4 -4 4 h-12.1253 z" fill="#00937a"/>
-<text x="322.125" y="270" font-size="11" fill="#191919" text-anchor="start">122</text>
+<path d="M300 258 h10.2504 q4 0 4 4 v8 q0 4 -4 4 h-10.2504 z" fill="#00937a"/>
+<text x="320.25" y="270" font-size="11" fill="#191919" text-anchor="start">108</text>
 <text x="290" y="290" font-size="12" fill="#191919" text-anchor="end">GVirtuS, gigabit Ethernet</text>
-<path d="M300 278 h102.298 q4 0 4 4 v8 q0 4 -4 4 h-102.298 z" fill="#9a4fc9"/>
-<text x="412.298" y="290" font-size="11" fill="#191919" text-anchor="start">802</text>
+<path d="M300 278 h103.511 q4 0 4 4 v8 q0 4 -4 4 h-103.511 z" fill="#9a4fc9"/>
+<text x="413.51" y="290" font-size="11" fill="#191919" text-anchor="start">811</text>
 <text x="290" y="310" font-size="12" fill="#191919" text-anchor="end">... and no prompt cache</text>
-<path d="M300 298 h2.18294 q2.18294 0 2.18294 2.18294 v11.6341 q0 2.18294 -2.18294 2.18294 h-2.18294 z" fill="#9a4fc9"/>
-<text x="310.366" y="310" font-size="11" fill="#191919" text-anchor="start">33</text>
+<path d="M300 298 h2.25913 q2.25913 0 2.25913 2.25913 v11.4817 q0 2.25913 -2.25913 2.25913 h-2.25913 z" fill="#9a4fc9"/>
+<text x="310.518" y="310" font-size="11" fill="#191919" text-anchor="start">34</text>
 <text x="16" y="343" font-size="12" fill="#191919" text-anchor="start" font-weight="600">qwen2.5:32b</text>
 <text x="290" y="362" font-size="12" fill="#191919" text-anchor="end">Native</text>
-<path d="M300 350 h30.609 q4 0 4 4 v8 q0 4 -4 4 h-30.609 z" fill="#257de0"/>
-<text x="340.609" y="362" font-size="11" fill="#191919" text-anchor="start">261</text>
+<path d="M300 350 h27.959 q4 0 4 4 v8 q0 4 -4 4 h-27.959 z" fill="#257de0"/>
+<text x="337.959" y="362" font-size="11" fill="#191919" text-anchor="start">241</text>
 <text x="290" y="382" font-size="12" fill="#191919" text-anchor="end">GVirtuS, same node</text>
-<path d="M300 370 h59.9114 q4 0 4 4 v8 q0 4 -4 4 h-59.9114 z" fill="#f47230"/>
-<text x="369.911" y="382" font-size="11" fill="#191919" text-anchor="start">482</text>
+<path d="M300 370 h55.0884 q4 0 4 4 v8 q0 4 -4 4 h-55.0884 z" fill="#f47230"/>
+<text x="365.088" y="382" font-size="11" fill="#191919" text-anchor="start">446</text>
 <text x="290" y="402" font-size="12" fill="#191919" text-anchor="end">GVirtuS, InfiniBand</text>
-<path d="M300 390 h65.7745 q4 0 4 4 v8 q0 4 -4 4 h-65.7745 z" fill="#00937a"/>
-<text x="375.774" y="402" font-size="11" fill="#191919" text-anchor="start">527</text>
+<path d="M300 390 h60.5871 q4 0 4 4 v8 q0 4 -4 4 h-60.5871 z" fill="#00937a"/>
+<text x="370.587" y="402" font-size="11" fill="#191919" text-anchor="start">487</text>
 <text x="290" y="422" font-size="12" fill="#191919" text-anchor="end">GVirtuS, gigabit Ethernet</text>
-<path d="M300 410 h472.974 q4 0 4 4 v8 q0 4 -4 4 h-472.974 z" fill="#9a4fc9"/>
-<text x="782.974" y="422" font-size="11" fill="#191919" text-anchor="start">3600</text>
+<path d="M300 410 h470.847 q4 0 4 4 v8 q0 4 -4 4 h-470.847 z" fill="#9a4fc9"/>
+<text x="780.847" y="422" font-size="11" fill="#191919" text-anchor="start">3584</text>
 <text x="290" y="442" font-size="12" fill="#191919" text-anchor="end">... and no prompt cache</text>
-<path d="M300 430 h11.3568 q4 0 4 4 v8 q0 4 -4 4 h-11.3568 z" fill="#9a4fc9"/>
-<text x="321.357" y="442" font-size="11" fill="#191919" text-anchor="start">116</text></svg>
+<path d="M300 430 h11.0785 q4 0 4 4 v8 q0 4 -4 4 h-11.0785 z" fill="#9a4fc9"/>
+<text x="321.079" y="442" font-size="11" fill="#191919" text-anchor="start">114</text></svg>

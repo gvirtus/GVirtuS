@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 360" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Choice of transport and of protection</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Which transport, and which protection?</text>
+<rect x="20" y="130" width="200" height="84" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="120" y="177" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Where is the client?</text>
+<path d="M220 172 L288 79" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="290" y="50" width="230" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="405" y="84" font-size="14" fill="#191919" text-anchor="middle">Same machine</text>
+<path d="M520 79 L568 79" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="570" y="50" width="90" height="58" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="615" y="84" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">tcp</text>
+<rect x="680" y="50" width="300" height="58" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="830" y="76.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">none, on loopback</text>
+<text x="830" y="92.5" font-size="12" fill="#666666" text-anchor="middle">containers and guests: authenticate</text>
+<path d="M220 172 L288 155" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="290" y="126" width="230" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="405" y="160" font-size="14" fill="#191919" text-anchor="middle">Cluster, InfiniBand</text>
+<path d="M520 155 L568 155" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="570" y="126" width="90" height="58" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="615" y="160" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">ib</text>
+<rect x="680" y="126" width="300" height="58" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="830" y="152.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">authenticate</text>
+<text x="830" y="168.5" font-size="12" fill="#666666" text-anchor="middle">the shortest round trip</text>
+<path d="M220 172 L288 231" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="290" y="202" width="230" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="405" y="236" font-size="14" fill="#191919" text-anchor="middle">Cluster, RoCE or tuned UCX</text>
+<path d="M520 231 L568 231" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="570" y="202" width="90" height="58" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="615" y="236" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">ucx</text>
+<rect x="680" y="202" width="300" height="58" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="830" y="228.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">authenticate</text>
+<text x="830" y="244.5" font-size="12" fill="#666666" text-anchor="middle">chooses paths and adapters</text>
+<path d="M220 172 L288 307" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="290" y="278" width="230" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="405" y="312" font-size="14" fill="#191919" text-anchor="middle">Any other network</text>
+<path d="M520 307 L568 307" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="570" y="278" width="90" height="58" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="615" y="312" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">tcp</text>
+<rect x="680" y="278" width="300" height="58" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="830" y="304.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">encrypt</text>
+<text x="830" y="320.5" font-size="12" fill="#666666" text-anchor="middle">or an SSH tunnel to the loopback</text></svg>

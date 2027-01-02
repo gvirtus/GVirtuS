@@ -1,5 +1,9 @@
 # CUDA coverage
 
+*An interface of 18 000 functions is never supported in general, but function by function. This chapter is the precise
+account: what is forwarded, what is tested, and above all what does not work and why, so that a reader can decide
+before trying. [Features](features.md) is its summary.*
+
 The goal is that every documented call of every CUDA library works from a remote
 client. This chapter states how close GVirtuS is, and what does not work.
 
@@ -8,6 +12,8 @@ client. This chapter states how close GVirtuS is, and what does not work.
 Numbers for CUDA 12.8 with cuDNN 9, from the report the generator writes at each
 build (`$GVIRTUS_HOME/share/gvirtus/*.coverage.json`). Those of CUDA 12.0, 13.2 and
 13.5 are in [data/coverage.csv](data/coverage.csv).
+
+![Stacked bars: part of the functions of each library that is generated, written by hand, or not declared](figures/coverage.svg)
 
 | Library | Exported | Generated | By hand | Undeclared | Restricted |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -151,10 +157,11 @@ and only the process that owns them can look at them:
 | Addresses of the device given to an MPI that uses UCX, when GVirtuS uses UCX too | the program stops with a segmentation fault if it calls CUDA before `MPI_Init`: both share the library, which was loaded without its part for CUDA. Use the transport `ib` or `tcp`, or `--mca pml ob1` |
 | With the transport `ucx`, threads that call CUDA for the first time after the first thread left with `pthread_exit` | the call fails: UCX looks into `/proc/self`, which then is empty. The other transports work |
 
-Addresses of device memory can be given to an MPI built for CUDA. It copies them with functions of CUDA, which reach the
-remote GPU. One process of [POT3D](../examples/openacc/README.md) does it with the Open MPI and UCX of HPC-X 2.24. Several processes of an
-OpenACC program, and transfers straight between the adapter and the GPU, were not tested. The MPI must be that of the version of
-CUDA of the program, or it takes those addresses for memory of the host and the program crashes, natively too.
+Addresses of device memory can be given to an MPI built for CUDA. It copies them with functions of CUDA, which reach
+the remote GPU. One process of [POT3D](../examples/openacc/README.md) does it with the Open MPI and UCX of HPC-X 2.24.
+Several processes of an OpenACC program, and transfers straight between the adapter and the GPU, were not tested. The
+MPI must be that of the version of CUDA of the program, or it takes those addresses for memory of the host and the
+program crashes, natively too.
 
 ### Not possible at this level
 
@@ -167,9 +174,10 @@ CUDA of the program, or it takes those addresses for memory of the host and the 
 
 ### GPUs of several machines
 
-When a server [exposes GPUs of others](deployment.md#gpus-of-several-machines), a program can use all of them as devices of one computer: each has its
-memory, streams and kernels, copies go from any to any, and streams can wait for events of each other. What follows works among the GPUs of
-one server, and is refused between two, with an error and a warning.
+When a server [exposes GPUs of others](deployment.md#gpus-of-several-machines), a program can use all of them as
+devices of one computer: each has its memory, streams and kernels, copies go from any to any, and streams can wait for
+events of each other. What follows works among the GPUs of one server, and is refused between two, with an error and a
+warning.
 
 | Not possible between two servers | Detail |
 | --- | --- |

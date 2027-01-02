@@ -295,7 +295,126 @@ def servers():
     d.save('servers.svg')
 
 
+def levels():
+    d = Drawing(1000, 400, 'Levels at which a program can be separated from a GPU')
+    d.text(20, 28, 'Where can a program be separated from its GPU?', 15, INK, bold=True)
+    rows = [('Framework', 'PyTorch, TensorFlow', 'Tensor operations', 'each framework needs support of its own', SURFACE),
+            ('CUDA interface', 'runtime, driver, libraries', 'Documented calls: GVirtuS', 'any program, any distance, shared by many clients', BLUE),
+            ('Driver', 'ioctl', 'Private structures', 'undocumented, change with each release', SURFACE),
+            ('Device', 'PCI Express', 'Registers and DMA', 'same machine only, one guest for each GPU', SURFACE)]
+    d.text(160, 62, 'Layers of the software', 12, SOFT, 'middle')
+    d.text(480, 62, 'What would cross the boundary', 12, SOFT, 'middle')
+    d.text(660, 62, 'Consequence', 12, SOFT)
+    for i, (layer, note, what, effect, fill) in enumerate(rows):
+        y = 76 + 78 * i
+        d.box(30, y, 260, 58, layer, fill, note)
+        d.arrow((290, y + 29), (348, y + 29), dashed=fill == SURFACE)
+        d.box(350, y, 260, 58, what, fill, bold=fill == BLUE)
+        d.text(660, y + 34, effect, 13, INK if fill == BLUE else SOFT, bold=fill == BLUE)
+        if i < 3:
+            d.arrow((160, y + 58), (160, y + 77))
+    d.save('levels.svg')
+
+
+def installation():
+    d = Drawing(1000, 400, 'From the sources to an installation')
+    d.text(20, 28, 'One source tree, two kinds of installation', 15, INK, bold=True)
+    d.box(20, 50, 250, 84, 'Sources of GVirtuS', BLUE, 'core, generator, rules,\nhand-written parts')
+    d.box(20, 166, 250, 70, 'CUDA toolkit', SURFACE, 'headers and libraries of the server')
+    d.box(370, 88, 230, 110, 'Complete build', ORANGE, 'Linux with the toolkit;\na GPU is not needed\nto compile')
+    d.arrow((270, 92), (368, 130))
+    d.arrow((270, 200), (368, 162))
+    d.box(710, 50, 270, 84, 'Server', ORANGE, 'gvirtus-backend, plugins,\nconfiguration')
+    d.box(710, 154, 270, 84, 'Clients of the same architecture', BLUE, 'client libraries, gvirtus-run:\na copy of the same directory')
+    d.arrow((600, 128), (708, 92))
+    d.arrow((600, 160), (708, 196))
+    d.box(370, 290, 230, 84, 'Client-only build', BLUE, 'ARM64, macOS, or Linux\nwithout the toolkit')
+    d.arrow((485, 198), (485, 288), label='headers and lists of symbols', dx=10, dy=4, anchor='start')
+    d.arrow((145, 236), (145, 332), (368, 332))
+    d.text(160, 322, 'the same sources', 12, SOFT)
+    d.box(710, 290, 270, 84, 'Other clients', BLUE, 'boards, laptops, containers')
+    d.arrow((600, 332), (708, 332))
+    d.save('installation.svg')
+
+
+def transports():
+    d = Drawing(1000, 360, 'Choice of transport and of protection')
+    d.text(20, 28, 'Which transport, and which protection?', 15, INK, bold=True)
+    d.box(20, 130, 200, 84, 'Where is the client?', GREY)
+    for i, (where, transport, mode, why) in enumerate([
+            ('Same machine', 'tcp', 'none, on loopback', 'containers and guests: authenticate'),
+            ('Cluster, InfiniBand', 'ib', 'authenticate', 'the shortest round trip'),
+            ('Cluster, RoCE or tuned UCX', 'ucx', 'authenticate', 'chooses paths and adapters'),
+            ('Any other network', 'tcp', 'encrypt', 'or an SSH tunnel to the loopback')]):
+        y = 50 + 76 * i
+        d.arrow((220, 172), (288, y + 29))
+        d.box(290, y, 230, 58, where, SURFACE, bold=False)
+        d.arrow((520, y + 29), (568, y + 29))
+        d.box(570, y, 90, 58, transport, AQUA)
+        d.box(680, y, 300, 58, mode, BLUE, why)
+    d.save('transports.svg')
+
+
+def method():
+    d = Drawing(1000, 380, 'Method of the evaluation: the native execution is the reference')
+    d.text(20, 28, 'The native execution is the reference', 15, INK, bold=True)
+    d.box(20, 130, 200, 100, 'Unmodified program', SURFACE, 'same binary, same input,\nsame libraries')
+    d.box(310, 60, 300, 80, 'Native execution', GREY, 'repeated, to learn what changes\nbetween two native runs')
+    d.box(310, 220, 300, 80, 'Execution through GVirtuS', BLUE, 'same model of GPU, in turn\nwith the native runs')
+    d.arrow((220, 160), (308, 100))
+    d.arrow((220, 200), (308, 260))
+    d.box(700, 60, 280, 80, 'Correctness', AQUA, 'status, text and bytes must be equal,\nexcept what varies natively')
+    d.box(700, 220, 280, 80, 'Cost', ORANGE, 'medians of repeated runs,\nand their extremes')
+    d.arrow((610, 88), (698, 88))
+    d.arrow((610, 274), (698, 274))
+    d.arrow((610, 120), (698, 240))
+    d.arrow((610, 242), (698, 122))
+    d.text(500, 346, 'A difference is explained, corrected, or reported as open. It is never averaged away.', 13, SOFT, 'middle')
+    d.save('method.svg')
+
+
+def development():
+    d = Drawing(1000, 330, 'How support for a function is added')
+    d.text(20, 28, 'From a refused call to a supported one', 15, INK, bold=True)
+    for i, (name, note, fill) in enumerate([
+            ('1. Read the warning', 'function and parameter', SURFACE), ('2. Read the reference', 'true extent of the array', SURFACE),
+            ('3. Write a rule', 'rules.py, extents.py, sparse.py', BLUE), ('4. Build', 'both sides are generated', ORANGE)]):
+        d.box(20 + 245 * i, 60, 225, 70, name, fill, note)
+        if i:
+            d.arrow((245 * i, 95), (18 + 245 * i, 95))
+    d.box(755, 210, 225, 80, '5. Compare', AQUA, 'functions.py, native\nand remote')
+    d.arrow((867, 130), (867, 208))
+    d.box(510, 210, 225, 80, '6. Measure', AQUA, 'overhead.cu, if performance\nmay change')
+    d.arrow((755, 250), (737, 250))
+    d.box(265, 210, 225, 80, '7. Document', SURFACE, 'coverage, results, and\nwhat was not tested')
+    d.arrow((510, 250), (492, 250))
+    d.arrow((632, 210), (632, 132), label='not equal: back to the rule', dx=8, dy=4, anchor='start', dashed=True)
+    d.save('development.svg')
+
+
+def timeline():
+    d = Drawing(1000, 470, 'History of GVirtuS')
+    d.text(20, 28, 'GVirtuS, 2009 to 2027', 15, INK, bold=True)
+    events = [(2009, 'First sources', 'split driver for CUDA,\nParthenope', BLUE), (2010, 'Euro-Par paper', 'GPUs for virtual machines\nin HPC clouds', BLUE),
+              (2014, 'ARM clusters', 'high-end GPUs for\nlow-power nodes', AQUA), (2015, 'RAPID, Horizon 2020', 'offloading for low-power\ndevices, until 2017', AQUA),
+              (2017, 'Applications', 'bathymetry, imaging,\nfloating things', AQUA), (2019, 'Edge offloading', 'sources restructured,\nbuilt with CMake', AQUA),
+              (2022, 'Unified memory', 'managed memory\nacross a network', ORANGE), (2024, 'RDMA', 'InfiniBand\ncommunicator', ORANGE),
+              (2026, 'Deep learning', 'inference on devices\nwithout a GPU', ORANGE), (2027, 'Generated wrappers', 'every CUDA library, GPUs\nof several machines', ORANGE)]
+    d.line(40, 240, 960, 240)
+    for i, (year, name, note, fill) in enumerate(events):
+        x = 96 + 90 * i
+        up = i % 2 == 0
+        y = 70 if up else 320
+        d.line(x, y + 96 if up else 266, x, 214 if up else y)
+        d.body.append('<circle cx="%g" cy="240" r="25" fill="%s" stroke="%s" stroke-width="1.5"/>' % (x, fill, EDGE[fill]))
+        d.text(x, 245, str(year), 13, INK, 'middle', True)
+        d.box(x - 86, y, 172, 96, name, fill, note, size=13)
+    d.text(500, 452, 'Origin and clouds, then low-power devices and the edge, then modern CUDA. Years of papers are those of publication.', 12, SOFT,
+           'middle')
+    d.save('timeline.svg')
+
+
 if __name__ == '__main__':
     for figure in (architecture, scenarios, call_flow, coherence, lanes, generator, security, protocol_session,
-                   protocol_messages, servers):
+                   protocol_messages, servers, levels, installation, transports, method, development, timeline):
         figure()

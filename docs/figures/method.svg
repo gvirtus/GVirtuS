@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Method of the evaluation: the native execution is the reference</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">The native execution is the reference</text>
+<rect x="20" y="130" width="200" height="100" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="120" y="170" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Unmodified program</text>
+<text x="120" y="186" font-size="12" fill="#666666" text-anchor="middle">same binary, same input,</text>
+<text x="120" y="201" font-size="12" fill="#666666" text-anchor="middle">same libraries</text>
+<rect x="310" y="60" width="300" height="80" rx="8" fill="#f3f3f3" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="460" y="90" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Native execution</text>
+<text x="460" y="106" font-size="12" fill="#666666" text-anchor="middle">repeated, to learn what changes</text>
+<text x="460" y="121" font-size="12" fill="#666666" text-anchor="middle">between two native runs</text>
+<rect x="310" y="220" width="300" height="80" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="460" y="250" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Execution through GVirtuS</text>
+<text x="460" y="266" font-size="12" fill="#666666" text-anchor="middle">same model of GPU, in turn</text>
+<text x="460" y="281" font-size="12" fill="#666666" text-anchor="middle">with the native runs</text>
+<path d="M220 160 L308 100" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<path d="M220 200 L308 260" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="700" y="60" width="280" height="80" rx="8" fill="#d7f4ee" stroke="#00a888" stroke-width="1.5"/>
+<text x="840" y="90" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Correctness</text>
+<text x="840" y="106" font-size="12" fill="#666666" text-anchor="middle">status, text and bytes must be equal,</text>
+<text x="840" y="121" font-size="12" fill="#666666" text-anchor="middle">except what varies natively</text>
+<rect x="700" y="220" width="280" height="80" rx="8" fill="#fde6da" stroke="#f47230" stroke-width="1.5"/>
+<text x="840" y="250" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Cost</text>
+<text x="840" y="266" font-size="12" fill="#666666" text-anchor="middle">medians of repeated runs,</text>
+<text x="840" y="281" font-size="12" fill="#666666" text-anchor="middle">and their extremes</text>
+<path d="M610 88 L698 88" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<path d="M610 274 L698 274" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<path d="M610 120 L698 240" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<path d="M610 242 L698 122" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<text x="500" y="346" font-size="13" fill="#666666" text-anchor="middle">A difference is explained, corrected, or reported as open. It is never averaged away.</text></svg>

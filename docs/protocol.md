@@ -1,5 +1,8 @@
 # The communication protocol
 
+*Two programs that share no memory must agree on every byte they exchange. This chapter is the specification of that
+agreement, for those who read a capture, change the format or write another implementation.*
+
 This is the reference of what client and server say to each other: each message byte by byte, the order in
 which messages are valid, and what each side does when something is wrong. It is enough to write
 another client, or to read a capture. *Why* the protocol is made this way, and what it gains, is in
@@ -119,10 +122,10 @@ question is only for the server of its configuration.
 
 ### How the server finds the session
 
-*TCP.* The listener creates a process for each connection, which reads the session request. Then it tries to reach
-the session, through a Unix socket with the abstract name `gvirtus/<process of the listener>/<identifier>`.
-If somebody answers, and runs as the same user, it hands over the descriptor of the connection (`SCM_RIGHTS`) and ends, and the process of
-the session sends the reply. If nobody does, it opens that socket, and is itself the session from now on.
+*TCP.* The listener creates a process for each connection, which reads the session request. Then it tries to reach the
+session, through a Unix socket with the abstract name `gvirtus/<process of the listener>/<identifier>`. If somebody
+answers, and runs as the same user, it hands over the descriptor of the connection (`SCM_RIGHTS`) and ends, and the
+process of the session sends the reply. If nobody does, it opens that socket, and is itself the session from now on.
 
 *RDMA and UCX.* The state of a connection is in the memory of a process, and cannot be handed over. A process
 listens, accepts one client, becomes its session, and the server starts another listener in its place. In
@@ -131,8 +134,8 @@ own, chosen by the system, for the further connections of its client, and refuse
 
 ### Other servers
 
-`gvirtusServers` is an ordinary two-way request without payload, with `order` and `after` equal to 0. It asks whether some
-devices of this client are [of other servers](deployment.md#gpus-of-several-machines). The reply is not aligned:
+`gvirtusServers` is an ordinary two-way request without payload, with `order` and `after` equal to 0. It asks whether
+some devices of this client are [of other servers](deployment.md#gpus-of-several-machines). The reply is not aligned:
 
 | Type | Content |
 | --- | --- |
@@ -141,9 +144,10 @@ devices of this client are [of other servers](deployment.md#gpus-of-several-mach
 | `u32` | number of devices, at most 1024 |
 | for each, `u32` and `u32` | its server, 0 for this one and 1 for the first of the list; its number there |
 
-Both numbers are zero if all devices are of this server. A server that does not know the request answers with an error, which
-means the same. Otherwise the client opens a session with each of the others, when it first needs one of its devices, as
-it did with the first: nothing in the protocol says that they belong together. Each session has its own order and its own errors.
+Both numbers are zero if all devices are of this server. A server that does not know the request answers with an
+error, which means the same. Otherwise the client opens a session with each of the others, when it first needs one of
+its devices, as it did with the first: nothing in the protocol says that they belong together. Each session has its
+own order and its own errors.
 
 ### Addresses of the client
 
@@ -158,10 +162,11 @@ not aligned, and does not begin with the size of the results:
 | 16 + 16 *i* | `u64` | the address after its last one |
 
 The reply has no payload. The client takes the intervals from its own map of the memory, adds 1 TiB on each side, and
-joins those that touch. Addresses below 2^42 are neither sent nor avoided, because the driver needs some of them. With [several servers](#other-servers) each is also told to avoid the addresses left to the
-others, so that an address says whose it is: see [Data flow](data-flow.md#gpus-of-several-servers). A
-client that cannot read its map, as on macOS, or has more than 1024 intervals, does not send the request. A server
-that does not know it answers with an error, which the client ignores: the two then work without this protection.
+joins those that touch. Addresses below 2^42 are neither sent nor avoided, because the driver needs some of them. With
+[several servers](#other-servers) each is also told to avoid the addresses left to the others, so that an address says
+whose it is: see [Data flow](data-flow.md#gpus-of-several-servers). A client that cannot read its map, as on macOS, or
+has more than 1024 intervals, does not send the request. A server that does not know it answers with an error, which
+the client ignores: the two then work without this protection.
 
 ### Security
 
@@ -174,11 +179,11 @@ With `authenticate` and `encrypt` the two sides start TLS 1.3 right after the se
 * inside TLS the client sends the identifier of the session, in 256 bytes filled with zeros. The server compares it with
   the one received in clear, and answers with one byte, 1. An attacker who changed the first is found here.
 
-With `encrypt` all that follows is inside TLS. With `authenticate` TLS ends here, without a closing message, and
-the connection goes on in clear. Before this point, with and without security, the server refuses any request other than
-`gvirtusSession`, and one of these longer than 1024 bytes. Each side renews the key with which it writes
-(`KeyUpdate` of TLS) after 2^22 records: another client must accept this message, and should do the same. See [Security](security.md) for what each mode protects
-from.
+With `encrypt` all that follows is inside TLS. With `authenticate` TLS ends here, without a closing message, and the
+connection goes on in clear. Before this point, with and without security, the server refuses any request other than
+`gvirtusSession`, and one of these longer than 1024 bytes. Each side renews the key with which it writes (`KeyUpdate`
+of TLS) after 2^22 records: another client must accept this message, and should do the same. See
+[Security](security.md) for what each mode protects from.
 
 ### Versions
 
@@ -282,8 +287,8 @@ A pointer is a tag, an aligned `u32`, followed by what the tag requires, each it
 or of the program. A `double *` of cuBLAS is `Opaque` if it points to device memory, and `In` if it is a number
 of the program. Any other tag ends the call with an error.
 
-The address of pinned memory of the program is that of its counterpart on the server too or, if the server has something else there, is replaced by it. The address of
-managed memory is the same on both sides.
+The address of pinned memory of the program is that of its counterpart on the server too or, if the server has
+something else there, is replaced by it. The address of managed memory is the same on both sides.
 
 Tags 8 to 10 are for [arrays that a kernel needs](data-flow.md#arrays-for-the-kernels-in-host-memory) and the
 program keeps in ordinary memory. The server allocates device memory, copies the content, calls the function,
@@ -416,9 +421,9 @@ reply. From now on the connection carries only these messages:
 The client numbers the copies from 1, and the numbers of a session only grow. The request of the copy travels on
 the connection of the thread, in its [order](#order), with `transfer` and `part`, and without content.
 
-**To the device.** The client sends `Part` messages on any lane, in any order, until all the bytes have left.
-The server knows that the copy is complete when it has received `size` bytes, counted before packing. Parts may arrive before the
-request: the lane waits for it. The request is one-way in the same cases as on one connection.
+**To the device.** The client sends `Part` messages on any lane, in any order, until all the bytes have left. The
+server knows that the copy is complete when it has received `size` bytes, counted before packing. Parts may arrive
+before the request: the lane waits for it. The request is one-way in the same cases as on one connection.
 
 **From the device.** The client sends one `Fetch` on each lane. The server answers on each with any number of
 `Part`, and one `End`. The outcome is the reply on the connection of the thread, which has no payload.
@@ -449,8 +454,8 @@ table with 1 to 4 columns. It is cut in frames of 128 rows.
 | bits | 16 n | n is the number of ones in the mask. For each row, its exclusive or with `first`, of which only the bits of the mask are kept, moved together to the right. The groups of n bits follow each other from the lowest bit of the first word |
 | the rest | `size` mod 1024 `C` | as it is |
 
-Before this, each half of a word is replaced by its Gray code, `h ^ (h >> 1)`: two numbers on the two sides of a power of
-two then differ in one bit of the exponent, not in all of them. `first` and `mask` are those of the replaced words.
+Before this, each half of a word is replaced by its Gray code, `h ^ (h >> 1)`: two numbers on the two sides of a power
+of two then differ in one bit of the exponent, not in all of them. `first` and `mask` are those of the replaced words.
 
 Who receives checks the number of columns, that no frame goes beyond `packed` bytes, and that they end together with the
 part. `packed` is at most `size` + `size` / 32 + 64. Anything else is malformed, and the copy fails.
@@ -471,7 +476,8 @@ an `InOut` structure of 32 bytes (`Event`):
 | 16 | `u64` | `length` | bytes of a message for the function | as received |
 | 24 | `i64` | `level` | a number for the function, such as the level of a log | its answer, if it gives one |
 
-The client runs only what it has registered: for any other value it prints a warning, and answers that there is no result.
+The client runs only what it has registered: for any other value it prints a warning, and answers that there is no
+result.
 
 The same message therefore says that the previous function has ended, and asks for the next. If there is none
 the server answers after 200 ms, so that it notices a client that went away. When `length` is not 0 the client
@@ -527,13 +533,13 @@ messages above.
 **TCP.** The stream is that of the socket, without further framing. Small writes are collected up to 64 KiB and
 sent at the end of the message, with `TCP_NODELAY`: a small request is one segment.
 
-**RDMA.** A reliable connected queue pair, opened with the connection manager (`RDMA_PS_TCP`). The stream is cut
-in `SEND` messages of at most 64 KiB, whose boundaries mean nothing. Each side has 64 buffers for data and 4
-more, posted before the connection is established. The immediate value of each message, in network byte order,
-is the number of buffers that the sender has freed since the previous one: the peer may have at most 64 messages
-in flight. A message without content only returns buffers, and is sent when 32 are free. An empty `RDMA WRITE`
-is a probe. Until version 10 the messages had 256 KiB, and the buffers were 32: the two sides must agree, since a message
-larger than the buffer ends the connection. The messages of the session are small, so that a different version is still told.
+**RDMA.** A reliable connected queue pair, opened with the connection manager (`RDMA_PS_TCP`). The stream is cut in
+`SEND` messages of at most 64 KiB, whose boundaries mean nothing. Each side has 64 buffers for data and 4 more, posted
+before the connection is established. The immediate value of each message, in network byte order, is the number of
+buffers that the sender has freed since the previous one: the peer may have at most 64 messages in flight. A message
+without content only returns buffers, and is sent when 32 are free. An empty `RDMA WRITE` is a probe. Until version 10
+the messages had 256 KiB, and the buffers were 32: the two sides must agree, since a message larger than the buffer
+ends the connection. The messages of the session are small, so that a different version is still told.
 
 **UCX.** The stream is cut in messages of at most 1 MiB with the tag `0x47560001`, which UCX delivers in order,
 with at most 8 in flight. An empty one is the end of the stream. If the peer dies when only a part of a message has
@@ -572,10 +578,11 @@ Requests for large copies are not subject to the limit of the payload, since the
 
 ## An example, byte by byte
 
-These bytes were captured on TCP between the client library of this version and a small server written for the
-purpose in Python, which shares no code with GVirtuS. That was version 8. The two messages of the session, the only
-ones here that changed, were then exchanged again with the real server of version 10. Version 11 changes only its own number, and RDMA. The program sets 4096 bytes of device memory to zero, then
-asks how many devices there are. There is no security.
+These bytes were captured on TCP between the client library of this version and a small server written for the purpose
+in Python, which shares no code with GVirtuS. That was version 8. The two messages of the session, the only ones here
+that changed, were then exchanged again with the real server of version 10. Version 11 changes only its own number,
+and RDMA. The program sets 4096 bytes of device memory to zero, then asks how many devices there are. There is no
+security.
 
 **Session request**: 40 + 14 + 53 bytes.
 
@@ -648,6 +655,6 @@ and sent them back: the content was the same. It is not part of the sources: it 
 * Update this page, and the figures drawn by `docs/figures/diagrams.py`.
 
 The tests are `backend-arguments`, `lanes`, `pack`, `tcp-communicator-lifecycle`, `secure-communicator` and
-`client-functions`, which need no GPU, `session`, which needs none but only runs on Linux, and `tests/acceptance/protocol_faults.py`, which needs one: see
-[CI/CD](development/ci-cd.md). What was considered and left out is in the [plan of the
-protocol](development/protocol-plan.md).
+`client-functions`, which need no GPU, `session`, which needs none but only runs on Linux, and
+`tests/acceptance/protocol_faults.py`, which needs one: see [CI/CD](development/ci-cd.md). What was considered and
+left out is in the [plan of the protocol](development/protocol-plan.md).

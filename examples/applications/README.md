@@ -1,9 +1,10 @@
-# Five applications, natively and with a remote GPU
+# Seven applications, natively and with a remote GPU
 
-CUDASW++ (search of protein sequences), LAMMPS and GROMACS (molecular dynamics), GPU-BLAST and MCX (light in tissues) run unmodified with the GPU in their own
+CUDASW++ (search of protein sequences), LAMMPS and GROMACS (molecular dynamics), GPU-BLAST, MCX (light in tissues), AutoDock-GPU
+(molecules that bind to proteins) and WaComM++ (pollutants in the sea) run unmodified with the GPU in their own
 computer, and then with the GPU in another: over InfiniBand with RDMA, over InfiniBand with TCP/IP, and over gigabit
 Ethernet. The scripts measure time, energy and sharing of a GPU, and check that each result is the native one: to the
-last digit, except for GROMACS, whose native runs already differ from each other.
+last digit, except for GROMACS and two cases of AutoDock-GPU, whose native runs already differ from each other.
 
 | | What runs | What it stresses |
 | --- | --- | --- |
@@ -12,11 +13,13 @@ last digit, except for GROMACS, whose native runs already differ from each other
 | [GPU-BLAST](https://sahinidis.coe.gatech.edu/software/bioinformatics-software/gpu-blast) 1.1 | 15 queries of its authors, of 2 to 1400 residues, against 6 031 291 sequences of `env_nr` | much work of the processor, and copies of the whole database |
 | [MCX](https://github.com/fangq/mcx) | three volumes crossed by 10^8 photons each, by the Monte Carlo method: [below](#mcx) | one long kernel, and one large copy of the result |
 | [GROMACS](https://www.gromacs.org) 2026.4 | a protein in water and a box of water, of its benchmarks, each with the steps on the GPU and on the processor: [below](#gromacs) | about 20 calls at each step of 1 ms, and copies of 1.6 MB |
+| [AutoDock-GPU](https://github.com/ccsb-scripps/AutoDock-GPU) | dockings of two ligands, and a list of 20 in one process: [below](#autodock-gpu) | short kernels, managed memory read by the processor at each generation |
+| [WaComM++](https://github.com/WaComM/wacommplusplus) | six hours of particles from a river into the sea: [below](#wacomm) | 5 GB of sea copied to the GPU for some milliseconds of kernels |
 
 ## Run
 
 ```bash
-R=$HOME/gvirtus-eval CUDA=/usr/local/cuda bash scripts/setup.sh fetch    # then cudasw, lammps, blast, env_nr, mcx, gromacs
+R=$HOME/gvirtus-eval CUDA=/usr/local/cuda bash scripts/setup.sh fetch    # then cudasw, lammps, blast, env_nr, mcx, gromacs, autodock, sarno, wacomm
 ```
 
 `setup.sh` and `evaluate.sh` print what each step needs when they run without arguments. The second runs on a computer
@@ -44,13 +47,14 @@ give, and stops them at the end.
 | `data/*.csv` | every run, as measured |
 | `data/bandwidth.csv` | path, round, content, bytes, GB/s to the device and to the host |
 | `data/gromacs-starts.csv` | first step of GROMACS, 20 times on each path: how far results that are right may be |
+| `data/autodock-native.csv` | energies of 10 native runs of AutoDock-GPU, for its limits |
 | `data/nodes.csv` | the processors of the two nodes compared, without a GPU |
 | `data/summary.csv`, `data/phases.csv` | what `collect.py` makes of them |
 
 ## Results
 
 Medians of three rounds or more, in seconds, with the difference from native execution. Tesla V100 (PCI Express 3), InfiniBand at
-56 Gb/s. **Every run gave the native result**, GROMACS within [the limits below](#gromacs). Read [below](#how-to-read-them) before
+56 Gb/s. **Every run gave the native result**, GROMACS and AutoDock-GPU within the limits below. Read [below](#how-to-read-them) before
 comparing: differences of 2 or 3% in favour of the remote GPU come from the nodes.
 
 | | Native | InfiniBand, RDMA | InfiniBand, TCP/IP | Gigabit Ethernet |
@@ -137,6 +141,67 @@ Whole process, in seconds:
 GPUNODE=gpu1 GPU=0 CLIENT=cpu1 IB=10.0.1.1 ETH=10.0.0.1 bash evaluate.sh gromacs 3
 ```
 
+## AutoDock-GPU
+
+It finds how a small molecule fits into a protein, with two complexes of its own repository: `1stp` and `3ce3`. Each docking has 100 runs of a
+genetic algorithm. `screen` docks 20 ligands in one process, as in the search of a drug. Medians of five rounds, in seconds:
+
+| Case | Native | InfiniBand, RDMA | InfiniBand, TCP/IP | Gigabit Ethernet |
+| --- | ---: | ---: | ---: | ---: |
+| `1stp-exact`, a small ligand | 2.45 | 2.48 (+1.2%) | 2.46 (+0.4%) | 2.63 (+7.2%) |
+| `3ce3-exact`, a larger one | 11.78 | 11.78 (-0.0%) | 11.76 (-0.2%) | 11.98 (+1.7%) |
+| `3ce3-long`, 2 500 000 evaluations in each run | 9.51 | 9.62 (+1.2%) | 9.64 (+1.4%) | 9.91 (+4.2%) |
+| `screen`, 20 ligands | 15.97 | 16.47 (+3.1%) | 16.51 (+3.3%) | 20.57 (+28.8%) |
+
+* **Two builds.** As its authors build it, the threads add in any order and native runs differ from each other. With `REPRO=YES` it is
+  slower, and always gives the same result: the cases `exact`. Their 40 runs, on all paths, gave the same poses and energies.
+* **The other cases are compared by their energies**: the best and the average of the runs. The limits are five standard deviations of 10
+  native runs (`data/autodock-native.csv`), or 0.05 kcal/mol for the best energies if that is more. They were set before looking at the
+  campaign. All 40 runs are within them. An error smaller than these limits would not be seen.
+* **Nothing had to change in GVirtuS.** The program reads the progress of each generation from managed memory, and copies its
+  population, 3.8 MB, to the GPU and back once for each docking: little beside the kernels, except on Ethernet.
+* **Only its default search can be compared exactly.** With `--lsmet sw`, eight native runs gave eight results, also with `REPRO`. `bfgs` fails
+  natively in this version.
+* The remote runs had the quieter node, as [below](#how-to-read-them): differences of 2 or 3% say little.
+
+```bash
+GPUNODE=gpu1 GPU=0 CLIENT=cpu1 IB=10.0.1.1 ETH=10.0.0.1 bash evaluate.sh autodock 5
+```
+
+## WaComM++
+
+It follows the particles that a river brings into the sea, here those of the Sarno in the gulf of Naples on 1 July 2021, from 9 to 15: the
+example `wacomm-sarno-lite` of its authors. Each hour, a grid of 1135 x 1528 cells and 30 levels is copied to the GPU, 0.8 GB (the
+first time 1.7); then the particles are moved. Medians of five rounds, in seconds:
+
+| Particles released each hour | Native | InfiniBand, RDMA | InfiniBand, TCP/IP | Gigabit Ethernet |
+| --- | ---: | ---: | ---: | ---: |
+| 10 000, as in the example | 7.21 | 7.35 (+1.9%) | 7.29 (+1.1%) | 35.5 (+392.3%) |
+| 1 000 000 | 11.20 | 12.44 (+11.1%) | 10.35 (-7.6%) | 53.6 (+378.5%) |
+
+* **It is made of copies.** With 10 000 particles the kernels and the copies of the particles take about 0.02 s in all, and the copies of the sea more than 1 s.
+* **The copies of the sea are faster through GVirtuS**, on InfiniBand. As the program measures them, in seconds for the whole run, medians of five with
+  10 000 particles: 1.26 natively, 0.71 with RDMA, 0.67 with TCP/IP, 28.0 on Ethernet. Runs differ by 0.03 s or less, and by 0.1 s on Ethernet.
+  With one GPU the program copies from ordinary memory with one thread; GVirtuS uses several connections, and packs. We did not measure what each is worth.
+* **On InfiniBand the whole process does not show a difference.** Most of its time the processor reads and writes files, and
+  runs of the same case differ by up to 2.7 s on the same path: +11.1% and -7.6% in the table are within that.
+* **Ethernet is the wrong network for it**: each run copies 5 GB, and packing only makes them somewhat fewer.
+* **The results are compared byte by byte**: seven values of each particle at the end of each interval, and the particles counted in
+  each cell. The random numbers depend on the seed, the particle and the time, not on the order of the threads.
+* **Without a GPU it computes on the processor, and says so only in its log.** It happened here with a server that had not
+  started: the run ended without an error, and only the digest of its results was another. `evaluate.sh` refuses a run without the lines of the GPU.
+* **With two GPUs** it copies from two threads, and from registered memory if it has fewer processors than GPUs. Tried once for each of the two,
+  with 100 000 particles and the server on the same computer: the results are the native ones. Its own tests of the GPU,
+  `cuda_particle_parity_test` and `cuda_device_forcing_test`, pass too, with RDMA. Not tried: MPI, and wind and waves.
+* **The files** that it reads are in the memory of the node before the clock starts, and those that it writes go to `/dev/shm`: no disk is measured.
+* The remote runs had another node, a quieter one, as [below](#how-to-read-them).
+
+`setup.sh sarno` gets the sea from the University of Naples "Parthenope", 17 GB, and `setup.sh wacomm` turns it into the format of WaComM++.
+
+```bash
+GPUNODE=gpu1 GPU=0 CLIENT=cpu1 IB=10.0.1.1 ETH=10.0.0.1 bash evaluate.sh wacomm 5
+```
+
 ## How to read them
 
 * **Time is that of the whole process, and some overheads are below zero.** Natively the driver pins the host memory that a
@@ -156,5 +221,7 @@ GPUNODE=gpu1 GPU=0 CLIENT=cpu1 IB=10.0.1.1 ETH=10.0.0.1 bash evaluate.sh gromacs
 * **Ethernet** was measured at the same time as the rest, from another node and on another GPU of the same server.
 * **The version measured** had the copies of this one. Three corrections came later, or between two programs: see
   [Evaluation](../../docs/evaluation.md). They concern the client library, the release of a GPU and the end of a session.
+  AutoDock-GPU and WaComM++ were measured with commit bf926ea. One round on InfiniBand, and for AutoDock-GPU on Ethernet, was then repeated with commit 79e1d22: the
+  results are the native ones.
 * `before` is GVirtuS without [packing](../../docs/data-flow.md#packing), commit 05dcc3a; for MCX, commit 21815d5; for GROMACS, commit 9528eb1.
 * `shared` counts in `case` the runs of `in.lj` that were on the GPU together; its time is that of the last one.

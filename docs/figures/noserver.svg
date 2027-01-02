@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 697 147" role="img" font-size="13" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><title>Terminal: noserver</title><rect width="100%" height="100%" rx="10" fill="#1d1f21"/><circle cx="22" cy="20" r="6" fill="#ff5f57"/><circle cx="42" cy="20" r="6" fill="#febc2e"/><circle cx="62" cy="20" r="6" fill="#28c840"/>
+<text x="20" y="58" fill="#7ee2a8" xml:space="preserve" textLength="133.11">$ ls /dev/nvidia*</text>
+<text x="20" y="75" fill="#e8e8e8" xml:space="preserve" textLength="461.97">ls: cannot access &#x27;/dev/nvidia*&#x27;: No such file or directory</text>
+<text x="20" y="92" fill="#7ee2a8" xml:space="preserve" textLength="391.5">$ gvirtus-run -b 127.0.0.1:9999 python3 devices.py</text>
+<text x="20" y="109" fill="#e8e8e8" xml:space="preserve" textLength="657.72">GVirtuS error: TcpCommunicator: Can&#x27;t connect to 127.0.0.1:9999: Connection refused.</text>
+<text x="20" y="126" fill="#e8e8e8" xml:space="preserve" textLength="266.22">cudaGetDeviceCount: 999 devices: 0</text>
+</svg>

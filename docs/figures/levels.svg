@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Levels at which a program can be separated from a GPU</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="20" y="28" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Where can a program be separated from its GPU?</text>
+<text x="160" y="62" font-size="12" fill="#666666" text-anchor="middle">Layers of the software</text>
+<text x="480" y="62" font-size="12" fill="#666666" text-anchor="middle">What would cross the boundary</text>
+<text x="660" y="62" font-size="12" fill="#666666" text-anchor="start">Consequence</text>
+<rect x="30" y="76" width="260" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="160" y="102.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Framework</text>
+<text x="160" y="118.5" font-size="12" fill="#666666" text-anchor="middle">PyTorch, TensorFlow</text>
+<path d="M290 105 L348 105" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<rect x="350" y="76" width="260" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="480" y="110" font-size="14" fill="#191919" text-anchor="middle">Tensor operations</text>
+<text x="660" y="110" font-size="13" fill="#666666" text-anchor="start">each framework needs support of its own</text>
+<path d="M160 134 L160 153" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="30" y="154" width="260" height="58" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="160" y="180.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">CUDA interface</text>
+<text x="160" y="196.5" font-size="12" fill="#666666" text-anchor="middle">runtime, driver, libraries</text>
+<path d="M290 183 L348 183" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="350" y="154" width="260" height="58" rx="8" fill="#dcebfb" stroke="#257de0" stroke-width="1.5"/>
+<text x="480" y="188" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Documented calls: GVirtuS</text>
+<text x="660" y="188" font-size="13" fill="#191919" text-anchor="start" font-weight="600">any program, any distance, shared by many clients</text>
+<path d="M160 212 L160 231" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="30" y="232" width="260" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="160" y="258.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Driver</text>
+<text x="160" y="274.5" font-size="12" fill="#666666" text-anchor="middle">ioctl</text>
+<path d="M290 261 L348 261" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<rect x="350" y="232" width="260" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="480" y="266" font-size="14" fill="#191919" text-anchor="middle">Private structures</text>
+<text x="660" y="266" font-size="13" fill="#666666" text-anchor="start">undocumented, change with each release</text>
+<path d="M160 290 L160 309" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)"/>
+<rect x="30" y="310" width="260" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="160" y="336.5" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">Device</text>
+<text x="160" y="352.5" font-size="12" fill="#666666" text-anchor="middle">PCI Express</text>
+<path d="M290 339 L348 339" fill="none" stroke="#191919" stroke-width="1.6" marker-end="url(#end)" stroke-dasharray="6 4"/>
+<rect x="350" y="310" width="260" height="58" rx="8" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+<text x="480" y="344" font-size="14" fill="#191919" text-anchor="middle">Registers and DMA</text>
+<text x="660" y="344" font-size="13" fill="#666666" text-anchor="start">same machine only, one guest for each GPU</text></svg>

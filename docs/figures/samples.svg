@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 352" role="img" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"><title>Samples of the CUDA toolkit, compared with native execution</title><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="16" y="24" font-size="15" fill="#191919" text-anchor="start" font-weight="600">Samples of the CUDA toolkit, compared with native execution</text>
+<rect x="19" y="38" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="40" y="48" font-size="12" fill="#191919" text-anchor="start">Same output</text>
+<rect x="134.7" y="38" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="155.7" y="48" font-size="12" fill="#191919" text-anchor="start">Differs, explained</text>
+<rect x="297.3" y="38" width="12" height="12" rx="3" fill="#c9c9c9"/>
+<text x="318.3" y="48" font-size="12" fill="#191919" text-anchor="start">Fails natively too</text>
+<rect x="459.9" y="38" width="12" height="12" rx="3" fill="#ee7fac"/>
+<text x="480.9" y="48" font-size="12" fill="#191919" text-anchor="start">Fails with GVirtuS</text>
+<path d="M260 64 V316" stroke="#e6e6e6" stroke-width="1"/>
+<text x="260" y="332" font-size="11" fill="#666666" text-anchor="middle">0%</text>
+<path d="M397.5 64 V316" stroke="#e6e6e6" stroke-width="1"/>
+<text x="397.5" y="332" font-size="11" fill="#666666" text-anchor="middle">25%</text>
+<path d="M535 64 V316" stroke="#e6e6e6" stroke-width="1"/>
+<text x="535" y="332" font-size="11" fill="#666666" text-anchor="middle">50%</text>
+<path d="M672.5 64 V316" stroke="#e6e6e6" stroke-width="1"/>
+<text x="672.5" y="332" font-size="11" fill="#666666" text-anchor="middle">75%</text>
+<path d="M810 64 V316" stroke="#e6e6e6" stroke-width="1"/>
+<text x="810" y="332" font-size="11" fill="#666666" text-anchor="middle">100%</text>
+<text x="810" y="348" font-size="11" fill="#666666" text-anchor="end">part of the samples; total at the right</text>
+<text x="250" y="86" font-size="12" fill="#191919" text-anchor="end">CUDA 12.0, RTX 4080, loopback</text>
+<rect x="260.0" y="72" width="504.7" height="20" fill="#257de0"/>
+<text x="512.346" y="86" font-size="11" fill="#191919" text-anchor="middle">117</text>
+<rect x="766.7" y="72" width="19.7" height="20" fill="#f47230"/>
+<text x="776.52" y="86" font-size="11" fill="#191919" text-anchor="middle">5</text>
+<rect x="788.3" y="72" width="19.7" height="20" fill="#c9c9c9"/>
+<text x="798.173" y="86" font-size="11" fill="#191919" text-anchor="middle">5</text>
+<text x="818" y="86" font-size="11" fill="#191919" text-anchor="start">127</text>
+<text x="250" y="120" font-size="12" fill="#191919" text-anchor="end">CUDA 12.8, V100, InfiniBand, RDMA</text>
+<rect x="260.0" y="106" width="491.9" height="20" fill="#257de0"/>
+<text x="505.939" y="120" font-size="11" fill="#191919" text-anchor="middle">132</text>
+<rect x="753.9" y="106" width="20.4" height="20" fill="#f47230"/>
+<text x="764.102" y="120" font-size="11" fill="#191919" text-anchor="middle">6</text>
+<rect x="776.3" y="106" width="24.2" height="20" fill="#c9c9c9"/>
+<text x="788.422" y="120" font-size="11" fill="#191919" text-anchor="middle">7</text>
+<rect x="802.5" y="106" width="5.5" height="20" fill="#ee7fac"/>
+<text x="818" y="120" font-size="11" fill="#191919" text-anchor="start">147</text>
+<text x="250" y="154" font-size="12" fill="#191919" text-anchor="end">CUDA 12.8, V100, InfiniBand, UCX</text>
+<rect x="260.0" y="140" width="491.9" height="20" fill="#257de0"/>
+<text x="505.939" y="154" font-size="11" fill="#191919" text-anchor="middle">132</text>
+<rect x="753.9" y="140" width="20.4" height="20" fill="#f47230"/>
+<text x="764.102" y="154" font-size="11" fill="#191919" text-anchor="middle">6</text>
+<rect x="776.3" y="140" width="24.2" height="20" fill="#c9c9c9"/>
+<text x="788.422" y="154" font-size="11" fill="#191919" text-anchor="middle">7</text>
+<rect x="802.5" y="140" width="5.5" height="20" fill="#ee7fac"/>
+<text x="818" y="154" font-size="11" fill="#191919" text-anchor="start">147</text>
+<text x="250" y="188" font-size="12" fill="#191919" text-anchor="end">CUDA 12.8, V100, gigabit Ethernet</text>
+<rect x="260.0" y="174" width="491.9" height="20" fill="#257de0"/>
+<text x="505.939" y="188" font-size="11" fill="#191919" text-anchor="middle">132</text>
+<rect x="753.9" y="174" width="16.7" height="20" fill="#f47230"/>
+<text x="762.231" y="188" font-size="11" fill="#191919" text-anchor="middle">5</text>
+<rect x="772.6" y="174" width="24.2" height="20" fill="#c9c9c9"/>
+<text x="784.68" y="188" font-size="11" fill="#191919" text-anchor="middle">7</text>
+<rect x="798.8" y="174" width="9.2" height="20" fill="#ee7fac"/>
+<text x="803.388" y="188" font-size="11" fill="#191919" text-anchor="middle">3</text>
+<text x="818" y="188" font-size="11" fill="#191919" text-anchor="start">147</text>
+<text x="250" y="222" font-size="12" fill="#191919" text-anchor="end">CUDA 12.8, Blackwell, loopback</text>
+<rect x="260.0" y="208" width="506.8" height="20" fill="#257de0"/>
+<text x="513.375" y="222" font-size="11" fill="#191919" text-anchor="middle">111</text>
+<rect x="768.8" y="208" width="11.8" height="20" fill="#f47230"/>
+<text x="774.625" y="222" font-size="11" fill="#191919" text-anchor="middle">3</text>
+<rect x="782.5" y="208" width="16.3" height="20" fill="#c9c9c9"/>
+<text x="790.667" y="222" font-size="11" fill="#191919" text-anchor="middle">4</text>
+<rect x="800.8" y="208" width="7.2" height="20" fill="#ee7fac"/>
+<text x="818" y="222" font-size="11" fill="#191919" text-anchor="start">120</text>
+<text x="250" y="256" font-size="12" fill="#191919" text-anchor="end">CUDA 13.2, RTX 4080, loopback</text>
+<rect x="260.0" y="242" width="503.4" height="20" fill="#257de0"/>
+<text x="511.703" y="256" font-size="11" fill="#191919" text-anchor="middle">136</text>
+<rect x="765.4" y="242" width="12.9" height="20" fill="#f47230"/>
+<text x="771.838" y="256" font-size="11" fill="#191919" text-anchor="middle">4</text>
+<rect x="780.3" y="242" width="24.0" height="20" fill="#c9c9c9"/>
+<text x="792.277" y="256" font-size="11" fill="#191919" text-anchor="middle">7</text>
+<rect x="806.3" y="242" width="1.7" height="20" fill="#ee7fac"/>
+<text x="818" y="256" font-size="11" fill="#191919" text-anchor="start">148</text>
+<text x="250" y="290" font-size="12" fill="#191919" text-anchor="end">CUDA 13.5, Blackwell, loopback</text>
+<rect x="260.0" y="276" width="502.2" height="20" fill="#257de0"/>
+<text x="511.083" y="290" font-size="11" fill="#191919" text-anchor="middle">121</text>
+<rect x="764.2" y="276" width="14.7" height="20" fill="#f47230"/>
+<text x="771.5" y="290" font-size="11" fill="#191919" text-anchor="middle">4</text>
+<rect x="780.8" y="276" width="18.8" height="20" fill="#c9c9c9"/>
+<text x="790.25" y="290" font-size="11" fill="#191919" text-anchor="middle">5</text>
+<rect x="801.7" y="276" width="6.3" height="20" fill="#ee7fac"/>
+<text x="818" y="290" font-size="11" fill="#191919" text-anchor="start">132</text></svg>
